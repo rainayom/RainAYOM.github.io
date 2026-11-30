@@ -180,7 +180,7 @@ TCP 标志位字母对照：
 
 ### 七、保存后用 Wireshark 分析
 
-```
+```bash
 # 在服务器抓包落地，下载到本地分析
 tcpdump -nn -i eth0 -w debug.pcap 'host 10.0.0.5'
 
@@ -198,6 +198,253 @@ Wireshark 常用显示过滤（和 BPF 语法不同）：`tcp.port == 3306`、`i
 3. **`-w` 存的是原始二进制**，屏幕 `-nn -A` 看实时，两者按需分开。
 4. **抓包会绕过加密**：HTTPS/TLS 只能看到握手和密文，明文内容需在客户端或服务端解密。
 5. **抓包涉及合规**，生产取证需走审批，注意隐私与等保要求。
+
+
+
+下面按图片清单整理一份**Linux 常用网络命令速查 + 实战用法**，每个都给可直接复制的命令。
+
+## 1. ping：检测网络连通
+
+```bash
+# 测试是否能通目标 IP / 域名
+ping baidu.com
+ping 192.168.1.1
+
+# 发 5 个包就停，适合脚本/快速测试
+ping -c 5 baidu.com
+
+# 限定包大小，排查 MTU / 大包问题
+ping -s 1472 -c 3 baidu.com
+
+# 指定网卡出口
+ping -I eth0 baidu.com
+```
+
+看返回：`time=xx ms` 通；`Destination Host Unreachable` 目的不可达；`Request timeout` 丢包；`Name or service not known` 域名解析失败。
+
+## 2. nc（netcat）：模拟监听端口 / 端口测试
+
+```bash
+# 安装
+yum install -y nmap-ncat        # CentOS/RHEL
+apt install -y netcat-openbsd   # Ubuntu
+
+# A 机启动监听 8888 端口
+nc -l 8888
+
+# B 机连接测试，能连通即通
+nc 192.168.1.10 8888
+
+# 一行测端口是否开放（TCP）
+nc -zv 192.168.1.10 22
+
+# 批量测端口
+nc -zv 192.168.1.10 22 80 443 3306
+```
+
+`-z` 只探测不发数据，`-v` 显示详细。
+
+## 3. nmap：端口扫描
+
+```bash
+yum install -y nmap
+
+# 扫描目标开放端口
+nmap 192.168.1.10
+
+# 全端口扫描（1-65535）
+nmap -p- 192.168.1.10
+
+# 指定端口扫描
+nmap -p 22,80,443,3306 192.168.1.10
+
+# 探测服务版本 + OS
+nmap -sV -O 192.168.1.10
+
+# 扫描整个网段存活主机
+nmap -sn 192.168.1.0/24
+```
+
+> `-sn` 只做主机发现不扫端口。
+
+## 4. telnet：检查端口是否开启
+
+```bash
+yum install -y telnet
+
+# 测试目标端口（连通会黑屏/进入，断开用 Ctrl+] 后 quit）
+telnet 192.168.1.10 22
+telnet baidu.com 80
+
+# 连接成功说明端口通；Connection refused = 端口未监听；超时 = 被防火墙挡
+```
+
+## 5. netstat：查看端口 / 连接（老命令）
+
+```bash
+# 查看所有 TCP 连接，不反解析
+netstat -tunlp
+
+# 只看监听状态
+netstat -tunlpen
+
+# 找某个端口被谁占用（如 3306）
+netstat -tunlp | grep 3306
+```
+
+参数：`-t` TCP、`-u` UDP、`-n` 数字、`-l` 监听、`-p` 进程、`-e` 扩展信息。
+
+## 6. ss：查看端口（推荐替代 netstat）
+
+```bash
+# 查看所有监听端口 + 进程
+ss -tunlp
+
+# 查看已建立连接
+ss -tnp state established
+
+# 查指定端口
+ss -tunlp | grep 22
+
+# 统计各状态连接数
+ss -s
+```
+
+`ss` 比 `netstat` 快，大并发服务器上优先用。
+
+## 7 / 8. traceroute / tracert：路由跟踪
+
+```bash
+# Linux
+traceroute baidu.com
+traceroute -n 192.168.1.1        # -n 不反解域名
+
+# 指定用 TCP / ICMP 探测（部分环境 UDP 被限）
+traceroute -I baidu.com
+traceroute -T -p 443 baidu.com
+
+# Windows 上叫 tracert
+tracert baidu.com
+```
+
+用于定位**在哪一跳断**：逐跳显示经过的路由器和延迟，`* * *` 表示该节点不响应。
+
+## 9. iftop：查看网卡实时流量
+
+```bash
+yum install -y iftop
+
+# 监控 eth0
+iftop -i eth0
+
+# 不反解主机名/端口
+iftop -nN -i eth0
+
+# 只看指定网段
+iftop -i eth0 -F 192.168.1.0/24
+```
+
+界面里上方是带宽刻度，中间是对端连接，底部是汇总 TX/RX。
+
+## 10. dstat -nf：综合系统指标
+
+```bash
+yum install -y dstat
+
+# 网络 + 文件系统（-n 网络，-f 文件系统）
+dstat -nf
+
+# 只看网络
+dstat -n
+
+# 每 1 秒采样，共 10 次
+dstat -n 1 10
+```
+
+## 11. route：查看网关 / 路由表
+
+```bash
+# 查看路由表
+route -n
+
+# 添加默认网关（临时）
+route add default gw 192.168.1.1
+
+# 添加静态路由：去 10.0.0.0/24 走 192.168.1.254
+route add -net 10.0.0.0 netmask 255.255.255.0 gw 192.168.1.254
+
+# 删除路由
+route del -net 10.0.0.0/24
+```
+
+现代也可用 `ip route`，临时路由重启失效，永久要写进网卡配置（ifcfg）。
+
+## 12. 单个网卡配置多个 IP
+
+```bash
+# 临时添加（eth0:1，立即生效，重启失效）
+ip addr add 192.168.1.200/24 dev eth0
+
+# 查看
+ip addr show eth0
+
+# 删除
+ip addr del 192.168.1.200/24 dev eth0
+```
+
+永久配置（CentOS/RHEL 传统脚本）：
+
+```bash
+# 复制一份别名配置
+cp /etc/sysconfig/network-scripts/ifcfg-eth0 /etc/sysconfig/network-scripts/ifcfg-eth0:1
+# 编辑：DEVICE=eth0:1，IPADDR=192.168.1.200，ONBOOT=yes
+nmcli connection reload
+ifup eth0:1
+```
+
+## 13. nslookup：DNS 解析
+
+```bash
+# 查域名对应 IP
+nslookup baidu.com
+
+# 指定 DNS 服务器查询
+nslookup baidu.com 114.114.114.114
+
+# 查 MX / 指定记录类型
+nslookup -type=MX baidu.com
+```
+
+返回 `Address` 即解析结果；出现 `can't find` 说明 DNS 不通或域名不存在。
+
+## 14. iftop（重复项）
+
+即第 9 条，监控网卡上下行流量，无需重复安装。
+
+## 15. iotop：磁盘 IO 监控
+
+> 注意：这是**磁盘 I/O** 命令，不是网络命令，常和网络排查一起用定位"卡顿是不是磁盘写满"。
+
+```bash
+yum install -y iotop
+
+# 只看实际在做 IO 的进程
+iotop -o
+
+# 非交互，每秒打印一次
+iotop -bn 5
+```
+
+## 常用排障组合思路
+
+| 排查问题         | 命令顺序                                        |
+| ---------------- | ----------------------------------------------- |
+| 网络不通         | `ping` → `traceroute` → `telnet/nc` 测端口      |
+| 端口/进程占用    | `ss -tunlp` → `netstat -tunlp` → `lsof -i:端口` |
+| DNS 异常         | `nslookup` → `cat /etc/resolv.conf`             |
+| 流量异常         | `iftop -i eth0` → `dstat -nf`                   |
+| 路由错误         | `route -n` / `ip route`                         |
+| 对方主机是否在线 | `nmap -sn 网段`                                 |
 
 
 
