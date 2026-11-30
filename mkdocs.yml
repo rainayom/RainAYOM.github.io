@@ -43,6 +43,7 @@ plugins:
 hooks:
   - hooks/index_listing.py
   - hooks/code_lang.py
+  - hooks/edit_source.py
   - hooks/tags_json.py
 markdown_extensions:
   - admonition
@@ -58,7 +59,7 @@ extra:
 
 extra_css:
   - stylesheets/back-to-top.css
-  - stylesheets/edit-page.css
+  - stylesheets/edit-page.css?v=20261130a
   - stylesheets/github-hub.css
   - stylesheets/comments.css
   - stylesheets/site-ui.css?v=20261127v
@@ -67,6 +68,6 @@ extra_css:
 extra_javascript:
   - javascripts/back-to-top.js
   - javascripts/github-hub.js?v=20261127c
-  - javascripts/edit-page.js?v=20261127b
+  - javascripts/edit-page.js?v=20261130a
   - javascripts/comments.js?v=20261127e
   - javascripts/site-ui.js?v=20261127u
