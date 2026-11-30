@@ -40,8 +40,11 @@
   }
 
   function editorUrl() {
+    var host = isLan() ? location.hostname : EDIT_HOST;
     var u =
-      "http://" + EDIT_HOST + ":" + EDIT_PORT + "/?url=" + encodeURIComponent(pagePath());
+      "http://" + host + ":" + EDIT_PORT + "/?url=" + encodeURIComponent(pagePath());
+    // from= 记录来源页（含公网 Pages 地址），编辑器「返回」按它跳回原页
+    u += "&from=" + encodeURIComponent(location.origin + location.pathname + location.search);
     var token = window.MDGitHub && window.MDGitHub.token;
     if (token) u += "#t=" + encodeURIComponent(token);
     return u;

@@ -155,6 +155,20 @@ const LS_TOKEN = 'mdedit.token'
 
 const isPrint = new URLSearchParams(location.search).has('print')
 
+/* 从哪个页面点进来的（公网 Pages 或内网站点）。返回时优先回这里，
+   免得从公网页进的编辑器，返回却跳回内网 8000。 */
+function readFrom() {
+  const raw = new URLSearchParams(location.search).get('from') || ''
+  if (!raw) return ''
+  try {
+    const u = new URL(raw, location.href)
+    if (u.protocol === 'http:' || u.protocol === 'https:') return u.href
+  } catch (e) {
+    /* 忽略非法地址 */
+  }
+  return ''
+}
+
 const path = ref('')
 const text = ref('')
 const savedText = ref('')
@@ -164,6 +178,7 @@ const saving = ref(false)
 const statusText = ref('')
 const error = ref('')
 const pageUrl = ref('')
+const fromUrl = ref(readFrom())
 const prUrl = ref('')
 const me = ref(null)
 const token = ref('')
@@ -528,7 +543,10 @@ function askBack() {
 
 function doBack() {
   leaveAction.value = ''
-  if (pageUrl.value) {
+  if (fromUrl.value) {
+    // 回到点「编辑本页」的那个页面（公网或内网都按来源走）
+    location.href = fromUrl.value
+  } else if (pageUrl.value) {
     location.href = `http://${location.hostname}:8000${pageUrl.value}`
   } else if (path.value) {
     path.value = ''
