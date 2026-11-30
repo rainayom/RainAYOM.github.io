@@ -22,7 +22,8 @@ tags:
 | 代码配色 | 8 套 pygments 主题（默认 One Dark） | `docs/stylesheets/code-themes/` |
 | 搜索 | 居中弹窗，Ctrl+K 唤起，支持标题/正文/标签过滤器 | `site-ui.js` |
 | 评论区 | 基于 GitHub Discussions 的自建评论 UI | `docs/javascripts/comments.js` |
-| 编辑入口 | 页眉「编辑」按权限分流：仓库所有者直写，其他人 fork → PR | `docs/javascripts/edit-page.js` |
+| 编辑入口 | 右下角「编辑本页」：局域网页直连 md-editor，公网页弹两项（内网编辑器 / GitHub 网页编辑） | `docs/javascripts/edit-page.js` |
+| 源码映射 | 构建时给每页注入 `<meta name="mdg-source">`，免去前端猜文件名 | `hooks/edit_source.py` |
 | 网页编辑器 | Vue3 + md-editor-v3，单预览、28 项工具栏、三套主题、导出 PDF、返回、未保存拦截 | `editor/` |
 | 编辑器后端 | 零依赖标准库 HTTP 服务：读写 docs 内 md、校验 token、GitHub 代理 | `server/editor_server.py` |
 | 自动发布 | 定时器每 5 分钟提交 main 并 `mike deploy` 推 gh-pages | `autopush.sh`、`deploy/mkdocs-autopush.*` |
@@ -114,7 +115,8 @@ sudo bash install.sh --prefix /opt/kb  # 换安装目录（单元文件会跟着
 
 - **写文档**：直接往 `docs/` 里加 md 和图片；首页目录、标签页会自动更新，不用改 nav。
 - **改主题**：页眉 `Aa` 换文档内容主题，`</>` 换代码配色，太阳/月亮切亮暗；选择记在浏览器 `localStorage`。
-- **网页编辑**：打开 `:8080`，选文档 → 编辑 → 保存；有改动未保存时按返回会提示「保存并离开 / 不保存离开 / 取消」。
+- **网页编辑**：登录后右下角出现「编辑本页」。在局域网（`192.168.7.130` / `localhost`）直接进 `:8080` 编辑器；在公网 Pages 上点开是两项：内网 md-editor、GitHub 网页编辑（没有写权限的人走 fork → PR）。
+- **编辑器内**：打开 `:8080` 选文档 → 编辑 → 保存；有改动未保存时按返回会提示「保存并离开 / 不保存离开 / 取消」。
 - **导出 PDF**：编辑器工具栏「PDF」会打开打印页，浏览器「另存为 PDF」即可（A4、`!!!` 转引用块）。
 - **手动发布**：`./deploy.sh deploy 1.0 latest`，或直接跑 `./autopush.sh` 立即同步一次。
 - **打新包**：`packaging/build-bundles.sh 1.1.0`，产物在 `packaging/out/`。
@@ -127,5 +129,6 @@ sudo bash install.sh --prefix /opt/kb  # 换安装目录（单元文件会跟着
 | 页眉图标点了没反应 | `site-ui.js` 版本被缓存 | 改 `mkdocs.yml` 里的 `?v=` 后强刷 |
 | 代码块没有语言标签 | 该页围栏数与代码块数对不上 | 正常降级；检查是否有缩进式代码块 |
 | 编辑器提示未登录 | 缺 GitHub token | 页眉「编辑」走一次设备码登录即可 |
+| 公网 Pages 上登录了却没有「编辑本页」 | 旧版脚本只在内网地址渲染，或 `edit-page.js` 被缓存 | 确认 `mkdocs.yml` 里是 `edit-page.js?v=` 新版本后强刷 |
 | 发布后线上还是旧版 | Pages 缓存或 autopush 未跑 | 看 `git log gh-pages`，等 1 分钟或硬刷 |
 | 离线装报缺依赖 | wheels 版本与目标 Python 不匹配 | 在同版本 Python 上重跑 `packaging/build-bundles.sh` |
