@@ -71,7 +71,8 @@
 
     
     
-  </head>
+  <meta name="mdg-source" content="docs/guide.md">
+</head>
   
   
     
@@ -1619,7 +1620,7 @@
 </tr>
 <tr>
 <td>源码映射</td>
-<td>构建时给每页注入 <code>&lt;meta name="mdg-source"&gt;</code>，免去前端猜文件名</td>
+<td>构建时给每页写一条 <code>mdg-source</code> 元信息（docs 下的相对路径），免去前端猜文件名</td>
 <td><code>hooks/edit_source.py</code></td>
 </tr>
 <tr>
