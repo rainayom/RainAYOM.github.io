@@ -71,8 +71,7 @@
 
     
     
-  <meta name="mdg-source" content="docs/guide.md">
-</head>
+  </head>
   
   
     
@@ -1615,8 +1614,13 @@
 </tr>
 <tr>
 <td>编辑入口</td>
-<td>页眉「编辑」按权限分流：仓库所有者直写，其他人 fork → PR</td>
+<td>右下角「编辑本页」：局域网页直连 md-editor，公网页弹两项（内网编辑器 / GitHub 网页编辑）</td>
 <td><code>docs/javascripts/edit-page.js</code></td>
+</tr>
+<tr>
+<td>源码映射</td>
+<td>构建时给每页注入 <code>&lt;meta name="mdg-source"&gt;</code>，免去前端猜文件名</td>
+<td><code>hooks/edit_source.py</code></td>
 </tr>
 <tr>
 <td>网页编辑器</td>
@@ -1731,7 +1735,8 @@ sudo<span class="w"> </span>bash<span class="w"> </span>install.sh<span class="w
 <ul>
 <li><strong>写文档</strong>：直接往 <code>docs/</code> 里加 md 和图片；首页目录、标签页会自动更新，不用改 nav。</li>
 <li><strong>改主题</strong>：页眉 <code>Aa</code> 换文档内容主题，<code>&lt;/&gt;</code> 换代码配色，太阳/月亮切亮暗；选择记在浏览器 <code>localStorage</code>。</li>
-<li><strong>网页编辑</strong>：打开 <code>:8080</code>，选文档 → 编辑 → 保存；有改动未保存时按返回会提示「保存并离开 / 不保存离开 / 取消」。</li>
+<li><strong>网页编辑</strong>：登录后右下角出现「编辑本页」。在局域网（<code>192.168.7.130</code> / <code>localhost</code>）直接进 <code>:8080</code> 编辑器；在公网 Pages 上点开是两项：内网 md-editor、GitHub 网页编辑（没有写权限的人走 fork → PR）。</li>
+<li><strong>编辑器内</strong>：打开 <code>:8080</code> 选文档 → 编辑 → 保存；有改动未保存时按返回会提示「保存并离开 / 不保存离开 / 取消」。</li>
 <li><strong>导出 PDF</strong>：编辑器工具栏「PDF」会打开打印页，浏览器「另存为 PDF」即可（A4、<code>!!!</code> 转引用块）。</li>
 <li><strong>手动发布</strong>：<code>./deploy.sh deploy 1.0 latest</code>，或直接跑 <code>./autopush.sh</code> 立即同步一次。</li>
 <li><strong>打新包</strong>：<code>packaging/build-bundles.sh 1.1.0</code>，产物在 <code>packaging/out/</code>。</li>
@@ -1765,6 +1770,11 @@ sudo<span class="w"> </span>bash<span class="w"> </span>install.sh<span class="w
 <td>编辑器提示未登录</td>
 <td>缺 GitHub token</td>
 <td>页眉「编辑」走一次设备码登录即可</td>
+</tr>
+<tr>
+<td>公网 Pages 上登录了却没有「编辑本页」</td>
+<td>旧版脚本只在内网地址渲染，或 <code>edit-page.js</code> 被缓存</td>
+<td>确认 <code>mkdocs.yml</code> 里是 <code>edit-page.js?v=</code> 新版本后强刷</td>
 </tr>
 <tr>
 <td>发布后线上还是旧版</td>
