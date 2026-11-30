@@ -68,6 +68,6 @@ extra_css:
 extra_javascript:
   - javascripts/back-to-top.js
   - javascripts/github-hub.js?v=20261127c
-  - javascripts/edit-page.js?v=20261130a
+  - javascripts/edit-page.js?v=20261130b
   - javascripts/comments.js?v=20261127e
   - javascripts/site-ui.js?v=20261127u
