@@ -12,7 +12,7 @@ def on_post_page(output: str, page, config) -> str:
     if not src.endswith(".md"):
         return output
     tag = '<meta name="mdg-source" content="docs/%s">' % src
-    if 'name="mdg-source"' in output:
+    if '<meta name="mdg-source"' in output:
         return output
     idx = output.rfind("</head>")
     if idx == -1:

@@ -23,7 +23,7 @@ tags:
 | 搜索 | 居中弹窗，Ctrl+K 唤起，支持标题/正文/标签过滤器 | `site-ui.js` |
 | 评论区 | 基于 GitHub Discussions 的自建评论 UI | `docs/javascripts/comments.js` |
 | 编辑入口 | 右下角「编辑本页」：局域网页直连 md-editor，公网页弹两项（内网编辑器 / GitHub 网页编辑） | `docs/javascripts/edit-page.js` |
-| 源码映射 | 构建时给每页注入 `<meta name="mdg-source">`，免去前端猜文件名 | `hooks/edit_source.py` |
+| 源码映射 | 构建时给每页写一条 `mdg-source` 元信息（docs 下的相对路径），免去前端猜文件名 | `hooks/edit_source.py` |
 | 网页编辑器 | Vue3 + md-editor-v3，单预览、28 项工具栏、三套主题、导出 PDF、返回、未保存拦截 | `editor/` |
 | 编辑器后端 | 零依赖标准库 HTTP 服务：读写 docs 内 md、校验 token、GitHub 代理 | `server/editor_server.py` |
 | 自动发布 | 定时器每 5 分钟提交 main 并 `mike deploy` 推 gh-pages | `autopush.sh`、`deploy/mkdocs-autopush.*` |
