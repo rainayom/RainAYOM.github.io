@@ -7,18 +7,20 @@
 | 入口 | 地址 | 说明 |
 | --- | --- | --- |
 | 线上站点 | <https://rainayom.github.io/> | `latest` → `1.2`（历史版本 `/1.0/`） |
-| 本机站点 | <http://192.168.7.130:8000> | `mkdocs-serve` 实时预览，改完刷新即见 |
-| 多版本视图 | <http://192.168.7.130:8001> | `mike serve`，可切历史版本 |
-| 网页编辑器 | <http://192.168.7.130:8080> | md-editor-v3，保存即写仓库 |
-| SMB 共享 | `\\192.168.7.130\share` | 映射为网络驱动器，直接改 md 与图片 |
+| 本机站点 | `http://<服务器IP>:8000` | `mkdocs-serve` 实时预览，改完刷新即见 |
+| 多版本视图 | `http://<服务器IP>:8001` | `mike serve`，可切历史版本 |
+| 网页编辑器 | `http://<服务器IP>:8080` | md-editor-v3，保存即写仓库 |
+| SMB 共享 | `\\<服务器IP>\share` | 映射为网络驱动器，直接改 md 与图片 |
 | 使用指南 | [docs/guide.md](docs/guide.md) | 部署、日常、排障 |
 | 变更记录 | [CHANGELOG.md](CHANGELOG.md) | 各版本差异 |
 | 发布包 | [Releases](https://github.com/rainayom/RainAYOM.github.io/releases) | 源码包 / 离线包 |
 
+> 表中 `<服务器IP>` 指部署机的实际地址（内网 `192.168.x.x` 这类），端口固定 8000 站点、8001 多版本、8080 编辑器。
+
 ## 三种改文档的方式
 
 1. **网页编辑器**（改一两篇最快）：`:8080` 打开 → 选文件 → 编辑 → 保存，后台 timer 5 分钟内自动提交发布。
-2. **SMB 映射盘**（批量、带图）：Windows 资源管理器「映射网络驱动器」填 `\\192.168.7.130\share`，拖文件进去即可；写入落在 `/srv/mkdocs/repo/docs`。
+2. **SMB 映射盘**（批量、带图）：Windows 资源管理器「映射网络驱动器」填 `\\<服务器IP>\share`，拖文件进去即可；写入落在 `/srv/mkdocs/repo/docs`。
 3. **git**（协作、可回滚）：clone 后改，提交走 PR；仓库已配 deploy key 与 `autopush.sh`，本地提交也能直接推。
 
 > 图片必须放在 `docs/` 目录内（MkDocs 只收 `docs_dir` 里的静态资源），推荐 `docs/images/` 或就近的 `.assets/` 目录。
@@ -106,7 +108,7 @@ FTP 已下线（v1.2.0 起），统一用 Samba：
    force group = docs
 ```
 
-Windows 映射：资源管理器 → 右键「此电脑」→ 映射网络驱动器 → `\\192.168.7.130\share`，账号 `mdftp`。改完等下一个 timer 周期自动发布，急用就手工跑 `./autopush.sh`。
+Windows 映射：资源管理器 → 右键「此电脑」→ 映射网络驱动器 → `\\<服务器IP>\share`，账号 `mdftp`。改完等下一个 timer 周期自动发布，急用就手工跑 `./autopush.sh`。
 
 ## 发布流程
 
