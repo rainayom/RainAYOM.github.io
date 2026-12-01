@@ -120,7 +120,7 @@ packaging/build-bundles.sh 1.2.0  # 打源码包与离线包到 packaging/out/
 
 ## 账号与凭据
 
-- 机器上的账号：`root`（运维）、`mkdocs`（服务运行，nologin）、`mdftp`（SMB 与 SFTP 共用）。
+- 机器上的账号：`root`（运维）、`mkdocs`（服务运行，nologin）、`mdftp`（SMB 共享账号）。
 - **所有明文密码只存服务器 `/srv/mkdocs/CREDENTIALS.local.md`（600，root 独占），不入 git。**
 - 共享密码改一次要写两处（系统库 + Samba 库），否则会出现「SSH 能登、SMB 报 `NT_STATUS_LOGON_FAILURE`」。
 - 仓库是 public，任何提交前先自查：`grep -rniE "passwd|password|secret" --include=*.md docs/`。
@@ -129,7 +129,7 @@ packaging/build-bundles.sh 1.2.0  # 打源码包与离线包到 packaging/out/
 
 | 现象 | 原因与处理 |
 | --- | --- |
-| 编辑器/SFTP 报 `bad ownership or modes for chroot directory` | `/srv/mkdocs` 必须是 `root:root 755`，被改成 `mkdocs:docs` 就会拒登 |
+| 编辑器报 `bad ownership or modes for chroot directory` | `/srv/mkdocs` 必须是 `root:root 755`，被改成 `mkdocs:docs` 就会拒登 |
 | `mike deploy` 报 `PermissionError ... site/` | `site/` 被非 mkdocs 用户写过，`chown -R mkdocs:docs site` |
 | SMB 登录失败 `NT_STATUS_LOGON_FAILURE` | Samba 用独立 `passdb.tdb`，改密码要同时 `chpasswd` 与 `smbpasswd` |
 | 21 端口还在监听 | FTP 已下线，查 `systemctl list-units \| grep ftp` 有无残留单元 |
