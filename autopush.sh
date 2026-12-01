@@ -5,8 +5,16 @@ set -euo pipefail
 
 ROOT="${ROOT:-/srv/mkdocs/repo}"
 VENV="${VENV:-/srv/mkdocs/.venv}"
-VERSION="${VERSION:-1.0}"
 ALIAS="${ALIAS:-latest}"
+# 版本号与 git tag 对齐：v1.2.0 -> 1.2；显式传入 VERSION 时以传入值为准
+if [[ -z "${VERSION:-}" ]]; then
+  _tag="$(git -C "$ROOT" describe --tags --abbrev=0 2>/dev/null || true)"
+  if [[ -n "$_tag" ]]; then
+    VERSION="$(printf '%s' "$_tag" | sed -E 's/^v//' | cut -d. -f1,2)"
+  else
+    VERSION="1.0"
+  fi
+fi
 LOCK="${LOCK:-/var/lib/mkdocs/autopush.lock}"
 
 export PATH="$VENV/bin:/usr/local/bin:/usr/bin:/bin"

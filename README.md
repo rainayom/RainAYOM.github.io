@@ -6,7 +6,7 @@
 
 | 入口 | 地址 | 说明 |
 | --- | --- | --- |
-| 线上站点 | <https://rainayom.github.io/> | `/latest/` 别名指向当前版本 |
+| 线上站点 | <https://rainayom.github.io/> | `latest` → `1.2`（历史版本 `/1.0/`） |
 | 本机站点 | <http://192.168.7.130:8000> | `mkdocs-serve` 实时预览，改完刷新即见 |
 | 多版本视图 | <http://192.168.7.130:8001> | `mike serve`，可切历史版本 |
 | 网页编辑器 | <http://192.168.7.130:8080> | md-editor-v3，保存即写仓库 |
@@ -35,7 +35,7 @@
 | 评论 | 基于 GitHub Discussions 的自建评论区 |
 | 编辑入口 | 所有者直写仓库，其他人 fork → PR |
 | 网页编辑器 | 单预览、28 项工具栏、导出 PDF、未保存拦截 |
-| 多版本 | mike 管理版本与 `latest` 别名 |
+| 多版本 | mike 管理版本与 `latest` 别名，版本号跟随 git tag |
 | 文件共享 | Samba `[share]` → `docs/`，`@docs` 组读写 |
 | 自动发布 | `mkdocs-autopush.timer` 每 5 分钟：autotag → commit → rebase → push → `mike deploy` |
 | 首页目录 | hook 扫描全部 md 生成分类索引，新增文件自动收录 |
@@ -111,12 +111,19 @@ Windows 映射：资源管理器 → 右键「此电脑」→ 映射网络驱动
 ## 发布流程
 
 ```bash
-./deploy.sh deploy 1.0 latest     # 构建 + mike 发布 + 推 gh-pages
+./deploy.sh deploy                # 版本号自动取最近 tag，别名 latest
 ./autopush.sh                     # 立即同步一次（等价于定时器跑一轮）
 packaging/build-bundles.sh 1.2.0  # 打源码包与离线包到 packaging/out/
 ```
 
 打 tag 后在 Releases 挂资产，命名固定为 `ops-kb-<版本>-{source,offline}.tar.gz`。
+
+**版本号规则**：tag `vX.Y.Z` → 站点版本 `X.Y`。`autopush.sh` 与 `deploy.sh` 都用
+`git describe --tags --abbrev=0` 推导，不再硬编码；显式传 `VERSION=2.0` 可临时覆盖。
+
+```bash
+git tag -a v1.3.0 -m "..." && git push origin v1.3.0   # 打完 tag，下一轮 timer 自动发 1.3
+```
 
 ## 账号与凭据
 

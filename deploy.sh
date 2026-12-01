@@ -6,7 +6,11 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 VENV="${VENV:-$ROOT/.venv}"
 PY="${PYTHON:-python3}"
-VERSION="${VERSION:-1.0}"
+if [[ -z "${VERSION:-}" ]]; then
+  _tag="$(git describe --tags --abbrev=0 2>/dev/null || true)"
+  VERSION="${_tag:+$(printf '%s' "$_tag" | sed -E 's/^v//' | cut -d. -f1,2)}"
+  VERSION="${VERSION:-1.0}"
+fi
 ALIASES="${ALIASES:-latest}"
 
 green=$'\033[32m'; red=$'\033[31m'; off=$'\033[0m'
@@ -118,11 +122,11 @@ usage() {
   ./deploy.sh bootstrap              建虚拟环境并安装依赖
   ./deploy.sh serve                  本地预览 0.0.0.0:8000
   ./deploy.sh build                  只构建到 site/
-  ./deploy.sh deploy [版本] [别名]  构建 + mike 发布 + 推 gh-pages（默认 1.0 latest）
+  ./deploy.sh deploy [版本] [别名]  构建 + mike 发布 + 推 gh-pages（版本号默认取最近 tag，别名 latest）
   ./deploy.sh push                   只推送 main
   ./deploy.sh status                 版本列表与 git 状态
   ./deploy.sh genkey [路径]          生成 ed25519 部署密钥并打印公钥
-  ./deploy.sh release [tag]          打 tag、推 tag、生成源码包（默认 v1.0）
+  ./deploy.sh release [tag]          打 tag、推 tag、生成源码包（默认 v<版本号>）
 EOF
 }
 
