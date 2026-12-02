@@ -1,0 +1,3568 @@
+
+<!doctype html>
+<html lang="zh" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+      
+      
+        <link rel="canonical" href="https://rainayom.github.io/1.2/Shell%E8%84%9A%E6%9C%AC%E7%BC%96%E7%A8%8B/day01_Shell%E8%84%9A%E6%9C%AC%E7%BC%96%E7%A8%8B%E4%B9%8B%E5%9F%BA%E7%A1%80%E8%AF%AD%E6%B3%95/">
+      
+      
+        <link rel="prev" href="../../Linux%E8%BF%90%E7%BB%B4/%E9%A1%B9%E7%9B%AE%E7%BB%83%E4%B9%A0/">
+      
+      
+        <link rel="next" href="../day02_Shell%E8%84%9A%E6%9C%AC%E7%BC%96%E7%A8%8B%E4%B9%8B%E6%B5%81%E7%A8%8B%E7%BB%93%E6%9E%84/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>1_Shell脚本编程之基础语法 - 运维知识库</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../stylesheets/back-to-top.css">
+    
+      <link rel="stylesheet" href="../../stylesheets/edit-page.css?v=20261130a">
+    
+      <link rel="stylesheet" href="../../stylesheets/github-hub.css">
+    
+      <link rel="stylesheet" href="../../stylesheets/comments.css">
+    
+      <link rel="stylesheet" href="../../stylesheets/site-ui.css?v=20261127v">
+    
+      <link rel="stylesheet" href="../../stylesheets/content-themes.css?v=20261127b">
+    
+      <link rel="stylesheet" href="../../stylesheets/code-block.css?v=20261127a">
+    
+      <link rel="stylesheet" href="../../stylesheets/kb-cards.css?v=20261202b">
+    
+      <link rel="stylesheet" href="../../stylesheets/kb-nav.css?v=20261202d">
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  <meta name="mdg-source" content="docs/Shell脚本编程/day01_Shell脚本编程之基础语法.md">
+</head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#1_shell" class="md-skip">
+          跳转至
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+      <div data-md-color-scheme="default" data-md-component="outdated" hidden>
+        
+      </div>
+    
+    
+      
+
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="页眉">
+    <a href="../.." title="运维知识库" class="md-header__button md-logo" aria-label="运维知识库" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            运维知识库
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              1_Shell脚本编程之基础语法
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="切换到明亮模式"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="切换到明亮模式" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m14.3 16-.7-2h-3.2l-.7 2H7.8L11 7h2l3.2 9zM20 8.69V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12zm-9.15 3.96h2.3L12 9z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="切换到暗黑模式"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="切换到暗黑模式" for="__palette_2" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="切换到跟随系统"  type="radio" name="__palette" id="__palette_2">
+    
+      <label class="md-header__button md-icon" title="切换到跟随系统" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="搜索" placeholder="搜索" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="查找">
+        
+        <button type="reset" class="md-search__icon md-icon" title="清空当前内容" aria-label="清空当前内容" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            正在初始化搜索引擎
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+            
+<nav class="md-tabs" aria-label="标签" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../.." class="md-tabs__link">
+        
+  
+  
+    
+  
+  首页
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../guide/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  使用指南
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../tags/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  标签
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../Linux%E8%BF%90%E7%BB%B4/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Linux运维
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="./" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Shell脚本编程
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../project/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  项目实战
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../%E5%9C%B0%E5%9D%80%E4%B8%8E%E8%B4%A6%E5%8F%B7%E6%80%BB%E8%A7%88/docker/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  地址与账号总览
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="导航栏" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="运维知识库" class="md-nav__button md-logo" aria-label="运维知识库" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    运维知识库
+  </label>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    首页
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guide/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    使用指南
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../tags/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    标签
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../Linux%E8%BF%90%E7%BB%B4/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Linux运维
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_4" id="__nav_4_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Linux运维
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_2" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../Linux%E8%BF%90%E7%BB%B4/linux%E5%9F%BA%E7%A1%80/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    linux基础
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_4_2" id="__nav_4_2_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    linux基础
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Linux%E8%BF%90%E7%BB%B4/linux%E5%9F%BA%E7%A1%80/1%E3%80%81Linux%E4%B9%8B%E6%93%8D%E4%BD%9C%E7%B3%BB%E7%BB%9F%E6%9E%B6%E6%9E%84/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    操作系统架构
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Linux%E8%BF%90%E7%BB%B4/linux%E5%9F%BA%E7%A1%80/2%E3%80%81CentOS7%E5%AE%89%E8%A3%85%E6%95%99%E7%A8%8B/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CentOS7安装教程
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Linux%E8%BF%90%E7%BB%B4/linux%E5%9F%BA%E7%A1%80/3%E3%80%81VMware%E8%99%9A%E6%8B%9F%E6%9C%BA%E6%93%8D%E4%BD%9C/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    VMware虚拟机操作
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Linux%E8%BF%90%E7%BB%B4/linux%E5%9F%BA%E7%A1%80/4%E3%80%81Linux%E7%B3%BB%E7%BB%9F%E5%9F%BA%E7%A1%80%E8%AE%BE%E7%BD%AE%E4%B8%8E%E5%91%BD%E4%BB%A4%E8%A1%8C/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Linux系统基础设置与命令行
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Linux%E8%BF%90%E7%BB%B4/linux%E5%9F%BA%E7%A1%80/5%E3%80%81Linux%E7%B3%BB%E7%BB%9F%E6%96%87%E4%BB%B6%E4%B8%8E%E7%9B%AE%E5%BD%95%E7%AE%A1%E7%90%86/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Linux系统文件与目录管理
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Linux%E8%BF%90%E7%BB%B4/linux%E5%9F%BA%E7%A1%80/6%E3%80%81%E5%AE%9E%E9%AA%8C%E7%8E%AF%E5%A2%83%E5%87%86%E5%A4%87/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    实验环境准备
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Linux%E8%BF%90%E7%BB%B4/linux%E5%9F%BA%E7%A1%80/7%E3%80%81SSH%E8%BF%9C%E7%A8%8B%E8%BF%9E%E6%8E%A5%E4%B8%8E%E5%85%8D%E5%AF%86%E7%99%BB%E5%BD%95/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SSH 远程连接与免密登录
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_3" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../Linux%E8%BF%90%E7%BB%B4/Web%E6%9C%8D%E5%8A%A1/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Web服务
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_4_3" id="__nav_4_3_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Web服务
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Linux%E8%BF%90%E7%BB%B4/Web%E6%9C%8D%E5%8A%A1/Nginx%E5%85%A5%E9%97%A8%E4%B8%8E%E5%AE%89%E8%A3%85/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Nginx 入门与安装
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Linux%E8%BF%90%E7%BB%B4/Web%E6%9C%8D%E5%8A%A1/Nginx%E5%B8%B8%E7%94%A8%E6%A8%A1%E5%9D%97/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Nginx 常用模块
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Linux%E8%BF%90%E7%BB%B4/Web%E6%9C%8D%E5%8A%A1/Location%E5%8C%B9%E9%85%8D%E4%B8%8ERewrite/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Location 匹配与 Rewrite
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Linux%E8%BF%90%E7%BB%B4/Web%E6%9C%8D%E5%8A%A1/Nginx%E5%8F%8D%E5%90%91%E4%BB%A3%E7%90%86%E4%B8%8E%E8%B4%9F%E8%BD%BD%E5%9D%87%E8%A1%A1/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Nginx 反向代理与负载均衡
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Linux%E8%BF%90%E7%BB%B4/Web%E6%9C%8D%E5%8A%A1/LNMP%E6%9E%B6%E6%9E%84%E9%83%A8%E7%BD%B2/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    LNMP 架构部署
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Linux%E8%BF%90%E7%BB%B4/Web%E6%9C%8D%E5%8A%A1/Nginx%E9%AB%98%E5%8F%AF%E7%94%A8Keepalived/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Nginx 高可用 Keepalived
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Linux%E8%BF%90%E7%BB%B4/Web%E6%9C%8D%E5%8A%A1/Nginx%20HTTPS%E9%85%8D%E7%BD%AE/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Nginx HTTPS 配置
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_4" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../Linux%E8%BF%90%E7%BB%B4/%E6%95%B0%E6%8D%AE%E5%BA%93%E4%B8%8E%E4%B8%AD%E9%97%B4%E4%BB%B6/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    数据库与中间件
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    数据库与中间件
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_5" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../Linux%E8%BF%90%E7%BB%B4/%E5%AE%B9%E5%99%A8%E4%B8%8E%E4%BA%91%E5%8E%9F%E7%94%9F/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    容器与云原生
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    容器与云原生
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_6" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../Linux%E8%BF%90%E7%BB%B4/%E8%87%AA%E5%8A%A8%E5%8C%96%E4%B8%8E%E7%9B%91%E6%8E%A7/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    自动化与监控
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_4_6" id="__nav_4_6_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    自动化与监控
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Linux%E8%BF%90%E7%BB%B4/%E8%87%AA%E5%8A%A8%E5%8C%96%E4%B8%8E%E7%9B%91%E6%8E%A7/Rsync%E4%B8%8Elsync%E6%96%87%E4%BB%B6%E5%90%8C%E6%AD%A5/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Rsync 与 lsync 文件同步
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_6_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_4_6_3" id="__nav_4_6_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ansible
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_4_6_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_6_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Ansible
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Linux%E8%BF%90%E7%BB%B4/%E8%87%AA%E5%8A%A8%E5%8C%96%E4%B8%8E%E7%9B%91%E6%8E%A7/ansible/ansible%E5%9F%BA%E7%A1%80/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ansible基础
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Linux%E8%BF%90%E7%BB%B4/%E8%87%AA%E5%8A%A8%E5%8C%96%E4%B8%8E%E7%9B%91%E6%8E%A7/ansible/kejilion%E8%84%9A%E6%9C%AC%E5%B7%A5%E5%85%B7%E7%AE%B1/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    kejilion脚本工具箱
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Linux%E8%BF%90%E7%BB%B4/%E8%87%AA%E5%8A%A8%E5%8C%96%E4%B8%8E%E7%9B%91%E6%8E%A7/ansible/%E4%BD%BF%E7%94%A8ansible%E5%AE%89%E8%A3%85AnsibleGalaxy%E7%9A%84roles/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    使用ansible安装Ansible Galaxy的roles
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Linux%E8%BF%90%E7%BB%B4/%E8%87%AA%E5%8A%A8%E5%8C%96%E4%B8%8E%E7%9B%91%E6%8E%A7/ansible/%E4%BD%BF%E7%94%A8ansible%E6%89%B9%E9%87%8F%E5%AE%89%E8%A3%85docker/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    使用ansible批量安装docker
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../Linux%E8%BF%90%E7%BB%B4/%E8%87%AA%E5%8A%A8%E5%8C%96%E4%B8%8E%E7%9B%91%E6%8E%A7/ansible/%E8%87%AA%E5%8A%A8%E5%8C%96%E5%B7%A5%E5%85%B7pssh%E5%92%8Cansible/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    自动化工具pssh和ansible
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_7" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../Linux%E8%BF%90%E7%BB%B4/%E9%A1%B9%E7%9B%AE%E7%BB%83%E4%B9%A0/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    项目练习
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    项目练习
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Shell脚本编程
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Shell脚本编程
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    1_Shell脚本编程之基础语法
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../day02_Shell%E8%84%9A%E6%9C%AC%E7%BC%96%E7%A8%8B%E4%B9%8B%E6%B5%81%E7%A8%8B%E7%BB%93%E6%9E%84/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    2_Shell脚本编程之流程结构
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../day03_Shell%E5%87%BD%E6%95%B0%E4%B8%8E%E6%AD%A3%E5%88%99%E8%A1%A8%E8%BE%BE%E5%BC%8F/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    3_Shell函数与正则表达式
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../project/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    项目实战
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_6" id="__nav_6_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    项目实战
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../project/01-%E7%BB%9F%E4%B8%80%E5%BA%95%E5%B1%82%E5%9F%BA%E5%BA%A7/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    统一底层基座
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../project/02-Portainer%E7%AE%A1%E7%90%86%E5%8F%B0/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Portainer 可视化管理台（中文版）
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../project/03-%E4%B8%80%E9%94%AE%E9%83%A8%E7%BD%B2%E8%84%9A%E6%9C%AC/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Shell 一键部署
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    地址与账号总览
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    地址与账号总览
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../%E5%9C%B0%E5%9D%80%E4%B8%8E%E8%B4%A6%E5%8F%B7%E6%80%BB%E8%A7%88/docker/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Docker 运维
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../%E5%9C%B0%E5%9D%80%E4%B8%8E%E8%B4%A6%E5%8F%B7%E6%80%BB%E8%A7%88/nginx/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Nginx 运维
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../%E5%9C%B0%E5%9D%80%E4%B8%8E%E8%B4%A6%E5%8F%B7%E6%80%BB%E8%A7%88/%E6%9C%8D%E5%8A%A1%E4%B8%8E%E8%B4%A6%E5%8F%B7%E6%80%BB%E8%A7%88/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    服务地址与账号总览
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="目录">
+  
+  
+  
+    
+  
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+  <nav class="md-tags" >
+    
+      
+      
+      
+      
+        <a href="../../tags/#tag:shell脚本编程" class="md-tag">Shell脚本编程</a>
+      
+    
+  </nav>
+
+
+
+<h1 id="1_shell">1_Shell脚本编程之基础语法<a class="headerlink" href="#1_shell" title="Permanent link">&para;</a></h1>
+<h1 id="shell">一、Shell基础知识<a class="headerlink" href="#shell" title="Permanent link">&para;</a></h1>
+<h2 id="1-shell">1. Shell概述<a class="headerlink" href="#1-shell" title="Permanent link">&para;</a></h2>
+<p>Shell是一个命令解释器，它的作用是解释执行用户输入的命令及程序，用户每输入一条命令，Shell就解释执行一条。这种从键盘一输入命令，就可以立即得到回应的对话方式，称为交互的方式。</p>
+<p>Shell存在于操作系统的最外层，负责与用户直接对话，把用户的输入解释给操作系统，并处理各种各样的操作系统的输出结果，然后输出到屏幕返回给用户。输入系统用户名和密码并登录到Linux后的所有操作都是由Shell解释与执行的。</p>
+<p><img alt="图片" src="https://cdn.nlark.com/yuque/0/2025/png/33626192/1763026587198-4847b494-cba7-4606-8afe-72e8c16a6a08.png?x-oss-process=image%2Fwatermark%2Ctype_d3F5LW1pY3JvaGVp%2Csize_28%2Ctext_Vng6QXdzX2traw%3D%3D%2Ccolor_FFFFFF%2Cshadow_50%2Ct_80%2Cg_se%2Cx_10%2Cy_10" /></p>
+<p>理解了Shell之后，在理解Shell脚本就简单了。当命令或程序语句不在命令行下执行，而是通过一个程序文件来执行时，该程序就被称为Shell脚本。如果在Shell脚本里内置了很多条命令、语句及循环控制，然后将这些命令一次性执行完毕，这种通过文件执行脚本的方式称为非交互的方式。Shell脚本类似于DOS系统下的批处理程序（早期扩展名为.bat），用户可以在Shell脚本中敲入一系列命令及命令语句组合。这些命令、变量和流程控制语句等有机的结合起来，就形成了强大的Shell脚本。</p>
+<p>Shell应用场景：</p>
+<p>① 简化传统运维流程</p>
+<p>② 编写日常巡检脚本</p>
+<p>③ 软件安装配置流程化</p>
+<p>④ 方便进行日志分析与处理 =&gt; 软件日志 =&gt; 系统日志/var/log</p>
+<p>案例：入门案例</p>
+<p><code>vim messages.sh</code></p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code><span class="ch">#!/bin/bash</span>
+<span class="nb">cd</span><span class="w"> </span>/var/log
+cat<span class="w"> </span>/dev/null<span class="w"> </span>&gt;<span class="w"> </span>messages
+<span class="nb">echo</span><span class="w"> </span><span class="s2">"Log cleaned up."</span>
+</code></pre></div>
+
+<p>代码解析：</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code>#!/bin/bash代表声明Shell解析器（代表将来下方代码默认会调用/bin/bash进行解析）
+cd切换目录
+/dev/null空设备，读取里面的内容，重定向到某个文件，代表对文件进行清空操作
+echo输出
+</code></pre></div>
+
+<p>由于是Shell脚本程序，通常期后缀名.sh，代码编写完成后，还需要为其添加x权限，通过./脚本执行</p>
+<p>小结：</p>
+<p>① Shell解析器：解析用户输入的命令或者程序</p>
+<p>② Shell应用场景：简化运维流程、日常巡检、批量化软件安装与配置等等</p>
+<h2 id="2-shell">2.  Shell编程中的变量<a class="headerlink" href="#2-shell" title="Permanent link">&para;</a></h2>
+<p>作用：在Shell脚本程序中，某个内容需要被重复多次执行。有两种实现方式</p>
+<p>① 每次执行时，把这块内容重新编写一遍</p>
+<p>② 可以把这块内容定义为一个变量，不需要重复编写，用到只要使用变量的名称即可。</p>
+<p>path="/var/log"</p>
+<p>$path可以反复引用/var/log路径！！！</p>
+<blockquote>
+<p>变量是Shell程序编写的最小单元，作用：可以用于简化重复性的操作！！！</p>
+</blockquote>
+<hr />
+<p>① 变量是存储数据的容器</p>
+<p>② 变量中存储的数据是临时的（shell脚本执行过程中有效，shell脚本结束，变量也会随之失效）</p>
+<p>③ 变量在程序运行过程中是可以发生变化的</p>
+<p>基本语法：</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code><span class="nv">变量</span><span class="o">=</span>变量的值
+</code></pre></div>
+
+<p>注意：=日常生活中叫做等号，但是我们脚本中，将其称之为赋值运算符；执行顺序从右向左执行</p>
+<p>示例代码：</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code><span class="o">[</span>root@itheima<span class="w"> </span>~<span class="o">]</span><span class="w"> </span><span class="c1"># name='itheima'</span>
+<span class="o">[</span>root@itheima<span class="w"> </span>~<span class="o">]</span><span class="w"> </span><span class="c1"># echo $name</span>
+Shift<span class="w"> </span>+<span class="w"> </span><span class="nv">4</span><span class="w"> </span><span class="o">=</span><span class="w"> </span>$
+</code></pre></div>
+
+<blockquote>
+<p>注意事项：=等号两边不能有空格 ！变量名可以自定义，但是要满足一定的命名规则。</p>
+</blockquote>
+<p>总结：</p>
+<p>变量核心作用？存储数据，如果在shell脚本中，某个数据需要被重复使用就可以使用变量！</p>
+<p>变量有三句话：① 变量存储数据的容器 ② 变量中存储的数据是临时的 ③ 变量中存储的数据可以发生变化</p>
+<h2 id="3">3.  变量的命名规则<a class="headerlink" href="#3" title="Permanent link">&para;</a></h2>
+<p>作用：指导我们如何定义变量的名称！！！</p>
+<hr />
+<p>变量名称只能由字母、数字或下划线组成  =&gt;  a-zA-Z、0-9、_</p>
+<p>不能以数字开头</p>
+<p>严格区分大小写</p>
+<p>不能使用Shell中保留的关键字 =&gt; test、if、for</p>
+<p>判断题：</p>
+<p>① <code>$1</code> 是一个合法的Shell变量名，对么？（错误）</p>
+<p>② <code>my_var</code> 是一个合法的Shell变量名，对么？（正确）</p>
+<p>③ <code>2nd_var</code> 是一个合法的Shell变量名，对么？（错误）</p>
+<p>④ <code>MY-VAR</code> 是一个合法的Shell变量名，对么？（错误）</p>
+<p>总结：</p>
+<p>变量的命名规则，变量不能随意命名，只能是字母 + 数字 + 下划线组成，不能以数字开头，区分大小写</p>
+<p>建议使用英文单词或者拼音作为变量名称</p>
+<p>name="Tom"</p>
+<p>age=23</p>
+<p>address="郑州市"</p>
+<h2 id="4">4.  变量的种类<a class="headerlink" href="#4" title="Permanent link">&para;</a></h2>
+<p>变量可以分为两大类：局部变量 与 环境变量（全局变量）</p>
+<p>局部变量，只能在创建它们的Shell函数或Shell脚本中使用。一般由开发者在开发脚本程序时创建。</p>
+<p>name="itheima"</p>
+<p>环境变量，可以在创建它们的Shell及其派生出来的任意子进程Shell中使用，环境变量又可以分为自定义环境变量和bash内置的环境变量。</p>
+<p>export 变量名称=变量的值，注意事项：环境变量，一般官方建议是全大写，如HOME、PATH、MY_VAR</p>
+<p>🌀 疑问：什么是“当前 shell 及其子shell进程”？</p>
+<p>✅ 当前 shell</p>
+<ul>
+<li>就是你现在打开的终端窗口里运行的 shell。</li>
+<li>比如你在命令行输入 <code>echo $HOME</code>、<code>ls</code>，这些命令都在 <strong>当前 shell</strong> 中执行。</li>
+</ul>
+<p>✅ 子进程（subprocess）</p>
+<ul>
+<li>当你在 shell 中运行一个 <strong>脚本</strong> 或调用一个 <strong>命令</strong>，它会创建一个新的 shell 进程，这个就叫“子进程”。</li>
+<li>比如你运行：</li>
+</ul>
+<div class="codehilite" data-lang="bash"><pre><span></span><code>bash<span class="w"> </span>myscript.sh
+</code></pre></div>
+
+<p>这个 <code>bash</code> 就是一个新的子 shell（子进程）。</p>
+<p>父子shell效果图：</p>
+<p><img alt="图片" src="https://cdn.nlark.com/yuque/0/2025/png/33626192/1763026587280-1e724cc1-5703-4da7-8bac-19dcd9a32b20.png?x-oss-process=image%2Fwatermark%2Ctype_d3F5LW1pY3JvaGVp%2Csize_30%2Ctext_Vng6QXdzX2traw%3D%3D%2Ccolor_FFFFFF%2Cshadow_50%2Ct_80%2Cg_se%2Cx_10%2Cy_10" /></p>
+<p>小结：</p>
+<p>shell脚本中，变量一共有两种：（局部变量） 和  （环境变量）</p>
+<p>局部变量直接定义即可 =》变量=变量的值</p>
+<p>环境变量需要通过export定义 =》 export 大写变量=变量的值</p>
+<blockquote>
+<p>面试题：shell中局部变量与环境有何区别？</p>
+</blockquote>
+<p>答：</p>
+<p>局部变量只能在函数或者当前shell环境中有效，无法在其派生shell环境中使用</p>
+<p>环境变量既可以在当前shell环境中使用，也可以在其派生的shell环境中使用</p>
+<h2 id="5">5.  环境变量<a class="headerlink" href="#5" title="Permanent link">&para;</a></h2>
+<p>环境变量是操作系统用来存储系统和用户配置信息的变量，Shell 和应用程序通过它来获取重要信息，例如当前用户、命令路径、终端类型等。Shell 通过这些变量确保命令能正确执行。</p>
+<p>Java =&gt; 运行环境 =&gt; JDK</p>
+<p>Java程序运行过程中，可以通过环境变量自动寻找JDK相关信息，方便程序运行</p>
+<p>环境变量的特点：</p>
+<p>① 系统全局性：环境变量对所有进程有效，任何程序（如编辑器、Shell 脚本等）都可以使用这些变量。</p>
+<p>② 临时与永久：在命令行中定义的环境变量只在当前会话中有效，一旦退出，变量就会消失。如果希望永久保存，需要将变量添加到特定的配置文件中。=&gt; /etc/profile</p>
+<p>按照系统规范，所有环境变量的名字均采用大写形式。在将环境变量应用于用户进程程序之前，都应该用export命令导出定义。</p>
+<p>例如：正确的环境变量定义方法为<code>export MYHOME=/home/itheima</code></p>
+<p>有一些环境变量，比如 <code>HOME</code>（用户家目录）、<code>PATH</code>（环境变量中包含的路径）、<code>SHELL</code>（Shell 类型）、<code>USER</code>（用户名）、<code>PWD</code>（当前工作目录）等，这些变量在用户登录时由系统自动设置。</p>
+<p>如果想要设置环境变量，就要在给变量赋值之后或在设置变量时使用export命令，如下图所示：</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code><span class="nb">export</span><span class="w">  </span><span class="nv">变量名</span><span class="o">=</span>变量的值
+<span class="nv">变量名</span><span class="o">=</span>变量的值<span class="w">  </span><span class="p">;</span><span class="w">  </span><span class="nb">export</span><span class="w"> </span>变量名
+</code></pre></div>
+
+<p>除了export命令，我们还可以使用declare –x完成同样的功能。</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code><span class="nb">declare</span><span class="w">  </span>–x<span class="w">  </span><span class="nv">变量名</span><span class="o">=</span>变量的值
+</code></pre></div>
+
+<blockquote>
+<p>注意：以上设置请不要在变量名前面添加$符号</p>
+</blockquote>
+<p>☆ 临时设置：可以在命令行中直接设置，但退出会话后会丢失。</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code><span class="nb">export</span><span class="w"> </span><span class="nv">MYHOME</span><span class="o">=</span>/home/itheima
+</code></pre></div>
+
+<p>扩展：环境变量不仅可以在当前shell环境中使用，还可以在派生的子shell环境中使用</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code><span class="c1"># 当前环境</span>
+<span class="nb">echo</span><span class="w"> </span><span class="nv">$MYHOME</span>
+
+<span class="c1"># 派生环境（子Shell环境）</span>
+bash<span class="w"> </span>-c<span class="w"> </span><span class="s1">'echo $MYHOME'</span>
+
+注：在Shell脚本中，单引号和双引号是有区别的，以上案例只能使用单引号！！！
+</code></pre></div>
+
+<p>☆ 永久设置：如果希望变量在每次登录时都有效，需要将其添加到配置文件中：</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code>用户级别：~/.bash_profile<span class="w"> </span>或<span class="w"> </span>~/.bashrc
+</code></pre></div>
+
+<div class="codehilite" data-lang="bash"><pre><span></span><code>系统级别：/etc/profile<span class="w"> </span>或<span class="w"> </span>/etc/bashrc
+注意：如果在以上文件中添加了环境变量，一定要记得通过source<span class="w"> </span>/etc/profile或者source<span class="w"> </span>/etc/bashrc重新加载，让环境变量生效
+</code></pre></div>
+
+<p>问题：以上文件为什么还要强调<code>用户级别</code>与<code>系统级别</code>?</p>
+<p>答：</p>
+<p>用户级别的文件，只针对当前登录账号有效。比如你在root账号下进行设置，这个环境变量只针对root账号有效，其他账号，无法读取这个环境变量。</p>
+<p>系统级别的文件，不仅针对当前账号有效，还针对所有系统账号都有效！</p>
+<p>所有环境变量名称通常采用大写字母，且必须使用 <code>export</code> 命令导出，才能让其对子进程有效。</p>
+<p>总结：</p>
+<p>在Shell脚本编程中，变量一共分为（环境变量）和（普通变量/局部变量）？</p>
+<p>环境变量在定义时，建议变量名称（全大写）</p>
+<p>配置环境变量时，如果在命名行通过export定义，是临时的还是永久的？临时的</p>
+<p>如果想配置为永久，可以放置在哪些文件？(<code>/etc/profile</code>、<code>/etc/bashrc</code>、<code>~/.bash_profile</code>或<code>~/.bashrc</code>)</p>
+<h2 id="6-jdk">6.  案例：生产环境下JDK环境变量的配置<a class="headerlink" href="#6-jdk" title="Permanent link">&para;</a></h2>
+<p>JDK作用：解析与运行Java程序，所有Java程序（Tomcat、MyCAT）=》 环境变量中寻找JDK =》JDK</p>
+<p>JAVA_HOME、PATH、CLASSPATH（Java依赖库、依赖包）</p>
+<hr />
+<p>回顾rpm命令：离线安装、卸载</p>
+<p>搜索软件</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code>rpm<span class="w">  </span>-qa<span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span>java
+-q<span class="w"> </span>：query查询
+-a<span class="w"> </span>：all所有
+</code></pre></div>
+
+<p>安装软件</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code>rpm<span class="w"> </span>-ivh<span class="w"> </span>xxx.rpm
+-i<span class="w"> </span>：install安装
+-vh：显示安装进度
+</code></pre></div>
+
+<p>卸载软件</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code>rpm<span class="w"> </span>-e<span class="w">  </span>java-1.8.0-openjdk-headless-1.8.0.362.b09-4.el9.x86_64
+-e：普通卸载
+--nodeps：强制卸载（有风险）
+</code></pre></div>
+
+<p>传统配置(一步一步操作)</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code><span class="c1"># 清理系统自带JDK环境</span>
+rpm<span class="w"> </span>-e<span class="w"> </span>java-1.8.0-openjdk-headless-1.8.0.362.b09-4.el9.x86_64<span class="w"> </span>--nodeps
+
+<span class="c1"># 上传压缩包到Linux</span>
+<span class="c1"># 创建工作目录并解压jdk</span>
+mkdir<span class="w"> </span>-p<span class="w"> </span>/export/server
+tar<span class="w"> </span>-xf<span class="w"> </span>jdk-8u241-linux-x64.tar.gz<span class="w"> </span>-C<span class="w"> </span>/export/server/
+
+<span class="c1"># vim /etc/profile</span>
+<span class="nb">export</span><span class="w"> </span><span class="nv">JAVA_HOME</span><span class="o">=</span>/export/server/jdk1.8.0_241
+<span class="nb">export</span><span class="w"> </span><span class="nv">PATH</span><span class="o">=</span><span class="nv">$PATH</span>:<span class="nv">$JAVA_HOME</span>/bin
+<span class="nb">export</span><span class="w"> </span><span class="nv">CLASSPATH</span><span class="o">=</span>.:<span class="nv">$JAVA_HOME</span>/lib/dt.jar:<span class="nv">$JAVA_HOME</span>/lib/tools.jar
+
+<span class="c1"># 让环境变量生效</span>
+<span class="nb">source</span><span class="w"> </span>/etc/profile
+</code></pre></div>
+
+<p>设置JDK环境变量（Shell脚本方式）</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code><span class="c1"># vim jdk.sh</span>
+<span class="c1">#!/bin/bash</span>
+<span class="c1">#卸载系统自带的JDK</span>
+rpm<span class="w"> </span>-e<span class="w"> </span>java-1.8.0-openjdk-headless-1.8.0.362.b09-4.el9.x86_64<span class="w"> </span>--nodeps
+<span class="c1">#创建目录</span>
+mkdir<span class="w"> </span>-p<span class="w"> </span>/export/server
+<span class="c1">#对JDK软件包解压</span>
+tar<span class="w"> </span>-xf<span class="w"> </span>jdk-8u241-linux-x64.tar.gz<span class="w"> </span>-C<span class="w"> </span>/export/server/
+<span class="c1">#配置JDK环境变量 =&gt; 把配置信息 =&gt; /etc/profile</span>
+<span class="nb">echo</span><span class="w"> </span><span class="s1">'export JAVA_HOME=/export/server/jdk1.8.0_241'</span><span class="w"> </span>&gt;&gt;<span class="w"> </span>/etc/profile
+<span class="nb">echo</span><span class="w"> </span><span class="s1">'export PATH=$PATH:$JAVA_HOME/bin'</span><span class="w"> </span>&gt;&gt;<span class="w"> </span>/etc/profile
+<span class="nb">echo</span><span class="w"> </span><span class="s1">'export CLASSPATH=.:$JAVA_HOME/lib/dt.jar:$JAVA_HOME/lib/tools.jar'</span><span class="w"> </span>&gt;&gt;<span class="w"> </span>/etc/profile
+<span class="c1">#刷新/etc/profile文件</span>
+<span class="nb">source</span><span class="w"> </span>/etc/profile
+</code></pre></div>
+
+<p>让以上配置立即生效</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code><span class="nb">source</span><span class="w"> </span>jdk.sh
+</code></pre></div>
+
+<blockquote>
+<p>source不同于bash命令，source命令不仅可以让source /etc/profile在派生子shell中执行，也可以让父shell也一起受到影响。记住：只要脚本中有source命令，则脚本执行也需要通过source!!!</p>
+</blockquote>
+<p>验证JDK是否配置成功</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code>java<span class="w"> </span>-version
+</code></pre></div>
+
+<blockquote>
+<p>注意：如果Shell脚本中包含source命令，则脚本的执行必须采用source 脚本名称.sh</p>
+</blockquote>
+<p>扩展：shell脚本在执行过程中，如果遇到报错，代码是否会往下继续执行？</p>
+<p>答：会！！！</p>
+<h2 id="7">7.  显示与删除环境变量<a class="headerlink" href="#7" title="Permanent link">&para;</a></h2>
+<div class="codehilite" data-lang="bash"><pre><span></span><code><span class="nb">echo</span><span class="w"> </span><span class="nv">$HOME</span><span class="w">          </span><span class="c1"># 用户的家目录</span>
+<span class="nb">echo</span><span class="w"> </span><span class="nv">$UID</span><span class="w">               </span><span class="c1"># 当前用户的UID，相当于id –u</span>
+<span class="nb">echo</span><span class="w"> </span><span class="nv">$PWD</span><span class="w">             </span><span class="c1"># 当前工作目录的绝对路径名</span>
+<span class="nb">echo</span><span class="w"> </span><span class="nv">$SHELL</span><span class="w">         </span><span class="c1"># 当前SHELL</span>
+<span class="nb">echo</span><span class="w"> </span><span class="nv">$USER</span><span class="w">           </span><span class="c1"># 当前用户</span>
+</code></pre></div>
+
+<p>用env（printenv）显示默认环境变量：</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code>env
+</code></pre></div>
+
+<p>显示环境变量</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code><span class="nb">echo</span><span class="w"> </span><span class="nv">$USER</span>
+itheima
+</code></pre></div>
+
+<p>用unset消除本地变量和环境变量</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code><span class="nb">unset</span><span class="w"> </span>USER
+<span class="nb">echo</span><span class="w"> </span><span class="nv">$USER</span>
+</code></pre></div>
+
+<blockquote>
+<p>unset移除变量时，不需要添加$美元符号，直接使用变量名称即可</p>
+</blockquote>
+<p>总结：</p>
+<p>获取变量信息 =&gt; （echo $变量名称）=&gt;   还可以通过env指令获取所有环境变量</p>
+<p>移除/消除某个变量 =&gt; （unset 变量名称）</p>
+<h2 id="8">8.  环境变量初始化与对应文件的生效顺序<a class="headerlink" href="#8" title="Permanent link">&para;</a></h2>
+<p>环境变量一共有4个文件：/etc/profile、/etc/bashrc、~/.bash_profile、~/.bashrc</p>
+<p>本节目标：理解它们之间的关系（谁先加载谁后加载）</p>
+<p>理解的设置。这些文件可统称为系统环境文件。bash检查的环境变量文件的情况取决于系统运行Shell的方式。系统运行Shell的方式一般有3种：</p>
+<p>① 通过系统用户登录后默认运行的Shell（/bin/bash）</p>
+<p>② 非登录交互式运行Shell =&gt; 直接输入bash指令</p>
+<p>③ 执行脚本运行非交互式Shell</p>
+<p>当用户登录Linux系统时，Shell会作为登录Shell启动。</p>
+<p>此时登录Shell加载环境变量顺序：</p>
+<p><img alt="图片" src="https://cdn.nlark.com/yuque/0/2025/jpg/33626192/1763026587345-f82f889a-fdb0-46a7-bc4b-32ab411ef607.jpg?x-oss-process=image%2Fwatermark%2Ctype_d3F5LW1pY3JvaGVp%2Csize_22%2Ctext_Vng6QXdzX2traw%3D%3D%2Ccolor_FFFFFF%2Cshadow_50%2Ct_80%2Cg_se%2Cx_10%2Cy_10" /></p>
+<p>用户登录系统后首先会加载/etc/profile全局环境变量文件，这是Linux系统上默认的Shell主环境变量文件。系统上每个用户登录都会加载这个文件。</p>
+<p>当加载完/etc/profile文件后，才会执行/etc/profile.d 目录下的脚本文件，这个目录下的脚本文件有很多，例如：系统的字符集设置(/etc/sysconfig/i18n) 等。</p>
+<p>之后开始运行<img alt="数学公式" src="https://cdn.nlark.com/yuque/__latex/53482ff639e738a027387bd764dc7f5d.svg" />HOME/.bashrc</p>
+<p>(用户环境变量文件)，如果有，则执行，如果没有，则不执行。在$HOME/.bashrc 文件中又会去 找/etc/bashrc (全局环境变量文件)，如果有，则执行，如果没有，则不执行。</p>
+<p>如果用户的Shell不是登录时启动的(比如手动敲下bash时启动或者其他不需要输入密码的登录及远程SSH连接情况)，那么这种非登录Shell只会加载<img alt="数学公式" src="https://cdn.nlark.com/yuque/__latex/cd07f2420db0332d149825538e94e000.svg" />HOME/.bashrc 或者/etc/bashrc, 而不是$HOME/.bash_profile 或/etc/profile。</p>
+<p>小结：</p>
+<blockquote>
+<p>用户环境变量配置在：$HOME/.bashrc文件中</p>
+<p>全局环境变量配置在：/etc/bashrc文件中</p>
+<p>不管用户还是全局的环境变量，建议不要放在$HOME/.bash_profile和/etc/profile中</p>
+</blockquote>
+<h2 id="9-shell">9.  案例：Shell设置登陆提示的两种方式<a class="headerlink" href="#9-shell" title="Permanent link">&para;</a></h2>
+<p>第一种方式是在/etc/motd里增加提示的字符串，如下：</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code><span class="o">[</span>root@itheima<span class="w"> </span>~<span class="o">]</span><span class="w"> </span><span class="c1"># vim /etc/motd   # 文件里仅为字符串内容</span>
+welcome<span class="w"> </span>to<span class="w"> </span>itheima<span class="w"> </span>yunwei<span class="w"> </span>training.
+</code></pre></div>
+
+<p>第二种方式是在/etc/profile.d/下面增加如下脚本：</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code><span class="o">[</span>root@itheima<span class="w"> </span>~<span class="o">]</span><span class="w"> </span><span class="c1"># vim /etc/profile.d/myshell.sh  # myshell.sh为此目录下的脚本文件</span>
+<span class="nb">echo</span><span class="w"> </span><span class="s1">'welcome to itheima yunwei training.'</span>
+</code></pre></div>
+
+<blockquote>
+<p>注意事项：若要在登陆后初始化或显示加载内容，则把脚本文件放在/etc/profile.d/下即可（无须加执行权限）</p>
+</blockquote>
+<p>注：以上操作设置完毕后，都需要重新创建ssh连接，否则无法直接看到效果！</p>
+<h2 id="10">10.  单引号与双引号的区别（面试）<a class="headerlink" href="#10" title="Permanent link">&para;</a></h2>
+<p>在定义文本（字符串）时，单引号和双引号效果一致的，但是如果定义的文本内容中存在变量时。两者有所不同：</p>
+<p>① 单引号中的变量无法解析，系统会原样输出（把变量当做一个文本信息）</p>
+<p>② 双引号中的变量是可以正常解析的，系统会把变量先翻译为对应的内容，然后进行显示</p>
+<p>变量定义时，变量的内容可以用单引号或双引号引起来，也可以不加引号。</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code><span class="nv">a</span><span class="o">=</span><span class="m">192</span>.168.88.100
+<span class="nv">b</span><span class="o">=</span><span class="s1">'192.168.88.100'</span>
+<span class="nv">c</span><span class="o">=</span><span class="s2">"192.168.88.100"</span>
+
+<span class="nb">echo</span><span class="w"> </span><span class="s2">"a=</span><span class="nv">$a</span><span class="s2">"</span>
+<span class="nb">echo</span><span class="w"> </span><span class="s2">"b=</span><span class="nv">$b</span><span class="s2">"</span>
+<span class="nb">echo</span><span class="w"> </span><span class="s2">"c=</span><span class="si">${</span><span class="nv">c</span><span class="si">}</span><span class="s2">"</span>
+</code></pre></div>
+
+<p>结论：针对字符串类型的数据，是否添加引号，其效果完全一样！</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code><span class="nv">a</span><span class="o">=</span><span class="m">192</span>.168.88.200
+<span class="nv">b</span><span class="o">=</span><span class="s1">'192.168.88.200'</span>
+<span class="nv">c</span><span class="o">=</span><span class="s2">"192.168.88.200"</span>
+
+<span class="nv">a</span><span class="o">=</span><span class="m">192</span>.168.88.100-<span class="nv">$a</span>
+<span class="nv">b</span><span class="o">=</span><span class="s1">'192.168.88.100-$b'</span>
+<span class="nv">c</span><span class="o">=</span><span class="s2">"192.168.88.100-</span><span class="nv">$c</span><span class="s2">"</span>
+
+<span class="nb">echo</span><span class="w"> </span><span class="s2">"a=</span><span class="nv">$a</span><span class="s2">"</span>
+<span class="nb">echo</span><span class="w"> </span><span class="s2">"b=</span><span class="nv">$b</span><span class="s2">"</span>
+<span class="nb">echo</span><span class="w"> </span><span class="s2">"c=</span><span class="si">${</span><span class="nv">c</span><span class="si">}</span><span class="s2">"</span>
+</code></pre></div>
+
+<p>结论：</p>
+<p>① 第一种形式，变量$a可以正常解析</p>
+<p>② 第二种形式，单引号中的变量无法正常解析，而是原样输出</p>
+<p>③ 第三种形式，双引号中的变量可以正常解析</p>
+<blockquote>
+<p>注：数字内容的变量定义可以不加引号，其他没有特别要求的字符串等定义最好都加上双引号，如果真的需要原样输出就加单引号，定义变量加双引号是最常见的使用场景。</p>
+</blockquote>
+<h2 id="11">11.  把命令执行结果赋值给变量<a class="headerlink" href="#11" title="Permanent link">&para;</a></h2>
+<p>把一个命令的结果作为变量的内容赋值的方法 =&gt; 变量=数字/字符串，我们还可以把命令的执行结果赋值给变量</p>
+<hr />
+<p>对需要获取命令结果的变量内容赋值的常见方法有两种：</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code><span class="nv">变量名</span><span class="o">=</span><span class="sb">`</span>ls<span class="sb">`</span><span class="w">   </span><span class="c1"># ``反撇号</span>
+<span class="nv">变量名</span><span class="o">=</span><span class="k">$(</span>ls<span class="k">)</span><span class="w">   </span><span class="c1"># $(命令)</span>
+</code></pre></div>
+
+<p>案例演示：</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code><span class="nv">CMD1</span><span class="o">=</span><span class="sb">`</span>ls<span class="sb">`</span>
+<span class="nb">echo</span><span class="w"> </span><span class="nv">$CMD</span>
+</code></pre></div>
+
+<div class="codehilite" data-lang="bash"><pre><span></span><code><span class="nv">CMD2</span><span class="o">=</span><span class="k">$(</span><span class="nb">pwd</span><span class="k">)</span>
+<span class="nb">echo</span><span class="w"> </span><span class="nv">$CMD2</span>
+</code></pre></div>
+
+<div class="codehilite" data-lang="bash"><pre><span></span><code><span class="nv">CMD3</span><span class="o">=</span><span class="k">$(</span>date<span class="w"> </span>+<span class="w"> </span>%F<span class="k">)</span>
+<span class="nb">echo</span><span class="w"> </span><span class="nv">$CMD3</span>
+
+%F：年-月-日
+%Y-%m-%d：年-月-日
+</code></pre></div>
+
+<p>小结：</p>
+<p>可以把命名的执行结果赋值给变量 =&gt;</p>
+<p>变量=<code>命令</code></p>
+<p>变量=$(命令)</p>
+<h2 id="12-shell">12.  Shell中特殊且重要的内置变量（面试）<a class="headerlink" href="#12-shell" title="Permanent link">&para;</a></h2>
+<p>在Shell中存在一些特殊且重要的变量，例如1、$#，我们称之为特殊位置参数变量。要从命令行、函数或脚本执行等处传递参数时，就需要在Shell脚本中使用位置参数变量。</p>
+<table>
+<thead>
+<tr>
+<th>变量</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>$0</td>
+<td>当前脚本的文件名。</td>
+</tr>
+<tr>
+<td>$n（n≥1）</td>
+<td>传递给脚本或函数的参数。n 是一个数字，表示第几个参数。例如，第一个参数是 2。</td>
+</tr>
+<tr>
+<td>$#</td>
+<td>传递给脚本或函数的参数个数。</td>
+</tr>
+<tr>
+<td>$*</td>
+<td>传递给脚本或函数的所有参数，参数是一个整体，每一个变量参数之间以空格隔开。</td>
+</tr>
+<tr>
+<td>$@</td>
+<td>传递给脚本或函数的所有参数。参数是独立的，也是全部输出</td>
+</tr>
+<tr>
+<td>$?（重要）</td>
+<td>上个命令的退出状态或函数的返回值，执行成功返回0，没有成功则返回非0</td>
+</tr>
+<tr>
+<td>$$</td>
+<td>当前 Shell 进程 ID。对于 Shell 脚本，就是这些脚本所在的进程 ID。</td>
+</tr>
+<tr>
+<td>$!</td>
+<td>Shell最后运行的<code>后台进程</code>的PID</td>
+</tr>
+</tbody>
+</table>
+<p>说明：由于暂时没有学到后台运行操作，大家可以通过以下方式实现</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code>top<span class="w"> </span><span class="p">&amp;</span>
+<span class="nb">echo</span><span class="w"> </span><span class="nv">$!</span>
+</code></pre></div>
+
+<p>案例演示：</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code><span class="o">[</span>root@itheima<span class="w"> </span>~<span class="o">]</span><span class="c1"># cat 1.sh</span>
+<span class="c1">#!/bin/bash</span>
+<span class="nb">echo</span><span class="w"> </span><span class="s2">"</span><span class="nv">$0</span><span class="s2"> = </span><span class="nv">$0</span><span class="s2">"</span>
+<span class="nb">echo</span><span class="w"> </span><span class="s2">"</span><span class="nv">$#</span><span class="s2"> = </span><span class="nv">$#</span><span class="s2">"</span>
+<span class="nb">echo</span><span class="w"> </span><span class="s2">"</span><span class="nv">$*</span><span class="s2"> = </span><span class="nv">$*</span><span class="s2">"</span>
+<span class="nb">echo</span><span class="w"> </span><span class="s2">"</span><span class="nv">$@</span><span class="s2"> = </span><span class="nv">$@</span><span class="s2">"</span>
+<span class="nb">echo</span><span class="w"> </span><span class="s2">"</span><span class="nv">$1</span><span class="s2"> = </span><span class="nv">$1</span><span class="s2">"</span>
+<span class="nb">echo</span><span class="w"> </span><span class="s2">"</span><span class="nv">$2</span><span class="s2"> = </span><span class="nv">$2</span><span class="s2">"</span>
+<span class="nb">echo</span><span class="w"> </span><span class="s2">"</span><span class="nv">$3</span><span class="s2"> = </span><span class="nv">$3</span><span class="s2">"</span>
+<span class="nb">echo</span><span class="w"> </span><span class="s2">"</span><span class="nv">$11</span><span class="s2"> = </span><span class="si">${</span><span class="nv">11</span><span class="si">}</span><span class="s2">"</span>
+<span class="nb">echo</span><span class="w"> </span><span class="s2">"</span><span class="nv">$12</span><span class="s2"> = </span><span class="si">${</span><span class="nv">12</span><span class="si">}</span><span class="s2">"</span>
+<span class="nb">echo</span><span class="w"> </span><span class="s2">"</span><span class="nv">$$</span><span class="s2">=</span><span class="nv">$$</span><span class="s2">"</span>
+
+执行操作
+<span class="o">[</span>root@itheima<span class="w"> </span>~<span class="o">]</span><span class="c1"># bash 1.sh a b c d</span>
+说明：a、b、c、d都是外部传入脚本的参数！
+</code></pre></div>
+
+<blockquote>
+<p>注意：如果想在Shell中输出一些特殊的符号，如$、#、等等，建议使用反斜杠进行转义，就是把这些符号当做一个普通在字符直接输出（不进行系统层面的解析）</p>
+</blockquote>
+<p>案例演示：@区别</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code><span class="o">[</span>root@itheima<span class="w"> </span>~<span class="o">]</span><span class="w"> </span>cat<span class="w"> </span><span class="m">2</span>.sh
+<span class="c1">#!/bin/bash</span>
+<span class="k">for</span><span class="w"> </span>i<span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="s2">"</span><span class="nv">$@</span><span class="s2">"</span>
+<span class="k">do</span>
+<span class="nb">echo</span><span class="w"> </span><span class="nv">$i</span>
+<span class="k">done</span>
+
+<span class="nb">echo</span><span class="w"> </span><span class="s2">"======我是分割线======="</span>
+
+<span class="k">for</span><span class="w"> </span>i<span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="s2">"</span><span class="nv">$*</span><span class="s2">"</span>
+<span class="k">do</span>
+<span class="nb">echo</span><span class="w"> </span><span class="nv">$i</span>
+<span class="k">done</span>
+</code></pre></div>
+
+<p>运行结果：</p>
+<p><img alt="图片" src="https://cdn.nlark.com/yuque/0/2025/jpg/33626192/1763026587419-16ed4bda-b65c-48c7-9bbe-360792d6fa90.jpg?x-oss-process=image%2Fwatermark%2Ctype_d3F5LW1pY3JvaGVp%2Csize_9%2Ctext_Vng6QXdzX2traw%3D%3D%2Ccolor_FFFFFF%2Cshadow_50%2Ct_80%2Cg_se%2Cx_10%2Cy_10" /></p>
+<p>总结：<code>$*和$@有何区别</code>？</p>
+<p>相同点：都可以用于接收所有的参数</p>
+<p>不同点：</p>
+<p>$*是把所有参数当做一个整体，参数之间空格隔开</p>
+<p>$@虽然也可以接收所有参数，但是其每个参数保存时依然是独立的</p>
+<h2 id="13-shell">13.  Shell运算符<a class="headerlink" href="#13-shell" title="Permanent link">&para;</a></h2>
+<p>算术运算：默认情况下，Shell就只能支持简单的整数运算</p>
+<ul>
+<li>
+<ul>
+<li>
+<ul>
+<li>/  %（取模，求余数）</li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+<h2 id="-">-<a class="headerlink" href="#-" title="Permanent link">&para;</a></h2>
+<p>*（Shift + 8）</p>
+<p>/</p>
+<p>% ：求余运算（返回除法运算中的余数，取模运算）</p>
+<p>9 % 4 = 1</p>
+<hr />
+<p>Bash Shell 的算术运算有四种使用方式:</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code>①<span class="w"> </span>使用<span class="w"> </span><span class="k">$((</span><span class="w"> </span>表达式<span class="w"> </span><span class="k">))</span><span class="w"> </span><span class="o">=</span>&gt;<span class="w"> </span>新版，推荐表达式两边保留一个空格
+②<span class="w"> </span>使用$<span class="o">[</span><span class="w"> </span>表达式<span class="w"> </span><span class="o">]</span><span class="w">     </span><span class="o">=</span>&gt;<span class="w"> </span>老版，推荐表达式两边保留一个空格
+③<span class="w"> </span>使用<span class="w"> </span>expr<span class="w"> </span>外部程式，乘法、括号需要加反斜杠转义<span class="w"> </span><span class="o">=</span>&gt;<span class="w"> </span>expr<span class="w"> </span><span class="m">1</span><span class="w"> </span><span class="se">\*</span><span class="w"> </span><span class="nv">2</span><span class="w"> </span><span class="o">=</span>&gt;<span class="w"> </span>注意：运算符两边必须有空格
+④<span class="w"> </span>使用let<span class="w"> </span>命令，赋值并运算，支持++、--，++在原有变量基础上+1，--在原有变量值基础上减-1
+</code></pre></div>
+
+<p>重点记住：$(( 表达式 )) 以及 let命令即可</p>
+<p>案例：</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code><span class="nb">echo</span><span class="w"> </span><span class="k">$((</span><span class="w"> </span><span class="m">1</span><span class="o">+</span><span class="m">1</span><span class="w"> </span><span class="k">))</span>
+<span class="nb">echo</span><span class="w"> </span><span class="k">$((</span><span class="w"> </span><span class="m">2</span><span class="o">-</span><span class="m">1</span><span class="w"> </span><span class="k">))</span>
+<span class="nb">echo</span><span class="w"> </span><span class="k">$((</span><span class="w"> </span><span class="m">2</span><span class="o">*</span><span class="m">3</span><span class="w"> </span><span class="k">))</span>
+<span class="nb">echo</span><span class="w"> </span><span class="k">$((</span><span class="w"> </span><span class="m">4</span><span class="o">/</span><span class="m">2</span><span class="w"> </span><span class="k">))</span>
+<span class="nb">echo</span><span class="w"> </span><span class="k">$((</span><span class="w"> </span><span class="m">9</span><span class="o">%</span><span class="m">4</span><span class="w"> </span><span class="k">))</span>
+</code></pre></div>
+
+<p>++ 与 -- 运算符：++就是在变量本身+1，--就是在变量本身-1</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code><span class="nv">i</span><span class="o">=</span><span class="m">1</span>
+<span class="nb">let</span><span class="w"> </span>i++
+<span class="nb">echo</span><span class="w"> </span><span class="nv">$i</span>
+</code></pre></div>
+
+<div class="codehilite" data-lang="bash"><pre><span></span><code><span class="nv">j</span><span class="o">=</span><span class="m">1</span>
+<span class="nb">let</span><span class="w"> </span>++j
+<span class="nb">echo</span><span class="w"> </span><span class="nv">$j</span>
+</code></pre></div>
+
+<p>++ 或 -- 对表达式的影响：</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code><span class="nb">unset</span><span class="w"> </span>i<span class="w"> </span>j
+<span class="nv">i</span><span class="o">=</span><span class="m">1</span><span class="p">;</span><span class="nv">j</span><span class="o">=</span><span class="m">1</span>
+<span class="nb">let</span><span class="w"> </span><span class="nv">x</span><span class="o">=</span>i++<span class="w">     </span>先赋值，再++或--<span class="w"> </span><span class="o">=</span>&gt;<span class="w"> </span><span class="nb">echo</span><span class="w"> </span><span class="nv">$x</span><span class="w"> </span><span class="m">1</span>
+<span class="nb">let</span><span class="w"> </span><span class="nv">y</span><span class="o">=</span>++j<span class="w">     </span>先++或--，再赋值<span class="w"> </span><span class="o">=</span>&gt;<span class="w"> </span><span class="nb">echo</span><span class="w"> </span><span class="nv">$y</span><span class="w"> </span><span class="m">2</span>
+</code></pre></div>
+
+<p>Shell运算符是否能实现小数运算呢？答：默认不可以，但是可以结合bc命令实现。</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code><span class="nb">echo</span><span class="w"> </span><span class="m">1</span>+1.5<span class="p">|</span>bc
+<span class="m">2</span>.5
+</code></pre></div>
+
+<blockquote>
+<p>注：CentOS Stream 9中没有bc命令，可以通过<code>dnf install bc -y</code></p>
+</blockquote>
+<p>总结：</p>
+<p>整数运算 =&gt; []，如果有++或--的情况，建议使用let</p>
+<p>默认不支持小数运算 =&gt; <code>dnf install bc -y</code> =&gt; <code>echo 1+1.5 |bc</code></p>
+<h1 id="shell_1">二、Shell编程小工具（重点）<a class="headerlink" href="#shell_1" title="Permanent link">&para;</a></h1>
+<h2 id="1cut">1、cut工具（重点）<a class="headerlink" href="#1cut" title="Permanent link">&para;</a></h2>
+<p>作用：cut是<code>列</code>截取工具，用于列的截取</p>
+<p>语法：</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code><span class="c1"># cut 选项  文件名</span>
+</code></pre></div>
+
+<p>常见选项：</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code>-c:<span class="w"> </span>以字符为单位进行分割,截取
+-d:<span class="w"> </span>自定义分隔符，默认为制表符<span class="se">\t</span>
+-f:<span class="w"> </span>与-d一起使用，指定截取哪个区域
+</code></pre></div>
+
+<p>举例说明:</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code><span class="c1"># cut -d: -f1 1.txt             以:冒号分割，截取第1列内容</span>
+<span class="c1"># cut -d: -f1,6,7 1.txt     以:冒号分割，截取第1,6,7列内容</span>
+
+<span class="c1"># cut -c4 1.txt                  截取文件中每行第4个字符</span>
+<span class="c1"># cut -c1-4 1.txt              截取文件中每行的1-4个字符</span>
+<span class="c1"># cut -c4-10 1.txt           截取文件中每行的4-10个字符</span>
+<span class="c1"># cut -c5- 1.txt                从第5个字符开始截取后面所有字符</span>
+</code></pre></div>
+
+<p>案例：</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code><span class="o">[</span>root@node1<span class="w"> </span>shell01<span class="o">]</span><span class="c1"># cat article.txt</span>
+<span class="m">1</span>:Tom:23:Beijing
+<span class="m">2</span>:Jack:24:Zhengzhou
+<span class="m">3</span>:Rose:25:Shenzhen
+<span class="o">[</span>root@node1<span class="w"> </span>shell01<span class="o">]</span><span class="c1"># cut -d: -f2 article.txt</span>
+Tom
+Jack
+Rose
+<span class="o">[</span>root@node1<span class="w"> </span>shell01<span class="o">]</span><span class="c1"># cut -d: -f2,3 article.txt</span>
+Tom:23
+Jack:24
+Rose:25
+<span class="o">[</span>root@node1<span class="w"> </span>shell01<span class="o">]</span><span class="c1"># cut -c1 article.txt</span>
+<span class="m">1</span>
+<span class="m">2</span>
+<span class="m">3</span>
+<span class="o">[</span>root@node1<span class="w"> </span>shell01<span class="o">]</span><span class="c1"># cut -c2 article.txt</span>
+:
+:
+:
+<span class="o">[</span>root@node1<span class="w"> </span>shell01<span class="o">]</span><span class="c1"># cut -c1-2 article.txt</span>
+<span class="m">1</span>:
+<span class="m">2</span>:
+<span class="m">3</span>:
+<span class="o">[</span>root@node1<span class="w"> </span>shell01<span class="o">]</span><span class="c1"># cut -c3- article.txt</span>
+Tom:23:Beijing
+Jack:24:Zhengzhou
+Rose:25:Shenzhen
+</code></pre></div>
+
+<p>效果图：</p>
+<p><img alt="图片" src="https://cdn.nlark.com/yuque/0/2025/png/33626192/1763026587496-f371521c-1eb1-4404-9426-00c47273c955.png?x-oss-process=image%2Fwatermark%2Ctype_d3F5LW1pY3JvaGVp%2Csize_9%2Ctext_Vng6QXdzX2traw%3D%3D%2Ccolor_FFFFFF%2Cshadow_50%2Ct_80%2Cg_se%2Cx_10%2Cy_10" /></p>
+<p>案例：提取出当前服务器上所有用户的用户名进行权限管理审查，但只需提取 <code>/etc/passwd</code> 文件中的用户名信息，而不需要其他字段。</p>
+<p>解决方案：通过 <code>cut</code> 命令，使用 <code>:</code> 作为分隔符，仅提取用户名列。</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code><span class="c1"># cut -d: -f1 /etc/passwd</span>
+</code></pre></div>
+
+<p>小结：</p>
+<p>cut作用？用于截取指定列的信息</p>
+<p>-c：字符</p>
+<p>-d、-f：-d指定分隔符，-f指定截取第几列</p>
+<h2 id="2sort">2、sort工具（重点）<a class="headerlink" href="#2sort" title="Permanent link">&para;</a></h2>
+<p>作用：sort工具用于排序;它将文件的每一行作为一个单位，从首字符向后，依次按ASCII码值进行比较，最后将他们按升序输出。</p>
+<p>数字：0 1 2</p>
+<p>字母：a b c</p>
+<p>sort 文件名称：默认升序排列</p>
+<p>sort -r 文件名称：降序排列</p>
+<p>语法和选项：<code>man sort</code></p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code>-u<span class="w"> </span>：uniq去除重复行
+-r<span class="w"> </span>：reverse降序排列，默认是升序
+-o<span class="w"> </span>:<span class="w">  </span>将排序结果输出到文件中,类似重定向符号&gt;
+-n<span class="w"> </span>：以数字排序，默认是按字符排序
+--------------------------------------------------
+-t<span class="w"> </span>：分隔符
+-k<span class="w"> </span>：第N列
+-R<span class="w"> </span>：Rand随机排序，每次运行的结果均不同
+</code></pre></div>
+
+<p>举例说明：</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code><span class="c1"># sort -n -t: -k3 1.txt              按照用户的uid进行升序排列</span>
+<span class="c1"># sort -nr -t: -k3 1.txt            按照用户的uid进行降序排列</span>
+<span class="c1"># sort -n 2.txt                           按照数字排序</span>
+<span class="c1"># sort -nu 2.txt                        按照数字排序并去重</span>
+<span class="c1"># sort -nr 2.txt                         按照数字进行降序排列</span>
+<span class="c1"># sort -nru 2.txt                       按照数字进行降序排列并去重</span>
+<span class="c1"># sort -n 2.txt -o 3.txt            按照数字排序并将结果重定向到文件</span>
+<span class="c1"># sort -R 2.txt                           随机排序</span>
+<span class="c1"># sort -u 2.txt                           去除重复行</span>
+</code></pre></div>
+
+<p>案例：</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code><span class="o">[</span>root@node1<span class="w"> </span>shell01<span class="o">]</span><span class="c1"># cat nums.txt</span>
+<span class="m">5</span>
+<span class="m">3</span>
+<span class="m">6</span>
+<span class="m">2</span>
+<span class="m">1</span>
+<span class="o">[</span>root@node1<span class="w"> </span>shell01<span class="o">]</span><span class="c1"># sort -n nums.txt</span>
+<span class="m">1</span>
+<span class="m">2</span>
+<span class="m">3</span>
+<span class="m">5</span>
+<span class="m">6</span>
+<span class="o">[</span>root@node1<span class="w"> </span>shell01<span class="o">]</span><span class="c1"># sort -nr nums.txt</span>
+<span class="m">6</span>
+<span class="m">5</span>
+<span class="m">3</span>
+<span class="m">2</span>
+<span class="m">1</span>
+</code></pre></div>
+
+<p>sort作用？就是用于日常排序操作，默认按照字符升序，可以使用（-n）参数按照数字排序？如果想降序，使用（-r）</p>
+<h2 id="3uniq">3、uniq工具（重点）<a class="headerlink" href="#3uniq" title="Permanent link">&para;</a></h2>
+<blockquote>
+<p>作用：uniq用于去除连续的重复行</p>
+</blockquote>
+<p>第一种情况：这种情况使用uniq无法去重，因为两个2不是连续的</p>
+<p>1
+2
+3
+2</p>
+<p>第二种情况：这种情况使用uniq可以去重，因为这两个2是连续的</p>
+<p>1</p>
+<p>2</p>
+<p>2</p>
+<p>3</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code>常见选项：
+-i:<span class="w"> </span>忽略大小写，a和A系统会认为是同一个字符
+-c:<span class="w"> </span><span class="nv">在每一行的前面显示该行在文件中出现的次数</span><span class="w"> </span><span class="o">=</span>&gt;<span class="w"> </span><span class="nv">统计这一行出现频率频次</span><span class="w"> </span><span class="o">=</span>&gt;<span class="w"> </span>词频统计（需要统计某个内容出现频次）
+-d:<span class="w"> </span>只显示重复行
+
+举例说明：
+<span class="c1"># uniq 2.txt</span>
+<span class="c1"># uniq -d 2.txt</span>
+<span class="c1"># uniq -dc 2.txt</span>
+
+重点记住-c即可！！！
+</code></pre></div>
+
+<p>案例：uniq有时经常需要配合sort命令一起使用，很少单独使用！</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code><span class="o">[</span>root@node1<span class="w"> </span>shell01<span class="o">]</span><span class="c1"># cat nums.txt</span>
+<span class="m">1</span>
+<span class="m">2</span>
+<span class="m">3</span>
+<span class="m">2</span>
+<span class="m">6</span>
+<span class="m">6</span>
+<span class="o">[</span>root@node1<span class="w"> </span>shell01<span class="o">]</span><span class="c1"># uniq -c nums.txt</span>
+<span class="w">      </span><span class="m">1</span><span class="w"> </span><span class="m">1</span>
+<span class="w">      </span><span class="m">1</span><span class="w"> </span><span class="m">2</span>
+<span class="w">      </span><span class="m">1</span><span class="w"> </span><span class="m">3</span>
+<span class="w">      </span><span class="m">1</span><span class="w"> </span><span class="m">2</span>
+<span class="w">      </span><span class="m">2</span><span class="w"> </span><span class="m">6</span>
+<span class="o">[</span>root@node1<span class="w"> </span>shell01<span class="o">]</span><span class="c1"># uniq -dc nums.txt</span>
+<span class="w">      </span><span class="m">2</span><span class="w"> </span><span class="m">6</span>
+<span class="o">[</span>root@node1<span class="w"> </span>shell01<span class="o">]</span><span class="c1">#</span>
+<span class="o">[</span>root@node1<span class="w"> </span>shell01<span class="o">]</span><span class="c1">#</span>
+<span class="o">[</span>root@node1<span class="w"> </span>shell01<span class="o">]</span><span class="c1"># sort -n nums.txt</span>
+<span class="m">1</span>
+<span class="m">2</span>
+<span class="m">2</span>
+<span class="m">3</span>
+<span class="m">6</span>
+<span class="m">6</span>
+<span class="o">[</span>root@node1<span class="w"> </span>shell01<span class="o">]</span><span class="c1"># sort -n nums.txt |uniq -c</span>
+<span class="w">      </span><span class="m">1</span><span class="w"> </span><span class="m">1</span>
+<span class="w">      </span><span class="m">2</span><span class="w"> </span><span class="m">2</span>
+<span class="w">      </span><span class="m">1</span><span class="w"> </span><span class="m">3</span>
+<span class="w">      </span><span class="m">2</span><span class="w"> </span><span class="m">6</span>
+</code></pre></div>
+
+<p>案例：在 CentOS Stream 9 的服务器上，运维团队检测到多次失败的登录尝试，怀疑存在潜在的恶意入侵。为了提高服务器的安全性，运维团队需要快速找到频繁失败登录的IP地址，以便采取进一步的安全措施（如阻止IP、加强认证机制等）</p>
+<p>第一步：从日志中提取失败登录的IP地址</p>
+<p>使用 <code>grep</code> 查找失败的登录尝试： 登录失败的相关日志通常包含 "Failed password" 关键字。</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code>grep<span class="w"> </span><span class="s2">"Failed password"</span><span class="w"> </span>/var/log/secure<span class="w"> </span><span class="p">|</span><span class="w"> </span>cut<span class="w"> </span>-d<span class="w"> </span><span class="s1">' '</span><span class="w"> </span>-f<span class="w"> </span><span class="m">12</span>
+</code></pre></div>
+
+<p>这里的 <code>cut -d ' ' -f 12</code> 表示使用空格作为分隔符，提取日志中第11个字段（假设IP地址在第13列）。这个命令将输出所有失败登录的IP地址。</p>
+<p>第二步：统计重复的IP地址</p>
+<p>使用 <code>uniq -c</code> 来统计每个IP地址的出现次数。</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code>grep<span class="w"> </span><span class="s2">"Failed password"</span><span class="w"> </span>/var/log/secure<span class="w"> </span><span class="p">|</span><span class="w"> </span>cut<span class="w"> </span>-d<span class="w"> </span><span class="s1">' '</span><span class="w"> </span>-f<span class="w"> </span><span class="m">12</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>sort<span class="w"> </span><span class="p">|</span><span class="w"> </span>uniq<span class="w"> </span>-c
+</code></pre></div>
+
+<p>第三步：按登录失败次数排序</p>
+<p>为了查看哪些IP地址尝试的次数最多，可以使用 <code>sort -nr</code> 来按次数进行降序排序。</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code>grep<span class="w"> </span><span class="s2">"Failed password"</span><span class="w"> </span>/var/log/secure<span class="w"> </span><span class="p">|</span><span class="w"> </span>cut<span class="w"> </span>-d<span class="w"> </span><span class="s1">' '</span><span class="w"> </span>-f<span class="w"> </span><span class="m">12</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>sort<span class="w"> </span><span class="p">|</span><span class="w"> </span>uniq<span class="w"> </span>-c<span class="w"> </span><span class="p">|</span><span class="w"> </span>sort<span class="w"> </span>-nr
+</code></pre></div>
+
+<p>效果：</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code><span class="m">15</span><span class="w">  </span><span class="m">192</span>.168.1.100
+<span class="w"> </span><span class="m">8</span><span class="w">  </span><span class="m">203</span>.0.113.55
+<span class="w"> </span><span class="m">4</span><span class="w">  </span><span class="m">192</span>.168.1.105
+</code></pre></div>
+
+<p>小结：</p>
+<p>普及一个知识点：如果ssh连接登录Linux服务器失败了，则所有错误信息都会写入/var/log/secure日志文件中！！！</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code>Apr<span class="w">  </span><span class="m">6</span><span class="w"> </span><span class="m">09</span>:42:33<span class="w"> </span>node1<span class="w"> </span>sshd<span class="o">[</span><span class="m">200007</span><span class="o">]</span>:<span class="w"> </span>Failed<span class="w"> </span>password<span class="w"> </span><span class="k">for</span><span class="w"> </span>root<span class="w"> </span>from<span class="w"> </span><span class="m">192</span>.168.88.101<span class="w"> </span>port<span class="w"> </span><span class="m">34252</span><span class="w"> </span>ssh2
+Apr<span class="w">  </span><span class="m">6</span><span class="w"> </span><span class="m">09</span>:51:10<span class="w"> </span>node1<span class="w"> </span>sshd<span class="o">[</span><span class="m">203009</span><span class="o">]</span>:<span class="w"> </span>Failed<span class="w"> </span>password<span class="w"> </span><span class="k">for</span><span class="w"> </span>root<span class="w"> </span>from<span class="w"> </span><span class="m">192</span>.168.88.102<span class="w"> </span>port<span class="w"> </span><span class="m">50784</span><span class="w"> </span>ssh2
+</code></pre></div>
+
+<p>第一步：根据关键词Failed password，把所有登录失败行列举出来</p>
+<p>第二步：通过cut命令，只获取ip这一列</p>
+<p>第三步：使用sort排序，然后uniq -c去重并进行词频统计，获取每个IP登录失败的次数</p>
+<p>第四步：把最终结果使用sort进行倒序排列，把登录失败最多的放前面！！！</p>
+<h2 id="4tee">4、tee工具<a class="headerlink" href="#4tee" title="Permanent link">&para;</a></h2>
+<p>echo，主要用于输出信息到屏幕（标准输出）上</p>
+<blockquote>
+<p>重定向，主要把前面命令的执行结果写入到文件中</p>
+</blockquote>
+<p>问题：</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code><span class="nb">echo</span><span class="w"> </span><span class="s2">"hello world"</span><span class="w"> </span>：只能输出信息到屏幕
+<span class="nb">echo</span><span class="w"> </span><span class="s2">"hello world"</span><span class="w"> </span>&gt;<span class="w"> </span>hello.txt<span class="w"> </span>：不能输出信息到屏幕，只能把输出信息写入到hello.txt
+</code></pre></div>
+
+<p>有一个想法：既想把命令的执行结构输出到屏幕，还想把输出信息重定向到某个文件，可不可以实现？</p>
+<hr />
+<p>tee工具是从标准输入读取并写入到标准输出（即屏幕）和文件，即：双向覆盖重定向（屏幕输出|文本输入）</p>
+<p>应用场景：</p>
+<p>① 实时监控并记录 ：可以在执行系统命令时，同时将结果显示在屏幕上和记录到文件中，用于后续分析。</p>
+<p>② 保存日志文件：在执行长时间运行的命令时，可以实时查看输出并保存为日志，方便追踪问题。</p>
+<p>③ 结合管道使用：在复杂的管道命令中，将中间结果保存到文件中，同时继续传递给下一个命令。</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code>选项：
+-a<span class="w"> </span>双向追加重定向
+</code></pre></div>
+
+<p>案例1：查看并保存系统状态</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code>top<span class="w"> </span>-bn<span class="w"> </span><span class="m">1</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>tee<span class="w"> </span>system_status.log
+
+注意：运行top<span class="w"> </span>命令一次，输出系统当前的状态后退出，不会进行持续刷新
+</code></pre></div>
+
+<p>案例2：将输出追加到文件中</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code><span class="nb">echo</span><span class="w"> </span><span class="s2">"hello world"</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>tee<span class="w"> </span>-a<span class="w"> </span>log.txt
+</code></pre></div>
+
+<p>总结：</p>
+<p>双向操作：① 打印输出到屏幕 ② 把执行结果覆盖/追加到指定文件中</p>
+<h2 id="5diff">5、diff工具<a class="headerlink" href="#5diff" title="Permanent link">&para;</a></h2>
+<p><code>diff</code> 是 Linux 中用于比较两个文件或目录内容的工具。它逐行比较文件内容，并输出文件之间的差异，帮助用户识别两个文件在何处不同。<code>diff</code> 主要用于文件比较和合并，可以生成补丁文件，以便在需要时将一个文件的修改应用到另一个文件上。</p>
+<p>基本语法</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code>diff<span class="w"> </span><span class="o">[</span>选项<span class="o">]</span><span class="w"> </span>文件1<span class="w"> </span>文件2
+</code></pre></div>
+
+<p>默认情况下，<code>diff</code> 的输出格式为 <strong>正常格式</strong>，其符号含义如下：</p>
+<ul>
+<li><code>&lt;</code> 表示<strong>文件1</strong>中的内容</li>
+<li><code>&gt;</code> 表示<strong>文件2</strong>中的内容</li>
+<li><strong>c</strong> 表示修改（change）</li>
+<li><strong>a</strong> 表示增加（add）</li>
+<li><strong>d</strong> 表示删除（delete）</li>
+</ul>
+<p>案例1：比较file1.txt 和 file2.txt文件区别</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code>diff<span class="w"> </span>file1.txt<span class="w"> </span>file2.txt
+2c2
+备注说明：
+2左边文件行号
+c（change）修改
+2右边文件的行号
+</code></pre></div>
+
+<p>案例2：比较dir1 和 dir2目录区别</p>
+<p><code>diff</code> 也可以用于比较两个目录中的文件差异，默认会递归地比较子目录。</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code>diff<span class="w"> </span>-r<span class="w"> </span>dir1<span class="w"> </span>dir2
+选项：-r选项代表递归操作
+</code></pre></div>
+
+<p>案例3：生成补丁文件（保证两个文件内容高度一致）</p>
+<p>通过 <code>diff</code> 的统一格式，可以生成补丁文件，之后可以通过 <code>patch</code> 命令应用补丁。</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code>diff<span class="w"> </span>-u<span class="w"> </span>original_file.txt<span class="w"> </span>modified_file.txt<span class="w"> </span>&gt;<span class="w"> </span>changes.patch
+</code></pre></div>
+
+<p>生成的 <code>changes.patch</code> 文件包含了所有差异。可以通过 <code>patch</code> 命令将补丁应用到原始文件：</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code>patch<span class="w"> </span>original_file.txt<span class="w"> </span>&lt;<span class="w"> </span>changes.patch
+选项：-u选项以统一模式显示差异，这种格式在创建补丁时常用
+</code></pre></div>
+
+<p>小结：</p>
+<p>diff工具主要用于（文件）和（目录） 差异比较？</p>
+<p>我们还可以借助于diff补丁功能，保证两个文件内容的高度一致！</p>
+<h2 id="6paste">6、paste工具<a class="headerlink" href="#6paste" title="Permanent link">&para;</a></h2>
+<p>作用：<code>paste</code> 是 Linux 中用于<strong>逐行合并文件</strong>的命令行工具。它能够将多个文件的内容按行拼接，输出到标准输出或另一个文件中。与 <code>cat</code> 不同，<code>paste</code> 是将每个文件中的行拼接在一起，而不是逐文件合并。</p>
+<p>一般用于多日志合并分析</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code>常用选项：
+-d：delimiter，自定义间隔符，默认是tab
+-s：串行处理，非并行
+</code></pre></div>
+
+<p>准备数据</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code>vim<span class="w">  </span>file1.txt
+a
+b
+c
+
+vim<span class="w">  </span>file2.txt
+<span class="m">1</span>
+<span class="m">2</span>
+<span class="m">3</span>
+</code></pre></div>
+
+<p>案例1：逐行合并</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code>paste<span class="w">  </span>file1.txt<span class="w"> </span>file2.txt
+</code></pre></div>
+
+<p>效果</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code>a<span class="w">   </span><span class="m">1</span>
+b<span class="w">   </span><span class="m">2</span>
+c<span class="w">   </span><span class="m">3</span>
+</code></pre></div>
+
+<p>案例2：使用自定义分隔符</p>
+<p>使用 <code>-d</code> 选项可以指定分隔符，而不是默认的 <code>tab</code>。例如，用逗号作为分隔符：</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code>paste<span class="w"> </span>-d<span class="w"> </span><span class="s1">','</span><span class="w"> </span>file1.txt<span class="w"> </span>file2.txt
+</code></pre></div>
+
+<p>效果</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code>a,1
+b,2
+c,3
+</code></pre></div>
+
+<p>案例3：使用 <code>-s</code> 选项可以将文件内容串行拼接，即将文件的所有行拼接为一行</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code>paste<span class="w"> </span>-s<span class="w"> </span>file1.txt
+</code></pre></div>
+
+<p>效果</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code>a<span class="w">   </span>b<span class="w">   </span>c
+</code></pre></div>
+
+<p>运维场景：在服务器上进行日志分析时，运维人员需要将不同日志文件的内容按行合并，以便比较同一时间段内发生的事件。</p>
+<p>解决方案：使用 <code>paste</code> 工具将多个日志文件按行拼接在一起，方便对比分析。</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code>paste<span class="w"> </span>/var/log/messages<span class="w"> </span>/var/log/secure
+<span class="m">2025</span>-01-03<span class="w"> </span><span class="m">10</span>:03:00<span class="w">   </span>ERROR<span class="w"> </span>+<span class="w"> </span>Failed<span class="w"> </span>passwod
+</code></pre></div>
+
+<p>小结：</p>
+<p>paste主要作用就是把文件进行（逐行）合并，最好行数一致</p>
+<p>实际生产环境中，通过把一些日志、文件进行逐行合并，方便分析。</p>
+<h2 id="7tr">7、tr工具（重点）<a class="headerlink" href="#7tr" title="Permanent link">&para;</a></h2>
+<p>tr用于字符转换，替换和删除；主要用于删除文件中控制字符或进行字符转换</p>
+<p>主要用于字符删除与替换操作 =&gt; cpu 95% =&gt; 95，去掉%百分号</p>
+<p>基本语法</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code>用法1：命令的执行结果交给tr处理，其中set1用于查询，set2用于转换处理
+<span class="c1"># commands | tr  'set1'  'set2'</span>
+注：<span class="s1">'set1'</span>要替换或处理的字符集，<span class="s1">'set2'</span>将字符替换为的目标字符集
+
+用法2：tr处理的内容来自文件，记住要使用<span class="s2">"&lt;"</span>标准输入
+<span class="c1"># tr  'set1'  'set2' &lt; filename</span>
+
+用法3：匹配string1进行相应操作，如删除操作
+<span class="c1"># tr options 'set1' &lt; filename</span>
+常用选项：
+-s<span class="w"> </span><span class="o">(</span>--squeeze-repeats<span class="o">)</span>:<span class="w"> </span>将相邻的重复空白字符压缩成一个空白字符。<span class="s1">'hello            world'</span><span class="w"> </span><span class="o">=</span>&gt;<span class="w"> </span><span class="s1">'hello world'</span>
+-d<span class="w"> </span><span class="o">(</span>--delete<span class="o">)</span>:<span class="w"> </span>删除输入中指定的字符。
+</code></pre></div>
+
+<p>常用正则表达式：用少量字符表示某个范围！</p>
+<table>
+<thead>
+<tr>
+<th>字符串</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>a-z</td>
+<td>匹配所有小写字母</td>
+</tr>
+<tr>
+<td>A-Z</td>
+<td>匹配所有大写字母</td>
+</tr>
+<tr>
+<td>0-9</td>
+<td>匹配所有数字</td>
+</tr>
+<tr>
+<td>0-9a-zA-Z</td>
+<td>匹配所有数字与大小写字母</td>
+</tr>
+</tbody>
+</table>
+<p>案例1：小写转大写</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code><span class="nb">echo</span><span class="w"> </span><span class="s2">"hello world"</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>tr<span class="w"> </span><span class="s1">'a-z'</span><span class="w"> </span><span class="s1">'A-Z'</span>
+</code></pre></div>
+
+<p>案例2：删除文本中的数字字符</p>
+<p>-d参数代表删除</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code><span class="nb">echo</span><span class="w"> </span><span class="s2">"my number is 12345"</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>tr<span class="w"> </span>-d<span class="w"> </span><span class="s1">'0-9'</span>
+</code></pre></div>
+
+<p>案例3：压缩重复字符</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code><span class="nb">echo</span><span class="w"> </span><span class="s2">"too    many    spaces"</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>tr<span class="w"> </span>-s<span class="w"> </span><span class="s1">' '</span>
+</code></pre></div>
+
+<p>案例4：字符删除和转换结合使用</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code><span class="nb">echo</span><span class="w"> </span><span class="s2">"linux 1234 commands"</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>tr<span class="w"> </span>-d<span class="w"> </span><span class="s1">'0-9'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>tr<span class="w"> </span><span class="s1">'a-z'</span><span class="w"> </span><span class="s1">'A-Z'</span>
+</code></pre></div>
+
+<p>tr运维场景：运维人员在处理日志文件时，发现日志中存在大量无关的数字字符（如时间戳中的数字），这些字符使日志难以分析。运维希望通过删除这些数字字符来简化日志内容。</p>
+<p>解决思路：使用 <code>tr</code> 工具删除日志文件中的数字字符</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code>cat<span class="w"> </span>/var/log/messages<span class="w"> </span><span class="p">|</span><span class="w"> </span>tr<span class="w"> </span>-d<span class="w"> </span><span class="s1">'0-9'</span>
+</code></pre></div>
+
+<p>小结：</p>
+<p>tr工具主要可以进行（替换）和（删除）操作</p>
+<h1 id="shell_2"><strong>三、Shell中的判断语句</strong><a class="headerlink" href="#shell_2" title="Permanent link">&para;</a></h1>
+<p>判断语句：解决业务逻辑中的判断问题</p>
+<h2 id="1"><strong>1.</strong> 基本语法<a class="headerlink" href="#1" title="Permanent link">&para;</a></h2>
+<div class="codehilite" data-lang="bash"><pre><span></span><code>语法格式一：
+<span class="nb">test</span><span class="w">  </span>条件表达式
+
+语法格式二：
+<span class="o">[</span><span class="w"> </span>条件表达式<span class="w"> </span><span class="o">]</span>，注意：判断语句两边必须保留一个空格
+
+语法格式三：
+<span class="o">[[</span><span class="w"> </span>条件表达式<span class="w"> </span><span class="o">]]</span><span class="w">  </span>支持正则表达式，注意：判断语句两边必须保留一个空格
+
+强调：以上判断语句，如果判断为真（返回为0），反之则返回（非0）
+</code></pre></div>
+
+<h2 id="2"><strong>2.</strong>  文件存在与否判断（重点）<a class="headerlink" href="#2" title="Permanent link">&para;</a></h2>
+<p>面试：你熟悉Shell脚本，如何判断一个文件是否存在？</p>
+<p>答：-e（exist判断是否存在）</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code>-e<span class="w">  </span>exist，是否存在<span class="w">  </span>不管是文件还是目录，只要存在，条件就成立
+-f<span class="w">  </span>file，是否为普通文件
+-d<span class="w">  </span>directory，是否为目录
+--------------------------------------------------------------------------------------------------------------------
+-S<span class="w">  </span>socket，是否为套接字文件<span class="w"> </span><span class="o">=</span>&gt;<span class="w"> </span><span class="nv">MySQL</span><span class="w"> </span><span class="o">=</span>&gt;<span class="w"> </span>mysql.sock这个文件就是套接字（客户端连接服务器端桥梁）
+-c<span class="w">  </span>character，是否为字符设备
+-b<span class="w">  </span>block，是否为块设备文件，如/dev/sda
+-L<span class="w">  </span>link，是否为软链接文件（快捷方式）
+
+记住：-e、-f、-d、-L
+</code></pre></div>
+
+<blockquote>
+<p>character是指直接与硬件设备进行交互的文件，按字符流的方式读写数据。字符设备通常用于访问串行端口、键盘、终端等设备，如/dev/tty终端设备，/dev/null空设备</p>
+</blockquote>
+<p>三种语法格式：</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code><span class="nb">test</span><span class="w"> </span>-e<span class="w"> </span>file<span class="w">            </span>只要文件存在条件为真
+<span class="o">[</span><span class="w"> </span>-d<span class="w"> </span>/shell01/dir1<span class="w"> </span><span class="o">]</span><span class="w">        </span>判断目录是否存在，存在条件为真
+<span class="o">[</span><span class="w"> </span>!<span class="w"> </span>-d<span class="w"> </span>/shell01/dir1<span class="w"> </span><span class="o">]</span><span class="w">      </span>判断目录是否存在,不存在条件为真
+<span class="o">[[</span><span class="w"> </span>-f<span class="w"> </span>/shell01/1.sh<span class="w"> </span><span class="o">]]</span><span class="w">      </span>判断文件是否存在，并且是一个普通的文件
+
+强调判断过程中，如果前面添加了一个！代表取反
+</code></pre></div>
+
+<p>-s 判断文件是否有内容（大小），非空文件条件满足</p>
+<p>说明：-s表示非空，！ -s 表示空文件</p>
+<p>说明：1.sh文件里有内容的</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code><span class="o">[</span>root@itheima<span class="o">]</span><span class="c1"># test -s 1.sh</span>
+<span class="o">[</span>root@itheima<span class="o">]</span><span class="c1"># echo $?</span>
+<span class="m">0</span>
+<span class="o">[</span>root@itheima<span class="o">]</span><span class="c1"># touch aaa</span>
+<span class="o">[</span>root@itheima<span class="o">]</span><span class="c1"># cat aaa</span>
+<span class="o">[</span>root@itheima<span class="o">]</span><span class="c1"># test -s aaa</span>
+<span class="o">[</span>root@itheima<span class="o">]</span><span class="c1"># echo $?</span>
+<span class="m">1</span>
+<span class="o">[</span>root@itheima<span class="o">]</span><span class="c1"># test ! -s aaa</span>
+<span class="o">[</span>root@itheima<span class="o">]</span><span class="c1"># echo $?</span>
+<span class="m">0</span>
+<span class="o">[</span>root@itheima<span class="o">]</span><span class="c1"># test ! -s 1.sh</span>
+<span class="o">[</span>root@itheima<span class="o">]</span><span class="c1"># echo $?</span>
+<span class="m">1</span>
+</code></pre></div>
+
+<h2 id="3_1"><strong>3.</strong>  文件权限判断<a class="headerlink" href="#3_1" title="Permanent link">&para;</a></h2>
+<p>itheima/readme.txt</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code>-r<span class="w">  </span>当前用户对其是否可读
+-w<span class="w">  </span>当前用户对其是否可写
+-x<span class="w">  </span>当前用户对其是否可执行
+</code></pre></div>
+
+<p>案例：</p>
+<p>判断是否有读权限</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code><span class="nb">test</span><span class="w"> </span>-r<span class="w"> </span>/etc/passwd
+</code></pre></div>
+
+<p>判断是否有写权限</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code><span class="nb">test</span><span class="w"> </span>-w<span class="w"> </span>/tmp/testfile
+</code></pre></div>
+
+<p>判断是否有执行权限</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code><span class="nb">test</span><span class="w"> </span>-x<span class="w"> </span>/bin/bash
+</code></pre></div>
+
+<h2 id="4_1"><strong>4.</strong> 两个文件新旧比较<a class="headerlink" href="#4_1" title="Permanent link">&para;</a></h2>
+<p>新旧：指的是文件创建时间</p>
+<p>注意：新旧比较必须实用特定的字符，不能直接使用大于号或小于号</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code>file1<span class="w"> </span>-nt<span class="w">  </span>file2<span class="w">    </span>比较file1是否比file2新
+file1<span class="w"> </span>-ot<span class="w">  </span>file2<span class="w">    </span>比较file1是否比file2旧
+file1<span class="w"> </span>-ef<span class="w">  </span>file2<span class="w">    </span>比较是否为同一个文件，或者用于判断硬连接，是否指向同一个inode
+
+-nt：new<span class="w"> </span>than
+-ot：old<span class="w"> </span>than
+-ef：equal<span class="w"> </span>file
+</code></pre></div>
+
+<p>案例演示：</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code><span class="nb">test</span><span class="w"> </span>file1<span class="w"> </span>-nt<span class="w"> </span>file2
+<span class="o">[</span><span class="w"> </span>file1<span class="w"> </span>-ot<span class="w"> </span>file2<span class="w"> </span><span class="o">]</span>
+</code></pre></div>
+
+<p>小结：</p>
+<p>通过新旧比较，了解两个文件的创建信息</p>
+<h2 id="5_1"><strong>5.</strong>  大小比较符号（重点）<a class="headerlink" href="#5_1" title="Permanent link">&para;</a></h2>
+<p>说明：默认情况下，Shell脚本中，一般不能直接使用如&gt;、&lt;、&gt;=、&lt;=、=等于等符号的，为了解决以上问题，引入了一组符号：</p>
+<p>在 Shell 中，<code>-eq</code>、<code>-ne</code>、<code>-gt</code>、<code>-lt</code>、<code>-ge</code> 和 <code>-le</code> 用于数值比较。它们常用于测试两个数字是否相等、不等、大小关系等。下面是这些操作符的详细解释和一些实际案例。</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code>-eq<span class="w"> </span><span class="o">(</span>equal<span class="o">)</span>相等
+-ne<span class="w"> </span><span class="o">(</span>not<span class="w"> </span>euqal<span class="o">)</span>不等
+-gt<span class="w">  </span><span class="o">(</span>greater<span class="w"> </span>than<span class="o">)</span>大于
+-lt<span class="w">   </span><span class="o">(</span>litter<span class="w"> </span>than<span class="o">)</span>小于
+-ge<span class="w"> </span><span class="o">(</span>greater<span class="w"> </span>equal<span class="o">)</span>大于等于
+-le<span class="w">  </span><span class="o">(</span>litter<span class="w"> </span>equal<span class="o">)</span>小于等于
+</code></pre></div>
+
+<p>案例：</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code><span class="nv">a</span><span class="o">=</span><span class="m">5</span>
+<span class="nv">b</span><span class="o">=</span><span class="m">5</span>
+<span class="nb">test</span><span class="w"> </span><span class="nv">$a</span><span class="w"> </span>-eq<span class="w"> </span><span class="nv">$b</span>
+</code></pre></div>
+
+<p>案例：</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code><span class="nv">a</span><span class="o">=</span><span class="m">8</span>
+<span class="nv">b</span><span class="o">=</span><span class="m">7</span>
+<span class="nb">test</span><span class="w"> </span><span class="nv">$a</span><span class="w"> </span>-ge<span class="w"> </span><span class="nv">$b</span>
+</code></pre></div>
+
+<p>小结：</p>
+<p>由于在Shell脚本中，很多数学符号都有特殊含义，如果要进行日常比较，只能使用字母形式的比较符号！</p>
+<h2 id="6"><strong>6.</strong> 字符串之间的判断（重点）<a class="headerlink" href="#6" title="Permanent link">&para;</a></h2>
+<div class="codehilite" data-lang="bash"><pre><span></span><code>-z<span class="w">                                          </span><span class="o">(</span>zero<span class="o">)</span>是否为空字符串<span class="w">       </span>字符串长度为0，就成立
+-n<span class="w">                                         </span><span class="o">(</span>not<span class="w"> </span>zero<span class="o">)</span>是否为非空字符串<span class="w">   </span>只要字符串非空，就是成立
+
+<span class="nv">string1</span><span class="w"> </span><span class="o">=</span><span class="w"> </span>string2<span class="w">             </span>是否相等
+string1<span class="w"> </span>!<span class="o">=</span><span class="w"> </span>string2<span class="w">            </span>不等
+</code></pre></div>
+
+<p>案例演示：</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code><span class="o">[</span>root@itheima<span class="w"> </span>~<span class="o">]</span><span class="c1"># AAA=hello</span>
+<span class="o">[</span>root@itheima<span class="w"> </span>~<span class="o">]</span><span class="c1"># BBB=world</span>
+<span class="o">[</span>root@itheima<span class="w"> </span>~<span class="o">]</span><span class="c1"># test -z $AAA</span>
+<span class="o">[</span>root@itheima<span class="w"> </span>~<span class="o">]</span><span class="c1"># echo $?</span>
+<span class="m">1</span>
+
+<span class="o">[</span>root@itheima<span class="w"> </span>~<span class="o">]</span><span class="c1"># test -n $AAA</span>
+<span class="o">[</span>root@itheima<span class="w"> </span>~<span class="o">]</span><span class="c1"># echo $?</span>
+<span class="m">0</span>
+
+<span class="o">[</span>root@itheima<span class="w"> </span>~<span class="o">]</span><span class="c1"># [ $AAA = $BBB ]</span>
+<span class="o">[</span>root@itheima<span class="w"> </span>~<span class="o">]</span><span class="c1"># echo $?</span>
+<span class="m">1</span>
+
+<span class="o">[</span>root@itheima<span class="w"> </span>~<span class="o">]</span><span class="c1"># [ $AAA != $BBB ]</span>
+<span class="o">[</span>root@itheima<span class="w"> </span>~<span class="o">]</span><span class="c1"># echo $?</span>
+<span class="m">0</span>
+</code></pre></div>
+
+<p>小结：</p>
+<p>-z、-n、=、!=，主要用于字符串判断操作</p>
+<p>疑问：-eq 与 = 有何区别？</p>
+<p>答：如果是数字比较，只能使用-eq；如果是字符串比较，可以使用=进行比较</p>
+<h2 id="7_1"><strong>7.</strong>  逻辑判断符号（重点）<a class="headerlink" href="#7_1" title="Permanent link">&para;</a></h2>
+<p>逻辑判断符号：逻辑与、逻辑或符号</p>
+<p>逻辑与：-a 或 &amp;&amp;，and缩写</p>
+<p>逻辑或：-o 或 ||，or缩写</p>
+<p>逻辑判断符号：</p>
+<p>[ 表达式1 -a 表达式2 ]，两个条件同时满足，整个大条件为真</p>
+<p>[ 表达式1 ] &amp;&amp; [ 表达式2 ]，两个条件同时满足，整个大条件为真</p>
+<p>故事：女孩子，自身条件比较好，要求男方必须要有车 且 有房，牵手成功</p>
+<p>[ 有车 -a 有房 ]</p>
+<p>[ 表达式1 -o 表达式2 ]，两个条件满足任意一个，整个大条件为真</p>
+<p>[ 表达式1 ] || [ 表达式2 ]，两个条件满足任意一个，整个大条件为真</p>
+<p>故事：女孩子，自身条件一般，要求男方必须要有车 或 有房，牵手成功</p>
+<p>[ 有车 -o 有房 ]</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code><span class="w"> </span>-a<span class="w">  </span>和<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w">  </span><span class="o">(</span>and<span class="w"> </span>逻辑与<span class="o">)</span><span class="w">        </span>两个条件同时满足，整个大条件为真
+<span class="w"> </span>-o<span class="w">  </span>和<span class="w">  </span><span class="o">||</span><span class="w">     </span><span class="o">(</span>or<span class="w"> </span>逻辑或<span class="o">)</span><span class="w">           </span>两个条件满足任意一个，整个大条件为真
+</code></pre></div>
+
+<p>生产应用：代替if...else语句（二选一结构，if后面跟条件，如果条件是真的 ，就执行if代码，反之就执行else代码）</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code><span class="nv">age</span><span class="o">=</span><span class="m">19</span>
+<span class="k">if</span><span class="w"> </span><span class="o">[</span><span class="w"> </span><span class="nv">$age</span><span class="w"> </span>-ge<span class="w"> </span><span class="m">18</span><span class="w"> </span><span class="o">]</span><span class="p">;</span><span class="w"> </span><span class="k">then</span>
+<span class="w">     </span>如果条件成立，就执行下方代码
+<span class="w">     </span><span class="nb">echo</span><span class="w"> </span><span class="s2">"已成年，可以上网"</span>
+<span class="k">else</span>
+<span class="w">      </span>如果条件不成立，就执行else下方代码
+<span class="w">      </span><span class="nb">echo</span><span class="w"> </span><span class="s2">"未成年，不可以上网"</span>
+<span class="k">fi</span>
+</code></pre></div>
+
+<p>简化</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code>条件表达式<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>如果条件成立，执行此内容<span class="w"> </span><span class="o">||</span><span class="w"> </span>如果条件不成立，执行此内容
+<span class="nv">age</span><span class="o">=</span><span class="m">19</span>
+<span class="o">[</span><span class="w"> </span><span class="nv">$age</span><span class="w"> </span>-ge<span class="w"> </span><span class="m">18</span><span class="w"> </span><span class="o">]</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">echo</span><span class="w"> </span><span class="s2">"已成年，可以上网"</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="nb">echo</span><span class="w"> </span><span class="s2">"未成年，不可以上网"</span>
+
+执行原理：
+第一步：把条件表达式<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>如果条件成立，执行此内容当做一个整体，先判断
+如<span class="w"> </span><span class="o">[</span><span class="w"> </span><span class="m">1</span><span class="w"> </span>-eq<span class="w"> </span><span class="m">2</span><span class="w"> </span><span class="o">]</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">echo</span><span class="w"> </span>true，如果左边是真的，必须要判断右边（执行右边），因为中间<span class="o">&amp;&amp;</span>，必须两边同时为真，同时执行；如果左边是假的，则右边完全不需要执行了，因为逻辑与，必须两边同时成立，只要有一边为假，最终结果肯定是假的。
+
+第二步：把第一步得到的结果<span class="w"> </span>与<span class="w"> </span>后面的条件组合
+<span class="nb">true</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="nb">echo</span><span class="w"> </span>false，由于左边是真的，中间逻辑符号是<span class="o">||</span>，则右边肯定不会执行
+<span class="nb">false</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="nb">echo</span><span class="w"> </span>false，由于左边是假的，中间逻辑符号是<span class="o">||</span>，要想获取最终结果必须执行右边表达式，才能获取最终结果
+</code></pre></div>
+
+<p>案例演示：</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code><span class="o">[</span><span class="w"> </span><span class="m">1</span><span class="w"> </span>-eq<span class="w"> </span><span class="m">1</span><span class="w"> </span>-a<span class="w"> </span><span class="m">1</span><span class="w"> </span>-ne<span class="w"> </span><span class="m">0</span><span class="w"> </span><span class="o">]</span><span class="w">              </span>整个表达式为真
+<span class="o">[</span><span class="w"> </span><span class="m">1</span><span class="w"> </span>-eq<span class="w"> </span><span class="m">1</span><span class="w"> </span><span class="o">]</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="o">[</span><span class="w"> </span><span class="m">1</span><span class="w"> </span>-ne<span class="w"> </span><span class="m">0</span><span class="w"> </span><span class="o">]</span>
+
+<span class="o">[</span><span class="w"> </span><span class="m">1</span><span class="w"> </span>-eq<span class="w"> </span><span class="m">1</span><span class="w"> </span>-o<span class="w"> </span><span class="m">1</span><span class="w"> </span>-ne<span class="w"> </span><span class="m">1</span><span class="w"> </span><span class="o">]</span><span class="w">              </span>整个表达式为真
+<span class="o">[</span><span class="w"> </span><span class="m">1</span><span class="w"> </span>-eq<span class="w"> </span><span class="m">1</span><span class="w"> </span><span class="o">]</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="o">[</span><span class="w"> </span><span class="m">1</span><span class="w"> </span>-ne<span class="w"> </span><span class="m">1</span><span class="w"> </span><span class="o">]</span>
+
+<span class="o">[</span>root@itheima<span class="w"> </span>~<span class="o">]</span><span class="c1"># [ 1 -eq 0 ] &amp;&amp; echo true || echo false</span>
+<span class="nb">false</span>
+
+<span class="o">[</span>root@<span class="w"> </span>itheima<span class="w"> </span>~<span class="o">]</span><span class="c1"># [ 1 -eq 1 ] &amp;&amp; echo true || echo false</span>
+<span class="nb">true</span>
+
+<span class="o">&amp;&amp;</span>:前面的表达式为真
+<span class="o">||</span>：前面的表达式为假
+</code></pre></div>
+
+<p>小结：</p>
+<p>-a 或 &amp;&amp;：逻辑与，两个条件同时满足，整个大条件为真</p>
+<p>-o 或 || ：逻辑或，两个条件满足任意一个，整个大条件为真</p>
+<p>条件表达式 &amp;&amp; 条件为真执行此语句 || 条件为假则执行此语句</p>
+<h1 id="linux">四、场景案例：Linux运维日常巡检<a class="headerlink" href="#linux" title="Permanent link">&para;</a></h1>
+<h2 id="1_1">1、任务场景<a class="headerlink" href="#1_1" title="Permanent link">&para;</a></h2>
+<p>随着企业信息化和云计算技术的快速发展，Linux 系统已成为核心服务器平台。特别是 <strong>CentOS Stream 9</strong>，作为一个社区驱动的企业级操作系统，其稳定性和安全性要求较高。系统巡检和健康检查已经成为系统管理的重要组成部分。</p>
+<p>在日常运维中，管理员往往需要定期执行一系列检查操作，例如：</p>
+<ul>
+<li>检查 CPU、内存、磁盘的使用情况。</li>
+<li>检查系统负载、活动进程和日志信息。</li>
+<li>确保防火墙、SELinux 等安全设置的有效性。</li>
+</ul>
+<p>目前，手动执行这些检查任务耗时且容易出错，因此需要一个自动化脚本来定期执行这些任务，并将检查结果保存为日志，以供运维人员查看和分析。</p>
+<h2 id="2_1">2、任务拆解<a class="headerlink" href="#2_1" title="Permanent link">&para;</a></h2>
+<p>2.1 日志文件路径定义</p>
+<p>2.2 开始检查写入日志</p>
+<p>2.3 系统负载检查 =&gt; uptime</p>
+<p>2.4 CPU 使用情况检查 =&gt; top(需要自己处理，获取cpu使用率)</p>
+<p>2.5 内存使用情况检查 =&gt; free -h</p>
+<p>2.6 磁盘使用情况检查 =&gt; df -h</p>
+<p>2.7 活动进程检查 =&gt; ps aux</p>
+<p>2.8 最近的系统日志检查 =&gt; journalctl -n 10</p>
+<p>2.9 系统更新检查 =&gt; dnf check-update</p>
+<p>2.10 SELinux 状态检查 =&gt; sestatus</p>
+<p>2.11 防火墙状态检查 =&gt; firewall-cmd --state</p>
+<p>2.12 当前挂载的磁盘检查 =&gt; lsblk</p>
+<p>2.13 Cron 任务列表检查 =&gt; crontab -l</p>
+<p>2.14 系统基本信息检查 =&gt; hostname &amp;&amp; uname -r</p>
+<h2 id="3_2">3、任务实施<a class="headerlink" href="#3_2" title="Permanent link">&para;</a></h2>
+<div class="codehilite" data-lang="bash"><pre><span></span><code><span class="ch">#!/bin/bash</span>
+
+<span class="c1"># 定义日志文件路径</span>
+<span class="nv">LOG_FILE</span><span class="o">=</span><span class="s2">"/var/log/centos_stream_9_health_check.log"</span>
+<span class="nv">current_time</span><span class="o">=</span><span class="k">$(</span>date<span class="w"> </span>+<span class="s2">"%Y-%m-%d %H:%M:%S"</span><span class="k">)</span>
+
+<span class="c1"># 写入日志函数</span>
+<span class="nb">echo</span><span class="w"> </span><span class="s2">"</span><span class="nv">$current_time</span><span class="s2"> - Starting daily health check..."</span><span class="w"> </span>&gt;&gt;<span class="w"> </span><span class="nv">$LOG_FILE</span>
+
+<span class="c1"># 系统负载检查</span>
+<span class="nb">echo</span><span class="w"> </span><span class="s2">"</span><span class="nv">$current_time</span><span class="s2"> - System Load: </span><span class="k">$(</span>uptime<span class="k">)</span><span class="s2">"</span><span class="w"> </span>&gt;&gt;<span class="w"> </span><span class="nv">$LOG_FILE</span>
+
+<span class="c1"># CPU 使用情况检查</span>
+<span class="nb">echo</span><span class="w"> </span><span class="s2">"</span><span class="nv">$current_time</span><span class="s2"> - CPU Usage: </span><span class="k">$(</span>top<span class="w"> </span>-bn1<span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span><span class="s1">'Cpu(s)'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>cut<span class="w"> </span>-d<span class="s1">','</span><span class="w"> </span>-f4<span class="w"> </span><span class="p">|</span><span class="w"> </span>cut<span class="w"> </span>-d<span class="s1">' '</span><span class="w"> </span>-f2<span class="w"> </span><span class="p">|</span><span class="w"> </span>awk<span class="w"> </span><span class="s1">'{print 100 - $1}'</span><span class="k">)</span><span class="s2">"</span><span class="w"> </span>&gt;&gt;<span class="w"> </span><span class="nv">$LOG_FILE</span>
+
+<span class="c1"># 内存使用情况检查</span>
+<span class="nb">echo</span><span class="w"> </span><span class="s2">"</span><span class="nv">$current_time</span><span class="s2"> - Memory Usage: </span><span class="k">$(</span>free<span class="w"> </span>-h<span class="k">)</span><span class="s2">"</span><span class="w"> </span>&gt;&gt;<span class="w"> </span><span class="nv">$LOG_FILE</span>
+
+<span class="c1"># 磁盘使用情况检查</span>
+<span class="nb">echo</span><span class="w"> </span><span class="s2">"</span><span class="nv">$current_time</span><span class="s2"> - Disk Usage: </span><span class="k">$(</span>df<span class="w"> </span>-h<span class="k">)</span><span class="s2">"</span><span class="w"> </span>&gt;&gt;<span class="w"> </span><span class="nv">$LOG_FILE</span>
+
+<span class="c1"># 活动进程检查</span>
+<span class="nb">echo</span><span class="w"> </span><span class="s2">"</span><span class="nv">$current_time</span><span class="s2"> - Top 10 CPU consuming processes: </span><span class="k">$(</span>ps<span class="w"> </span>aux<span class="w"> </span>--sort<span class="o">=</span>-%cpu<span class="w"> </span><span class="p">|</span><span class="w"> </span>head<span class="w"> </span>-n<span class="w"> </span><span class="m">10</span><span class="k">)</span><span class="s2">"</span><span class="w"> </span>&gt;&gt;<span class="w"> </span><span class="nv">$LOG_FILE</span>
+
+<span class="c1"># 网络连接状态检查</span>
+<span class="nb">echo</span><span class="w"> </span><span class="s2">"</span><span class="nv">$current_time</span><span class="s2"> - Network Connections: </span><span class="k">$(</span>ss<span class="w"> </span>-tunlp<span class="k">)</span><span class="s2">"</span><span class="w"> </span>&gt;&gt;<span class="w"> </span><span class="nv">$LOG_FILE</span>
+
+<span class="c1"># 最近的系统日志检查</span>
+<span class="nb">echo</span><span class="w"> </span><span class="s2">"</span><span class="nv">$current_time</span><span class="s2"> - Recent System Logs: </span><span class="k">$(</span>journalctl<span class="w"> </span>-n<span class="w"> </span><span class="m">10</span><span class="k">)</span><span class="s2">"</span><span class="w"> </span>&gt;&gt;<span class="w"> </span><span class="nv">$LOG_FILE</span>
+
+<span class="c1"># 系统更新检查</span>
+<span class="nb">echo</span><span class="w"> </span><span class="s2">"</span><span class="nv">$current_time</span><span class="s2"> - System Updates: </span><span class="k">$(</span>dnf<span class="w"> </span>check-update<span class="k">)</span><span class="s2">"</span><span class="w"> </span>&gt;&gt;<span class="w"> </span><span class="nv">$LOG_FILE</span>
+
+<span class="c1"># SELinux 状态检查</span>
+<span class="nb">echo</span><span class="w"> </span><span class="s2">"</span><span class="nv">$current_time</span><span class="s2"> - SELinux Status: </span><span class="k">$(</span>sestatus<span class="k">)</span><span class="s2">"</span><span class="w"> </span>&gt;&gt;<span class="w"> </span><span class="nv">$LOG_FILE</span>
+
+<span class="c1"># 防火墙状态检查</span>
+<span class="nb">echo</span><span class="w"> </span><span class="s2">"</span><span class="nv">$current_time</span><span class="s2"> - Firewall Status: </span><span class="k">$(</span>firewall-cmd<span class="w"> </span>--state<span class="k">)</span><span class="s2">"</span><span class="w"> </span>&gt;&gt;<span class="w"> </span><span class="nv">$LOG_FILE</span>
+
+<span class="c1"># 当前挂载的磁盘检查</span>
+<span class="nb">echo</span><span class="w"> </span><span class="s2">"</span><span class="nv">$current_time</span><span class="s2"> - Mounted Disks: </span><span class="k">$(</span>lsblk<span class="k">)</span><span class="s2">"</span><span class="w"> </span>&gt;&gt;<span class="w"> </span><span class="nv">$LOG_FILE</span>
+
+<span class="c1"># Cron 任务列表检查</span>
+<span class="nb">echo</span><span class="w"> </span><span class="s2">"</span><span class="nv">$current_time</span><span class="s2"> - Cron Jobs: </span><span class="k">$(</span>crontab<span class="w"> </span>-l<span class="k">)</span><span class="s2">"</span><span class="w"> </span>&gt;&gt;<span class="w"> </span><span class="nv">$LOG_FILE</span>
+
+<span class="c1"># 系统基本信息检查</span>
+<span class="nb">echo</span><span class="w"> </span><span class="s2">"</span><span class="nv">$current_time</span><span class="s2"> - System Info: </span><span class="k">$(</span>hostname<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>uname<span class="w"> </span>-a<span class="k">)</span><span class="s2">"</span><span class="w"> </span>&gt;&gt;<span class="w"> </span><span class="nv">$LOG_FILE</span>
+
+<span class="c1"># 写入日志结束</span>
+<span class="nb">echo</span><span class="w"> </span><span class="s2">"</span><span class="nv">$current_time</span><span class="s2"> - Health check completed."</span><span class="w"> </span>&gt;&gt;<span class="w"> </span><span class="nv">$LOG_FILE</span>
+
+<span class="nb">exit</span><span class="w"> </span><span class="m">0</span>
+
+备注：ps<span class="w"> </span>aux<span class="w"> </span>--sort<span class="o">=</span>-%cpu，-%cpu，代表按照%cpu这列降序排列，-代表降序的意思
+</code></pre></div>
+
+<h1 id="ai">附录：AI大模型辅助运维开发<a class="headerlink" href="#ai" title="Permanent link">&para;</a></h1>
+<h2 id="1vscode">1、vscode + 通义大模型工具使用<a class="headerlink" href="#1vscode" title="Permanent link">&para;</a></h2>
+<p>安装后打开，如下图所示：</p>
+<p><img alt="图片" src="https://cdn.nlark.com/yuque/0/2025/png/33626192/1763026587565-991d4f2a-5dfa-4780-b078-656215837384.png?x-oss-process=image%2Fwatermark%2Ctype_d3F5LW1pY3JvaGVp%2Csize_9%2Ctext_Vng6QXdzX2traw%3D%3D%2Ccolor_FFFFFF%2Cshadow_50%2Ct_80%2Cg_se%2Cx_10%2Cy_10" /></p>
+<p>点击左下角扩展模块（积木小图标）</p>
+<p><img alt="图片" src="https://cdn.nlark.com/yuque/0/2025/png/33626192/1763026587639-e53d3946-cb6b-42bb-aea5-51ae6778f7a5.png?x-oss-process=image%2Fwatermark%2Ctype_d3F5LW1pY3JvaGVp%2Csize_9%2Ctext_Vng6QXdzX2traw%3D%3D%2Ccolor_FFFFFF%2Cshadow_50%2Ct_80%2Cg_se%2Cx_10%2Cy_10" /></p>
+<p>在搜索框中，输入Tongyi关键词，安装通义灵码插件</p>
+<p><img alt="图片" src="https://cdn.nlark.com/yuque/0/2025/png/33626192/1763026587715-567d422f-cec5-40a8-9e9b-1b9e828a6dbb.png?x-oss-process=image%2Fwatermark%2Ctype_d3F5LW1pY3JvaGVp%2Csize_9%2Ctext_Vng6QXdzX2traw%3D%3D%2Ccolor_FFFFFF%2Cshadow_50%2Ct_80%2Cg_se%2Cx_10%2Cy_10" /></p>
+<p>安装完成后，点击Login登录，使用阿里云账号即可登录并免费使用通义灵码工具</p>
+<p><img alt="图片" src="https://cdn.nlark.com/yuque/0/2025/png/33626192/1763026587812-c7320fee-76c0-4761-9602-4c6da24fec6e.png?x-oss-process=image%2Fwatermark%2Ctype_d3F5LW1pY3JvaGVp%2Csize_9%2Ctext_Vng6QXdzX2traw%3D%3D%2Ccolor_FFFFFF%2Cshadow_50%2Ct_80%2Cg_se%2Cx_10%2Cy_10" /></p>
+<p>使用通义灵码，辅助运维开发工作</p>
+<p><img alt="图片" src="https://cdn.nlark.com/yuque/0/2025/png/33626192/1763026587883-47f59f32-c94b-4cb4-81ae-c6a0b88f201c.png?x-oss-process=image%2Fwatermark%2Ctype_d3F5LW1pY3JvaGVp%2Csize_9%2Ctext_Vng6QXdzX2traw%3D%3D%2Ccolor_FFFFFF%2Cshadow_50%2Ct_80%2Cg_se%2Cx_10%2Cy_10" /></p>
+<p>注意：不要依靠大模型帮我们写代码，而是帮助我们提供一些程序设计思路，小提示</p>
+<h2 id="2kimi">2、kimi大模型实现课程总结<a class="headerlink" href="#2kimi" title="Permanent link">&para;</a></h2>
+<p>官网地址：<a href="https://kimi.moonshot.cn/">https://kimi.moonshot.cn/</a></p>
+<p><img alt="图片" src="https://cdn.nlark.com/yuque/0/2025/png/33626192/1763026587941-e8183c40-2f9e-4ecf-a43f-122ecd993b09.png?x-oss-process=image%2Fwatermark%2Ctype_d3F5LW1pY3JvaGVp%2Csize_9%2Ctext_Vng6QXdzX2traw%3D%3D%2Ccolor_FFFFFF%2Cshadow_50%2Ct_80%2Cg_se%2Cx_10%2Cy_10" /></p>
+<p>基于以上按钮上传课程讲义，然后让大模型帮助我们做核心内容的总结：</p>
+<p><img alt="图片" src="https://cdn.nlark.com/yuque/0/2025/png/33626192/1763026588025-0bfdac0c-d451-4b61-aaf7-82b9852c81c0.png?x-oss-process=image%2Fwatermark%2Ctype_d3F5LW1pY3JvaGVp%2Csize_9%2Ctext_Vng6QXdzX2traw%3D%3D%2Ccolor_FFFFFF%2Cshadow_50%2Ct_80%2Cg_se%2Cx_10%2Cy_10" /></p>
+<p><img alt="图片" src="https://cdn.nlark.com/yuque/0/2025/png/33626192/1763026588087-827889a4-a7cb-45f2-bb14-de3b455916ac.png?x-oss-process=image%2Fwatermark%2Ctype_d3F5LW1pY3JvaGVp%2Csize_9%2Ctext_Vng6QXdzX2traw%3D%3D%2Ccolor_FFFFFF%2Cshadow_50%2Ct_80%2Cg_se%2Cx_10%2Cy_10" /></p>
+<p>辅助学习：</p>
+<p><img alt="图片" src="https://cdn.nlark.com/yuque/0/2025/png/33626192/1763026588157-9bac30e2-d3bb-414c-b193-35b89a9ab652.png?x-oss-process=image%2Fwatermark%2Ctype_d3F5LW1pY3JvaGVp%2Csize_9%2Ctext_Vng6QXdzX2traw%3D%3D%2Ccolor_FFFFFF%2Cshadow_50%2Ct_80%2Cg_se%2Cx_10%2Cy_10" /></p>
+<h2 id="3kimi">3、kimi大模型完成课程扩展<a class="headerlink" href="#3kimi" title="Permanent link">&para;</a></h2>
+<p><img alt="图片" src="https://cdn.nlark.com/yuque/0/2025/png/33626192/1763026588223-9ec14238-e17e-41c6-a983-e03d02263204.png?x-oss-process=image%2Fwatermark%2Ctype_d3F5LW1pY3JvaGVp%2Csize_9%2Ctext_Vng6QXdzX2traw%3D%3D%2Ccolor_FFFFFF%2Cshadow_50%2Ct_80%2Cg_se%2Cx_10%2Cy_10" /></p>
+
+
+
+
+
+
+
+  
+  
+
+
+
+
+
+
+<h2 id="__comments">评论</h2>
+<div id="mdgh-comments" data-page="Shell%E8%84%9A%E6%9C%AC%E7%BC%96%E7%A8%8B/day01_Shell%E8%84%9A%E6%9C%AC%E7%BC%96%E7%A8%8B%E4%B9%8B%E5%9F%BA%E7%A1%80%E8%AF%AD%E6%B3%95/" data-title="1_Shell脚本编程之基础语法">
+  <p class="mdc-empty">评论加载中…</p>
+</div>
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="页脚" >
+        
+          
+          <a href="../../Linux%E8%BF%90%E7%BB%B4/%E9%A1%B9%E7%9B%AE%E7%BB%83%E4%B9%A0/" class="md-footer__link md-footer__link--prev" aria-label="上一页: 项目练习">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                上一页
+              </span>
+              <div class="md-ellipsis">
+                项目练习
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../day02_Shell%E8%84%9A%E6%9C%AC%E7%BC%96%E7%A8%8B%E4%B9%8B%E6%B5%81%E7%A8%8B%E7%BB%93%E6%9E%84/" class="md-footer__link md-footer__link--next" aria-label="下一页: 2_Shell脚本编程之流程结构">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                下一页
+              </span>
+              <div class="md-ellipsis">
+                2_Shell脚本编程之流程结构
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.tabs", "navigation.indexes", "navigation.footer", "search.suggest", "content.code.copy"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "\u5df2\u590d\u5236", "clipboard.copy": "\u590d\u5236", "search.result.more.one": "\u5728\u8be5\u9875\u4e0a\u8fd8\u6709 1 \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.more.other": "\u5728\u8be5\u9875\u4e0a\u8fd8\u6709 # \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.none": "\u6ca1\u6709\u627e\u5230\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.one": "\u627e\u5230 1 \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.other": "# \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.placeholder": "\u952e\u5165\u4ee5\u5f00\u59cb\u641c\u7d22", "search.result.term.missing": "\u7f3a\u5c11", "select.version": "\u9009\u62e9\u5f53\u524d\u7248\u672c"}, "version": {"alias": true, "default": "latest", "provider": "mike"}}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+        <script src="../../javascripts/back-to-top.js"></script>
+      
+        <script src="../../javascripts/github-hub.js?v=20261127c"></script>
+      
+        <script src="../../javascripts/edit-page.js?v=20261130b"></script>
+      
+        <script src="../../javascripts/comments.js?v=20261127e"></script>
+      
+        <script src="../../javascripts/site-ui.js?v=20261127u"></script>
+      
+        <script src="../../javascripts/kb-nav.js?v=20261202i"></script>
+      
+    
+  </body>
+</html>
