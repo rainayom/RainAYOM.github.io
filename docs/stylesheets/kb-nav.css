@@ -63,6 +63,11 @@
   height: 0.88rem;
 }
 
+/* 同一个按钮的两种形态：默认「全部折叠」，全部收起后变「全部展开」 */
+.kb-side__btn .kb-ic-expand { display: none; }
+.kb-side__btn.is-collapsed .kb-ic-collapse { display: none; }
+.kb-side__btn.is-collapsed .kb-ic-expand { display: block; }
+
 .kb-side__btn:hover {
   color: var(--md-primary-fg-color);
   background: var(--md-primary-fg-color--transparent);
