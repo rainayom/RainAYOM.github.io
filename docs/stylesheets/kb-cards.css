@@ -1,0 +1,111 @@
+/* 知识库首页卡片墙 + 可折叠分组（配合 hooks/kb_cards.py）
+   颜色全部取主题变量，6 套内容主题与明暗模式都能自适应。 */
+
+.kb-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 0.9rem;
+  margin: 1.2rem 0 1.6rem;
+}
+
+.kb-card {
+  border: 1px solid var(--md-default-fg-color--lightest);
+  border-radius: 10px;
+  background: var(--md-default-bg-color);
+  overflow: hidden;
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+
+.kb-card:hover {
+  border-color: var(--md-accent-fg-color);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, .06);
+}
+
+/* 卡头：下三角 + 分类名 + 篇数 —— 点整行折叠 */
+.kb-card > summary {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  padding: .62rem .8rem;
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+  font-weight: 600;
+  font-size: .8rem;
+  color: var(--md-default-fg-color);
+  background: var(--md-default-fg-color--lightest);
+}
+
+.kb-card > summary::-webkit-details-marker { display: none; }
+.kb-card > summary::marker { content: ""; }
+
+.kb-card > summary:hover { background: var(--md-accent-fg-color--transparent); }
+
+/* 左侧下三角：收起时朝右，展开时朝下 */
+.kb-card__chev {
+  flex: 0 0 auto;
+  width: 0;
+  height: 0;
+  border-left: 5px solid currentColor;
+  border-top: 4px solid transparent;
+  border-bottom: 4px solid transparent;
+  transform: rotate(90deg);
+  transition: transform .18s ease;
+}
+
+.kb-card:not([open]) .kb-card__chev { transform: rotate(0deg); }
+
+.kb-card__name { flex: 1 1 auto; }
+
+.kb-card__count {
+  flex: 0 0 auto;
+  font-size: .62rem;
+  font-weight: 500;
+  padding: .1rem .42rem;
+  border-radius: 999px;
+  color: var(--md-primary-fg-color);
+  background: var(--md-primary-fg-color--transparent);
+}
+
+.kb-card__tag {
+  margin: .7rem .85rem 0;
+  font-size: .72rem;
+  line-height: 1.6;
+  color: var(--md-default-fg-color--light);
+}
+
+.kb-card__list {
+  margin: .55rem 0 .2rem;
+  padding: 0 .85rem;
+  list-style: none;
+}
+
+.kb-card__list li {
+  font-size: .74rem;
+  line-height: 1.9;
+  border-bottom: 1px dashed var(--md-default-fg-color--lightest);
+}
+
+.kb-card__list li:last-child { border-bottom: 0; }
+
+.kb-card__list a { color: var(--md-typeset-a-color); }
+
+.kb-card__list a:hover { text-decoration: underline; }
+
+.kb-card__empty {
+  color: var(--md-default-fg-color--light);
+  font-style: italic;
+}
+
+.kb-card__more {
+  margin: 0;
+  padding: .45rem .85rem .75rem;
+  font-size: .7rem;
+}
+
+.kb-card__more a { color: var(--md-primary-fg-color); font-weight: 600; }
+
+/* 窄屏：单列，卡片之间留白更紧凑 */
+@media screen and (max-width: 44.9375em) {
+  .kb-grid { grid-template-columns: 1fr; gap: .7rem; }
+}

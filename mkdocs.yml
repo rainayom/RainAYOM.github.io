@@ -28,7 +28,6 @@ theme:
         name: 切换到跟随系统
   features:
     - navigation.tabs
-    - navigation.sections
     - navigation.indexes
     - navigation.footer
     - search.suggest
@@ -46,6 +45,7 @@ hooks:
   - hooks/code_lang.py
   - hooks/edit_source.py
   - hooks/tags_json.py
+  - hooks/kb_cards.py
 markdown_extensions:
   - admonition
   - codehilite
@@ -66,6 +66,7 @@ extra_css:
   - stylesheets/site-ui.css?v=20261127v
   - stylesheets/content-themes.css?v=20261127b
   - stylesheets/code-block.css?v=20261127a
+  - stylesheets/kb-cards.css?v=20261202a
 extra_javascript:
   - javascripts/back-to-top.js
   - javascripts/github-hub.js?v=20261127c
