@@ -1474,49 +1474,7 @@
 <li>结尾保留一节「速查卡」或「常见问题」，让文档可当手册用而不只是笔记。</li>
 </ul>
 <h2 id="_4">这个知识库怎么长<a class="headerlink" href="#_4" title="Permanent link">&para;</a></h2>
-<p>新分类就是新目录：建目录 + 写 <code>index.md</code>（内含 `共 <strong>7</strong> 篇文档。</p>
-<table>
-<thead>
-<tr>
-<th>文档</th>
-<th>文件</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><a href="Web%E6%9C%8D%E5%8A%A1/Nginx%E5%85%A5%E9%97%A8%E4%B8%8E%E5%AE%89%E8%A3%85/">Nginx 入门与安装</a></td>
-<td><code>Web服务/Nginx入门与安装.md</code></td>
-</tr>
-<tr>
-<td><a href="Web%E6%9C%8D%E5%8A%A1/">Web 服务</a></td>
-<td><code>Web服务/index.md</code></td>
-</tr>
-<tr>
-<td><a href="linux%E5%9F%BA%E7%A1%80/">Linux 基础</a></td>
-<td><code>linux基础/index.md</code></td>
-</tr>
-<tr>
-<td><a href="%E5%AE%B9%E5%99%A8%E4%B8%8E%E4%BA%91%E5%8E%9F%E7%94%9F/">容器与云原生</a></td>
-<td><code>容器与云原生/index.md</code></td>
-</tr>
-<tr>
-<td><a href="%E6%95%B0%E6%8D%AE%E5%BA%93%E4%B8%8E%E4%B8%AD%E9%97%B4%E4%BB%B6/">数据库与中间件</a></td>
-<td><code>数据库与中间件/index.md</code></td>
-</tr>
-<tr>
-<td><a href="%E8%87%AA%E5%8A%A8%E5%8C%96%E4%B8%8E%E7%9B%91%E6%8E%A7/">自动化与监控</a></td>
-<td><code>自动化与监控/index.md</code></td>
-</tr>
-<tr>
-<td><a href="%E9%A1%B9%E7%9B%AE%E7%BB%83%E4%B9%A0/">项目练习</a></td>
-<td><code>项目练习/index.md</code></td>
-</tr>
-<tr>
-<td><code>标记）+ 写一个</code>.pages` 指定标题与顺序，父级导航里加一行即可。分类下再套子目录也支持，索引会递归列出。</td>
-<td></td>
-</tr>
-</tbody>
-</table>
+<p>新分类就是新目录：建目录 + 写 <code>index.md</code>（里面放一行 <code>SECTION-LIST</code> 注释标记，照抄任意分类页即可）+ 写一个 <code>.pages</code> 指定标题与顺序，父级导航里加一行即可。分类下再套子目录也支持，索引会递归列出。</p>
 
 
 
