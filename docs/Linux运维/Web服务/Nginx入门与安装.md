@@ -167,6 +167,34 @@ ss -lntp | grep :80    # 确认 80 端口处于 LISTEN
     面试常问「怎么确认这台 Nginx 支不支持 HTTPS」，答案就是 `nginx -V` 看有没有 `--with-http_ssl_module`。
     `-v` 看版本、`-V` 看模块、`-t` 看语法，三个别混。
 
+### 3.6 换源安装：官方仓库与 EPEL
+
+发行版自带仓库的版本通常偏旧（openEuler 24.03 给的是 1.26，Rocky 9 是 1.20）。想要「官方稳定版 + 统一目录结构」，加 nginx.org 的仓库：
+
+```ini
+# /etc/yum.repos.d/nginx.repo
+[nginx-stable]
+name=nginx stable repo
+baseurl=https://nginx.org/packages/centos/9/$basearch/    # CentOS/Rocky 9 用 9；CentOS 7 用 7
+gpgcheck=1
+enabled=1
+gpgkey=https://nginx.org/keys/nginx_signing.key
+```
+
+```bash
+dnf -y install nginx
+rpm -q nginx          # 形如 nginx-1.30.8-1.el9.ngx.x86_64，带 .ngx 就是官方源装的
+```
+
+| 来源 | 版本 | 目录结构 | 建议 |
+| --- | --- | --- | --- |
+| nginx.org 官方源 | 最新稳定版 | `/etc/nginx` + `conf.d` | **生产首选** |
+| 发行版自带（openEuler/Rocky） | 略旧 | 同上 | 内网无外网时用 |
+| EPEL | 偏低（如 1.21） | 同上，但配置被改过 | 只在测试机临时用 |
+
+!!! warning "别把三种源的包装在同一台机器上"
+    `rpm -q nginx` 只能看到一个版本，但 `/etc/nginx` 里的配置可能已经被不同来源覆盖。换源前先 `dnf remove nginx`，再装。
+
 ## 4 目录与文件布局
 
 包管理器安装后的默认位置（建议背下来）：
@@ -245,6 +273,53 @@ http {                                # ===== 业务大区：所有网站配置�
 !!! note "并发公式再算一次"
     4 核机器：`4 × 1024 = 4096` 连接，按每用户 2 个连接估算，约 2000 人同时在线。
     再往上调就要同步调系统 `ulimit -n`，否则配置再大也白搭。
+
+### 5.4 root 与 alias 的区别（面试高频）
+
+同一个 URL `/tt/index.html`，两种写法落到完全不同的文件：
+
+```nginx
+server {
+    listen 80;
+    server_name _;
+
+    location /tt {
+        # root  /code;      # 拼接：/code + /tt/index.html → /code/tt/index.html
+        alias /code;        # 替换：/tt 被换成 /code  → /code/index.html
+        index index.html;
+    }
+}
+```
+
+| 指令 | 拼接方式 | 上面的请求实际读到的文件 |
+| --- | --- | --- |
+| `root` | `root` 路径 **拼上** 完整 URI | `/code/tt/index.html` |
+| `alias` | 用 `alias` 路径 **替换** location 前缀 | `/code/index.html` |
+
+!!! tip "两个细节"
+    `alias` 结尾的斜杠要和 `location` 保持一致（`location /img/` 配 `alias /data/img/`），否则容易 404；
+    `alias` 只能写在 `location` 里，写在 `server` 里会报错。
+
+### 5.5 include 与三层包含关系
+
+Nginx 配置不是一个大文件，而是「主配置 include 子配置」拼起来的：
+
+```text
+nginx.conf
+├── http { ... }                 # 一个 http，管所有网站
+│   ├── include mime.types
+│   ├── include conf.d/*.conf    # ★ 虚拟主机都放这
+│   └── server { ... }           # 一个 server = 一个网站
+│       └── location { ... }     # 一个 location = 一类路径
+```
+
+| 层级 | 数量 | 作用 |
+| --- | --- | --- |
+| `http` | 一个 | 处理请求与响应的全局规则（日志、压缩、超时） |
+| `server` | 多个 | 对应某个域名/端口的站点 |
+| `location` | 多个 | 站点内按路径分流 |
+
+`include` 只是「把文件内容原地展开」，被 include 的文件写错，`nginx -t` 一样会报错，报错行号指向子文件。
 
 ## 6 日常运维
 
@@ -522,14 +597,38 @@ setsebool -P httpd_can_network_connect on    # 允许 Nginx 反代外连（治 5
 | 日志怎么按天切割？ | logrotate `daily` + `postrotate` 里 `nginx -s reopen`（USR1） |
 | 502 说明什么？ | 后端（PHP-FPM / Tomcat）挂了或没响应 |
 
+## 附录 B 安全与优化清单
+
+课堂笔记里那 15 条优化点，按「改哪里」重排成这样，逐条都能在配置里找到落点：
+
+| 类别 | 做法 | 配置/命令 |
+| --- | --- | --- |
+| 进程 | worker 数 = CPU 核数；绑核减少切换 | `worker_processes auto;`、`worker_cpu_affinity` |
+| 连接 | 调大单 worker 连接数与系统 fd 上限 | `worker_connections 10240;`、`ulimit -n 65535` |
+| 传输 | 零拷贝 + 攒包 | `sendfile on; tcp_nopush on; tcp_nodelay on;` |
+| 长连接 | 客户端/后端都开 keepalive | `keepalive_timeout 65;` + upstream 里 `keepalive 32;` |
+| 压缩 | 文本资源 gzip | `gzip on; gzip_types text/css application/javascript;` |
+| 缓存 | 静态资源浏览器缓存 | `location ~* \.(jpg|png|css|js)$ { expires 30d; }` |
+| 防盗链 | 校验 Referer | `valid_referers none blocked server_names *.a.com;` |
+| 限流 | 限制单 IP 并发与速率 | `limit_conn_zone`、`limit_req_zone` |
+| 安全头 | 隐藏版本号、禁目录穿越 | `server_tokens off;`、`autoindex off;` |
+| HTTPS | 只留 TLS1.2/1.3，开 HSTS | `ssl_protocols TLSv1.2 TLSv1.3;`、`add_header Strict-Transport-Security ...` |
+| 错误页 | 统一 40x/50x 页面 | `error_page 404 /404.html;` |
+| 跨域 | 按需放行 | `add_header Access-Control-Allow-Origin ...` |
+
+!!! note "优化顺序"
+    先测出瓶颈再调参：`stub_status` 看连接数、`access.log` 看 QPS、`top` 看 CPU。上来就把参数拉满，往往只是把问题推到下一层。
+
 ## 相关文档
 
-- 反向代理、`location` 匹配、HTTPS、限流、负载均衡
-- LNMP 整合（Nginx + PHP-FPM + MySQL）
-- Nginx 对接 Tomcat
-- Keepalived 双机高可用（VIP 漂移）
-- 系统资源限制 `ulimit` 与内核参数调优
+- [Nginx 常用模块](Nginx常用模块.md)：autoindex、access、basic、stub_status
+- [Location 匹配与 Rewrite](Location匹配与Rewrite.md)：优先级、flag、跳转案例
+- [LNMP 架构部署](LNMP架构部署.md)：Nginx + PHP-FPM + MySQL + NFS、会话保持
+- [Nginx 反向代理与负载均衡](Nginx反向代理与负载均衡.md)：proxy_pass、upstream、调度算法
+- [Nginx 高可用 Keepalived](Nginx高可用Keepalived.md)：VIP 漂移、脑裂、Nginx 挂掉自动让权
+- [Nginx HTTPS 配置](Nginx%20HTTPS配置.md)：自签证书、强制跳转、集群证书
+- [实验环境准备](../linux基础/6、实验环境准备.md)、[HTTP 协议基础](../网络/HTTP协议基础.md)
 
 ---
 
-本手册整理自课堂笔记（第 08 课 · Nginx 入门与安装），按运维手册结构重排：合并了重复的安装与进程章节，补齐了配置骨架注释、日志切割、防火墙与 SELinux 三块实操内容。
+本手册整理自课堂笔记（第 08 课 · Nginx 入门与安装），并合入了《服务》笔记里 Nginx 基础配置部分：补上官方源与 EPEL 两种安装方式、`root`/`alias` 对比、`include` 层级关系，以及安全优化清单。进阶内容拆在同目录的模块、Location/Rewrite、LNMP、反向代理与负载均衡、Keepalived、HTTPS 六篇里。
