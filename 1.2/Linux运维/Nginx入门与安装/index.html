@@ -2199,7 +2199,7 @@
 </tr>
 <tr>
 <td>版本说明</td>
-<td>文中命令适用于各主流发行版仓库中的稳定版；实际版本以 <code>nginx -v</code> 输出为准</td>
+<td>全篇以 nginx 1.30.8 为例；各发行版仓库版本可能不同，以 <code>nginx -v</code> 输出为准</td>
 </tr>
 </tbody>
 </table>
@@ -2381,9 +2381,9 @@ curl<span class="w"> </span>-I<span class="w"> </span>http://127.0.0.1<span clas
 <span class="c1">#    zlib-devel=gzip 依赖，openssl-devel=HTTPS 依赖</span>
 dnf<span class="w"> </span>install<span class="w"> </span>-y<span class="w"> </span>gcc<span class="w"> </span>make<span class="w"> </span>pcre-devel<span class="w"> </span>zlib-devel<span class="w"> </span>openssl-devel
 
-<span class="c1"># 2) 取源码（版本号按官网当前稳定版填写）</span>
-wget<span class="w"> </span>http://nginx.org/download/nginx-&lt;版本号&gt;.tar.gz
-tar<span class="w"> </span>xzf<span class="w"> </span>nginx-&lt;版本号&gt;.tar.gz<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">cd</span><span class="w"> </span>nginx-&lt;版本号&gt;
+<span class="c1"># 2) 取源码（以 1.30.8 为例）</span>
+wget<span class="w"> </span>http://nginx.org/download/nginx-1.30.8.tar.gz
+tar<span class="w"> </span>xzf<span class="w"> </span>nginx-1.30.8.tar.gz<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">cd</span><span class="w"> </span>nginx-1.30.8
 
 <span class="c1"># 3) 配置编译参数</span>
 ./configure<span class="w"> </span><span class="se">\</span>
@@ -2404,8 +2404,8 @@ make<span class="w"> </span>-j2<span class="w"> </span><span class="o">&amp;&amp
 好处是卸载干净、可以带自定义模块。生产上「要定制」才用，日常用 dnf 更省事。</p>
 </div>
 <h3 id="34">3.4 容器方式<a class="headerlink" href="#34" title="Permanent link">&para;</a></h3>
-<div class="codehilite" data-lang="bash"><pre><span></span><code>docker<span class="w"> </span>pull<span class="w"> </span>nginx:&lt;tag&gt;<span class="w">                      </span><span class="c1"># 拉指定版本镜像</span>
-docker<span class="w"> </span>run<span class="w"> </span>-d<span class="w"> </span>--name<span class="w"> </span>web<span class="w"> </span>-p<span class="w"> </span><span class="m">8080</span>:80<span class="w"> </span>nginx:&lt;tag&gt;
+<div class="codehilite" data-lang="bash"><pre><span></span><code>docker<span class="w"> </span>pull<span class="w"> </span>nginx:1.30.8<span class="w">                     </span><span class="c1"># 拉指定版本镜像</span>
+docker<span class="w"> </span>run<span class="w"> </span>-d<span class="w"> </span>--name<span class="w"> </span>web<span class="w"> </span>-p<span class="w"> </span><span class="m">8080</span>:80<span class="w"> </span>nginx:1.30.8
 <span class="c1"># -d 后台运行；--name 起名；-p 把宿主机 8080 映射到容器 80</span>
 
 curl<span class="w"> </span>-I<span class="w"> </span>http://127.0.0.1:8080<span class="w">                </span><span class="c1"># 看到欢迎页即成功</span>
@@ -2413,7 +2413,7 @@ docker<span class="w"> </span><span class="nb">exec</span><span class="w"> </spa
 </code></pre></div>
 
 <h3 id="35">3.5 安装后自检<a class="headerlink" href="#35" title="Permanent link">&para;</a></h3>
-<div class="codehilite" data-lang="bash"><pre><span></span><code>nginx<span class="w"> </span>-v<span class="w">        </span><span class="c1"># 只看版本号</span>
+<div class="codehilite" data-lang="bash"><pre><span></span><code>nginx<span class="w"> </span>-v<span class="w">        </span><span class="c1"># 只看版本号（应为 1.30.8）</span>
 nginx<span class="w"> </span>-V<span class="w">        </span><span class="c1"># 版本 + 全部编译参数（大写 V）</span>
 nginx<span class="w"> </span>-t<span class="w">        </span><span class="c1"># 只检查配置语法</span>
 ss<span class="w"> </span>-lntp<span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span>:80<span class="w">    </span><span class="c1"># 确认 80 端口处于 LISTEN</span>
