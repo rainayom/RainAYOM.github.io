@@ -14,7 +14,9 @@
     locate:
       '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="6.4"/><circle cx="12" cy="12" r="1.9" fill="currentColor" stroke="none"/><path d="M12 2.4v3.1M12 18.5v3.1M2.4 12h3.1M18.5 12h3.1"/></svg>',
     collapse:
-      '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 5.2h9M3 12h9M3 18.8h9"/><path d="M16.2 9.6 19 12.4l2.8-2.8"/></svg>'
+      '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 5.2h9M3 12h9M3 18.8h9"/><path d="M16.2 9.6 19 12.4l2.8-2.8"/></svg>',
+    expand:
+      '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 5.2h9M3 12h9M3 18.8h9"/><path d="M16.2 14.8 19 12l2.8 2.8"/></svg>'
   };
 
   function nav() {
@@ -42,8 +44,8 @@
     return window.matchMedia("(min-width: 76.25em)").matches;
   }
 
-  function expandAll() {
-    if (!isWide()) return;
+  function expandAll(force) {
+    if (!force && !isWide()) return;
     toggles().forEach(function (t) {
       t.checked = true;
     });
@@ -88,12 +90,21 @@
     target.scrollIntoView({ block: "center", behavior: "smooth" });
   }
 
+  // 「首页」= 当前知识库（当前顶级标签页）的首页，不是站点根
+  function kbHome() {
+    var tab =
+      document.querySelector(".md-tabs__item--active > .md-tabs__link") ||
+      document.querySelector(".md-tabs__link--active");
+    var href = tab && tab.getAttribute("href");
+    if (href && href !== "#") return href;
+    var logo = document.querySelector("a.md-logo");
+    return (logo && logo.getAttribute("href")) || "/";
+  }
+
   function buildHeader(root) {
     if (root.querySelector(".kb-side")) return;
 
-    var logo = document.querySelector("a.md-logo");
-    var home = logo ? logo.getAttribute("href") : "/";
-    if (!home) home = "/";
+    var home = kbHome();
 
     var box = document.createElement("div");
     box.className = "kb-side";
@@ -110,6 +121,9 @@
       '<button type="button" class="kb-side__btn" data-kb="locate" title="定位当前文档在目录的位置">' +
       ICONS.locate +
       "</button>" +
+      '<button type="button" class="kb-side__btn" data-kb="expand" title="全部展开">' +
+      ICONS.expand +
+      "</button>" +
       '<button type="button" class="kb-side__btn" data-kb="collapse" title="全部折叠">' +
       ICONS.collapse +
       "</button></span></div>";
@@ -122,7 +136,9 @@
       var btn = e.target.closest(".kb-side__btn");
       if (!btn) return;
       e.preventDefault();
-      if (btn.getAttribute("data-kb") === "locate") locateCurrent();
+      var act = btn.getAttribute("data-kb");
+      if (act === "locate") locateCurrent();
+      else if (act === "expand") expandAll(true);
       else collapseAll();
     });
   }
