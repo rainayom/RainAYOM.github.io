@@ -21,9 +21,19 @@
     return document.querySelector(".md-nav--primary");
   }
 
+  function isToc(el) {
+    return !!(el && el.closest(".md-nav--secondary"));
+  }
+
+  // 只取左侧目录树的分组开关，页内 TOC（md-nav--secondary）不算
   function toggles() {
     var root = nav();
-    return root ? [].slice.call(root.querySelectorAll("input.md-nav__toggle")) : [];
+    if (!root) return [];
+    return [].slice
+      .call(root.querySelectorAll("input.md-nav__toggle"))
+      .filter(function (t) {
+        return !isToc(t);
+      });
   }
 
   // 只在桌面宽度默认全展开：手机端 Material 会把展开的分组渲染成独立整页，
@@ -55,7 +65,7 @@
     var li = link.closest("li.md-nav__item");
     while (li) {
       var input = li.querySelector(":scope > input.md-nav__toggle");
-      if (input) input.checked = true;
+      if (input && !isToc(input)) input.checked = true;
       var parent = li.parentElement;
       li = parent ? parent.closest("li.md-nav__item") : null;
     }
@@ -146,4 +156,12 @@
     window.clearTimeout(resizeTimer);
     resizeTimer = window.setTimeout(expandAll, 200);
   });
+
+  // 留一个调试入口，方便在控制台里手动触发
+  window.__kbNav = {
+    expandAll: expandAll,
+    collapseAll: collapseAll,
+    locateCurrent: locateCurrent
+  };
 })();
+
