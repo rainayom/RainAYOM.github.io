@@ -1,8 +1,10 @@
-/* 侧边栏「首页 / 目录」头部 + 目录树默认全展开 + 定位当前文档 + 全部折叠
+/* 侧边栏「首页 / 目录」头部 + 目录树折叠状态记忆 + 定位当前文档
    配合 stylesheets/kb-nav.css 使用，行为对齐语雀知识库侧边栏：
-   - 首页：回到站点首页（对应语雀知识库首页）
-   - 目录：下面的文档树；右侧两个按钮分别是「定位当前文档」和「全部折叠」
-   - 打开页面时目录树默认全部展开，当前文档高亮成灰色胶囊 */
+   - 首页：回到当前知识库首页
+   - 目录：下面的文档树；右侧两个按钮分别是「定位当前文档」和一键 展开/折叠
+   - 折叠状态记在 localStorage：手动收/开过之后，翻页、跳文档都保持原样，
+     只有首次访问才默认全展开（之前每次加载都强制全展开，点任意文档都会把
+     用户收起的分组重新打开，是这里改掉的 bug） */
 (function () {
   "use strict";
 
@@ -75,6 +77,36 @@
     });
     var wrap = document.querySelector(".md-sidebar--primary .md-sidebar__scrollwrap");
     if (wrap) wrap.scrollTop = 0;
+  }
+
+  /* 折叠状态记忆：expanded（全展开）/ collapsed（全收起）/ manual（用户自己点过某个分组，
+     之后不再干预，交给 Material 原生的“只展开当前路径”） */
+  var STATE_KEY = "kb-nav-state";
+
+  function getState() {
+    try {
+      return window.localStorage.getItem(STATE_KEY) || "";
+    } catch (e) {
+      return "";
+    }
+  }
+
+  function setState(s) {
+    try {
+      window.localStorage.setItem(STATE_KEY, s);
+    } catch (e) {
+      /* 隐私模式禁用 localStorage 时静默降级为不记忆 */
+    }
+  }
+
+  // 按记忆的状态还原；没有记忆（首次访问）才默认全展开
+  function applyState() {
+    var s = getState();
+    if (s === "collapsed") collapseAll();
+    else if (s === "expanded" || s === "") {
+      if (s === "") setState("expanded");
+      expandAll();
+    }
   }
 
   function normalize(url) {
@@ -153,10 +185,26 @@
       if (!btn) return;
       e.preventDefault();
       var act = btn.getAttribute("data-kb");
-      if (act === "locate") locateCurrent();
-      else if (anyExpanded()) collapseAll();
-      else expandAll(true);
+      if (act === "locate") {
+        locateCurrent();
+        setState("manual");
+      } else if (anyExpanded()) {
+        collapseAll();
+        setState("collapsed");
+      } else {
+        expandAll(true);
+        setState("expanded");
+      }
       syncToggleBtn();
+    });
+
+    // 自己点某个分组的箭头 = 自定义展开范围，记成 manual，翻页时不再被覆盖
+    root.addEventListener("change", function (e) {
+      var t = e.target;
+      if (t && t.matches && t.matches("input.md-nav__toggle") && !isToc(t)) {
+        setState("manual");
+        syncToggleBtn();
+      }
     });
   }
 
@@ -175,27 +223,27 @@
     if (!root) return;
     buildHeader(root);
     hideDupHome(root);
-    expandAll();
+    applyState();
     syncToggleBtn();
   }
 
   init();
-  // Material 自己的脚本会在初始化时把非当前分支收起，稍后再展开一次
+  // Material 自己的脚本会在初始化时把非当前分支收起，稍后按记忆的状态再还原一次
   window.setTimeout(function () {
-    expandAll();
+    applyState();
     syncToggleBtn();
   }, 120);
   window.addEventListener("load", function () {
-    expandAll();
+    applyState();
     syncToggleBtn();
   });
 
-  // 从窄屏拉到宽屏时补一次展开
+  // 从窄屏拉到宽屏时，按记忆的状态补一次（manual 状态不动，避免覆盖用户的选择）
   var resizeTimer = null;
   window.addEventListener("resize", function () {
     window.clearTimeout(resizeTimer);
     resizeTimer = window.setTimeout(function () {
-      expandAll();
+      applyState();
       syncToggleBtn();
     }, 200);
   });
@@ -204,13 +252,20 @@
   window.__kbNav = {
     expandAll: function () {
       expandAll(true);
+      setState("expanded");
       syncToggleBtn();
     },
     collapseAll: function () {
       collapseAll();
+      setState("collapsed");
       syncToggleBtn();
     },
-    locateCurrent: locateCurrent
+    locateCurrent: locateCurrent,
+    state: getState,
+    reset: function () {
+      setState("");
+      location.reload();
+    }
   };
 })();
 
