@@ -21,7 +21,7 @@ tags:
 | 编号 | 文档 | 产出 | 状态 |
 | --- | --- | --- | --- |
 | 01 | 统一底层基座 | docker-ce + `openeuler-ssh` 镜像 + 可 SSH 的容器 | ✅ 已完成 |
-| 02 | Portainer 管理台 | Web 图形管理台，纳管本机 Docker | ✅ 已完成 |
+| 02 | Portainer 管理台（中文版） | 社区汉化版 Web 图形管理台，纳管本机 Docker | ✅ 已完成 |
 
 ## 怎么加一篇
 
