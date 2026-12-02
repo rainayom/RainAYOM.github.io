@@ -67,11 +67,11 @@ extra_css:
   - stylesheets/content-themes.css?v=20261127b
   - stylesheets/code-block.css?v=20261127a
   - stylesheets/kb-cards.css?v=20261202b
-  - stylesheets/kb-nav.css?v=20261202b
+  - stylesheets/kb-nav.css?v=20261202c
 extra_javascript:
   - javascripts/back-to-top.js
   - javascripts/github-hub.js?v=20261127c
   - javascripts/edit-page.js?v=20261130b
   - javascripts/comments.js?v=20261127e
   - javascripts/site-ui.js?v=20261127u
-  - javascripts/kb-nav.js?v=20261202d
+  - javascripts/kb-nav.js?v=20261202f
