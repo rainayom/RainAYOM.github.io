@@ -15,7 +15,7 @@ Nginx 是当前主流的 Web 服务器与反向代理软件。本手册从「它
 | 实验环境 | openEuler 24.03 LTS / Rocky Linux 9（最小化安装），root 或 sudo 权限 |
 | 前置知识 | Linux 基本命令、`systemctl`、文件权限、firewalld / SELinux 概念 |
 | 阅读顺序 | 概述 → 原理 → 安装 → 配置 → 运维 → 排障 |
-| 版本说明 | 文中命令适用于各主流发行版仓库中的稳定版；实际版本以 `nginx -v` 输出为准 |
+| 版本说明 | 全篇以 nginx 1.30.8 为例；各发行版仓库版本可能不同，以 `nginx -v` 输出为准 |
 
 !!! abstract "读完你会"
     - 说清 Nginx 的三大角色，以及它和 Apache 的本质差别
@@ -122,9 +122,9 @@ curl -I http://127.0.0.1         # 验证：HTTP/1.1 200 OK + Server: nginx
 #    zlib-devel=gzip 依赖，openssl-devel=HTTPS 依赖
 dnf install -y gcc make pcre-devel zlib-devel openssl-devel
 
-# 2) 取源码（版本号按官网当前稳定版填写）
-wget http://nginx.org/download/nginx-<版本号>.tar.gz
-tar xzf nginx-<版本号>.tar.gz && cd nginx-<版本号>
+# 2) 取源码（以 1.30.8 为例）
+wget http://nginx.org/download/nginx-1.30.8.tar.gz
+tar xzf nginx-1.30.8.tar.gz && cd nginx-1.30.8
 
 # 3) 配置编译参数
 ./configure \
@@ -146,8 +146,8 @@ make -j2 && make install
 ### 3.4 容器方式
 
 ```bash
-docker pull nginx:<tag>                      # 拉指定版本镜像
-docker run -d --name web -p 8080:80 nginx:<tag>
+docker pull nginx:1.30.8                     # 拉指定版本镜像
+docker run -d --name web -p 8080:80 nginx:1.30.8
 # -d 后台运行；--name 起名；-p 把宿主机 8080 映射到容器 80
 
 curl -I http://127.0.0.1:8080                # 看到欢迎页即成功
@@ -157,7 +157,7 @@ docker exec web cat /etc/nginx/nginx.conf    # 可直接翻容器内配置
 ### 3.5 安装后自检
 
 ```bash
-nginx -v        # 只看版本号
+nginx -v        # 只看版本号（应为 1.30.8）
 nginx -V        # 版本 + 全部编译参数（大写 V）
 nginx -t        # 只检查配置语法
 ss -lntp | grep :80    # 确认 80 端口处于 LISTEN
