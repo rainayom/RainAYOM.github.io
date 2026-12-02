@@ -13,11 +13,29 @@
       '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5.2h2v1.9H3zm0 5.9h2v1.9H3zm0 5.9h2v1.9H3zM8 5.2h13v1.9H8zm0 5.9h13v1.9H8zm0 5.9h13v1.9H8z"/></svg>',
     locate:
       '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="6.4"/><circle cx="12" cy="12" r="1.9" fill="currentColor" stroke="none"/><path d="M12 2.4v3.1M12 18.5v3.1M2.4 12h3.1M18.5 12h3.1"/></svg>',
-    collapse:
-      '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 5.2h9M3 12h9M3 18.8h9"/><path d="M16.2 9.6 19 12.4l2.8-2.8"/></svg>',
+    /* 一个按钮两种形态：全部收起时显示「▸ + 三横」（展开全部），
+       否则显示「▾▾ + 三横」（全部折叠） */
     expand:
-      '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 5.2h9M3 12h9M3 18.8h9"/><path d="M16.2 14.8 19 12l2.8 2.8"/></svg>'
+      '<svg class="kb-ic-expand" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9.5 5.4h11.5M9.5 12h11.5M9.5 18.6h11.5"/><path d="M3.4 8.6 7.4 12l-4 3.4Z" fill="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg>',
+    collapse:
+      '<svg class="kb-ic-collapse" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9.5 4.8h11.5M2.5 12h18.5M9.5 19.2h11.5"/><path d="M2.6 3.2h4.6L4.9 6.4Z" fill="currentColor" stroke-width="1.1" stroke-linejoin="round"/><path d="M2.6 17.6h4.6L4.9 20.8Z" fill="currentColor" stroke-width="1.1" stroke-linejoin="round"/></svg>'
   };
+
+  // 目录树是否还有展开着的分组
+  function anyExpanded() {
+    return toggles().some(function (t) {
+      return t.checked;
+    });
+  }
+
+  // 按钮图标与提示随状态切换
+  function syncToggleBtn() {
+    var btn = document.querySelector('.kb-side [data-kb="toggle"]');
+    if (!btn) return;
+    var collapsed = !anyExpanded();
+    btn.classList.toggle("is-collapsed", collapsed);
+    btn.setAttribute("title", collapsed ? "全部展开" : "全部折叠");
+  }
 
   function nav() {
     return document.querySelector(".md-nav--primary");
@@ -121,11 +139,9 @@
       '<button type="button" class="kb-side__btn" data-kb="locate" title="定位当前文档在目录的位置">' +
       ICONS.locate +
       "</button>" +
-      '<button type="button" class="kb-side__btn" data-kb="expand" title="全部展开">' +
-      ICONS.expand +
-      "</button>" +
-      '<button type="button" class="kb-side__btn" data-kb="collapse" title="全部折叠">' +
+      '<button type="button" class="kb-side__btn" data-kb="toggle" title="全部折叠">' +
       ICONS.collapse +
+      ICONS.expand +
       "</button></span></div>";
 
     var title = root.querySelector(".md-nav__title");
@@ -138,8 +154,9 @@
       e.preventDefault();
       var act = btn.getAttribute("data-kb");
       if (act === "locate") locateCurrent();
-      else if (act === "expand") expandAll(true);
-      else collapseAll();
+      else if (anyExpanded()) collapseAll();
+      else expandAll(true);
+      syncToggleBtn();
     });
   }
 
@@ -159,24 +176,40 @@
     buildHeader(root);
     hideDupHome(root);
     expandAll();
+    syncToggleBtn();
   }
 
   init();
   // Material 自己的脚本会在初始化时把非当前分支收起，稍后再展开一次
-  window.setTimeout(expandAll, 120);
-  window.addEventListener("load", expandAll);
+  window.setTimeout(function () {
+    expandAll();
+    syncToggleBtn();
+  }, 120);
+  window.addEventListener("load", function () {
+    expandAll();
+    syncToggleBtn();
+  });
 
   // 从窄屏拉到宽屏时补一次展开
   var resizeTimer = null;
   window.addEventListener("resize", function () {
     window.clearTimeout(resizeTimer);
-    resizeTimer = window.setTimeout(expandAll, 200);
+    resizeTimer = window.setTimeout(function () {
+      expandAll();
+      syncToggleBtn();
+    }, 200);
   });
 
   // 留一个调试入口，方便在控制台里手动触发
   window.__kbNav = {
-    expandAll: expandAll,
-    collapseAll: collapseAll,
+    expandAll: function () {
+      expandAll(true);
+      syncToggleBtn();
+    },
+    collapseAll: function () {
+      collapseAll();
+      syncToggleBtn();
+    },
     locateCurrent: locateCurrent
   };
 })();
