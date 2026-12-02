@@ -57,7 +57,6 @@ server {
 cat /etc/hosts
 10.0.0.7 test.xuge.com
 
-
 #测试 curl命令
 #默认返回A
 curl test.xuge.com
@@ -258,8 +257,6 @@ systemctl restart nginx
 
 ![1789219585217-6.png](../../images/nginx/1789219585217-6.png)
 
-![img](../../images/nginx/)
-
 1.修改Nginx配置文件
 
 ```Bash
@@ -343,8 +340,6 @@ systemctl stop nginx
 301永久跳转：客户端访问我们的维护网站，会将请求返回给浏览器，浏览器拿着请求,去访问我们新的网站。第二次浏览器产生缓存，直接访问新的域名网站，不再请求维护网站来跳转。如果新的网站挂掉了则，报错。永久跳转，如果我们https过期那么报错
 ```
 
-![img](../../images/nginx/)
-
 ### rewrite跳转案例
 
 案例1.用户访问/abc/1.html实际上真实访问的是/ccc/bbb/2.html
@@ -426,4 +421,3 @@ cat /code/index.html
 2.正常用户: ip=0  在web01中curl r.xuge.com --> /code/wh.html  返回维护页面
 ```
 
-![img](../../images/nginx/)

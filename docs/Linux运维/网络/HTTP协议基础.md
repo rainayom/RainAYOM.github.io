@@ -11,7 +11,6 @@ Nginx 是 HTTP 服务器，排障时看的 404/502 也都是 HTTP 状态码。�
 
 > 本篇整理自课堂笔记，命令均可在 CentOS 7 / openEuler 24.03 上直接执行；实验拓扑沿用 `web01 10.0.0.7`、`web02 10.0.0.8`、`lb01/lb02`、`db01`、`nfs` 这一套地址。
 
-
 ## HTTP 基础
 
 HTTP：超文本传输协议，是运行在TCP/IP之上的应用层协议。大白话：他是浏览器和服务器之间通信的语言。(之间传输网页数据的一种通信协议)
@@ -33,8 +32,6 @@ HTML：包含了很多统一资源定位符
 ​	/news/index.html	# 文件名称 或者 路径
 
 URI：/news/index.html
-
-![c4b6692e-db40-44aa-b171-2ae9cab3436d](../../images/nginx/)
 
 ### HTTP 基础工作原理
 
@@ -95,8 +92,6 @@ Server: nginx/1.26.1                           # 服务的版本
 ```
 
 ### 相应状态码
-
-![ed1e8969-ddc9-45eb-ada1-95ed0c8eddae](../../images/nginx/)
 
 ```bash
 2开头 （请求成功）表示成功处理了请求的状态代码。

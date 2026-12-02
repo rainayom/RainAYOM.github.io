@@ -24,8 +24,6 @@ HTTPS = HTTP + TLS。这一篇讲清证书类型、TLS 握手流程（面试高�
     那么TLS是怎么保证明文消息被加密的呢？在OSI七层模型中，应用层是http协议，那么在应用层协议之下，我们的表示层，是ssl协议所发挥作用的一层，他通过（握手、交换秘钥、告警、加密）等方式，是应用层http协议没有感知的情况下做到了数据的安全加密
 ```
 
-![img](../../images/nginx/)
-
 对称式和非对称式：
 
 | 对比维度 | 对称加密            | 非对称加密                |
@@ -47,8 +45,6 @@ HTTPS = HTTP + TLS。这一篇讲清证书类型、TLS 握手流程（面试高�
 5.证书返回给订阅人，CA 将签发好的证书交给 RA。RA 再将证书交给订阅人。
 6.网站部署证书。公钥会在CA证书链中保存，公钥和私钥证书我们拿到后，会将其部署在WEB服务器上
 ```
-
-![img](../../images/nginx/)
 
 ### https加密流程(面试题)
 
@@ -77,8 +73,6 @@ HTTPS = HTTP + TLS。这一篇讲清证书类型、TLS 握手流程（面试高�
 6. 客户端使用R序列进行解密拿到真实的数据
 7. 实现了对称式加密
 ```
-
-![img](../../images/nginx/)
 
 ### 证书类型介绍
 
@@ -173,7 +167,6 @@ Email Address []:123@qq.com
 # key  --> 表示调用的私钥文件信息
 # out  --> 表示输出证书文件信息
 # days --> 表示证书的有效期
-
 
 ll
 total 8
@@ -289,8 +282,6 @@ server {
 
 ### 集群实现HTTPS
 
-![img](../../images/nginx/)
-
 | 主机名 | 外网IP(NAT) | 内网IP(LAN) | 角色      |
 | ------ | ----------- | ----------- | --------- |
 | lb01   | 10.0.0.5    | 172.16.1.5  | 负载均衡  |
@@ -405,7 +396,6 @@ server {
 
 # 重启nginx
 systemctl restart nginx
-
 
 #查看证书的过期时间
 openssl s_client -servername www.example.com -connect www.example.com:443 2>/dev/null | openssl x509 -noout -dates

@@ -21,8 +21,6 @@ tags:
 
 ## 高可用配置
 
-![image-20260830185108797](../../images/nginx/)
-
 ### 高可用概述
 
 1.什么是高可用
@@ -63,8 +61,6 @@ keepalived软件是基于VRRP协议实现的，VRRP虚拟路由冗余协议，�
     如何才能做到出现故障自动转移，此时VRRP就出现了，我们的VRRP其实是通过软件或者硬件的形式在Master和Backup外面增加一个虚拟的MAC地址（VMAC）与虚拟IP地址（VIP），那么在这种情况下，PC请求VIP的时候，无论是Master处理还是Backup处理，PC仅会在ARP缓存表中记录VMAC与VIP的信息。
 ```
 
-![image-20260912164132042](../../images/nginx/)
-
 6.高可用keepalived核心概念
 
 ```bash
@@ -72,8 +68,6 @@ keepalived软件是基于VRRP协议实现的，VRRP虚拟路由冗余协议，�
 2、如果Master故障，Backup自动接管，那么Maste恢复后会夺权吗（抢占试、非抢占式）
 3、如果两台服务器都认为自己是Master会出现什么问题（脑裂）如果主配置开启了防火墙，那么会拦主发送的信息，那么备用的收不到信息，会以为挂掉，那么备用会配置上虚拟ip，主的虚拟ip也不会删除，这样导致脑裂。
 ```
-
-![image-20260912165449600](../../images/nginx/)
 
 ### 高可用配置
 
@@ -104,7 +98,6 @@ scp 10.0.0.5:/etc/nginx/proxy /etc/nginx/
 4.启动nginx
 systemctl start nginx
 systemctl enable nginx
-
 
 5.hosts解析
 ```
@@ -139,7 +132,6 @@ vrrp_instance VI_1 {
         10.0.0.3
     }
 }
-
 
 global_defs { 			# 全局配置
     router_id lb01		# 身份表示 用主机名
@@ -274,7 +266,6 @@ vrrp_instance VI_1 {
     }
 }
 systemctl restart keepalived
-
 
 # lb02备用服务器配置
 cat /etc/keepalived/keepalived.conf

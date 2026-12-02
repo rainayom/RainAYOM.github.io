@@ -36,8 +36,6 @@ LNMT: Linux+Nginx+MySQL+Java
 2.当用户发起http请求，请求会被Nginx处理，如果是静态资源请求Nginx则直接返回，如果是动态请求Nginx则通过fastcgi协议转交给后端的PHP程序处理，具体如下图所示
 ```
 
-![image-20260829163117649](../../images/nginx/)
-
 流程解释：
 
 ```bash
@@ -181,8 +179,6 @@ cat /code/info.php
 http://php.xuge.com/info.php
 ```
 
-![image-20260829171631755](../../images/nginx/)
-
 #### php连通mysql
 
 ````bash
@@ -205,8 +201,6 @@ cat mysql.php
 # 访问浏览器
 10.0.0.7 php.xuge.com
 ````
-
-![image-20260829171934253](../../images/nginx/)
 
 ### 部署服务
 
@@ -279,8 +273,6 @@ mysql -uroot -pxuge123.com -e 'show databases'
 +--------------------+
 ```
 
-![image-20260829174746571](../../images/nginx/)
-
 7.浏览器访问
 
 ```bash
@@ -294,8 +286,6 @@ http://xuge.wp.com/
 ![image-20260829175127638.png](../../images/nginx/image-20260829175127638.png)
 
 http://xuge.wp.com/wp-admin/
-
-![image-20260829175148029](../../images/nginx/)
 
 查看图片位置
 
@@ -375,8 +365,6 @@ mysql -uroot -pxuge123.com -e 'show databases'
 
 ![image-20260829180427656.png](../../images/nginx/image-20260829180427656.png)
 
-![image-20260829180446907](../../images/nginx/)
-
 ### 架构拆分MySQL、NFS
 
 #### 数据库拆分
@@ -454,7 +442,6 @@ define( 'DB_PASSWORD', 'xuge123.com' );
 /** Database hostname */
 define( 'DB_HOST', '172.16.1.51' );			# 修改
 
-
 # 修改zh的php配置文件
 grep -r  xuge123.com  *
 
@@ -482,10 +469,7 @@ $config['port'] = '3306';
 10.0.0.7 xuge.zh.com xuge.wp.com
 ```
 
-
 #### 扩展web02服务器
-
-![image-20260829184427644](../../images/nginx/)
 
 1.克隆一个虚拟机
 
@@ -539,11 +523,9 @@ chown -R apache. /code/
 10.0.0.7 www.wp.com www.zh.com
 ```
 
-
 #### 共享数据存储FNS
 
 ![image-20260829204734448.png](../../images/nginx/image-20260829204734448.png)
-
 
 1.克隆虚拟机
 
@@ -609,7 +591,6 @@ cat /var/lib/nfs/etab
 #发送图片到nfs中
 scp -r  /code/wp/wp-content/uploads/* 172.16.1.31:/data
 
-
 1.web01挂载
 mount -t nfs 172.16.1.31:/data  /code/wp/wp-content/uploads/
 df -h
@@ -649,8 +630,6 @@ umount /code/wp/wp-content/uploads
 
 ```
 
-![image-20260829210910136](../../images/nginx/)
-
 8.修改nfs数据目录的属主属组
 
 ```bash
@@ -667,8 +646,6 @@ chown -R nobody. /data/
 浏览器端存的是cookie每次浏览器发请求到服务端时，报文头是会自动添加cookie信息的。
 服务端会查询用户的cookie作为key去存储里找对应的value(session)
 ```
-
-![image-20260830174609150](../../images/nginx/)
 
 ### web01部署phpmyadmin
 
@@ -717,7 +694,6 @@ mv config.sample.inc.php config.inc.php
 vim config.inc.php
 $cfg['Servers'][$i]['host'] = '172.16.1.51';
 
-
 # 修改hosts解析 访问测试
 10.0.0.7 www.admin.com
 ```
@@ -740,8 +716,6 @@ systemctl restart nginx
 # 修改hosts解析
 10.0.0.8 www.admin.com
 ```
-
-![image-20260830175847125](../../images/nginx/)
 
 ### 配置负载均衡
 

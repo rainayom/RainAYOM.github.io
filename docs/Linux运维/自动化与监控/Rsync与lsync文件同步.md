@@ -19,8 +19,6 @@ tags:
 
 ## Rsync 数据同步
 
-![15272070-0ac1-4cc5-97c5-86a269051934](../../images/nginx/)
-
 ### rsync基本概述
 
 1.Rsync基本概述
@@ -182,11 +180,9 @@ total 8
 -rw-r--r-- 1 root root 4 Sep 12 18:33 1.txt
 -rw-r--r-- 1 root root 4 Sep 12 18:34 2.txt
 
-
 ll xuge/
 total 4
 -rw-r--r-- 1 root root 5 Sep 12 18:35 1111
-
 
 rsync -avz --delete xuge  10.0.0.8:/root/
 root@10.0.0.8's password:
@@ -218,7 +214,6 @@ sending incremental file list
 
 ```bash
 rsync -avz --exclude=1.txt xuge 10.0.0.8:/root/
-
 
 rsync -avz --exclude-from=exclude.txt xuge 10.0.0.8:/root
 ```
@@ -263,7 +258,6 @@ log file = /var/log/rsyncd.log
 [backup]
 comment = welcome to xuge backup!
 path = /backup
-
 
 # 解释参数
 vim /etc/rsyncd.conf        # rsync配置文件
@@ -335,7 +329,6 @@ export RSYNC_PASSWORD=123
 rsync -azv /etc/passwd rsync_backup@10.0.0.41::backup
 ```
 
-
 ```bash
 客户端: 10.0.0.7 10.0.0.31
 服务端: 10.0.0.41
@@ -345,7 +338,6 @@ rsync -azv /etc/passwd rsync_backup@10.0.0.41::backup
 3.客户端最后将备份的数据进行推送至备份服务器
 4.客户端每天凌晨1点定时执行该脚本
 5.客户端服务器本地保留最近7天的数据, 避免浪费磁盘空间
-
 
 #服务端写一个脚本
 1.服务端部署rsync，用于接收客户端推送过来的备份数据
@@ -454,8 +446,6 @@ mail -s "backup_md5sum" admin@example.com < /backup/`date +%F`.log
 
 ## lsync 实时同步
 
-![image-20260912203709775](../../images/nginx/)
-
 第一步：配置文件
 
 ```bash
@@ -478,7 +468,6 @@ log file = /var/log/rsyncd.log
 [data]
 comment = welcome to xuge backup!
 path = /data
-
 
 # 根据配置文件的内容，添加必要的数据文件
 ```
@@ -512,7 +501,6 @@ sync {
     }
 }
 
-
 #注释
 cat /etc/lsyncd.conf
 settings {
@@ -538,7 +526,6 @@ sync {
 3.创建密码文件，权限给600
 echo 123 > /etc/rsyncd.pwd
 chmod 600 /etc/rsyncd.pwd
-
 
 4.启动lsync服务
 systemctl start lsyncd
