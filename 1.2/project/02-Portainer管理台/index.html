@@ -25,7 +25,7 @@
     
     
       
-        <title>Portainer 可视化管理台 - 运维知识库</title>
+        <title>Portainer 可视化管理台（中文版） - 运维知识库</title>
       
     
     
@@ -133,7 +133,7 @@
         <div class="md-header__topic" data-md-component="header-topic">
           <span class="md-ellipsis">
             
-              Portainer 可视化管理台
+              Portainer 可视化管理台（中文版）
             
           </span>
         </div>
@@ -1501,7 +1501,7 @@
   <span class="md-ellipsis">
     
   
-    Portainer 可视化管理台
+    Portainer 可视化管理台（中文版）
   
 
     
@@ -1519,7 +1519,7 @@
   <span class="md-ellipsis">
     
   
-    Portainer 可视化管理台
+    Portainer 可视化管理台（中文版）
   
 
     
@@ -1559,7 +1559,7 @@
   <a href="#2" class="md-nav__link">
     <span class="md-ellipsis">
       
-        2 部署
+        2 部署中文版
       
     </span>
   </a>
@@ -1581,19 +1581,19 @@
   <a href="#4" class="md-nav__link">
     <span class="md-ellipsis">
       
-        4 关于中文界面
+        4 中文版怎么来的、汉化到什么程度
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="4 关于中文界面">
+    <nav class="md-nav" aria-label="4 中文版怎么来的、汉化到什么程度">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#41" class="md-nav__link">
+  <a href="#41-vs" class="md-nav__link">
     <span class="md-ellipsis">
       
-        4.1 浏览器整页翻译（推荐，零成本）
+        4.1 官方版 vs 汉化版
       
     </span>
   </a>
@@ -1601,10 +1601,21 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#42-1panel" class="md-nav__link">
+  <a href="#42" class="md-nav__link">
     <span class="md-ellipsis">
       
-        4.2 想要原生中文：换 1Panel（可选）
+        4.2 汉化版与官方版共存 / 回滚
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#43" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.3 不想用第三方镜像时的替代方案
       
     </span>
   </a>
@@ -1916,7 +1927,7 @@
   <a href="#2" class="md-nav__link">
     <span class="md-ellipsis">
       
-        2 部署
+        2 部署中文版
       
     </span>
   </a>
@@ -1938,19 +1949,19 @@
   <a href="#4" class="md-nav__link">
     <span class="md-ellipsis">
       
-        4 关于中文界面
+        4 中文版怎么来的、汉化到什么程度
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="4 关于中文界面">
+    <nav class="md-nav" aria-label="4 中文版怎么来的、汉化到什么程度">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#41" class="md-nav__link">
+  <a href="#41-vs" class="md-nav__link">
     <span class="md-ellipsis">
       
-        4.1 浏览器整页翻译（推荐，零成本）
+        4.1 官方版 vs 汉化版
       
     </span>
   </a>
@@ -1958,10 +1969,21 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#42-1panel" class="md-nav__link">
+  <a href="#42" class="md-nav__link">
     <span class="md-ellipsis">
       
-        4.2 想要原生中文：换 1Panel（可选）
+        4.2 汉化版与官方版共存 / 回滚
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#43" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.3 不想用第三方镜像时的替代方案
       
     </span>
   </a>
@@ -2109,8 +2131,9 @@
 
 
 
-<h1 id="portainer">Portainer 可视化管理台<a class="headerlink" href="#portainer" title="Permanent link">&para;</a></h1>
+<h1 id="portainer">Portainer 可视化管理台（中文版）<a class="headerlink" href="#portainer" title="Permanent link">&para;</a></h1>
 <p>上一章的容器都是命令行的，<code>docker ps</code>、<code>docker logs</code> 敲起来不直观。这一章在宿主机上装一个 Web 管理台 Portainer，用浏览器就能启停容器、看日志、进控制台、管镜像和网络。</p>
+<p><strong>装的是社区汉化版</strong>：官方 <code>portainer/portainer-ce</code> 前端确实没有多语言，但社区维护者 <code>6053537</code> 长期维护了一版汉化镜像，安装页、左侧菜单、向导、按钮都是中文。本章按这一版落地，界面语言、验证输出都是本机实测。</p>
 <table>
 <thead>
 <tr>
@@ -2128,12 +2151,16 @@
 <td><code>admin</code> / <code>Portainer@123</code></td>
 </tr>
 <tr>
-<td>版本</td>
-<td>portainer-ce 2.45.4</td>
+<td>镜像</td>
+<td><code>6053537/portainer-ce:2.45.2</code>（社区汉化版）</td>
+</tr>
+<tr>
+<td>界面语言</td>
+<td>简体中文</td>
 </tr>
 <tr>
 <td>数据目录</td>
-<td>卷 <code>portainer_data</code> → <code>/data</code></td>
+<td>卷 <code>portainer_data_zh</code> → <code>/data</code></td>
 </tr>
 <tr>
 <td>已纳管</td>
@@ -2169,16 +2196,62 @@
 </tr>
 </tbody>
 </table>
-<h2 id="2">2 部署<a class="headerlink" href="#2" title="Permanent link">&para;</a></h2>
-<div class="codehilite"><pre><span></span><code><span class="c1"># 1) 数据卷：保存账号、环境、设置，容器删了也不丢</span>
-docker<span class="w"> </span>volume<span class="w"> </span>create<span class="w"> </span>portainer_data
+<h2 id="2">2 部署中文版<a class="headerlink" href="#2" title="Permanent link">&para;</a></h2>
+<p>镜像标签先定下来，别用 <code>latest</code>：</p>
+<table>
+<thead>
+<tr>
+<th>标签</th>
+<th>状态</th>
+<th>用不用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>2.45.2</code></td>
+<td>2026-10-11 推送，版本号最高</td>
+<td><strong>用这个</strong></td>
+</tr>
+<tr>
+<td><code>2.45.1</code></td>
+<td>2026-09-24</td>
+<td>备用</td>
+</tr>
+<tr>
+<td><code>2.39.4</code></td>
+<td>2026-07-05</td>
+<td>老实例留在这一支也可以</td>
+</tr>
+<tr>
+<td><code>latest</code></td>
+<td>2026-06-05 推送，停在更早的构建</td>
+<td><strong>不要用</strong>，比 2.45.2 旧</td>
+</tr>
+<tr>
+<td><code>2.19.4</code></td>
+<td>2024-03-30，镜像说明里的旧文案</td>
+<td>不要用</td>
+</tr>
+</tbody>
+</table>
+<div class="admonition note">
+<p class="admonition-title">镜像说明里的版本号别信</p>
+<p>这个镜像的说明文字还写着"已更新到 2.19.4"，那是模板没改。以标签列表里的版本号为准，现在最高是 <code>2.45.2</code>。</p>
+</div>
+<div class="codehilite"><pre><span></span><code><span class="c1"># 1) 拉镜像（走 daemon.json 里的加速站；拉不动时用显式加速前缀）</span>
+docker<span class="w"> </span>pull<span class="w"> </span><span class="m">6053537</span>/portainer-ce:2.45.2
+<span class="c1"># 备用：docker pull docker.xuanyuan.run/6053537/portainer-ce:2.45.2</span>
+<span class="c1"># 备用：docker pull m.daocloud.io/6053537/portainer-ce:2.45.2</span>
 
-<span class="c1"># 2) 启动</span>
+<span class="c1"># 2) 独立数据卷：中文版 2.45.2 与官方 2.45.4 库结构不完全对齐，别混用旧卷</span>
+docker<span class="w"> </span>volume<span class="w"> </span>create<span class="w"> </span>portainer_data_zh
+
+<span class="c1"># 3) 启动</span>
 docker<span class="w"> </span>run<span class="w"> </span>-d<span class="w"> </span>--name<span class="w"> </span>portainer<span class="w"> </span>--restart<span class="o">=</span>always<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>-p<span class="w"> </span><span class="m">9000</span>:9000<span class="w"> </span>-p<span class="w"> </span><span class="m">9443</span>:9443<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>-v<span class="w"> </span>/var/run/docker.sock:/var/run/docker.sock<span class="w"> </span><span class="se">\</span>
-<span class="w">  </span>-v<span class="w"> </span>portainer_data:/data<span class="w"> </span><span class="se">\</span>
-<span class="w">  </span>portainer/portainer-ce:latest
+<span class="w">  </span>-v<span class="w"> </span>portainer_data_zh:/data<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span><span class="m">6053537</span>/portainer-ce:2.45.2
 </code></pre></div>
 
 <table>
@@ -2190,11 +2263,15 @@ docker<span class="w"> </span>run<span class="w"> </span>-d<span class="w"> </sp
 </thead>
 <tbody>
 <tr>
+<td><code>6053537/portainer-ce:2.45.2</code></td>
+<td>社区汉化镜像，固定版本号</td>
+</tr>
+<tr>
 <td><code>-v /var/run/docker.sock:...</code></td>
 <td>Portainer 通过 Docker 套接字管理本机，<strong>这是它的权限来源，等于 root</strong></td>
 </tr>
 <tr>
-<td><code>-v portainer_data:/data</code></td>
+<td><code>-v portainer_data_zh:/data</code></td>
 <td>持久化配置库，升级镜像不用重新初始化</td>
 </tr>
 <tr>
@@ -2208,38 +2285,49 @@ docker<span class="w"> </span>run<span class="w"> </span>-d<span class="w"> </sp
 </tbody>
 </table>
 <p>验证：</p>
-<div class="codehilite"><pre><span></span><code>docker<span class="w"> </span>ps<span class="w"> </span>--filter<span class="w"> </span><span class="nv">name</span><span class="o">=</span>portainer<span class="w"> </span>--format<span class="w"> </span><span class="s1">'{{.Names}} {{.Status}} {{.Ports}}'</span>
+<div class="codehilite"><pre><span></span><code>docker<span class="w"> </span>ps<span class="w"> </span>--filter<span class="w"> </span><span class="nv">name</span><span class="o">=</span>portainer<span class="w"> </span>--format<span class="w"> </span><span class="s1">'{{.Names}} {{.Image}} {{.Status}} {{.Ports}}'</span>
 curl<span class="w"> </span>-s<span class="w"> </span>-o<span class="w"> </span>/dev/null<span class="w"> </span>-w<span class="w"> </span><span class="s1">'%{http_code}\n'</span><span class="w"> </span>http://127.0.0.1:9000/
-curl<span class="w"> </span>-sk<span class="w"> </span>-o<span class="w"> </span>/dev/null<span class="w"> </span>-w<span class="w"> </span><span class="s1">'%{http_code}\n'</span><span class="w"> </span>https://127.0.0.1:9443/
-curl<span class="w"> </span>-sk<span class="w"> </span>https://127.0.0.1:9443/api/system/status
+curl<span class="w"> </span>-s<span class="w"> </span>http://127.0.0.1:9000/api/system/status
 </code></pre></div>
 
-<div class="codehilite"><pre><span></span><code>portainer  Up 15 seconds  0.0.0.0:9000-&gt;9000/tcp, 0.0.0.0:9443-&gt;9443/tcp
+<div class="codehilite"><pre><span></span><code>portainer 6053537/portainer-ce:2.45.2 Up 15 seconds 0.0.0.0:9000-&gt;9000/tcp, 0.0.0.0:9443-&gt;9443/tcp
 200
-200
-{"Version":"2.45.4","InstanceID":"228a88aa-..."}
+{"Version":"2.45.2","InstanceID":"abf70252-..."}
 </code></pre></div>
 
+<p>打开 <code>http://192.168.7.130:9000</code>，第一眼就是中文："登录您的账户 / 欢迎回来！请输入您的账号信息"。</p>
 <h2 id="3-245">3 首次初始化（2.45 的新门槛）<a class="headerlink" href="#3-245" title="Permanent link">&para;</a></h2>
-<p>新版 Portainer 启动时会在日志里打印一个<strong>一次性 setup token</strong>，没有它连"创建管理员"的接口都调不通。第一次必须这么做：</p>
+<p>2.45 起启动时会在日志里打印一个<strong>一次性 setup token</strong>，没有它连"创建管理员"的接口都调不通。中文版同样是这个流程：</p>
 <div class="codehilite"><pre><span></span><code><span class="c1"># 1) 从日志里取 token</span>
 docker<span class="w"> </span>logs<span class="w"> </span>portainer<span class="w"> </span><span class="m">2</span>&gt;<span class="p">&amp;</span><span class="m">1</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span>setup_token
 </code></pre></div>
 
 <div class="codehilite"><pre><span></span><code>==========================
-setup_token=7e53ccbe8c32ebbbb87177df310944da91dafa130277c1dcba490715fb012fa6
+setup_token=c39149d2e6c6a342dc0657b2a2c615c11b56d290fe31268896b0378603456fce
 Paste it into the setup screen, or send it in the X-Setup-Token header.
 ==========================
 </code></pre></div>
 
 <ul>
-<li><strong>浏览器方式</strong>：打开 <code>http://192.168.7.130:9000</code>，把 token 粘进初始化页面，然后设置管理员账号；</li>
-<li><strong>命令行方式</strong>（本机就是这么建的）：</li>
+<li><strong>浏览器方式</strong>：打开 <code>http://192.168.7.130:9000</code>，中文初始化页会要这个 token，粘进去再设管理员；</li>
+<li><strong>命令行方式</strong>（本机就是这么建的，中文日志、英文接口都能用）：</li>
 </ul>
 <div class="codehilite"><pre><span></span><code><span class="nv">TOKEN</span><span class="o">=</span><span class="k">$(</span>docker<span class="w"> </span>logs<span class="w"> </span>portainer<span class="w"> </span><span class="m">2</span>&gt;<span class="p">&amp;</span><span class="m">1</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span>-o<span class="w"> </span><span class="s1">'setup_token=[a-f0-9]*'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>tail<span class="w"> </span>-1<span class="w"> </span><span class="p">|</span><span class="w"> </span>cut<span class="w"> </span>-d<span class="o">=</span><span class="w"> </span>-f2<span class="k">)</span>
-curl<span class="w"> </span>-sk<span class="w"> </span>-X<span class="w"> </span>POST<span class="w"> </span>https://127.0.0.1:9443/api/users/admin/init<span class="w"> </span><span class="se">\</span>
+curl<span class="w"> </span>-s<span class="w"> </span>-X<span class="w"> </span>POST<span class="w"> </span>http://127.0.0.1:9000/api/users/admin/init<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>-H<span class="w"> </span><span class="s1">'Content-Type: application/json'</span><span class="w"> </span>-H<span class="w"> </span><span class="s2">"X-Setup-Token: </span><span class="nv">$TOKEN</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>-d<span class="w"> </span><span class="s1">'{"Username":"admin","Password":"Portainer@123"}'</span>
+</code></pre></div>
+
+<div class="codehilite"><pre><span></span><code>{"Id":1,"Username":"admin",...,"Role":1}
+</code></pre></div>
+
+<p>再验一次能登录：</p>
+<div class="codehilite"><pre><span></span><code>curl<span class="w"> </span>-s<span class="w"> </span>-X<span class="w"> </span>POST<span class="w"> </span>http://127.0.0.1:9000/api/auth<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-H<span class="w"> </span><span class="s1">'Content-Type: application/json'</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-d<span class="w"> </span><span class="s1">'{"Username":"admin","Password":"Portainer@123"}'</span><span class="w"> </span>-o<span class="w"> </span>/tmp/login.json<span class="w"> </span>-w<span class="w"> </span><span class="s1">'%{http_code}\n'</span>
+</code></pre></div>
+
+<div class="codehilite"><pre><span></span><code>200
 </code></pre></div>
 
 <div class="admonition warning">
@@ -2251,83 +2339,85 @@ curl<span class="w"> </span>-sk<span class="w"> </span>-X<span class="w"> </span
 <p>启动时加 <code>--no-setup-token</code> 参数可以关掉这个机制，回到"打开页面直接建管理员"的老流程。内网实验环境可以这么做，暴露在公网时别关。</p>
 </div>
 <p>初始化完成后 token 立即失效，日志里那行也就不用管了。</p>
-<h2 id="4">4 关于中文界面<a class="headerlink" href="#4" title="Permanent link">&para;</a></h2>
-<p><strong>Portainer CE 官方镜像目前只有英文</strong>（2.45 版本里没有语言切换项，前端也没有多语言包）。想要"看得懂"，两条路：</p>
-<h3 id="41">4.1 浏览器整页翻译（推荐，零成本）<a class="headerlink" href="#41" title="Permanent link">&para;</a></h3>
-<ol>
-<li>用 <strong>Chrome / Edge</strong> 打开 <code>http://192.168.7.130:9000</code>；</li>
-<li>页面右上角点翻译图标，或右键 → <strong>翻译成中文</strong>；</li>
-<li>勾选"始终翻译此站点"，以后打开自动英文转中文。</li>
-</ol>
-<p>菜单对应关系先记住，翻译不准时按这个认：</p>
+<h2 id="4">4 中文版怎么来的、汉化到什么程度<a class="headerlink" href="#4" title="Permanent link">&para;</a></h2>
+<h3 id="41-vs">4.1 官方版 vs 汉化版<a class="headerlink" href="#41-vs" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
 <tr>
-<th>英文</th>
-<th>中文</th>
-<th>干什么</th>
+<th>对比项</th>
+<th>官方 <code>portainer/portainer-ce</code></th>
+<th>汉化 <code>6053537/portainer-ce</code></th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>Containers</td>
-<td>容器</td>
-<td>启停、日志、控制台、资源监控</td>
+<td>界面语言</td>
+<td>只有英文（2.45 前端无 i18n，也没有语言切换项）</td>
+<td>简体中文，无需浏览器翻译</td>
 </tr>
 <tr>
-<td>Images</td>
-<td>镜像</td>
-<td>拉取、删除、构建</td>
+<td>版本节奏</td>
+<td>最新 2.45.4</td>
+<td>跟着上游打到 2.45.2，略慢一拍</td>
 </tr>
 <tr>
-<td>Volumes</td>
-<td>数据卷</td>
-<td>持久化目录管理</td>
+<td>汉化范围</td>
+<td>—</td>
+<td>登录/初始化页、左侧菜单、向导、按钮、提示语；容器详情里少数长文案仍是英文</td>
 </tr>
 <tr>
-<td>Networks</td>
-<td>网络</td>
-<td>网桥、自定义网络</td>
+<td>维护方</td>
+<td>Portainer 官方</td>
+<td>社区个人维护，<strong>非官方产物</strong></td>
 </tr>
 <tr>
-<td>Stacks</td>
-<td>编排</td>
-<td>粘贴 docker-compose.yml 一键部署</td>
-</tr>
-<tr>
-<td>Environments</td>
-<td>环境</td>
-<td>纳管多台 Docker 主机</td>
+<td>安全边界</td>
+<td>一样挂 <code>docker.sock</code>，等于宿主机 root</td>
+<td>同左，且要多信任一个第三方构建</td>
 </tr>
 </tbody>
 </table>
-<h3 id="42-1panel">4.2 想要原生中文：换 1Panel（可选）<a class="headerlink" href="#42-1panel" title="Permanent link">&para;</a></h3>
-<p>如果不想靠翻译，可以再装一个国产面板，原生中文、功能覆盖 Docker 管理：</p>
+<p>结论：<strong>内网实验、自用学习直接用汉化版，体验最好</strong>；要对外或合规要求高，退回官方英文版 + 浏览器整页翻译，别把社区镜像放在暴露面。</p>
+<h3 id="42">4.2 汉化版与官方版共存 / 回滚<a class="headerlink" href="#42" title="Permanent link">&para;</a></h3>
+<p>两个版本的数据卷不要共用（2.45.2 与 2.45.4 的库结构不完全一致，降级读库有失败风险）。想并存就换端口：</p>
+<div class="codehilite"><pre><span></span><code><span class="c1"># 官方英文版放 9100，中文版继续占 9000</span>
+docker<span class="w"> </span>run<span class="w"> </span>-d<span class="w"> </span>--name<span class="w"> </span>portainer-en<span class="w"> </span>--restart<span class="o">=</span>always<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-p<span class="w"> </span><span class="m">9100</span>:9000<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-v<span class="w"> </span>/var/run/docker.sock:/var/run/docker.sock<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-v<span class="w"> </span>portainer_data_en:/data<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>portainer/portainer-ce:2.45.4
+</code></pre></div>
+
+<p>要回滚到官方版：<code>docker rm -f portainer</code>，然后用原来那份 <code>portainer_data</code> 卷重新起官方镜像即可（卷保留着，账号和配置都在）。</p>
+<h3 id="43">4.3 不想用第三方镜像时的替代方案<a class="headerlink" href="#43" title="Permanent link">&para;</a></h3>
+<ol>
+<li><strong>Chrome / Edge 整页翻译</strong>：打开 <code>http://192.168.7.130:9000</code>，右键 → 翻译成中文，勾选"始终翻译此站点"；</li>
+<li><strong>换 1Panel</strong>：国产面板，原生中文，功能覆盖 Docker 管理，另占一个端口，可与 Portainer 并存。</li>
+</ol>
 <div class="codehilite"><pre><span></span><code>curl<span class="w"> </span>-sSL<span class="w"> </span>https://resource.fit2cloud.com/1panel/package/quick_start.sh<span class="w"> </span>-o<span class="w"> </span>quick_start.sh
 bash<span class="w"> </span>quick_start.sh<span class="w">        </span><span class="c1"># 按提示设置端口（如 10086）与账号</span>
 </code></pre></div>
 
-<p>它会另占一个端口，不和 Portainer、MkDocs 冲突，两者可以并存。本章的截图与步骤仍以 Portainer 为准。</p>
 <h2 id="5">5 常用操作速查<a class="headerlink" href="#5" title="Permanent link">&para;</a></h2>
 <h3 id="51">5.1 看容器<a class="headerlink" href="#51" title="Permanent link">&para;</a></h3>
-<p>左侧 <strong>Containers</strong> → 列表里能看到 <code>oe-node1</code>（自制镜像）、<code>portainer</code> 自己。</p>
+<p>左侧 <strong>首页 → 环境 → 本地</strong>（或直接进 <code>oe-node1</code> 所在环境）→ <strong>容器</strong>，能看到 <code>oe-node1</code>（自制镜像）、<code>portainer</code> 自己。</p>
 <ul>
 <li>点容器名 → 详情：端口、环境变量、挂载、网络；</li>
-<li>顶部按钮：<strong>Start / Stop / Restart / Kill / Duplicate / Remove</strong>；</li>
-<li><strong>Logs</strong>：实时日志，可调行数、下载；</li>
-<li><strong>Console</strong>：等于 <code>docker exec -it bash</code>，浏览器里直接敲命令；</li>
-<li><strong>Stats</strong>：CPU / 内存 / 网络曲线，排查"谁在吃资源"最快。</li>
+<li>顶部按钮：<strong>启动 / 停止 / 重启 / 终止 / 复制 / 删除</strong>；</li>
+<li><strong>日志</strong>：实时日志，可调行数、下载；</li>
+<li><strong>控制台</strong>：等于 <code>docker exec -it bash</code>，浏览器里直接敲命令；</li>
+<li><strong>统计</strong>：CPU / 内存 / 网络曲线，排查"谁在吃资源"最快。</li>
 </ul>
 <h3 id="52">5.2 看镜像<a class="headerlink" href="#52" title="Permanent link">&para;</a></h3>
-<p><strong>Images</strong> → 列出 <code>openeuler-ssh:latest</code>、<code>openeuler/openeuler:24.03-lts</code> 等。</p>
+<p><strong>镜像</strong> → 列出 <code>openeuler-ssh:latest</code>、<code>openeuler/openeuler:24.03-lts</code>、<code>6053537/portainer-ce</code> 等。</p>
 <ul>
-<li><strong>Pull image</strong>：填 <code>nginx:1.30.8</code> 直接拉，走的是 daemon.json 里的加速站；</li>
-<li><strong>Build a new image</strong>：上传 Dockerfile 或直接粘贴，等于网页版 <code>docker build</code>；</li>
-<li><strong>Import</strong>：上传 <code>.tar</code>，等于 <code>docker load</code>；</li>
-<li><strong>Export</strong>：下载镜像 tar，方便离线分发到没有外网的机器。</li>
+<li><strong>拉取镜像</strong>：填 <code>nginx:1.30.8</code> 直接拉，走的是 daemon.json 里的加速站；</li>
+<li><strong>构建新镜像</strong>：上传 Dockerfile 或直接粘贴，等于网页版 <code>docker build</code>；</li>
+<li><strong>导入</strong>：上传 <code>.tar</code>，等于 <code>docker load</code>；</li>
+<li><strong>导出</strong>：下载镜像 tar，方便离线分发到没有外网的机器。</li>
 </ul>
 <h3 id="53-stacks-compose">5.3 用 Stacks 部署 compose<a class="headerlink" href="#53-stacks-compose" title="Permanent link">&para;</a></h3>
-<p><strong>Stacks → Add stack</strong>，把 <code>docker-compose.yml</code> 粘进去，点 <strong>Deploy the stack</strong> 即可。等价于命令行 <code>docker compose up -d</code>，但改配置、看状态、一键删都更直观。</p>
+<p><strong>应用交付 → 工作流 / Stacks → 添加 stack</strong>，把 <code>docker-compose.yml</code> 粘进去，点部署即可。等价于命令行 <code>docker compose up -d</code>，但改配置、看状态、一键删都更直观。</p>
 <p>示例（起两台实验机）：</p>
 <div class="codehilite"><pre><span></span><code><span class="nt">services</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">oe-node2</span><span class="p">:</span>
@@ -2358,40 +2448,43 @@ bash<span class="w"> </span>quick_start.sh<span class="w">        </span><span c
 </code></pre></div>
 
 <h3 id="54">5.4 多台宿主机的纳管<a class="headerlink" href="#54" title="Permanent link">&para;</a></h3>
-<p><strong>Environments → Add environment → Docker Standalone</strong>，按页面提示在目标机上执行一段命令（装 Portainer Agent 或开放 2375/2376），就能一台 Portainer 管多台机器。生产建议走 Agent + TLS，不要裸开 2375。</p>
+<p><strong>平台管理 → 环境管理 → 添加环境 → Docker 独立环境</strong>，按页面提示在目标机上执行一段命令（装 Portainer Agent 或开放 2375/2376），就能一台 Portainer 管多台机器。生产建议走 Agent + TLS，不要裸开 2375。</p>
 <h2 id="6-portainer">6 用 Portainer 管上一章那台"虚拟机"<a class="headerlink" href="#6-portainer" title="Permanent link">&para;</a></h2>
 <ol>
-<li><strong>Containers</strong> 里点 <code>oe-node1</code>；</li>
-<li><strong>Console</strong> → Connect → 选 <code>/bin/bash</code>，直接在里面 <code>systemctl status sshd</code>、<code>dnf install</code>，效果和 SSH 进去一样；</li>
-<li><strong>Logs</strong> 看 systemd 启动过程，容器起不来时第一现场就在这；</li>
-<li><strong>Duplicate</strong> 可以把 <code>oe-node1</code> 复制成 <code>oe-node2</code>，端口改成 2223，两台节点一分钟就出来了；</li>
-<li><strong>Stats</strong> 看资源，配合 <code>docker update --cpus/--memory</code> 限流。</li>
+<li><strong>容器</strong> 里点 <code>oe-node1</code>；</li>
+<li><strong>控制台</strong> → 连接 → 选 <code>/bin/bash</code>，直接在里面 <code>systemctl status sshd</code>、<code>dnf install</code>，效果和 SSH 进去一样；</li>
+<li><strong>日志</strong> 看 systemd 启动过程，容器起不来时第一现场就在这；</li>
+<li><strong>复制</strong> 可以把 <code>oe-node1</code> 复制成 <code>oe-node2</code>，端口改成 2223，两台节点一分钟就出来了；</li>
+<li><strong>统计</strong> 看资源，配合 <code>docker update --cpus/--memory</code> 限流。</li>
 </ol>
 <h2 id="7">7 安全建议<a class="headerlink" href="#7" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong>别把 9000 暴露到公网</strong>。Portainer 挂着 docker.sock，等于宿主机 root；</li>
-<li>内网用也建议改默认口令，并给每个使用者建独立账号（<strong>Administration → Users</strong>），别共用 admin；</li>
+<li>汉化版是<strong>第三方构建</strong>，跑之前先看镜像 tag / digest 是否稳定，介意就换回官方版；</li>
+<li>内网用也建议改默认口令，并给每个使用者建独立账号（<strong>平台管理 → 用户管理</strong>），别共用 admin；</li>
 <li>需要远程访问就走 SSH 隧道：
   <code>bash
   ssh -L 9000:127.0.0.1:9000 root@192.168.7.130
   # 然后本机浏览器打开 http://127.0.0.1:9000</code></li>
 <li>HTTPS 入口 9443 是自签证书，正式环境换成可信证书；</li>
-<li>定期 <code>docker volume inspect portainer_data</code> 备份数据卷，或直接备份 <code>/var/lib/docker/volumes/portainer_data/_data</code>。</li>
+<li>定期备份数据卷：<code>docker volume inspect portainer_data_zh</code> 找到 Mountpoint，打包 <code>_data</code> 目录即可。</li>
 </ul>
 <h2 id="8">8 常见问题<a class="headerlink" href="#8" title="Permanent link">&para;</a></h2>
 <p><strong>Q1：打开 9000 一片空白 / 一直转圈</strong>
 先 <code>docker logs portainer --tail 30</code>。若是 <code>setup_token</code> 提示，说明还没初始化，按第 3 节做；若报数据库损坏，删掉卷重来（配置会丢）。</p>
 <p><strong>Q2：登录提示密码错误</strong>
 确认用的是初始化时设的密码（本文 <code>Portainer@123</code>）。忘了就删容器和卷重建：</p>
-<div class="codehilite"><pre><span></span><code>docker<span class="w"> </span>rm<span class="w"> </span>-f<span class="w"> </span>portainer<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>docker<span class="w"> </span>volume<span class="w"> </span>rm<span class="w"> </span>portainer_data
+<div class="codehilite"><pre><span></span><code>docker<span class="w"> </span>rm<span class="w"> </span>-f<span class="w"> </span>portainer<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>docker<span class="w"> </span>volume<span class="w"> </span>rm<span class="w"> </span>portainer_data_zh
 </code></pre></div>
 
 <p><strong>Q3：界面里看不到 oe-node1</strong>
-Portainer 管的是<strong>它所在宿主机</strong>的 Docker。容器在别的机器上，需要在 Environments 里把对方加进来。</p>
+Portainer 管的是<strong>它所在宿主机</strong>的 Docker。容器在别的机器上，需要在 环境管理 里把对方加进来。</p>
 <p><strong>Q4：端口 8000 为什么不能用</strong>
 本机 MkDocs 预览占着 8000。换 9000/9443 即可，不必停文档站。</p>
-<p><strong>Q5：能不能直接用外网访问</strong>
-技术上可以，安全上不建议。要开就加反向代理 + HTTPS + 强口令 + IP 白名单，并且只在需要时开。</p>
+<p><strong>Q5：拉 <code>6053537/portainer-ce</code> 超时</strong>
+国内直连 Docker Hub 容易失败。加显式加速前缀：<code>docker.xuanyuan.run/6053537/portainer-ce:2.45.2</code> 或 <code>m.daocloud.io/6053537/portainer-ce:2.45.2</code>，拉完记得 <code>docker tag</code> 回原名，或直接在 <code>docker run</code> 里用带前缀的名字。</p>
+<p><strong>Q6：中文版会不会少功能</strong>
+不会。它就是官方 2.45.2 换了前端文案，接口、数据模型与上游一致；只有"关于"页版本号落后官方半个小版本，属于正常。</p>
 
 
 
@@ -2408,7 +2501,7 @@ Portainer 管的是<strong>它所在宿主机</strong>的 Docker。容器在别�
 
 
 <h2 id="__comments">评论</h2>
-<div id="mdgh-comments" data-page="project/02-Portainer%E7%AE%A1%E7%90%86%E5%8F%B0/" data-title="Portainer 可视化管理台">
+<div id="mdgh-comments" data-page="project/02-Portainer%E7%AE%A1%E7%90%86%E5%8F%B0/" data-title="Portainer 可视化管理台（中文版）">
   <p class="mdc-empty">评论加载中…</p>
 </div>
 
