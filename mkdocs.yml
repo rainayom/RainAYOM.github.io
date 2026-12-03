@@ -43,6 +43,7 @@ plugins:
 hooks:
   - hooks/index_listing.py
   - hooks/code_lang.py
+  - hooks/heading_demote.py
   - hooks/edit_source.py
   - hooks/tags_json.py
   - hooks/kb_cards.py
