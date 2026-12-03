@@ -1803,6 +1803,24 @@
         
       
       
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    3_Shell函数与正则表达式
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
       <a href="./" class="md-nav__link md-nav__link--active">
         
   
@@ -1819,6 +1837,286 @@
   
 
       </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="目录">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      目录
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#shell" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        一、Shell函数
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="一、Shell函数">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. 什么是函数？
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. 函数的基本语法
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3-return" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. 函数的return返回值
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#4" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. 案例：定期检查磁盘使用率并告警
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#shell_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        二、Shell正则表达式
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="二、Shell正则表达式">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#1_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. 正则表达式
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. 应用场景
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. 正则表达式详解
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3. 正则表达式详解">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ☆ 查什么（元字符）
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#_2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ☆ 查多少（匹配符）
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#_3" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ☆ 从哪查（定位符）
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#4_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. 分组、捕获、反向引用
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="4. 分组、捕获、反向引用">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#_4" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ☆ 分组
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#_5" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ☆ 捕获
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#_6" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ☆ 反向引用
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#5-shell" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. Shell正则案例
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#expect" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        三、expect
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="三、expect">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#1expect" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1、expect工具安装
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2expect" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2、expect脚本结构
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3、举例说明
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
       
     </li>
   
@@ -2163,6 +2461,275 @@
     
   
   
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      目录
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#shell" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        一、Shell函数
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="一、Shell函数">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. 什么是函数？
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. 函数的基本语法
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3-return" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. 函数的return返回值
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#4" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. 案例：定期检查磁盘使用率并告警
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#shell_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        二、Shell正则表达式
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="二、Shell正则表达式">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#1_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. 正则表达式
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. 应用场景
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. 正则表达式详解
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3. 正则表达式详解">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ☆ 查什么（元字符）
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#_2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ☆ 查多少（匹配符）
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#_3" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ☆ 从哪查（定位符）
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#4_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. 分组、捕获、反向引用
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="4. 分组、捕获、反向引用">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#_4" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ☆ 分组
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#_5" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ☆ 捕获
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#_6" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ☆ 反向引用
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#5-shell" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. Shell正则案例
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#expect" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        三、expect
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="三、expect">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#1expect" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1、expect工具安装
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2expect" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2、expect脚本结构
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3、举例说明
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
 </nav>
                   </div>
                 </div>
@@ -2190,11 +2757,11 @@
 
 
 <h1 id="3_shell">3_Shell函数与正则表达式<a class="headerlink" href="#3_shell" title="Permanent link">&para;</a></h1>
-<h1 id="shell">一、Shell函数<a class="headerlink" href="#shell" title="Permanent link">&para;</a></h1>
+<h2 id="shell">一、Shell函数<a class="headerlink" href="#shell" title="Permanent link">&para;</a></h2>
 <p>作用：Shell函数就是用于解决代码重用问题（让代码可以重复使用）</p>
-<h2 id="1">1. 什么是函数？<a class="headerlink" href="#1" title="Permanent link">&para;</a></h2>
+<h3 id="1">1. 什么是函数？<a class="headerlink" href="#1" title="Permanent link">&para;</a></h3>
 <p>Shell中允许将一组命令集合或语句形成一段可用代码，这些代码块称为Shell函数。给这段代码起个名字称为函数名，后续可以直接调用该段代码的功能。</p>
-<h2 id="2">2. 函数的基本语法<a class="headerlink" href="#2" title="Permanent link">&para;</a></h2>
+<h3 id="2">2. 函数的基本语法<a class="headerlink" href="#2" title="Permanent link">&para;</a></h3>
 <div class="codehilite" data-lang="bash"><pre><span></span><code>函数名<span class="o">()</span>
 <span class="o">{</span>
 <span class="w">          </span>函数体（一堆命令的集合，来实现某个功能）
@@ -2238,7 +2805,7 @@ menu<span class="w">        </span>//调用函数
 <p>小结：</p>
 <p>函数有何作用？答：简化Shell脚本，让代码进行重用操作</p>
 <p>注意：函数在定义时没有真正执行，只有在调用时才真正执行！</p>
-<h2 id="3-return">3. 函数的return返回值<a class="headerlink" href="#3-return" title="Permanent link">&para;</a></h2>
+<h3 id="3-return">3. 函数的return返回值<a class="headerlink" href="#3-return" title="Permanent link">&para;</a></h3>
 <p>作用：让函数执行完毕后，返回一个结果给$?</p>
 <p>基本语法：</p>
 <div class="codehilite" data-lang="bash"><pre><span></span><code><span class="c1"># 定义函数</span>
@@ -2280,7 +2847,7 @@ divide<span class="w"> </span><span class="m">10</span><span class="w"> </span><
 <p>return可以结束一个函数，类似于前面讲的循环控制语句break(结束当前循环，执行循环体后面的代码)</p>
 <p>return默认返回函数中最后一个命令的退出状态，也可以给定参数值，该参数值的范围是0-256之间。</p>
 <p>如果没有return命令，函数将返回最后一个Shell的退出值。</p>
-<h2 id="4">4. 案例：定期检查磁盘使用率并告警<a class="headerlink" href="#4" title="Permanent link">&para;</a></h2>
+<h3 id="4">4. 案例：定期检查磁盘使用率并告警<a class="headerlink" href="#4" title="Permanent link">&para;</a></h3>
 <p>某公司需要确保其生产环境中的服务器磁盘空间不会耗尽，以免影响系统的正常运行。运维团队希望使用 Shell 脚本定期检查服务器磁盘使用情况，当某个磁盘分区的使用率超过设定的阈值时，自动发出告警信息（例如通过发送邮件或日志记录），以便运维团队及时处理。</p>
 <p>项目需求：</p>
 <ul>
@@ -2414,19 +2981,19 @@ ll
 软链接文件，源文件与链接文件inode值不同的<span class="w"> </span><span class="o">=</span>&gt;<span class="w"> </span>元数据不同，删除源文件，查看链接时，软链接内容已经不见了
 </code></pre></div>
 
-<h1 id="shell_1">二、Shell正则表达式<a class="headerlink" href="#shell_1" title="Permanent link">&para;</a></h1>
+<h2 id="shell_1">二、Shell正则表达式<a class="headerlink" href="#shell_1" title="Permanent link">&para;</a></h2>
 <p>作用：在Linux操作系统中，Shell正则表达式可以用于复杂数据处理（检索、替换、删除）。</p>
-<h2 id="1_1"><strong>1.</strong>  正则表达式<a class="headerlink" href="#1_1" title="Permanent link">&para;</a></h2>
+<h3 id="1_1"><strong>1.</strong>  正则表达式<a class="headerlink" href="#1_1" title="Permanent link">&para;</a></h3>
 <p>正则表达式(regular expression)描述了一种字符串匹配的模式，可以用来检查一个串是否含有某种子串、将匹配的子串做替换或者从某个串中取出符合某个条件的子串等。</p>
 <p>注意：正则表达式是一个独立的语言，不仅可以在Shell脚本中使用，在Python中也可以使用</p>
 <p>Shell：数据检索、数据处理</p>
 <p>Python：数据检索、爬虫技术</p>
-<h2 id="2_1"><strong>2.</strong>  应用场景<a class="headerlink" href="#2_1" title="Permanent link">&para;</a></h2>
+<h3 id="2_1"><strong>2.</strong>  应用场景<a class="headerlink" href="#2_1" title="Permanent link">&para;</a></h3>
 <p>① 数据验证（表单验证、如手机、邮箱、IP地址）</p>
 <p>② 数据检索（数据检索、数据抓取）</p>
 <p>③ 数据过滤（敏感词过滤）=&gt; 论坛、小说</p>
 <p>…</p>
-<h2 id="3"><strong>3.</strong>  正则表达式详解<a class="headerlink" href="#3" title="Permanent link">&para;</a></h2>
+<h3 id="3"><strong>3.</strong>  正则表达式详解<a class="headerlink" href="#3" title="Permanent link">&para;</a></h3>
 <p>普通匹配</p>
 <div class="codehilite" data-lang="bash"><pre><span></span><code><span class="ch">#!/bin/bash</span>
 
@@ -2458,7 +3025,7 @@ grep<span class="w"> </span><span class="s2">"cpu cores"</span><span class="w"> 
 
 <p>正则工具箱：<a href="https://goldtools.cn/regexp">https://goldtools.cn/regexp</a></p>
 <p>正则匹配三步走：① 查什么 ② 查多少 ③ 从哪查</p>
-<h3 id="_1">☆ 查什么（元字符）<a class="headerlink" href="#_1" title="Permanent link">&para;</a></h3>
+<h4 id="_1">☆ 查什么（元字符）<a class="headerlink" href="#_1" title="Permanent link">&para;</a></h4>
 <table>
 <thead>
 <tr>
@@ -2526,7 +3093,7 @@ ls<span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<s
 
 <p>小结：</p>
 <p>在实际工作中，元字符主要用于匹配我们想要的字符。</p>
-<h3 id="_2">☆ 查多少（匹配符）<a class="headerlink" href="#_2" title="Permanent link">&para;</a></h3>
+<h4 id="_2">☆ 查多少（匹配符）<a class="headerlink" href="#_2" title="Permanent link">&para;</a></h4>
 <table>
 <thead>
 <tr>
@@ -2649,7 +3216,7 @@ grep<span class="w"> </span>-P<span class="w"> </span><span class="s2">"\b[A-Z][
 </blockquote>
 <p>小结：</p>
 <p>匹配符就是用于匹配前面一个字符出现多少次！！！</p>
-<h3 id="_3">☆ 从哪查（定位符）<a class="headerlink" href="#_3" title="Permanent link">&para;</a></h3>
+<h4 id="_3">☆ 从哪查（定位符）<a class="headerlink" href="#_3" title="Permanent link">&para;</a></h4>
 <table>
 <thead>
 <tr>
@@ -2685,18 +3252,18 @@ grep<span class="w"> </span>-E<span class="w"> </span><span class="s1">'^admin.*
 egrep<span class="w"> </span>-v<span class="w"> </span><span class="s1">'^#|^$'</span><span class="w"> </span><span class="nv">$CONFIG_FILE</span>
 </code></pre></div>
 
-<h2 id="4_1"><strong>4.</strong>  分组、捕获、反向引用<a class="headerlink" href="#4_1" title="Permanent link">&para;</a></h2>
+<h3 id="4_1"><strong>4.</strong>  分组、捕获、反向引用<a class="headerlink" href="#4_1" title="Permanent link">&para;</a></h3>
 <p>作用：主要是进行重复数据的匹配操作</p>
 <p>举个栗子：1234-1111-1221-3333</p>
 <p>要求：要求使用正则匹配1111以及3333这种格式的数字</p>
 <p>要求：要求使用正则匹配1221这种格式的数字</p>
-<h3 id="_4">☆ 分组<a class="headerlink" href="#_4" title="Permanent link">&para;</a></h3>
+<h4 id="_4">☆ 分组<a class="headerlink" href="#_4" title="Permanent link">&para;</a></h4>
 <p>在正则表达式中，通过一对圆括号括起来的内容，我们就称之为"分组"。</p>
 <p>\d(\d)(\d)</p>
 <p>正则表达式中\d\d\d中，(\d)(\d)就是子表达式，一共有两个<code>()</code>圆括号，则代表两个分组</p>
-<h3 id="_5">☆ 捕获<a class="headerlink" href="#_5" title="Permanent link">&para;</a></h3>
+<h4 id="_5">☆ 捕获<a class="headerlink" href="#_5" title="Permanent link">&para;</a></h4>
 <p>当正则表达式在字符串中匹配到相应的内容后，计算机系统会自动把分组所匹配的到内容放入到系统的对应缓存区中（缓存区从$1开始）</p>
-<h3 id="_6">☆ 反向引用<a class="headerlink" href="#_6" title="Permanent link">&para;</a></h3>
+<h4 id="_6">☆ 反向引用<a class="headerlink" href="#_6" title="Permanent link">&para;</a></h4>
 <p>在正则表达式中，我们可以通过\n（n代表第n个缓存区的编号）来引用缓存区中的内容，我们把这个过程就称之为"反向引用"。</p>
 <p>案例1：</p>
 <p>① 查找连续的四个数字，如：3569</p>
@@ -2725,7 +3292,7 @@ egrep<span class="w"> </span>-v<span class="w"> </span><span class="s1">'^#|^$'<
 <p>小结：</p>
 <p>作用：主要是进行重复数据的匹配操作</p>
 <p>有几个小括号就有几个分组，执行顺序都是从左向右 =&gt; （\d)(\d)</p>
-<h2 id="5-shell">5. Shell正则案例<a class="headerlink" href="#5-shell" title="Permanent link">&para;</a></h2>
+<h3 id="5-shell">5. Shell正则案例<a class="headerlink" href="#5-shell" title="Permanent link">&para;</a></h3>
 <p>案例1：从日志中提取特定 IP 地址</p>
 <p>场景：在 Web 服务器日志中定位所有来自特定 IP 地址（如 <code>192.168.1.10</code>）的请求，以分析某个用户的访问情况。</p>
 <div class="codehilite" data-lang="bash"><pre><span></span><code>access.log
@@ -2774,10 +3341,10 @@ awk<span class="w"> </span><span class="s1">'$5 ~ /[8-9][0-9]%|100%/ {print $0}'
 grep<span class="w"> </span><span class="s2">"404"</span><span class="w"> </span>error.log<span class="w"> </span><span class="p">|</span><span class="w"> </span>awk<span class="w"> </span><span class="s1">'{print $7}'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>sort<span class="w"> </span><span class="p">|</span><span class="w"> </span>uniq<span class="w"> </span>-c<span class="w"> </span><span class="p">|</span><span class="w"> </span>sort<span class="w"> </span>-nr
 </code></pre></div>
 
-<h1 id="expect">三、expect<a class="headerlink" href="#expect" title="Permanent link">&para;</a></h1>
+<h2 id="expect">三、expect<a class="headerlink" href="#expect" title="Permanent link">&para;</a></h2>
 <p><code>expect</code> 是一个用于自动化交互的工具，通常用于自动化 SSH 登录、安装脚本、密码输入等需要用户交互的任务。以下是 <code>expect</code> 的基础教程，包含基本概念、安装和常见用法。</p>
 <p>作用：解决大部分脚本需要用户交互的场景，通过expect让脚本变成完全自动化形式！</p>
-<h2 id="1expect">1、expect工具安装<a class="headerlink" href="#1expect" title="Permanent link">&para;</a></h2>
+<h3 id="1expect">1、expect工具安装<a class="headerlink" href="#1expect" title="Permanent link">&para;</a></h3>
 <p>安装expect</p>
 <div class="codehilite" data-lang="bash"><pre><span></span><code><span class="c1"># CentOS/RHEL</span>
 sudo<span class="w"> </span>dnf<span class="w"> </span>install<span class="w"> </span>expect<span class="w"> </span>-y
@@ -2790,7 +3357,7 @@ sudo<span class="w"> </span>dnf<span class="w"> </span>install<span class="w"> <
 <li><strong>send</strong>：向程序发送字符串，如输入命令或确认。</li>
 <li><strong>interact</strong>：允许用户和脚本的交互，通常在脚本末尾使用，以保持会话打开。</li>
 </ul>
-<h2 id="2expect">2、expect脚本结构<a class="headerlink" href="#2expect" title="Permanent link">&para;</a></h2>
+<h3 id="2expect">2、expect脚本结构<a class="headerlink" href="#2expect" title="Permanent link">&para;</a></h3>
 <div class="codehilite" data-lang="expect"><pre><span></span><code><span class="cp">#!/usr/bin/expect</span>
 <span class="cp"># 设置变量</span>
 <span class="n">set</span><span class="w"> </span><span class="n">timeout</span><span class="w"> </span><span class="mi">10</span>
@@ -2842,7 +3409,7 @@ sudo<span class="w"> </span>dnf<span class="w"> </span>install<span class="w"> <
 <span class="n">interact</span>
 </code></pre></div>
 
-<h2 id="3_1">3、举例说明<a class="headerlink" href="#3_1" title="Permanent link">&para;</a></h2>
+<h3 id="3_1">3、举例说明<a class="headerlink" href="#3_1" title="Permanent link">&para;</a></h3>
 <p><strong>需求1：</strong>A远程登录到server上什么都不做</p>
 <div class="codehilite" data-lang="expect"><pre><span></span><code><span class="cp">#!/usr/bin/expect</span>
 <span class="cp"># 开启一个程序</span>

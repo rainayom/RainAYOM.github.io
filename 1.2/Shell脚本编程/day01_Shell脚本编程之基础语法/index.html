@@ -1747,6 +1747,24 @@
         
       
       
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    1_Shell脚本编程之基础语法
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
       <a href="./" class="md-nav__link md-nav__link--active">
         
   
@@ -1763,6 +1781,484 @@
   
 
       </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="目录">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      目录
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#shell" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        一、Shell基础知识
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="一、Shell基础知识">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#1-shell" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Shell概述
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2-shell" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Shell编程中的变量
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. 变量的命名规则
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#4" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. 变量的种类
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#5" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. 环境变量
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#6-jdk" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. 案例：生产环境下JDK环境变量的配置
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#7" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. 显示与删除环境变量
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#8" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8. 环境变量初始化与对应文件的生效顺序
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#9-shell" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        9. 案例：Shell设置登陆提示的两种方式
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#10" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        10. 单引号与双引号的区别（面试）
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#11" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        11. 把命令执行结果赋值给变量
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#12-shell" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        12. Shell中特殊且重要的内置变量（面试）
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#13-shell" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        13. Shell运算符
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#-" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        -
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#shell_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        二、Shell编程小工具（重点）
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="二、Shell编程小工具（重点）">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#1cut" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1、cut工具（重点）
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2sort" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2、sort工具（重点）
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3uniq" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3、uniq工具（重点）
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#4tee" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4、tee工具
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#5diff" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5、diff工具
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#6paste" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6、paste工具
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#7tr" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7、tr工具（重点）
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#shell_2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        三、Shell中的判断语句
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="三、Shell中的判断语句">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. 基本语法
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. 文件存在与否判断（重点）
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. 文件权限判断
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#4_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. 两个文件新旧比较
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#5_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. 大小比较符号（重点）
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#6" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. 字符串之间的判断（重点）
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#7_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. 逻辑判断符号（重点）
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#linux" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        四、场景案例：Linux运维日常巡检
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="四、场景案例：Linux运维日常巡检">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#1_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1、任务场景
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2、任务拆解
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3_2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3、任务实施
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#ai" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        附录：AI大模型辅助运维开发
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="附录：AI大模型辅助运维开发">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#1vscode" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1、vscode + 通义大模型工具使用
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2kimi" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2、kimi大模型实现课程总结
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3kimi" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3、kimi大模型完成课程扩展
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
       
     </li>
   
@@ -2163,6 +2659,473 @@
     
   
   
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      目录
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#shell" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        一、Shell基础知识
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="一、Shell基础知识">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#1-shell" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Shell概述
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2-shell" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Shell编程中的变量
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. 变量的命名规则
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#4" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. 变量的种类
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#5" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. 环境变量
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#6-jdk" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. 案例：生产环境下JDK环境变量的配置
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#7" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. 显示与删除环境变量
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#8" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8. 环境变量初始化与对应文件的生效顺序
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#9-shell" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        9. 案例：Shell设置登陆提示的两种方式
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#10" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        10. 单引号与双引号的区别（面试）
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#11" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        11. 把命令执行结果赋值给变量
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#12-shell" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        12. Shell中特殊且重要的内置变量（面试）
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#13-shell" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        13. Shell运算符
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#-" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        -
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#shell_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        二、Shell编程小工具（重点）
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="二、Shell编程小工具（重点）">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#1cut" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1、cut工具（重点）
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2sort" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2、sort工具（重点）
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3uniq" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3、uniq工具（重点）
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#4tee" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4、tee工具
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#5diff" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5、diff工具
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#6paste" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6、paste工具
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#7tr" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7、tr工具（重点）
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#shell_2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        三、Shell中的判断语句
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="三、Shell中的判断语句">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. 基本语法
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. 文件存在与否判断（重点）
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. 文件权限判断
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#4_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. 两个文件新旧比较
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#5_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. 大小比较符号（重点）
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#6" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. 字符串之间的判断（重点）
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#7_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. 逻辑判断符号（重点）
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#linux" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        四、场景案例：Linux运维日常巡检
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="四、场景案例：Linux运维日常巡检">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#1_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1、任务场景
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2、任务拆解
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3_2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3、任务实施
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#ai" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        附录：AI大模型辅助运维开发
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="附录：AI大模型辅助运维开发">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#1vscode" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1、vscode + 通义大模型工具使用
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2kimi" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2、kimi大模型实现课程总结
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3kimi" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3、kimi大模型完成课程扩展
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
 </nav>
                   </div>
                 </div>
@@ -2190,8 +3153,8 @@
 
 
 <h1 id="1_shell">1_Shell脚本编程之基础语法<a class="headerlink" href="#1_shell" title="Permanent link">&para;</a></h1>
-<h1 id="shell">一、Shell基础知识<a class="headerlink" href="#shell" title="Permanent link">&para;</a></h1>
-<h2 id="1-shell">1. Shell概述<a class="headerlink" href="#1-shell" title="Permanent link">&para;</a></h2>
+<h2 id="shell">一、Shell基础知识<a class="headerlink" href="#shell" title="Permanent link">&para;</a></h2>
+<h3 id="1-shell">1. Shell概述<a class="headerlink" href="#1-shell" title="Permanent link">&para;</a></h3>
 <p>Shell是一个命令解释器，它的作用是解释执行用户输入的命令及程序，用户每输入一条命令，Shell就解释执行一条。这种从键盘一输入命令，就可以立即得到回应的对话方式，称为交互的方式。</p>
 <p>Shell存在于操作系统的最外层，负责与用户直接对话，把用户的输入解释给操作系统，并处理各种各样的操作系统的输出结果，然后输出到屏幕返回给用户。输入系统用户名和密码并登录到Linux后的所有操作都是由Shell解释与执行的。</p>
 <p><img alt="图片" src="../day01_Shell%E8%84%9A%E6%9C%AC%E7%BC%96%E7%A8%8B%E4%B9%8B%E5%9F%BA%E7%A1%80%E8%AF%AD%E6%B3%95.assets/1763026587198-4847b494-cba7-4606-8afe-72e8c16a6a08.png" /></p>
@@ -2220,7 +3183,7 @@ echo输出
 <p>小结：</p>
 <p>① Shell解析器：解析用户输入的命令或者程序</p>
 <p>② Shell应用场景：简化运维流程、日常巡检、批量化软件安装与配置等等</p>
-<h2 id="2-shell">2.  Shell编程中的变量<a class="headerlink" href="#2-shell" title="Permanent link">&para;</a></h2>
+<h3 id="2-shell">2.  Shell编程中的变量<a class="headerlink" href="#2-shell" title="Permanent link">&para;</a></h3>
 <p>作用：在Shell脚本程序中，某个内容需要被重复多次执行。有两种实现方式</p>
 <p>① 每次执行时，把这块内容重新编写一遍</p>
 <p>② 可以把这块内容定义为一个变量，不需要重复编写，用到只要使用变量的名称即可。</p>
@@ -2250,7 +3213,7 @@ Shift<span class="w"> </span>+<span class="w"> </span><span class="nv">4</span><
 <p>总结：</p>
 <p>变量核心作用？存储数据，如果在shell脚本中，某个数据需要被重复使用就可以使用变量！</p>
 <p>变量有三句话：① 变量存储数据的容器 ② 变量中存储的数据是临时的 ③ 变量中存储的数据可以发生变化</p>
-<h2 id="3">3.  变量的命名规则<a class="headerlink" href="#3" title="Permanent link">&para;</a></h2>
+<h3 id="3">3.  变量的命名规则<a class="headerlink" href="#3" title="Permanent link">&para;</a></h3>
 <p>作用：指导我们如何定义变量的名称！！！</p>
 <hr />
 <p>变量名称只能由字母、数字或下划线组成  =&gt;  a-zA-Z、0-9、_</p>
@@ -2268,7 +3231,7 @@ Shift<span class="w"> </span>+<span class="w"> </span><span class="nv">4</span><
 <p>name="Tom"</p>
 <p>age=23</p>
 <p>address="郑州市"</p>
-<h2 id="4">4.  变量的种类<a class="headerlink" href="#4" title="Permanent link">&para;</a></h2>
+<h3 id="4">4.  变量的种类<a class="headerlink" href="#4" title="Permanent link">&para;</a></h3>
 <p>变量可以分为两大类：局部变量 与 环境变量（全局变量）</p>
 <p>局部变量，只能在创建它们的Shell函数或Shell脚本中使用。一般由开发者在开发脚本程序时创建。</p>
 <p>name="itheima"</p>
@@ -2301,7 +3264,7 @@ Shift<span class="w"> </span>+<span class="w"> </span><span class="nv">4</span><
 <p>答：</p>
 <p>局部变量只能在函数或者当前shell环境中有效，无法在其派生shell环境中使用</p>
 <p>环境变量既可以在当前shell环境中使用，也可以在其派生的shell环境中使用</p>
-<h2 id="5">5.  环境变量<a class="headerlink" href="#5" title="Permanent link">&para;</a></h2>
+<h3 id="5">5.  环境变量<a class="headerlink" href="#5" title="Permanent link">&para;</a></h3>
 <p>环境变量是操作系统用来存储系统和用户配置信息的变量，Shell 和应用程序通过它来获取重要信息，例如当前用户、命令路径、终端类型等。Shell 通过这些变量确保命令能正确执行。</p>
 <p>Java =&gt; 运行环境 =&gt; JDK</p>
 <p>Java程序运行过程中，可以通过环境变量自动寻找JDK相关信息，方便程序运行</p>
@@ -2355,7 +3318,7 @@ bash<span class="w"> </span>-c<span class="w"> </span><span class="s1">'echo $MY
 <p>环境变量在定义时，建议变量名称（全大写）</p>
 <p>配置环境变量时，如果在命名行通过export定义，是临时的还是永久的？临时的</p>
 <p>如果想配置为永久，可以放置在哪些文件？(<code>/etc/profile</code>、<code>/etc/bashrc</code>、<code>~/.bash_profile</code>或<code>~/.bashrc</code>)</p>
-<h2 id="6-jdk">6.  案例：生产环境下JDK环境变量的配置<a class="headerlink" href="#6-jdk" title="Permanent link">&para;</a></h2>
+<h3 id="6-jdk">6.  案例：生产环境下JDK环境变量的配置<a class="headerlink" href="#6-jdk" title="Permanent link">&para;</a></h3>
 <p>JDK作用：解析与运行Java程序，所有Java程序（Tomcat、MyCAT）=》 环境变量中寻找JDK =》JDK</p>
 <p>JAVA_HOME、PATH、CLASSPATH（Java依赖库、依赖包）</p>
 <hr />
@@ -2429,7 +3392,7 @@ tar<span class="w"> </span>-xf<span class="w"> </span>jdk-8u241-linux-x64.tar.gz
 </blockquote>
 <p>扩展：shell脚本在执行过程中，如果遇到报错，代码是否会往下继续执行？</p>
 <p>答：会！！！</p>
-<h2 id="7">7.  显示与删除环境变量<a class="headerlink" href="#7" title="Permanent link">&para;</a></h2>
+<h3 id="7">7.  显示与删除环境变量<a class="headerlink" href="#7" title="Permanent link">&para;</a></h3>
 <div class="codehilite" data-lang="bash"><pre><span></span><code><span class="nb">echo</span><span class="w"> </span><span class="nv">$HOME</span><span class="w">          </span><span class="c1"># 用户的家目录</span>
 <span class="nb">echo</span><span class="w"> </span><span class="nv">$UID</span><span class="w">               </span><span class="c1"># 当前用户的UID，相当于id –u</span>
 <span class="nb">echo</span><span class="w"> </span><span class="nv">$PWD</span><span class="w">             </span><span class="c1"># 当前工作目录的绝对路径名</span>
@@ -2457,7 +3420,7 @@ itheima
 <p>总结：</p>
 <p>获取变量信息 =&gt; （echo $变量名称）=&gt;   还可以通过env指令获取所有环境变量</p>
 <p>移除/消除某个变量 =&gt; （unset 变量名称）</p>
-<h2 id="8">8.  环境变量初始化与对应文件的生效顺序<a class="headerlink" href="#8" title="Permanent link">&para;</a></h2>
+<h3 id="8">8.  环境变量初始化与对应文件的生效顺序<a class="headerlink" href="#8" title="Permanent link">&para;</a></h3>
 <p>环境变量一共有4个文件：/etc/profile、/etc/bashrc、~/.bash_profile、~/.bashrc</p>
 <p>本节目标：理解它们之间的关系（谁先加载谁后加载）</p>
 <p>理解的设置。这些文件可统称为系统环境文件。bash检查的环境变量文件的情况取决于系统运行Shell的方式。系统运行Shell的方式一般有3种：</p>
@@ -2478,7 +3441,7 @@ itheima
 <p>全局环境变量配置在：/etc/bashrc文件中</p>
 <p>不管用户还是全局的环境变量，建议不要放在$HOME/.bash_profile和/etc/profile中</p>
 </blockquote>
-<h2 id="9-shell">9.  案例：Shell设置登陆提示的两种方式<a class="headerlink" href="#9-shell" title="Permanent link">&para;</a></h2>
+<h3 id="9-shell">9.  案例：Shell设置登陆提示的两种方式<a class="headerlink" href="#9-shell" title="Permanent link">&para;</a></h3>
 <p>第一种方式是在/etc/motd里增加提示的字符串，如下：</p>
 <div class="codehilite" data-lang="bash"><pre><span></span><code><span class="o">[</span>root@itheima<span class="w"> </span>~<span class="o">]</span><span class="w"> </span><span class="c1"># vim /etc/motd   # 文件里仅为字符串内容</span>
 welcome<span class="w"> </span>to<span class="w"> </span>itheima<span class="w"> </span>yunwei<span class="w"> </span>training.
@@ -2493,7 +3456,7 @@ welcome<span class="w"> </span>to<span class="w"> </span>itheima<span class="w">
 <p>注意事项：若要在登陆后初始化或显示加载内容，则把脚本文件放在/etc/profile.d/下即可（无须加执行权限）</p>
 </blockquote>
 <p>注：以上操作设置完毕后，都需要重新创建ssh连接，否则无法直接看到效果！</p>
-<h2 id="10">10.  单引号与双引号的区别（面试）<a class="headerlink" href="#10" title="Permanent link">&para;</a></h2>
+<h3 id="10">10.  单引号与双引号的区别（面试）<a class="headerlink" href="#10" title="Permanent link">&para;</a></h3>
 <p>在定义文本（字符串）时，单引号和双引号效果一致的，但是如果定义的文本内容中存在变量时。两者有所不同：</p>
 <p>① 单引号中的变量无法解析，系统会原样输出（把变量当做一个文本信息）</p>
 <p>② 双引号中的变量是可以正常解析的，系统会把变量先翻译为对应的内容，然后进行显示</p>
@@ -2528,7 +3491,7 @@ welcome<span class="w"> </span>to<span class="w"> </span>itheima<span class="w">
 <blockquote>
 <p>注：数字内容的变量定义可以不加引号，其他没有特别要求的字符串等定义最好都加上双引号，如果真的需要原样输出就加单引号，定义变量加双引号是最常见的使用场景。</p>
 </blockquote>
-<h2 id="11">11.  把命令执行结果赋值给变量<a class="headerlink" href="#11" title="Permanent link">&para;</a></h2>
+<h3 id="11">11.  把命令执行结果赋值给变量<a class="headerlink" href="#11" title="Permanent link">&para;</a></h3>
 <p>把一个命令的结果作为变量的内容赋值的方法 =&gt; 变量=数字/字符串，我们还可以把命令的执行结果赋值给变量</p>
 <hr />
 <p>对需要获取命令结果的变量内容赋值的常见方法有两种：</p>
@@ -2556,7 +3519,7 @@ welcome<span class="w"> </span>to<span class="w"> </span>itheima<span class="w">
 <p>可以把命名的执行结果赋值给变量 =&gt;</p>
 <p>变量=<code>命令</code></p>
 <p>变量=$(命令)</p>
-<h2 id="12-shell">12.  Shell中特殊且重要的内置变量（面试）<a class="headerlink" href="#12-shell" title="Permanent link">&para;</a></h2>
+<h3 id="12-shell">12.  Shell中特殊且重要的内置变量（面试）<a class="headerlink" href="#12-shell" title="Permanent link">&para;</a></h3>
 <p>在Shell中存在一些特殊且重要的变量，例如1、$#，我们称之为特殊位置参数变量。要从命令行、函数或脚本执行等处传递参数时，就需要在Shell脚本中使用位置参数变量。</p>
 <table>
 <thead>
@@ -2650,7 +3613,7 @@ welcome<span class="w"> </span>to<span class="w"> </span>itheima<span class="w">
 <p>不同点：</p>
 <p>$*是把所有参数当做一个整体，参数之间空格隔开</p>
 <p>$@虽然也可以接收所有参数，但是其每个参数保存时依然是独立的</p>
-<h2 id="13-shell">13.  Shell运算符<a class="headerlink" href="#13-shell" title="Permanent link">&para;</a></h2>
+<h3 id="13-shell">13.  Shell运算符<a class="headerlink" href="#13-shell" title="Permanent link">&para;</a></h3>
 <p>算术运算：默认情况下，Shell就只能支持简单的整数运算</p>
 <ul>
 <li>
@@ -2714,8 +3677,8 @@ welcome<span class="w"> </span>to<span class="w"> </span>itheima<span class="w">
 <p>总结：</p>
 <p>整数运算 =&gt; []，如果有++或--的情况，建议使用let</p>
 <p>默认不支持小数运算 =&gt; <code>dnf install bc -y</code> =&gt; <code>echo 1+1.5 |bc</code></p>
-<h1 id="shell_1">二、Shell编程小工具（重点）<a class="headerlink" href="#shell_1" title="Permanent link">&para;</a></h1>
-<h2 id="1cut">1、cut工具（重点）<a class="headerlink" href="#1cut" title="Permanent link">&para;</a></h2>
+<h2 id="shell_1">二、Shell编程小工具（重点）<a class="headerlink" href="#shell_1" title="Permanent link">&para;</a></h2>
+<h3 id="1cut">1、cut工具（重点）<a class="headerlink" href="#1cut" title="Permanent link">&para;</a></h3>
 <p>作用：cut是<code>列</code>截取工具，用于列的截取</p>
 <p>语法：</p>
 <div class="codehilite" data-lang="bash"><pre><span></span><code><span class="c1"># cut 选项  文件名</span>
@@ -2779,7 +3742,7 @@ Rose:25:Shenzhen
 <p>cut作用？用于截取指定列的信息</p>
 <p>-c：字符</p>
 <p>-d、-f：-d指定分隔符，-f指定截取第几列</p>
-<h2 id="2sort">2、sort工具（重点）<a class="headerlink" href="#2sort" title="Permanent link">&para;</a></h2>
+<h3 id="2sort">2、sort工具（重点）<a class="headerlink" href="#2sort" title="Permanent link">&para;</a></h3>
 <p>作用：sort工具用于排序;它将文件的每一行作为一个单位，从首字符向后，依次按ASCII码值进行比较，最后将他们按升序输出。</p>
 <p>数字：0 1 2</p>
 <p>字母：a b c</p>
@@ -2830,7 +3793,7 @@ Rose:25:Shenzhen
 </code></pre></div>
 
 <p>sort作用？就是用于日常排序操作，默认按照字符升序，可以使用（-n）参数按照数字排序？如果想降序，使用（-r）</p>
-<h2 id="3uniq">3、uniq工具（重点）<a class="headerlink" href="#3uniq" title="Permanent link">&para;</a></h2>
+<h3 id="3uniq">3、uniq工具（重点）<a class="headerlink" href="#3uniq" title="Permanent link">&para;</a></h3>
 <blockquote>
 <p>作用：uniq用于去除连续的重复行</p>
 </blockquote>
@@ -2922,7 +3885,7 @@ Apr<span class="w">  </span><span class="m">6</span><span class="w"> </span><spa
 <p>第二步：通过cut命令，只获取ip这一列</p>
 <p>第三步：使用sort排序，然后uniq -c去重并进行词频统计，获取每个IP登录失败的次数</p>
 <p>第四步：把最终结果使用sort进行倒序排列，把登录失败最多的放前面！！！</p>
-<h2 id="4tee">4、tee工具<a class="headerlink" href="#4tee" title="Permanent link">&para;</a></h2>
+<h3 id="4tee">4、tee工具<a class="headerlink" href="#4tee" title="Permanent link">&para;</a></h3>
 <p>echo，主要用于输出信息到屏幕（标准输出）上</p>
 <blockquote>
 <p>重定向，主要把前面命令的执行结果写入到文件中</p>
@@ -2955,7 +3918,7 @@ Apr<span class="w">  </span><span class="m">6</span><span class="w"> </span><spa
 
 <p>总结：</p>
 <p>双向操作：① 打印输出到屏幕 ② 把执行结果覆盖/追加到指定文件中</p>
-<h2 id="5diff">5、diff工具<a class="headerlink" href="#5diff" title="Permanent link">&para;</a></h2>
+<h3 id="5diff">5、diff工具<a class="headerlink" href="#5diff" title="Permanent link">&para;</a></h3>
 <p><code>diff</code> 是 Linux 中用于比较两个文件或目录内容的工具。它逐行比较文件内容，并输出文件之间的差异，帮助用户识别两个文件在何处不同。<code>diff</code> 主要用于文件比较和合并，可以生成补丁文件，以便在需要时将一个文件的修改应用到另一个文件上。</p>
 <p>基本语法</p>
 <div class="codehilite" data-lang="bash"><pre><span></span><code>diff<span class="w"> </span><span class="o">[</span>选项<span class="o">]</span><span class="w"> </span>文件1<span class="w"> </span>文件2
@@ -2997,7 +3960,7 @@ c（change）修改
 <p>小结：</p>
 <p>diff工具主要用于（文件）和（目录） 差异比较？</p>
 <p>我们还可以借助于diff补丁功能，保证两个文件内容的高度一致！</p>
-<h2 id="6paste">6、paste工具<a class="headerlink" href="#6paste" title="Permanent link">&para;</a></h2>
+<h3 id="6paste">6、paste工具<a class="headerlink" href="#6paste" title="Permanent link">&para;</a></h3>
 <p>作用：<code>paste</code> 是 Linux 中用于<strong>逐行合并文件</strong>的命令行工具。它能够将多个文件的内容按行拼接，输出到标准输出或另一个文件中。与 <code>cat</code> 不同，<code>paste</code> 是将每个文件中的行拼接在一起，而不是逐文件合并。</p>
 <p>一般用于多日志合并分析</p>
 <div class="codehilite" data-lang="bash"><pre><span></span><code>常用选项：
@@ -3055,7 +4018,7 @@ c,3
 <p>小结：</p>
 <p>paste主要作用就是把文件进行（逐行）合并，最好行数一致</p>
 <p>实际生产环境中，通过把一些日志、文件进行逐行合并，方便分析。</p>
-<h2 id="7tr">7、tr工具（重点）<a class="headerlink" href="#7tr" title="Permanent link">&para;</a></h2>
+<h3 id="7tr">7、tr工具（重点）<a class="headerlink" href="#7tr" title="Permanent link">&para;</a></h3>
 <p>tr用于字符转换，替换和删除；主要用于删除文件中控制字符或进行字符转换</p>
 <p>主要用于字符删除与替换操作 =&gt; cpu 95% =&gt; 95，去掉%百分号</p>
 <p>基本语法</p>
@@ -3124,9 +4087,9 @@ c,3
 
 <p>小结：</p>
 <p>tr工具主要可以进行（替换）和（删除）操作</p>
-<h1 id="shell_2"><strong>三、Shell中的判断语句</strong><a class="headerlink" href="#shell_2" title="Permanent link">&para;</a></h1>
+<h2 id="shell_2"><strong>三、Shell中的判断语句</strong><a class="headerlink" href="#shell_2" title="Permanent link">&para;</a></h2>
 <p>判断语句：解决业务逻辑中的判断问题</p>
-<h2 id="1"><strong>1.</strong> 基本语法<a class="headerlink" href="#1" title="Permanent link">&para;</a></h2>
+<h3 id="1"><strong>1.</strong> 基本语法<a class="headerlink" href="#1" title="Permanent link">&para;</a></h3>
 <div class="codehilite" data-lang="bash"><pre><span></span><code>语法格式一：
 <span class="nb">test</span><span class="w">  </span>条件表达式
 
@@ -3139,7 +4102,7 @@ c,3
 强调：以上判断语句，如果判断为真（返回为0），反之则返回（非0）
 </code></pre></div>
 
-<h2 id="2"><strong>2.</strong>  文件存在与否判断（重点）<a class="headerlink" href="#2" title="Permanent link">&para;</a></h2>
+<h3 id="2"><strong>2.</strong>  文件存在与否判断（重点）<a class="headerlink" href="#2" title="Permanent link">&para;</a></h3>
 <p>面试：你熟悉Shell脚本，如何判断一个文件是否存在？</p>
 <p>答：-e（exist判断是否存在）</p>
 <div class="codehilite" data-lang="bash"><pre><span></span><code>-e<span class="w">  </span>exist，是否存在<span class="w">  </span>不管是文件还是目录，只要存在，条件就成立
@@ -3185,7 +4148,7 @@ c,3
 <span class="m">1</span>
 </code></pre></div>
 
-<h2 id="3_1"><strong>3.</strong>  文件权限判断<a class="headerlink" href="#3_1" title="Permanent link">&para;</a></h2>
+<h3 id="3_1"><strong>3.</strong>  文件权限判断<a class="headerlink" href="#3_1" title="Permanent link">&para;</a></h3>
 <p>itheima/readme.txt</p>
 <div class="codehilite" data-lang="bash"><pre><span></span><code>-r<span class="w">  </span>当前用户对其是否可读
 -w<span class="w">  </span>当前用户对其是否可写
@@ -3205,7 +4168,7 @@ c,3
 <div class="codehilite" data-lang="bash"><pre><span></span><code><span class="nb">test</span><span class="w"> </span>-x<span class="w"> </span>/bin/bash
 </code></pre></div>
 
-<h2 id="4_1"><strong>4.</strong> 两个文件新旧比较<a class="headerlink" href="#4_1" title="Permanent link">&para;</a></h2>
+<h3 id="4_1"><strong>4.</strong> 两个文件新旧比较<a class="headerlink" href="#4_1" title="Permanent link">&para;</a></h3>
 <p>新旧：指的是文件创建时间</p>
 <p>注意：新旧比较必须实用特定的字符，不能直接使用大于号或小于号</p>
 <div class="codehilite" data-lang="bash"><pre><span></span><code>file1<span class="w"> </span>-nt<span class="w">  </span>file2<span class="w">    </span>比较file1是否比file2新
@@ -3224,7 +4187,7 @@ file1<span class="w"> </span>-ef<span class="w">  </span>file2<span class="w">  
 
 <p>小结：</p>
 <p>通过新旧比较，了解两个文件的创建信息</p>
-<h2 id="5_1"><strong>5.</strong>  大小比较符号（重点）<a class="headerlink" href="#5_1" title="Permanent link">&para;</a></h2>
+<h3 id="5_1"><strong>5.</strong>  大小比较符号（重点）<a class="headerlink" href="#5_1" title="Permanent link">&para;</a></h3>
 <p>说明：默认情况下，Shell脚本中，一般不能直接使用如&gt;、&lt;、&gt;=、&lt;=、=等于等符号的，为了解决以上问题，引入了一组符号：</p>
 <p>在 Shell 中，<code>-eq</code>、<code>-ne</code>、<code>-gt</code>、<code>-lt</code>、<code>-ge</code> 和 <code>-le</code> 用于数值比较。它们常用于测试两个数字是否相等、不等、大小关系等。下面是这些操作符的详细解释和一些实际案例。</p>
 <div class="codehilite" data-lang="bash"><pre><span></span><code>-eq<span class="w"> </span><span class="o">(</span>equal<span class="o">)</span>相等
@@ -3249,7 +4212,7 @@ file1<span class="w"> </span>-ef<span class="w">  </span>file2<span class="w">  
 
 <p>小结：</p>
 <p>由于在Shell脚本中，很多数学符号都有特殊含义，如果要进行日常比较，只能使用字母形式的比较符号！</p>
-<h2 id="6"><strong>6.</strong> 字符串之间的判断（重点）<a class="headerlink" href="#6" title="Permanent link">&para;</a></h2>
+<h3 id="6"><strong>6.</strong> 字符串之间的判断（重点）<a class="headerlink" href="#6" title="Permanent link">&para;</a></h3>
 <div class="codehilite" data-lang="bash"><pre><span></span><code>-z<span class="w">                                          </span><span class="o">(</span>zero<span class="o">)</span>是否为空字符串<span class="w">       </span>字符串长度为0，就成立
 -n<span class="w">                                         </span><span class="o">(</span>not<span class="w"> </span>zero<span class="o">)</span>是否为非空字符串<span class="w">   </span>只要字符串非空，就是成立
 
@@ -3281,7 +4244,7 @@ string1<span class="w"> </span>!<span class="o">=</span><span class="w"> </span>
 <p>-z、-n、=、!=，主要用于字符串判断操作</p>
 <p>疑问：-eq 与 = 有何区别？</p>
 <p>答：如果是数字比较，只能使用-eq；如果是字符串比较，可以使用=进行比较</p>
-<h2 id="7_1"><strong>7.</strong>  逻辑判断符号（重点）<a class="headerlink" href="#7_1" title="Permanent link">&para;</a></h2>
+<h3 id="7_1"><strong>7.</strong>  逻辑判断符号（重点）<a class="headerlink" href="#7_1" title="Permanent link">&para;</a></h3>
 <p>逻辑判断符号：逻辑与、逻辑或符号</p>
 <p>逻辑与：-a 或 &amp;&amp;，and缩写</p>
 <p>逻辑或：-o 或 ||，or缩写</p>
@@ -3344,8 +4307,8 @@ string1<span class="w"> </span>!<span class="o">=</span><span class="w"> </span>
 <p>-a 或 &amp;&amp;：逻辑与，两个条件同时满足，整个大条件为真</p>
 <p>-o 或 || ：逻辑或，两个条件满足任意一个，整个大条件为真</p>
 <p>条件表达式 &amp;&amp; 条件为真执行此语句 || 条件为假则执行此语句</p>
-<h1 id="linux">四、场景案例：Linux运维日常巡检<a class="headerlink" href="#linux" title="Permanent link">&para;</a></h1>
-<h2 id="1_1">1、任务场景<a class="headerlink" href="#1_1" title="Permanent link">&para;</a></h2>
+<h2 id="linux">四、场景案例：Linux运维日常巡检<a class="headerlink" href="#linux" title="Permanent link">&para;</a></h2>
+<h3 id="1_1">1、任务场景<a class="headerlink" href="#1_1" title="Permanent link">&para;</a></h3>
 <p>随着企业信息化和云计算技术的快速发展，Linux 系统已成为核心服务器平台。特别是 <strong>CentOS Stream 9</strong>，作为一个社区驱动的企业级操作系统，其稳定性和安全性要求较高。系统巡检和健康检查已经成为系统管理的重要组成部分。</p>
 <p>在日常运维中，管理员往往需要定期执行一系列检查操作，例如：</p>
 <ul>
@@ -3354,7 +4317,7 @@ string1<span class="w"> </span>!<span class="o">=</span><span class="w"> </span>
 <li>确保防火墙、SELinux 等安全设置的有效性。</li>
 </ul>
 <p>目前，手动执行这些检查任务耗时且容易出错，因此需要一个自动化脚本来定期执行这些任务，并将检查结果保存为日志，以供运维人员查看和分析。</p>
-<h2 id="2_1">2、任务拆解<a class="headerlink" href="#2_1" title="Permanent link">&para;</a></h2>
+<h3 id="2_1">2、任务拆解<a class="headerlink" href="#2_1" title="Permanent link">&para;</a></h3>
 <p>2.1 日志文件路径定义</p>
 <p>2.2 开始检查写入日志</p>
 <p>2.3 系统负载检查 =&gt; uptime</p>
@@ -3369,7 +4332,7 @@ string1<span class="w"> </span>!<span class="o">=</span><span class="w"> </span>
 <p>2.12 当前挂载的磁盘检查 =&gt; lsblk</p>
 <p>2.13 Cron 任务列表检查 =&gt; crontab -l</p>
 <p>2.14 系统基本信息检查 =&gt; hostname &amp;&amp; uname -r</p>
-<h2 id="3_2">3、任务实施<a class="headerlink" href="#3_2" title="Permanent link">&para;</a></h2>
+<h3 id="3_2">3、任务实施<a class="headerlink" href="#3_2" title="Permanent link">&para;</a></h3>
 <div class="codehilite" data-lang="bash"><pre><span></span><code><span class="ch">#!/bin/bash</span>
 
 <span class="c1"># 定义日志文件路径</span>
@@ -3426,8 +4389,8 @@ string1<span class="w"> </span>!<span class="o">=</span><span class="w"> </span>
 备注：ps<span class="w"> </span>aux<span class="w"> </span>--sort<span class="o">=</span>-%cpu，-%cpu，代表按照%cpu这列降序排列，-代表降序的意思
 </code></pre></div>
 
-<h1 id="ai">附录：AI大模型辅助运维开发<a class="headerlink" href="#ai" title="Permanent link">&para;</a></h1>
-<h2 id="1vscode">1、vscode + 通义大模型工具使用<a class="headerlink" href="#1vscode" title="Permanent link">&para;</a></h2>
+<h2 id="ai">附录：AI大模型辅助运维开发<a class="headerlink" href="#ai" title="Permanent link">&para;</a></h2>
+<h3 id="1vscode">1、vscode + 通义大模型工具使用<a class="headerlink" href="#1vscode" title="Permanent link">&para;</a></h3>
 <p>安装后打开，如下图所示：</p>
 <p><img alt="图片" src="../day01_Shell%E8%84%9A%E6%9C%AC%E7%BC%96%E7%A8%8B%E4%B9%8B%E5%9F%BA%E7%A1%80%E8%AF%AD%E6%B3%95.assets/1763026587565-991d4f2a-5dfa-4780-b078-656215837384.png" /></p>
 <p>点击左下角扩展模块（积木小图标）</p>
@@ -3439,7 +4402,7 @@ string1<span class="w"> </span>!<span class="o">=</span><span class="w"> </span>
 <p>使用通义灵码，辅助运维开发工作</p>
 <p><img alt="图片" src="../day01_Shell%E8%84%9A%E6%9C%AC%E7%BC%96%E7%A8%8B%E4%B9%8B%E5%9F%BA%E7%A1%80%E8%AF%AD%E6%B3%95.assets/1763026587883-47f59f32-c94b-4cb4-81ae-c6a0b88f201c.png" /></p>
 <p>注意：不要依靠大模型帮我们写代码，而是帮助我们提供一些程序设计思路，小提示</p>
-<h2 id="2kimi">2、kimi大模型实现课程总结<a class="headerlink" href="#2kimi" title="Permanent link">&para;</a></h2>
+<h3 id="2kimi">2、kimi大模型实现课程总结<a class="headerlink" href="#2kimi" title="Permanent link">&para;</a></h3>
 <p>官网地址：<a href="https://kimi.moonshot.cn/">https://kimi.moonshot.cn/</a></p>
 <p><img alt="图片" src="../day01_Shell%E8%84%9A%E6%9C%AC%E7%BC%96%E7%A8%8B%E4%B9%8B%E5%9F%BA%E7%A1%80%E8%AF%AD%E6%B3%95.assets/1763026587941-e8183c40-2f9e-4ecf-a43f-122ecd993b09.png" /></p>
 <p>基于以上按钮上传课程讲义，然后让大模型帮助我们做核心内容的总结：</p>
@@ -3447,7 +4410,7 @@ string1<span class="w"> </span>!<span class="o">=</span><span class="w"> </span>
 <p><img alt="图片" src="../day01_Shell%E8%84%9A%E6%9C%AC%E7%BC%96%E7%A8%8B%E4%B9%8B%E5%9F%BA%E7%A1%80%E8%AF%AD%E6%B3%95.assets/1763026588087-827889a4-a7cb-45f2-bb14-de3b455916ac.png" /></p>
 <p>辅助学习：</p>
 <p><img alt="图片" src="../day01_Shell%E8%84%9A%E6%9C%AC%E7%BC%96%E7%A8%8B%E4%B9%8B%E5%9F%BA%E7%A1%80%E8%AF%AD%E6%B3%95.assets/1763026588157-9bac30e2-d3bb-414c-b193-35b89a9ab652.png" /></p>
-<h2 id="3kimi">3、kimi大模型完成课程扩展<a class="headerlink" href="#3kimi" title="Permanent link">&para;</a></h2>
+<h3 id="3kimi">3、kimi大模型完成课程扩展<a class="headerlink" href="#3kimi" title="Permanent link">&para;</a></h3>
 <p><img alt="图片" src="../day01_Shell%E8%84%9A%E6%9C%AC%E7%BC%96%E7%A8%8B%E4%B9%8B%E5%9F%BA%E7%A1%80%E8%AF%AD%E6%B3%95.assets/1763026588223-9ec14238-e17e-41c6-a983-e03d02263204.png" /></p>
 
 
