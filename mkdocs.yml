@@ -41,6 +41,7 @@ plugins:
       version_selector: true
       alias_type: redirect
 hooks:
+  - hooks/kb_homepage.py
   - hooks/index_listing.py
   - hooks/code_lang.py
   - hooks/heading_demote.py
