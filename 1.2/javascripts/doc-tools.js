@@ -49,22 +49,25 @@
     '<button type="button" class="kb-dt__tab kb-dt__tab--cmt" data-tab="cmt" title="评论与协作">' +
     ICON.bubble +
     "</button>" +
-    '<button type="button" class="kb-dt__tab is-active" data-tab="toc" title="目录">' +
-    ICON.toc +
+    '<button type="button" class="kb-dt__tab is-active" data-tab="toc" title="目录（再点切换到更多）">' +
+    '<span class="kb-dt__ico kb-dt__ico--toc">' + ICON.toc + "</span>" +
+    '<span class="kb-dt__ico kb-dt__ico--more">' + ICON.more + "</span>" +
     "</button>" +
-    "</div>" +
-    '<button type="button" class="kb-dt__more" title="更多">' +
-    ICON.more +
-    "</button>" +
-    '<div class="kb-dt__menu" hidden>' +
+    "</div>";
+
+  inner.insertBefore(head, toc);
+
+  /* 更多菜单：不再单独一个按钮，占用目录面板的位置，由目录按钮切换 */
+  var menu = document.createElement("div");
+  menu.className = "kb-dt__menu";
+  menu.hidden = true;
+  menu.innerHTML =
     '<button type="button" data-act="present">演示模式</button>' +
     '<button type="button" data-act="graph">知识网络</button>' +
     '<button type="button" data-act="translate">翻译</button>' +
     '<button type="button" data-act="wide"><span>超宽模式</span><i class="kb-switch"></i></button>' +
-    '<button type="button" data-act="fullscreen">全屏</button>' +
-    "</div>";
-
-  inner.insertBefore(head, toc);
+    '<button type="button" data-act="fullscreen">全屏</button>';
+  head.parentNode.insertBefore(menu, head.nextSibling);
 
   /* ---------------- 评论面板 ---------------- */
 
@@ -152,19 +155,29 @@
     mark.classList.add("kb-hl--flash");
   }
 
+  var mode = "toc";
+
   function switchTab(name) {
-    var isCmt = name === "cmt";
-    toc.hidden = isCmt;
-    panel.hidden = !isCmt;
+    mode = name;
+    toc.hidden = name !== "toc";
+    panel.hidden = name !== "cmt";
+    menu.hidden = name !== "more";
+    var tocBtn = head.querySelector('[data-tab="toc"]');
     head.querySelectorAll(".kb-dt__tab").forEach(function (b) {
-      b.classList.toggle("is-active", b.getAttribute("data-tab") === name);
+      var t = b.getAttribute("data-tab");
+      b.classList.toggle("is-active", t === name || (name === "more" && t === "toc"));
     });
-    if (isCmt) render();
+    tocBtn.classList.toggle("is-more", name === "more");
+    tocBtn.title = name === "more" ? "更多（再点一次回到目录）" : "目录（再点切换到更多）";
+    if (name === "cmt") render();
   }
 
   head.querySelector(".kb-dt__tabs").addEventListener("click", function (e) {
     var btn = e.target.closest(".kb-dt__tab");
-    if (btn) switchTab(btn.getAttribute("data-tab"));
+    if (!btn) return;
+    var name = btn.getAttribute("data-tab");
+    if (name === "toc") switchTab(mode === "toc" ? "more" : "toc");
+    else switchTab(name);
   });
 
   panel.querySelector(".kb-cmts__close").addEventListener("click", function () {
@@ -173,15 +186,7 @@
 
   /* ---------------- 更多菜单 ---------------- */
 
-  var menu = head.querySelector(".kb-dt__menu");
-
-  head.querySelector(".kb-dt__more").addEventListener("click", function (e) {
-    e.stopPropagation();
-    menu.hidden = !menu.hidden;
-  });
-
   document.addEventListener("click", function (e) {
-    if (!menu.hidden && !menu.contains(e.target)) menu.hidden = true;
     if (!graphModal.hidden && e.target === graphModal) graphModal.hidden = true;
   });
 
@@ -189,13 +194,14 @@
     var item = e.target.closest("[data-act]");
     if (!item) return;
     var act = item.getAttribute("data-act");
-    menu.hidden = true;
     if (act === "present") togglePresent();
     else if (act === "wide") toggleWide();
     else if (act === "fullscreen") toggleFull();
     else if (act === "translate") {
       window.open("https://fanyi.baidu.com/transpage?url=" + encodeURIComponent(location.href) + "&from=zh&to=en", "_blank");
     } else if (act === "graph") openGraph();
+    /* 超宽模式是开关，留在菜单里让用户看到状态；其余动作执行完回到目录 */
+    if (act !== "wide") switchTab("toc");
   });
 
   function togglePresent() {
@@ -219,7 +225,7 @@
   document.addEventListener("keydown", function (e) {
     if (e.key === "Escape") {
       document.body.classList.remove("kb-present");
-      if (!menu.hidden) menu.hidden = true;
+      if (mode === "more") switchTab("toc");
     }
   });
 
