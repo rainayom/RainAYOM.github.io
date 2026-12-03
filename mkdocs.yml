@@ -70,7 +70,7 @@ extra_css:
   - stylesheets/code-block.css?v=20261127a
   - stylesheets/kb-cards.css?v=20261202b
   - stylesheets/kb-nav.css?v=20261202d
-  - stylesheets/doc-tools.css?v=20261203a
+  - stylesheets/doc-tools.css?v=20261203b
 extra_javascript:
   - javascripts/back-to-top.js
   - javascripts/github-hub.js?v=20261127c
@@ -78,4 +78,4 @@ extra_javascript:
   - javascripts/comments.js?v=20261127e
   - javascripts/site-ui.js?v=20261127u
   - javascripts/kb-nav.js?v=20261202i
-  - javascripts/doc-tools.js?v=20261203a
+  - javascripts/doc-tools.js?v=20261203b

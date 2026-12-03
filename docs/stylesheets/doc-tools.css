@@ -8,7 +8,7 @@
   z-index: 3;
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-start;
   gap: 0.3rem;
   padding: 0.35rem 0.2rem 0.45rem;
   margin-bottom: 0.35rem;
@@ -54,42 +54,30 @@
   color: var(--md-default-fg-color);
 }
 
-.kb-dt__more {
+/* 目录按钮里同时装着「目录」和「更多」两枚图标，靠 .is-more 切换 */
+.kb-dt__ico {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 1.5rem;
-  height: 1.5rem;
-  padding: 0;
-  border: 0;
-  border-radius: 0.35rem;
-  background: none;
-  color: var(--md-default-fg-color--light);
-  cursor: pointer;
 }
 
-.kb-dt__more:hover {
-  background: var(--md-default-fg-color--lightest);
-  color: var(--md-default-fg-color);
+.kb-dt__tab .kb-dt__ico--more {
+  display: none;
 }
 
-.kb-dt__more svg {
-  width: 1rem;
-  height: 1rem;
-  fill: currentColor;
+.kb-dt__tab.is-more .kb-dt__ico--toc {
+  display: none;
+}
+
+.kb-dt__tab.is-more .kb-dt__ico--more {
+  display: inline-flex;
 }
 
 .kb-dt__menu {
-  position: absolute;
-  top: 2.35rem;
-  right: 0.2rem;
-  z-index: 20;
-  min-width: 9.5rem;
-  padding: 0.3rem;
-  border: 1px solid var(--md-default-fg-color--lightest);
-  border-radius: 0.5rem;
-  background: var(--md-default-bg-color);
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.12);
+  display: flex;
+  flex-direction: column;
+  gap: 0.08rem;
+  margin: 0 0 0.4rem;
 }
 
 .kb-dt__menu button {
@@ -97,12 +85,12 @@
   align-items: center;
   justify-content: space-between;
   width: 100%;
-  padding: 0.42rem 0.5rem;
+  padding: 0.48rem 0.55rem;
   border: 0;
-  border-radius: 0.35rem;
+  border-radius: 0.4rem;
   background: none;
   color: var(--md-default-fg-color);
-  font-size: 0.72rem;
+  font-size: 0.74rem;
   text-align: left;
   cursor: pointer;
 }
