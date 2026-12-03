@@ -1,4 +1,6 @@
 ---
+stags:
+  - Shell脚本编程
 tags:
   - Shell脚本编程
 ---
@@ -15,7 +17,7 @@ tags:
 
 程序有三大流程结构分别是：顺序结构、选择结构、循环结构
 
-![图片](https://cdn.nlark.com/yuque/0/2025/png/33626192/1763027072492-ee956fb0-83e8-4856-a8b3-5966ebd73010.png?x-oss-process=image%2Fwatermark%2Ctype_d3F5LW1pY3JvaGVp%2Csize_9%2Ctext_Vng6QXdzX2traw%3D%3D%2Ccolor_FFFFFF%2Cshadow_50%2Ct_80%2Cg_se%2Cx_10%2Cy_10)
+![图片](day02_Shell脚本编程之流程结构.assets/1763027072492-ee956fb0-83e8-4856-a8b3-5966ebd73010.png)
 
 小结：
 
@@ -86,7 +88,7 @@ fi
 
 运行结果：
 
-![图片](https://cdn.nlark.com/yuque/0/2025/png/33626192/1763027072577-8b9d9350-f85d-4422-8415-ec61fcea9eb0.png?x-oss-process=image%2Fwatermark%2Ctype_d3F5LW1pY3JvaGVp%2Csize_9%2Ctext_Vng6QXdzX2traw%3D%3D%2Ccolor_FFFFFF%2Cshadow_50%2Ct_80%2Cg_se%2Cx_10%2Cy_10)
+![图片](day02_Shell脚本编程之流程结构.assets/1763027072577-8b9d9350-f85d-4422-8415-ec61fcea9eb0-17962598255597.png)
 
 流程图：流程图就是通过图形的方式描述程序的执行流程！
 
@@ -155,7 +157,7 @@ fi
 
 运行原理图：
 
-![图片](https://cdn.nlark.com/yuque/0/2025/png/33626192/1763027072667-f7a6c00b-552f-4ee4-94a2-354d29aac0fe.png?x-oss-process=image%2Fwatermark%2Ctype_d3F5LW1pY3JvaGVp%2Csize_9%2Ctext_Vng6QXdzX2traw%3D%3D%2Ccolor_FFFFFF%2Cshadow_50%2Ct_80%2Cg_se%2Cx_10%2Cy_10)
+![图片](day02_Shell脚本编程之流程结构.assets/1763027072667-f7a6c00b-552f-4ee4-94a2-354d29aac0fe.png)
 
 案例：判断数字位于哪个范围，10以内，10-20之间，20以上
 
@@ -315,7 +317,7 @@ fi
 
 运行原理：
 
-![图片](https://cdn.nlark.com/yuque/0/2025/jpg/33626192/1763027072755-d9807829-5364-4939-a930-32af35cb4127.jpg?x-oss-process=image%2Fwatermark%2Ctype_d3F5LW1pY3JvaGVp%2Csize_9%2Ctext_Vng6QXdzX2traw%3D%3D%2Ccolor_FFFFFF%2Cshadow_50%2Ct_80%2Cg_se%2Cx_10%2Cy_10)
+![图片](day02_Shell脚本编程之流程结构.assets/1763027072755-d9807829-5364-4939-a930-32af35cb4127.jpg)
 
 案例：判断vsftpd软件包是否安装，如果没有则自动安装（yum源已配好）
 

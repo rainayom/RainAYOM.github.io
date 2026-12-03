@@ -13,7 +13,7 @@ Shell是一个命令解释器，它的作用是解释执行用户输入的命令
 
 Shell存在于操作系统的最外层，负责与用户直接对话，把用户的输入解释给操作系统，并处理各种各样的操作系统的输出结果，然后输出到屏幕返回给用户。输入系统用户名和密码并登录到Linux后的所有操作都是由Shell解释与执行的。
 
-![图片](https://cdn.nlark.com/yuque/0/2025/png/33626192/1763026587198-4847b494-cba7-4606-8afe-72e8c16a6a08.png?x-oss-process=image%2Fwatermark%2Ctype_d3F5LW1pY3JvaGVp%2Csize_28%2Ctext_Vng6QXdzX2traw%3D%3D%2Ccolor_FFFFFF%2Cshadow_50%2Ct_80%2Cg_se%2Cx_10%2Cy_10)
+![图片](day01_Shell脚本编程之基础语法.assets/1763026587198-4847b494-cba7-4606-8afe-72e8c16a6a08.png)
 
 理解了Shell之后，在理解Shell脚本就简单了。当命令或程序语句不在命令行下执行，而是通过一个程序文件来执行时，该程序就被称为Shell脚本。如果在Shell脚本里内置了很多条命令、语句及循环控制，然后将这些命令一次性执行完毕，这种通过文件执行脚本的方式称为非交互的方式。Shell脚本类似于DOS系统下的批处理程序（早期扩展名为.bat），用户可以在Shell脚本中敲入一系列命令及命令语句组合。这些命令、变量和流程控制语句等有机的结合起来，就形成了强大的Shell脚本。
 
@@ -169,7 +169,7 @@ bash myscript.sh
 
 父子shell效果图：
 
-![图片](https://cdn.nlark.com/yuque/0/2025/png/33626192/1763026587280-1e724cc1-5703-4da7-8bac-19dcd9a32b20.png?x-oss-process=image%2Fwatermark%2Ctype_d3F5LW1pY3JvaGVp%2Csize_30%2Ctext_Vng6QXdzX2traw%3D%3D%2Ccolor_FFFFFF%2Cshadow_50%2Ct_80%2Cg_se%2Cx_10%2Cy_10)
+![图片](day01_Shell脚本编程之基础语法.assets/1763026587280-1e724cc1-5703-4da7-8bac-19dcd9a32b20.png)
 
 小结：
 
@@ -420,7 +420,7 @@ echo $USER
 
 此时登录Shell加载环境变量顺序：
 
-![图片](https://cdn.nlark.com/yuque/0/2025/jpg/33626192/1763026587345-f82f889a-fdb0-46a7-bc4b-32ab411ef607.jpg?x-oss-process=image%2Fwatermark%2Ctype_d3F5LW1pY3JvaGVp%2Csize_22%2Ctext_Vng6QXdzX2traw%3D%3D%2Ccolor_FFFFFF%2Cshadow_50%2Ct_80%2Cg_se%2Cx_10%2Cy_10)
+![图片](day01_Shell脚本编程之基础语法.assets/1763026587345-f82f889a-fdb0-46a7-bc4b-32ab411ef607.jpg)
 
 用户登录系统后首先会加载/etc/profile全局环境变量文件，这是Linux系统上默认的Shell主环境变量文件。系统上每个用户登录都会加载这个文件。
 
@@ -612,7 +612,7 @@ done
 
 运行结果：
 
-![图片](https://cdn.nlark.com/yuque/0/2025/jpg/33626192/1763026587419-16ed4bda-b65c-48c7-9bbe-360792d6fa90.jpg?x-oss-process=image%2Fwatermark%2Ctype_d3F5LW1pY3JvaGVp%2Csize_9%2Ctext_Vng6QXdzX2traw%3D%3D%2Ccolor_FFFFFF%2Cshadow_50%2Ct_80%2Cg_se%2Cx_10%2Cy_10)
+![图片](day01_Shell脚本编程之基础语法.assets/1763026587419-16ed4bda-b65c-48c7-9bbe-360792d6fa90.jpg)
 
 总结：`$*和$@有何区别`？
 
@@ -769,7 +769,7 @@ Rose:25:Shenzhen
 
 效果图：
 
-![图片](https://cdn.nlark.com/yuque/0/2025/png/33626192/1763026587496-f371521c-1eb1-4404-9426-00c47273c955.png?x-oss-process=image%2Fwatermark%2Ctype_d3F5LW1pY3JvaGVp%2Csize_9%2Ctext_Vng6QXdzX2traw%3D%3D%2Ccolor_FFFFFF%2Cshadow_50%2Ct_80%2Cg_se%2Cx_10%2Cy_10)
+![图片](day01_Shell脚本编程之基础语法.assets/1763026587496-f371521c-1eb1-4404-9426-00c47273c955.png)
 
 案例：提取出当前服务器上所有用户的用户名进行权限管理审查，但只需提取 `/etc/passwd` 文件中的用户名信息，而不需要其他字段。
 
@@ -1637,23 +1637,23 @@ exit 0
 
 安装后打开，如下图所示：
 
-![图片](https://cdn.nlark.com/yuque/0/2025/png/33626192/1763026587565-991d4f2a-5dfa-4780-b078-656215837384.png?x-oss-process=image%2Fwatermark%2Ctype_d3F5LW1pY3JvaGVp%2Csize_9%2Ctext_Vng6QXdzX2traw%3D%3D%2Ccolor_FFFFFF%2Cshadow_50%2Ct_80%2Cg_se%2Cx_10%2Cy_10)
+![图片](day01_Shell脚本编程之基础语法.assets/1763026587565-991d4f2a-5dfa-4780-b078-656215837384.png)
 
 点击左下角扩展模块（积木小图标）
 
-![图片](https://cdn.nlark.com/yuque/0/2025/png/33626192/1763026587639-e53d3946-cb6b-42bb-aea5-51ae6778f7a5.png?x-oss-process=image%2Fwatermark%2Ctype_d3F5LW1pY3JvaGVp%2Csize_9%2Ctext_Vng6QXdzX2traw%3D%3D%2Ccolor_FFFFFF%2Cshadow_50%2Ct_80%2Cg_se%2Cx_10%2Cy_10)
+![图片](day01_Shell脚本编程之基础语法.assets/1763026587639-e53d3946-cb6b-42bb-aea5-51ae6778f7a5.png)
 
 在搜索框中，输入Tongyi关键词，安装通义灵码插件
 
-![图片](https://cdn.nlark.com/yuque/0/2025/png/33626192/1763026587715-567d422f-cec5-40a8-9e9b-1b9e828a6dbb.png?x-oss-process=image%2Fwatermark%2Ctype_d3F5LW1pY3JvaGVp%2Csize_9%2Ctext_Vng6QXdzX2traw%3D%3D%2Ccolor_FFFFFF%2Cshadow_50%2Ct_80%2Cg_se%2Cx_10%2Cy_10)
+![图片](day01_Shell脚本编程之基础语法.assets/1763026587715-567d422f-cec5-40a8-9e9b-1b9e828a6dbb.png)
 
 安装完成后，点击Login登录，使用阿里云账号即可登录并免费使用通义灵码工具
 
-![图片](https://cdn.nlark.com/yuque/0/2025/png/33626192/1763026587812-c7320fee-76c0-4761-9602-4c6da24fec6e.png?x-oss-process=image%2Fwatermark%2Ctype_d3F5LW1pY3JvaGVp%2Csize_9%2Ctext_Vng6QXdzX2traw%3D%3D%2Ccolor_FFFFFF%2Cshadow_50%2Ct_80%2Cg_se%2Cx_10%2Cy_10)
+![图片](day01_Shell脚本编程之基础语法.assets/1763026587812-c7320fee-76c0-4761-9602-4c6da24fec6e.png)
 
 使用通义灵码，辅助运维开发工作
 
-![图片](https://cdn.nlark.com/yuque/0/2025/png/33626192/1763026587883-47f59f32-c94b-4cb4-81ae-c6a0b88f201c.png?x-oss-process=image%2Fwatermark%2Ctype_d3F5LW1pY3JvaGVp%2Csize_9%2Ctext_Vng6QXdzX2traw%3D%3D%2Ccolor_FFFFFF%2Cshadow_50%2Ct_80%2Cg_se%2Cx_10%2Cy_10)
+![图片](day01_Shell脚本编程之基础语法.assets/1763026587883-47f59f32-c94b-4cb4-81ae-c6a0b88f201c.png)
 
 注意：不要依靠大模型帮我们写代码，而是帮助我们提供一些程序设计思路，小提示
 
@@ -1661,18 +1661,18 @@ exit 0
 
 官网地址：[https://kimi.moonshot.cn/](https://kimi.moonshot.cn/)
 
-![图片](https://cdn.nlark.com/yuque/0/2025/png/33626192/1763026587941-e8183c40-2f9e-4ecf-a43f-122ecd993b09.png?x-oss-process=image%2Fwatermark%2Ctype_d3F5LW1pY3JvaGVp%2Csize_9%2Ctext_Vng6QXdzX2traw%3D%3D%2Ccolor_FFFFFF%2Cshadow_50%2Ct_80%2Cg_se%2Cx_10%2Cy_10)
+![图片](day01_Shell脚本编程之基础语法.assets/1763026587941-e8183c40-2f9e-4ecf-a43f-122ecd993b09.png)
 
 基于以上按钮上传课程讲义，然后让大模型帮助我们做核心内容的总结：
 
-![图片](https://cdn.nlark.com/yuque/0/2025/png/33626192/1763026588025-0bfdac0c-d451-4b61-aaf7-82b9852c81c0.png?x-oss-process=image%2Fwatermark%2Ctype_d3F5LW1pY3JvaGVp%2Csize_9%2Ctext_Vng6QXdzX2traw%3D%3D%2Ccolor_FFFFFF%2Cshadow_50%2Ct_80%2Cg_se%2Cx_10%2Cy_10)
+![图片](day01_Shell脚本编程之基础语法.assets/1763026588025-0bfdac0c-d451-4b61-aaf7-82b9852c81c0.png)
 
-![图片](https://cdn.nlark.com/yuque/0/2025/png/33626192/1763026588087-827889a4-a7cb-45f2-bb14-de3b455916ac.png?x-oss-process=image%2Fwatermark%2Ctype_d3F5LW1pY3JvaGVp%2Csize_9%2Ctext_Vng6QXdzX2traw%3D%3D%2Ccolor_FFFFFF%2Cshadow_50%2Ct_80%2Cg_se%2Cx_10%2Cy_10)
+![图片](day01_Shell脚本编程之基础语法.assets/1763026588087-827889a4-a7cb-45f2-bb14-de3b455916ac.png)
 
 辅助学习：
 
-![图片](https://cdn.nlark.com/yuque/0/2025/png/33626192/1763026588157-9bac30e2-d3bb-414c-b193-35b89a9ab652.png?x-oss-process=image%2Fwatermark%2Ctype_d3F5LW1pY3JvaGVp%2Csize_9%2Ctext_Vng6QXdzX2traw%3D%3D%2Ccolor_FFFFFF%2Cshadow_50%2Ct_80%2Cg_se%2Cx_10%2Cy_10)
+![图片](day01_Shell脚本编程之基础语法.assets/1763026588157-9bac30e2-d3bb-414c-b193-35b89a9ab652.png)
 
 ## 3、kimi大模型完成课程扩展
 
-![图片](https://cdn.nlark.com/yuque/0/2025/png/33626192/1763026588223-9ec14238-e17e-41c6-a983-e03d02263204.png?x-oss-process=image%2Fwatermark%2Ctype_d3F5LW1pY3JvaGVp%2Csize_9%2Ctext_Vng6QXdzX2traw%3D%3D%2Ccolor_FFFFFF%2Cshadow_50%2Ct_80%2Cg_se%2Cx_10%2Cy_10)
+![图片](day01_Shell脚本编程之基础语法.assets/1763026588223-9ec14238-e17e-41c6-a983-e03d02263204.png)
