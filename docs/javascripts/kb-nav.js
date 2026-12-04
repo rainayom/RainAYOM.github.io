@@ -340,6 +340,7 @@
     locateCurrent: locateCurrent,
     state: snapshot,
     key: storeKey,
+    restore: restore,
     reset: function () {
       try {
         window.localStorage.removeItem(storeKey());

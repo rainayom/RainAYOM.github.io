@@ -77,5 +77,5 @@ extra_javascript:
   - javascripts/edit-page.js?v=20261130b
   - javascripts/comments.js?v=20261127e
   - javascripts/site-ui.js?v=20261127u
-  - javascripts/kb-nav.js?v=20261202i
+  - javascripts/kb-nav.js?v=20261204b
   - javascripts/doc-tools.js?v=20261203c
