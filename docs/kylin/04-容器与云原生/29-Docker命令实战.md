@@ -2,7 +2,6 @@
 tags:
   - kylin
   - v10
-  - jf2152
 ---
 
 # 第29课 Docker命令实战
@@ -11,8 +10,6 @@ tags:
     银河麒麟高级服务器操作系统 V10 SP3；节点 IP 从 192.168.7.50 开始（见首页节点规划表）。
 
 > —— 镜像命令 → 容器生命周期 → 进入与查看 → 导入导出（第 29 课 / 全系列 47 课）
-
-> 京峰教育 JF2152 班 · 课件7《实战Docker企业虚拟化技术》
 
 ## 一、实战篇：镜像命令
 
@@ -331,7 +328,7 @@ docker image prune -a -f            # 大扫除：删掉所有未使用镜像
 # ① 拉镜像（确认网络与加速器都正常）
 docker pull nginx:1.27
 # ② 准备数据目录，塞一个自己的首页（数据放宿主，容器随便删）
-mkdir -p /data/web && echo '<h1>JF2152 Docker 实战</h1>' > /data/web/index.html
+mkdir -p /data/web && echo '<h1>Kylin Docker 实战</h1>' > /data/web/index.html
 # ③ 一条 run 带全出生配置：后台+命名+端口+卷+自启策略
 docker run -d --name web1 -p 8080:80 \
   -v /data/web:/usr/share/nginx/html \
@@ -439,5 +436,3 @@ docker run -d --name app  --network appnet myapp:latest
 | 数据保命 | -v 卷 > commit > export |
 
 口诀：run 七参定乾坤，ps -a 看生死；exec -it 进去逛，logs inspect stats 查；save load 搬镜像，export import 拍快照；数据不丢靠 -v。
-
-> —— 京峰教育 JF2152 班课程笔记，配套命令均可在实验环境直接复制执行 ——

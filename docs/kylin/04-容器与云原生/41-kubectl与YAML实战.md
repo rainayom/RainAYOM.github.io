@@ -2,7 +2,6 @@
 tags:
   - kylin
   - v10
-  - jf2152
 ---
 
 # 第41课 kubectl与YAML实战
@@ -11,8 +10,6 @@ tags:
     银河麒麟高级服务器操作系统 V10 SP3；节点 IP 从 192.168.7.50 开始（见首页节点规划表）。
 
 > —— kubectl 必会命令 → YAML 结构 → Namespace → Dashboard（第 41 课 / 全系列 47 课）
-
-> 京峰教育 JF2152 班 · 课件10/11《Kubernetes云计算平台实战》（1.36.x）
 
 ## 一、实战篇：kubectl 必会命令（带输出解读）
 
@@ -410,5 +407,3 @@ kubectl get deploy -l env=lab --show-labels
 | explain | 字段说明书：kubectl explain pod.spec 逐级点开 |
 
 口诀：get 看单 describe 详，logs exec 查现场；YAML 五段记心上，selector 标签要对上；Pending 看 Events，CrashLoop 先看 log。kubeconfig 三段定乾坤，dry-run 生成效率高；jsonpath 抠字段，label 打标走天下。
-
-> —— 京峰教育 JF2152 班课程笔记，配套命令均可在实验环境直接复制执行 ——

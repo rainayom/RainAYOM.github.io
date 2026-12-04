@@ -2,7 +2,6 @@
 tags:
   - kylin
   - v10
-  - jf2152
 ---
 
 # 第42课 核心资源Pod-Service-Controller
@@ -11,8 +10,6 @@ tags:
     银河麒麟高级服务器操作系统 V10 SP3；节点 IP 从 192.168.7.50 开始（见首页节点规划表）。
 
 > —— 探针 → Service 类型 → Deployment 滚动更新 → ConfigMap/Secret（第 42 课 / 全系列 47 课）
-
-> 京峰教育 JF2152 班 · 课件10/11《Kubernetes云计算平台实战》（1.36.x）
 
 ## 一、原理篇：Pod 探针（健康检查三兄弟）
 
@@ -370,5 +367,3 @@ kubectl get pods -o custom-columns=NAME:.metadata.name,QOS:.status.qosClass
 | 控制器四选 | 无状态 Deployment / 有身份 StatefulSet / 每节点 DaemonSet / 一次性 Job |
 
 口诀：探针三兄弟管生死，svc 标签选中 Pod；NodePort 三万出头开，滚动更新 undo 回；配置进 cm 密码进 secret，改配置不再造镜像。生命周期看 Events，maxSurge 管多 maxUnavailable 管缺；QoS 定驱逐顺序，控制器按需求四选一。
-
-> —— 京峰教育 JF2152 班课程笔记，配套命令均可在实验环境直接复制执行 ——

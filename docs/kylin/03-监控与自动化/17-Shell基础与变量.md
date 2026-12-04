@@ -2,7 +2,6 @@
 tags:
   - kylin
   - v10
-  - jf2152
 ---
 
 # 第17课 Shell基础与变量
@@ -12,13 +11,11 @@ tags:
 
 > —— 第一个脚本 → 系统变量 → 自定义/环境变量 → read 与运算（第 17 课 / 全系列 47 课）
 
-> 京峰教育 JF2152 班 · 课件4《Linux Shell编程实战》
-
 ## 一、概念篇：Shell 脚本是什么
 
 - 把一串命令按逻辑写进文件，一次执行 = Shell 脚本。类比：把菜谱写下来（食材步骤），以后每次照着做，不用现想——这就是自动化。
 
-[root@jfedu ~]# vim first.sh #!/bin/bash                    # Shebang：指定解释器，必须有 # 作者：jfedu  用途：第一个脚本   # 注释以#开头 echo "Hello, 京峰教育 JF2152" date [root@jfedu ~]# chmod +x first.sh     # 三种执行方式： [root@jfedu ~]# ./first.sh            # ① 需要执行权限 [root@jfedu ~]# bash first.sh         # ② 不需要权限（新开子bash） [root@jfedu ~]# source first.sh       # ③ 在当前shell执行（变量会留下）
+[root@jfedu ~]# vim first.sh #!/bin/bash                    # Shebang：指定解释器，必须有 # 作者：jfedu  用途：第一个脚本   # 注释以#开头 echo "Hello, Kylin" date [root@jfedu ~]# chmod +x first.sh     # 三种执行方式： [root@jfedu ~]# ./first.sh            # ① 需要执行权限 [root@jfedu ~]# bash first.sh         # ② 不需要权限（新开子bash） [root@jfedu ~]# source first.sh       # ③ 在当前shell执行（变量会留下）
 
 ## 二、原理篇：系统变量（脚本里的“填空题”）
 
@@ -466,7 +463,7 @@ vim varlab.sh
 # 1) 位置参数与特殊变量
 echo "脚本:$0 参数1:$1 个数:$#"
 # 2) 变量定义与替换（注意等号两侧无空格）
-name=JF2152
+name=kylin-node1
 echo "欢迎 ${name} 的同学"
 # 3) read 交互 + 静默输入
 read -p "你的名字: " who
@@ -528,5 +525,3 @@ echo ${v//-/ }                 # 减号换空格 -> hello world
 | 排错神器 | bash -x 脚本名 逐行看执行 |
 
 口诀：井叹定解释，变量无空格；双引解析单引原样，$? 只看上一条；bash -x 排错宝，读入解释逐行跑。
-
-> —— 京峰教育 JF2152 班课程笔记，配套命令均可在实验环境直接复制执行 ——

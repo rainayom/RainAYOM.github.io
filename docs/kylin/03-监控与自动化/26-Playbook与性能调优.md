@@ -2,7 +2,6 @@
 tags:
   - kylin
   - v10
-  - jf2152
 ---
 
 # 第26课 Playbook与性能调优
@@ -11,8 +10,6 @@ tags:
     银河麒麟高级服务器操作系统 V10 SP3；节点 IP 从 192.168.7.50 开始（见首页节点规划表）。
 
 > —— YAML 语法 → 剧本结构 → handlers/模板 → roles → 调优（第 26 课 / 全系列 47 课）
-
-> 京峰教育 JF2152 班 · 课件6《Ansible企业生产环境实战》
 
 ## 一、概念篇：Playbook = 自动化“剧本”
 
@@ -440,5 +437,3 @@ ansible-playbook site.yml -v
 | 预检三连 | --syntax-check → -C 演练 → 再真跑 |
 
 口诀：YAML 缩进两空格，tasks 逐步 handlers 等；j2 模板变量嵌，roles 分工各归位；forks 开大跑得快，syntax check 先预演。
-
-> —— 京峰教育 JF2152 班课程笔记，配套命令均可在实验环境直接复制执行 ——

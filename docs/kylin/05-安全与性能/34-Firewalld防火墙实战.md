@@ -2,7 +2,6 @@
 tags:
   - kylin
   - v10
-  - jf2152
 ---
 
 # 第34课 Firewalld防火墙实战
@@ -11,8 +10,6 @@ tags:
     银河麒麟高级服务器操作系统 V10 SP3；节点 IP 从 192.168.7.50 开始（见首页节点规划表）。
 
 > —— netfilter 原理 → 区域 → 服务与端口 → 富规则与转发（第 34 课 / 全系列 47 课）
-
-> 京峰教育 JF2152 班 · 课件8《Firewalld防火墙企业实战》
 
 ## 一、概念篇：netfilter 与 firewalld 的关系
 
@@ -367,5 +364,3 @@ getenforce                           # ⑤ 防火墙排除了，再看 SELinux �
 | 精细控制 | 富规则 source+port+action |
 
 口诀：内核门卫 netfilter，firewalld 排班表；zone 分信任，public 默认守；临时立即永久 reload，富规则圈网段，转发 toport 记心头。
-
-> —— 京峰教育 JF2152 班课程笔记，配套命令均可在实验环境直接复制执行 ——

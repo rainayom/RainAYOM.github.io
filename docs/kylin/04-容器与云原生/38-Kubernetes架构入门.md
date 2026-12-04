@@ -2,7 +2,6 @@
 tags:
   - kylin
   - v10
-  - jf2152
 ---
 
 # 第38课 Kubernetes架构入门
@@ -11,8 +10,6 @@ tags:
     银河麒麟高级服务器操作系统 V10 SP3；节点 IP 从 192.168.7.50 开始（见首页节点规划表）。
 
 > —— 为什么编排 → 整体架构 → 组件分工 → Pod 概念（第 38 课 / 全系列 47 课）
-
-> 京峰教育 JF2152 班 · 课件10/11《Kubernetes云计算平台实战》（1.36.x）
 
 ## 一、概念篇：为什么有了 Docker 还要 K8s（编排的意义）
 
@@ -399,5 +396,3 @@ kubectl get pods -n kube-system -w      # 观察： Terminating → Pending → 
 | CNCF 常用件 | Prometheus 监控 / CoreDNS 解析 / Helm 包管理 |
 
 口诀：大门 apiserver，真相存 etcd，调度找 scheduler，扳正靠 controller；节点 kubelet 管家忙，proxy 转发运行时扛；声明式要三副本，控制器日夜保平安。apiserver 四关卡记牢：认证鉴权准入再落库；scheduler 两步走：先过滤、再打分；pause 容器握网络，同 Pod 同 IP 靠它托。
-
-> —— 京峰教育 JF2152 班课程笔记，配套命令均可在实验环境直接复制执行 ——

@@ -2,7 +2,6 @@
 tags:
   - kylin
   - v10
-  - jf2152
 ---
 
 # 第47课 Filebeat与平台安全
@@ -11,8 +10,6 @@ tags:
     银河麒麟高级服务器操作系统 V10 SP3；节点 IP 从 192.168.7.50 开始（见首页节点规划表）。
 
 > —— Filebeat 架构 → 收集 Nginx → 多日志索引 → 选型 → 安全加固（第 47 课 / 全系列 47 课）
-
-> 京峰教育 JF2152 班 · 课件12《构建企业级ELK日志平台实战》
 
 ## 一、原理篇：Filebeat 是什么，凭什么替代 Logstash 上业务机
 
@@ -379,5 +376,3 @@ filebeat.inputs:   - type: filestream     id: app-logs     paths: [ "/var/log/my
 | 排错总法 | test 自检 → 逐段验证 → _cat API 看真相 |
 
 口诀：filebeat 轻装上阵地，registry 记断点；采集转发不打折，解析交给 logstash；安全自带八点点，角色授权分租户；test 自检逐段查，ELK 平台稳如山。
-
-> —— 京峰教育 JF2152 班课程笔记，配套命令均可在实验环境直接复制执行 ——

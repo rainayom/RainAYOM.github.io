@@ -2,7 +2,6 @@
 tags:
   - kylin
   - v10
-  - jf2152
 ---
 
 # 第28课 Docker平台安装部署
@@ -11,8 +10,6 @@ tags:
     银河麒麟高级服务器操作系统 V10 SP3；节点 IP 从 192.168.7.50 开始（见首页节点规划表）。
 
 > —— 官方源安装 → 加速器 → 验证 → 二进制方式 → 排错（第 28 课 / 全系列 47 课）
-
-> 京峰教育 JF2152 班 · 课件7《实战Docker企业虚拟化技术》
 
 ## 一、安装篇：麒麟 V10 用 docker-ce 官方源（推荐）
 
@@ -400,5 +397,3 @@ systemctl status docker         # inactive = 没启动；failed = 启动失败�
 | 离线方案 | 官方 static tgz 解压进 /usr/bin |
 
 口诀：官方源装三件套，daemon.json 加速器；version info hello-world，三连验证才算好；拉不动就是镜像墙，先配 mirrors 再开跑。
-
-> —— 京峰教育 JF2152 班课程笔记，配套命令均可在实验环境直接复制执行 ——

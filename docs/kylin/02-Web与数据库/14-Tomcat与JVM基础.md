@@ -2,7 +2,6 @@
 tags:
   - kylin
   - v10
-  - jf2152
 ---
 
 # 第14课 Tomcat与JVM基础
@@ -11,8 +10,6 @@ tags:
     银河麒麟高级服务器操作系统 V10 SP3；节点 IP 从 192.168.7.50 开始（见首页节点规划表）。
 
 > —— JDK/Tomcat 关系 → 部署 → server.xml → 连接器 → JVM 内存（第 14 课 / 全系列 47 课）
-
-> 京峰教育 JF2152 班 · 课件2《Linux云计算基础服务篇》
 
 ## 一、概念篇：JDK 与 Tomcat 的关系
 
@@ -368,5 +365,3 @@ server {
 | 排错 | catalina.out 是第一现场 |
 
 口诀：Java 程序 JVM 装，Tomcat 解压就能跑；8080 对外 8005 管，NIO 连接并发强；堆大小心 OOM 崩，dump 现场要开好；动静分离 Nginx 前，catalina 日志找。
-
-> —— 京峰教育 JF2152 班课程笔记，配套命令均可在实验环境直接复制执行 ——

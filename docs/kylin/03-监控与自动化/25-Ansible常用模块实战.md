@@ -2,7 +2,6 @@
 tags:
   - kylin
   - v10
-  - jf2152
 ---
 
 # 第25课 Ansible常用模块实战
@@ -11,8 +10,6 @@ tags:
     银河麒麟高级服务器操作系统 V10 SP3；节点 IP 从 192.168.7.50 开始（见首页节点规划表）。
 
 > —— 文件 → 软件与服务 → 用户与任务 → 执行与同步（第 25 课 / 全系列 47 课）
-
-> 京峰教育 JF2152 班 · 课件6《Ansible企业生产环境实战》
 
 ## 一、文件类：copy / file / lineinfile
 
@@ -385,5 +382,3 @@ ansible webs -m shell   -a 'curl -s -o /dev/null -w "%{http_code}" http://127.0.
 | 生产习惯 | copy 加 backup=yes |
 
 口诀：copy 分发 lineinfile 改行，file 管属性；dnf 装包 service 守，user 建 cron 定时；state 用 started 才幂等，ansible-doc 是字典。
-
-> —— 京峰教育 JF2152 班课程笔记，配套命令均可在实验环境直接复制执行 ——

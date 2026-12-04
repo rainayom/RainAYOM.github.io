@@ -2,7 +2,6 @@
 tags:
   - kylin
   - v10
-  - jf2152
 ---
 
 # 第08课 Nginx入门与安装
@@ -11,8 +10,6 @@ tags:
     银河麒麟高级服务器操作系统 V10 SP3；节点 IP 从 192.168.7.50 开始（见首页节点规划表）。
 
 > —— 概念 → 原理 → 安装 → 部署 → 验证 → 排错（第 08 课 / 全系列 47 课）
-
-> 京峰教育 JF2152 班 · 课件2《Linux云计算基础服务篇》
 
 ## 一、概念篇：Nginx 是什么，为什么全行业用它
 
@@ -422,5 +419,3 @@ setsebool -P httpd_can_network_connect on     # 允许 Nginx 反代外连（治5
 | 排错入口 | error.log 是第一现场 |
 
 口诀：master 管家 worker 忙，epoll 一人盯全场；conf.d 里放站点，nginx -t 后 reload；403 找权限，refused 看端口。
-
-> —— 京峰教育 JF2152 班课程笔记，配套命令均可在实验环境直接复制执行 ——
