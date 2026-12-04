@@ -4845,12 +4845,13 @@ http<span class="w"> </span><span class="o">{</span><span class="w">            
 </tr>
 </tbody>
 </table>
-<div class="codehilite" data-lang="bash"><pre><span></span><code><span class="c1"># 源码编译完整流程（了解即可，重点是三步）</span>
+<div class="codehilite" data-lang="bash"><pre><span></span><code><span class="c1"># 源码编译完整流程</span>
 dnf<span class="w"> </span>install<span class="w"> </span>-y<span class="w"> </span>gcc<span class="w"> </span>make<span class="w"> </span>pcre-devel<span class="w"> </span>zlib-devel<span class="w"> </span>openssl-devel<span class="w">   </span><span class="c1"># 编译依赖</span>
-wget<span class="w"> </span>http://nginx.org/download/nginx-1.30.6.tar.gz<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>tar<span class="w"> </span>xzf<span class="w"> </span>nginx-1.30.6.tar.gz
-<span class="nb">cd</span><span class="w"> </span>nginx-1.30.6
+wget<span class="w"> </span>http://nginx.org/download/nginx-1.28.3.tar.gz<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>tar<span class="w"> </span>xzf<span class="w"> </span>nginx-1.28.3.tar.gz
+<span class="nb">cd</span><span class="w"> </span>nginx-1.28.3
 ./configure<span class="w"> </span>--prefix<span class="o">=</span>/usr/local/nginx<span class="w"> </span>--with-http_ssl_module<span class="w"> </span>--with-http_stub_status_module
 make<span class="w"> </span>-j2<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>make<span class="w"> </span>install
+
 /usr/local/nginx/sbin/nginx<span class="w">            </span><span class="c1"># 启动（编译版没有 systemd 单元）</span>
 </code></pre></div>
 
