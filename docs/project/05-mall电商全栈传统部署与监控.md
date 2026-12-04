@@ -24,8 +24,8 @@ tags:
 
 | 组件 | 清单版本 | 本篇落地版本 | 项目里承担什么 | 端口 | 是否 mall 原生 |
 | --- | --- | --- | --- | --- | --- |
-| Nginx | 1.28 | 1.28.0（源码编译） | 前端静态站点 + 三个后端服务反向代理 + stub_status | 80 / 443，18080（stub） | 是（原生用 1.22） |
-| MySQL | 5.7 | 5.7.44（glibc2.17 tar） | 业务主库：商品、订单、会员、权限 | 3306 | 是 |
+| Nginx | 1.28 | 1.28.3（源码编译） | 前端静态站点 + 三个后端服务反向代理 + stub_status | 80 / 443，18080（stub） | 是（原生用 1.22） |
+| MySQL | 5.7 | 5.7.44（glibc2.12 tar） | 业务主库：商品、订单、会员、权限 | 3306 | 是 |
 | Redis | 5.0.5 / 6.2.17 | 6.2.17（源码编译） | 缓存、购物车、验证码、分布式锁、限流 | 6379 | 是 |
 | ZooKeeper | 3.8.4 | 3.8.4（bin tar） | Kafka 元数据协调、broker 注册 | 2181 / 2888 / 3888 | 否【改造】 |
 | Kafka | 3.8.0 | 3.8.0（ZK 模式） | 日志总线 + 业务异步（下单、通知） | 9092 | 否【改造】 |
@@ -183,39 +183,97 @@ chronyc sources -v | head -5
 timedatectl set-timezone Asia/Shanghai
 ```
 
-### 1.7 下载清单（统一放 /root/pkg）
+### 1.7 源码包下载清单（官网 / GitHub）
+
+> 全部走官方渠道：产品官网的下载页 + 官方 CDN 直链，GitHub 项目一律用 releases 页。第三方镜像只作应急，版本号和校验值容易对不上。
+
+| # | 组件 | 版本 | 下载页面（官网 / GitHub） | 直链 | 文件 | 大小 |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | Nginx | 1.28.3 | https://nginx.org/en/download.html | https://nginx.org/download/nginx-1.28.3.tar.gz | `nginx-1.28.3.tar.gz` | 1.3 MB |
+| 2 | MySQL | 5.7.44 | https://dev.mysql.com/downloads/mysql/5.7.html | https://cdn.mysql.com/archives/mysql-5.7/mysql-5.7.44-linux-glibc2.12-x86_64.tar.gz | `mysql-5.7.44-linux-glibc2.12-x86_64.tar.gz` | 662.6 MB |
+| 3 | Redis | 6.2.17 | https://redis.io/downloads/ | https://download.redis.io/releases/redis-6.2.17.tar.gz | `redis-6.2.17.tar.gz` | 2.4 MB |
+| 4 | ZooKeeper | 3.8.4 | https://zookeeper.apache.org/releases.html | https://archive.apache.org/dist/zookeeper/zookeeper-3.8.4/apache-zookeeper-3.8.4-bin.tar.gz | `apache-zookeeper-3.8.4-bin.tar.gz` | 13.9 MB |
+| 5 | Kafka | 3.8.0 | https://kafka.apache.org/downloads | https://archive.apache.org/dist/kafka/3.8.0/kafka_2.13-3.8.0.tgz | `kafka_2.13-3.8.0.tgz` | 110 MB |
+| 6 | Elasticsearch | 7.17.4 | https://www.elastic.co/downloads/past-releases/elasticsearch-7-17-4 | https://artifacts.elastic.co/downloads/elasticsearch/elasticsearch-7.17.4-linux-x86_64.tar.gz | `elasticsearch-7.17.4-linux-x86_64.tar.gz` | 327 MB |
+| 7 | Logstash | 7.17.4 | https://www.elastic.co/downloads/past-releases/logstash-7-17-4 | https://artifacts.elastic.co/downloads/logstash/logstash-7.17.4-linux-x86_64.tar.gz | `logstash-7.17.4-linux-x86_64.tar.gz` | 302 MB |
+| 8 | Kibana | 7.17.4 | https://www.elastic.co/downloads/past-releases/kibana-7-17-4 | https://artifacts.elastic.co/downloads/kibana/kibana-7.17.4-linux-x86_64.tar.gz | `kibana-7.17.4-linux-x86_64.tar.gz` | 296 MB |
+| 9 | Filebeat | 7.17.4 | https://www.elastic.co/downloads/past-releases/filebeat-7-17-4 | https://artifacts.elastic.co/downloads/beats/filebeat/filebeat-7.17.4-linux-x86_64.tar.gz | `filebeat-7.17.4-linux-x86_64.tar.gz` | 41 MB |
+| 10 | IK 分词插件 | 7.17.4 | https://github.com/medcl/elasticsearch-analysis-ik/releases | https://github.com/medcl/elasticsearch-analysis-ik/releases/download/v7.17.4/elasticsearch-analysis-ik-7.17.4.zip | `elasticsearch-analysis-ik-7.17.4.zip` | 7.2 MB |
+| 11 | MongoDB | 5.0.24 | https://www.mongodb.com/try/download/community | https://fastdl.mongodb.org/linux/mongodb-linux-x86_64-rhel80-5.0.24.tgz | `mongodb-linux-x86_64-rhel80-5.0.24.tgz` | 83.7 MB |
+| 12 | RabbitMQ | 3.10.5 | https://www.rabbitmq.com/download.html | https://github.com/rabbitmq/rabbitmq-server/releases/download/v3.10.5/rabbitmq-server-generic-unix-3.10.5.tar.xz | `rabbitmq-server-generic-unix-3.10.5.tar.xz` | 21 MB |
+| 13 | JDK 8（Temurin） | 8u422-b05 | https://adoptium.net/temurin/releases/?version=8 | https://github.com/adoptium/temurin8-binaries/releases/download/jdk8u422-b05/OpenJDK8U-jdk_x64_linux_hotspot_8u422b05.tar.gz | `OpenJDK8U-jdk_x64_linux_hotspot_8u422b05.tar.gz` | 103 MB |
+| 14 | Prometheus | 2.55.1 | https://prometheus.io/download/ | https://github.com/prometheus/prometheus/releases/download/v2.55.1/prometheus-2.55.1.linux-amd64.tar.gz | `prometheus-2.55.1.linux-amd64.tar.gz` | 89 MB |
+| 15 | node_exporter | 1.8.2 | https://github.com/prometheus/node_exporter/releases | https://github.com/prometheus/node_exporter/releases/download/v1.8.2/node_exporter-1.8.2.linux-amd64.tar.gz | `node_exporter-1.8.2.linux-amd64.tar.gz` | 9.9 MB |
+| 16 | mysqld_exporter | 0.15.1 | https://github.com/prometheus/mysqld_exporter/releases | https://github.com/prometheus/mysqld_exporter/releases/download/v0.15.1/mysqld_exporter-0.15.1.linux-amd64.tar.gz | `mysqld_exporter-0.15.1.linux-amd64.tar.gz` | 9.9 MB |
+| 17 | elasticsearch_exporter | 1.7.0 | https://github.com/prometheus-community/elasticsearch_exporter/releases | https://github.com/prometheus-community/elasticsearch_exporter/releases/download/v1.7.0/elasticsearch_exporter-1.7.0.linux-amd64.tar.gz | `elasticsearch_exporter-1.7.0.linux-amd64.tar.gz` | 10 MB |
+| 18 | redis_exporter | 1.62.0 | https://github.com/oliver006/redis_exporter/releases | https://github.com/oliver006/redis_exporter/releases/download/v1.62.0/redis_exporter-v1.62.0.linux-amd64.tar.gz | `redis_exporter-v1.62.0.linux-amd64.tar.gz` | 10 MB |
+| 19 | nginx-prometheus-exporter | 1.3.0 | https://github.com/nginx/nginx-prometheus-exporter/releases | https://github.com/nginx/nginx-prometheus-exporter/releases/download/v1.3.0/nginx-prometheus-exporter_1.3.0_linux_amd64.tar.gz | `nginx-prometheus-exporter_1.3.0_linux_amd64.tar.gz` | 8.7 MB |
+| 20 | kafka_exporter | 1.7.0 | https://github.com/danielqsj/kafka_exporter/releases | https://github.com/danielqsj/kafka_exporter/releases/download/v1.7.0/kafka_exporter-1.7.0.linux-amd64.tar.gz | `kafka_exporter-1.7.0.linux-amd64.tar.gz` | 9.8 MB |
+| 21 | Grafana | 11.3.0 | https://grafana.com/grafana/download | https://dl.grafana.com/oss/release/grafana-11.3.0.linux-amd64.tar.gz | `grafana-11.3.0.linux-amd64.tar.gz` | 126.5 MB |
+
+合计约 1.9 GB。除 MySQL、MongoDB、Grafana 为实测值外，其余为官方包标称大小。
+
+!!! tip "几个官方地址的取法"
+    - **Elastic 历史版本**：`https://www.elastic.co/downloads/past-releases` 里按产品 + 版本搜，比在 `/downloads/elasticsearch` 首页猜路径稳；直链固定为 `artifacts.elastic.co/downloads/<产品>/<文件>`。
+    - **Kafka / ZooKeeper**：当前版本在 `downloads.apache.org`，**已归档的版本只在 `archive.apache.org`**（3.8.0 就属归档，`downloads.apache.org` 返回 404）。
+    - **MySQL 5.7**：官方下载页会引导到 `downloads.mysql.com/archives/`，真实直链在 `cdn.mysql.com/archives/mysql-5.7/`，速度比 archives 接口快一个量级。
+    - **GitHub**：认 `releases/download/<tag>/<file>`，`latest` 类链接不要写进文档，版本会漂。
+
+### 1.8 下载与校验
+
+离线包统一存放：本机 `D:\study\源码包`，服务器 `/root/pkg`。两边同名，后续部署脚本只认文件名。
 
 ```bash
+# 服务器上批量下载（断点续传，断线重跑同一条命令即可）
 mkdir -p /root/pkg && cd /root/pkg
-# Nginx 源码
-curl -LO https://nginx.org/download/nginx-1.28.0.tar.gz
-# MySQL 5.7（glibc2.17 版，新版发行版必须用它，glibc2.12 版会缺 ncurses5）
-curl -LO https://downloads.mysql.com/archives/get/p/23/file/mysql-5.7.44-linux-glibc2.17-x86_64.tar.gz
-# Redis 源码
-curl -LO https://download.redis.io/releases/redis-6.2.17.tar.gz
-# ZooKeeper / Kafka
-curl -LO https://archive.apache.org/dist/zookeeper/zookeeper-3.8.4/apache-zookeeper-3.8.4-bin.tar.gz
-curl -LO https://archive.apache.org/dist/kafka/3.8.0/kafka_2.13-3.8.0.tgz
-# ELK 7.17.4
-curl -LO https://artifacts.elastic.co/downloads/elasticsearch/elasticsearch-7.17.4-linux-x86_64.tar.gz
-curl -LO https://artifacts.elastic.co/downloads/logstash/logstash-7.17.4-linux-x86_64.tar.gz
-curl -LO https://artifacts.elastic.co/downloads/kibana/kibana-7.17.4-linux-x86_64.tar.gz
-curl -LO https://artifacts.elastic.co/downloads/beats/filebeat/filebeat-7.17.4-linux-x86_64.tar.gz
-# MongoDB 5.0（mall 原生依赖）
-curl -LO https://fastdl.mongodb.org/linux/mongodb-linux-x86_64-rhel80-5.0.24.tgz
-# RabbitMQ（mall 原生依赖）
-curl -LO https://github.com/rabbitmq/rabbitmq-server/releases/download/v3.10.5/rabbitmq-server-generic-unix-3.10.5.tar.xz
-ls -lh /root/pkg
+while read -r u; do
+  curl -fL -C - --retry 3 --retry-delay 3 -O "$u"
+done <<'EOF'
+https://nginx.org/download/nginx-1.28.3.tar.gz
+https://cdn.mysql.com/archives/mysql-5.7/mysql-5.7.44-linux-glibc2.12-x86_64.tar.gz
+https://download.redis.io/releases/redis-6.2.17.tar.gz
+https://archive.apache.org/dist/zookeeper/zookeeper-3.8.4/apache-zookeeper-3.8.4-bin.tar.gz
+https://archive.apache.org/dist/kafka/3.8.0/kafka_2.13-3.8.0.tgz
+https://artifacts.elastic.co/downloads/elasticsearch/elasticsearch-7.17.4-linux-x86_64.tar.gz
+https://artifacts.elastic.co/downloads/logstash/logstash-7.17.4-linux-x86_64.tar.gz
+https://artifacts.elastic.co/downloads/kibana/kibana-7.17.4-linux-x86_64.tar.gz
+https://artifacts.elastic.co/downloads/beats/filebeat/filebeat-7.17.4-linux-x86_64.tar.gz
+https://github.com/medcl/elasticsearch-analysis-ik/releases/download/v7.17.4/elasticsearch-analysis-ik-7.17.4.zip
+https://fastdl.mongodb.org/linux/mongodb-linux-x86_64-rhel80-5.0.24.tgz
+https://github.com/rabbitmq/rabbitmq-server/releases/download/v3.10.5/rabbitmq-server-generic-unix-3.10.5.tar.xz
+https://github.com/adoptium/temurin8-binaries/releases/download/jdk8u422-b05/OpenJDK8U-jdk_x64_linux_hotspot_8u422b05.tar.gz
+https://github.com/prometheus/prometheus/releases/download/v2.55.1/prometheus-2.55.1.linux-amd64.tar.gz
+https://github.com/prometheus/node_exporter/releases/download/v1.8.2/node_exporter-1.8.2.linux-amd64.tar.gz
+https://github.com/prometheus/mysqld_exporter/releases/download/v0.15.1/mysqld_exporter-0.15.1.linux-amd64.tar.gz
+https://github.com/prometheus-community/elasticsearch_exporter/releases/download/v1.7.0/elasticsearch_exporter-1.7.0.linux-amd64.tar.gz
+https://github.com/oliver006/redis_exporter/releases/download/v1.62.0/redis_exporter-v1.62.0.linux-amd64.tar.gz
+https://github.com/nginx/nginx-prometheus-exporter/releases/download/v1.3.0/nginx-prometheus-exporter_1.3.0_linux_amd64.tar.gz
+https://github.com/danielqsj/kafka_exporter/releases/download/v1.7.0/kafka_exporter-1.7.0.linux-amd64.tar.gz
+https://dl.grafana.com/oss/release/grafana-11.3.0.linux-amd64.tar.gz
+EOF
 ```
 
-编译依赖：
+下载完先验完整性，别等解压到一半才发现是半包（断点续传失败最常见的结果就是包被截断）：
 
 ```bash
-dnf -y install gcc gcc-c++ make pcre2-devel zlib-devel openssl-devel libaio ncurses-compat-libs \
-               tar xz which net-tools lsof jq unzip rsync
-dnf -y install erlang   # RabbitMQ 3.10 需要 Erlang 23~25
-erl -version
+cd /root/pkg
+for f in *.tar.gz *.tgz; do
+  printf "%-56s " "$f"
+  tar -tzf "$f" >/dev/null 2>&1 && echo OK || echo BAD
+done
+for f in *.tar.xz; do
+  printf "%-56s " "$f"
+  tar -tJf "$f" >/dev/null 2>&1 && echo OK || echo BAD
+done
+unzip -tq elasticsearch-analysis-ik-7.17.4.zip
+
+# 大小速查
+ls -lh /root/pkg | awk '{print $5, $9}' | sort -k2
 ```
+
+!!! warning "断点续传的两个坑"
+    - `curl -C -` 对已经完整但被改名成 `.part` 的文件会返回 416（Requested Range Not Satisfiable）；这其实说明文件已完整，`mv x.part x` 再校验即可，别重新下载。
+    - 服务器重启或 curl 被 kill 后，`.part` 文件保留才能续；本篇下载脚本里刻意不删 part，就是为了这个。
 
 ## 二、Nginx 1.28（80/443 + 反向代理 + stub_status）
 
@@ -240,7 +298,7 @@ ss -lntp | grep ':80 '
 ### 2.2 编译安装
 
 ```bash
-cd /root/pkg && tar xf nginx-1.28.0.tar.gz && cd nginx-1.28.0
+cd /root/pkg && tar xf nginx-1.28.3.tar.gz && cd nginx-1.28.3
 ./configure \
   --prefix=/opt/app/nginx \
   --conf-path=/opt/app/nginx/conf/nginx.conf \
@@ -389,7 +447,7 @@ systemctl status nginx --no-pager
 **验证**：
 
 ```bash
-/opt/app/nginx/sbin/nginx -v                 # nginx version: nginx/1.28.0
+/opt/app/nginx/sbin/nginx -v                 # nginx version: nginx/1.28.3
 ss -lntp | grep -E ':80|:18080'
 curl -s http://127.0.0.1:18080/nginx_status  # Active connections / server accepts handled requests
 ```
@@ -403,14 +461,20 @@ curl -s http://127.0.0.1:18080/nginx_status  # Active connections / server accep
 
 ```bash
 cd /root/pkg
-tar xf mysql-5.7.44-linux-glibc2.17-x86_64.tar.gz -C /opt/app
-ln -sfn /opt/app/mysql-5.7.44-linux-glibc2.17-x86_64 /opt/app/mysql
+tar xf mysql-5.7.44-linux-glibc2.12-x86_64.tar.gz -C /opt/app
+ln -sfn /opt/app/mysql-5.7.44-linux-glibc2.12-x86_64 /opt/app/mysql
 mkdir -p /data/mysql/{data,log,tmp,binlog}
 chown -R mysql:appgrp /data/mysql /opt/app/mysql
 ```
 
-!!! warning "老版本 MySQL 在新发行版上的经典坑"
-    `mysqld: error while loading shared libraries: libncurses.so.5` —— glibc2.12 版 tar 包依赖 ncurses5，openEuler 24.03 只有 ncurses6。两个解法：用 glibc2.17 版包（本篇做法），或 `dnf install ncurses-compat-libs` 补 5 的兼容库。
+!!! warning "MySQL 5.7 在新发行版上必装兼容库"
+    MySQL 官方 5.7.44 只提供 `linux-glibc2.12` 版 tar 包（`glibc2.17` 版并不存在，别照旧教程找）。它动态链接 `libncurses.so.5` / `libtinfo.so.5`，而 openEuler 24.03 只有 ncurses6，直接启动会报：
+
+    ```text
+    mysqld: error while loading shared libraries: libncurses.so.5: cannot open shared object file
+    ```
+
+    解法：`dnf install ncurses-compat-libs`（本篇第 1.7 节的依赖清单已包含），装完 `ldd /opt/app/mysql/bin/mysqld | grep "not found"` 应为空。
 
 ### 3.2 配置
 
@@ -1637,7 +1701,7 @@ curl -s -o /dev/null -w "%{http_code}\n" http://127.0.0.1:3000/login   # 200
 
 | # | 检查项 | 命令 | 期望 |
 | --- | --- | --- | --- |
-| 1 | Nginx 版本与端口 | `nginx -v`、`ss -lntp \| grep -E ':80\|:18080'` | 1.28.0，两个端口都 LISTEN |
+| 1 | Nginx 版本与端口 | `nginx -v`、`ss -lntp \| grep -E ':80\|:18080'` | 1.28.3，两个端口都 LISTEN |
 | 2 | Nginx 反代 | `curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1/admin-api/swagger-ui.html` | 200 |
 | 3 | MySQL | `mysqladmin -umall -p'Mall@123' -h127.0.0.1 ping` | `mysqld is alive` |
 | 4 | 数据导入 | `select count(*) from information_schema.tables where table_schema='mall'` | ≥ 90 |
@@ -1662,7 +1726,7 @@ curl -s -o /dev/null -w "%{http_code}\n" http://127.0.0.1:3000/login   # 200
 
 | 现象 | 原因 | 解法 |
 | --- | --- | --- |
-| `mysqld: error while loading shared libraries: libncurses.so.5` | 用了 glibc2.12 版 MySQL 包，新系统只有 ncurses6 | 换 glibc2.17 包，或 `dnf install ncurses-compat-libs` |
+| `mysqld: error while loading shared libraries: libncurses.so.5` | 5.7 官方包依赖 ncurses5，新系统只有 ncurses6 | `dnf install ncurses-compat-libs`，再 `ldd mysqld | grep "not found"` 确认 |
 | `Job for mysql.service failed ... status=203/EXEC` | unit 里 ExecStart 路径错，或 SELinux 拦执行 | `ls -l` 核对路径；`ausearch -m avc -ts recent` 看拒绝 |
 | MySQL 起但 `mysql.sock` 连不上 | `[client]` 段 socket 与新配置不一致 | 客户端统一加 `--socket=/data/mysql/mysql.sock` |
 | Redis `make` 报 `jemalloc` 相关错误 | 缺 jemalloc 头文件 | `make MALLOC=libc` |
