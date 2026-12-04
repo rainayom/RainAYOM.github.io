@@ -37,7 +37,25 @@ kubectl delete -f deploy.yaml
 
 ## 二、原理篇：YAML 资源清单结构（五段式）
 
-apiVersion: apps/v1          # ① API 版本（资源类型决定） kind: Deployment             # ② 资源类型 metadata:                    # ③ 名字与标签   name: web   labels: app: web spec:                        # ④ 期望状态（你声明的）   replicas: 3   selector:     matchLabels: app: web    # 选择器：管哪些 Pod   template:                  # Pod 模板     metadata: labels: app: web    # 必须与 selector 匹配!     spec:       containers:       - name: nginx         image: nginx:latest         ports: - containerPort: 80 status:                      # ⑤ 实际状态（K8s 填，只读）
+```yaml
+apiVersion: apps/v1          # ① API 版本（资源类型决定）
+kind: Deployment             # ② 资源类型
+metadata:                    # ③ 名字与标签
+  name: web
+  labels: app: web
+spec:                        # ④ 期望状态（你声明的）
+  replicas: 3
+  selector:
+    matchLabels: app: web    # 选择器：管哪些 Pod
+  template:                  # Pod 模板
+    metadata: labels: app: web    # 必须与 selector 匹配!
+    spec:
+      containers:
+      - name: nginx
+        image: nginx:latest
+        ports: - containerPort: 80
+status:                      # ⑤ 实际状态（K8s 填，只读）
+```
 
 - selector 与 template.labels 不一致是最常见 YAML 错——Deployment 找不到自己管的 Pod。写完先 kubectl apply 报错也别慌，describe 看事件。
 

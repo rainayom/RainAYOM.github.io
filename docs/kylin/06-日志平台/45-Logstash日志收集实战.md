@@ -48,7 +48,11 @@ systemctl enable --now logstash
 
 ## 三、使用篇：Kibana Discover 验证
 
-Kibana -> Stack Management -> 索引管理：看到 system-2026.10.29=数据进来了 Kibana -> Discover：创建数据视图(system-*) -> 选时间范围 -> 字段树里点 host/msg 聚合 # 搜语法：prog: sshd AND msg: "Failed password"  —— 精准定位爆破记录
+```bash
+Kibana -> Stack Management -> 索引管理：看到 system-2026.10.29=数据进来了
+Kibana -> Discover：创建数据视图(system-*) -> 选时间范围 -> 字段树里点 host/msg 聚合
+# 搜语法：prog: sshd AND msg: "Failed password"  —— 精准定位爆破记录
+```
 
 ## 四、原理篇：Redis 队列削峰架构（大流量必学）
 
@@ -75,7 +79,22 @@ output {
 
 ### 6.1 三大常配 filter 插件
 
-filter {   # 1) date：把日志里的时间顶替成 @timestamp（否则入库时间是“读到日志的时间”）   date { match => [ "timestamp", "dd/MMM/yyyy:HH:mm:ss Z" ] target => "@timestamp" }   # 2) mutate：字段增删改最常用的瑞士军刀   mutate {     convert => { "status" => "integer" "bytes" => "integer" }   # 字符串转数字才能做数值统计     remove_field => [ "message", "host", "path" ]                # 删冗余字段省磁盘     add_field => { "env" => "prod" }   }   # 3) geoip：把 clientip 变成国家/省市/经纬度（做地图看板用）   geoip { source => "clientip" fields => ["country_name", "city_name", "location"] } }
+```bash
+filter {
+  # 1) date：把日志里的时间顶替成 @timestamp（否则入库时间是“读到日志的时间”）
+  date { match => [ "timestamp", "dd/MMM/yyyy:HH:mm:ss Z" ] target => "@timestamp" }
+
+  # 2) mutate：字段增删改最常用的瑞士军刀
+  mutate {
+    convert => { "status" => "integer" "bytes" => "integer" }   # 字符串转数字才能做数值统计
+    remove_field => [ "message", "host", "path" ]                # 删冗余字段省磁盘
+    add_field => { "env" => "prod" }
+  }
+
+  # 3) geoip：把 clientip 变成国家/省市/经纬度（做地图看板用）
+  geoip { source => "clientip" fields => ["country_name", "city_name", "location"] }
+}
+```
 
 | filter 插件 | 干什么 | 不用它会怎样 |
 | --- | --- | --- |
@@ -205,7 +224,35 @@ filter {
 
 ## 十、实战篇：filter 插件实战六例（每例可直接抄）
 
-filter {   # 例1 date：修正事件时间（几乎所有日志都该配）   date {     match => [ "time", "dd/MMM/yyyy:HH:mm:ss Z", "ISO8601" ]  # 多个格式依次尝试     target => "@timestamp"       # 结果写回主时间字段   }   # 例2 mutate：类型转换/改名/替换/删除，瑞士军刀   mutate {     convert => { "status" => "integer" "bytes" => "integer" "rt" => "float" }     rename  => { "clientip" => "client_ip" }          # 字段改名     gsub    => [ "uri", "\?.*$", "" ]                 # 正则去掉 uri 的问号参数     remove_field => [ "message", "ident", "auth" ]    # 删冗余字段省磁盘   }   # 例3 grok：从 msg 里再切一层（嵌套解析）   grok { match => { "msg" => "from %{IP:src_ip} - %{WORD:action}" } }   # 例4 geoip：IP 变地理位置，地图看板的原料   geoip { source => "src_ip" fields => [ "country_name", "city_name", "location" ] }   # 例5 drop：直接丢弃——健康检查日志没分析价值，白吃磁盘   if [uri] == "/health" { drop { } }   # 例6 ruby：小段代码做 mutate 干不了的事（数值取整）   ruby { code => "event.set('rt_ms', (event.get('rt').to_f * 1000).round)" } }
+```bash
+filter {
+  # 例1 date：修正事件时间（几乎所有日志都该配）
+  date {
+    match => [ "time", "dd/MMM/yyyy:HH:mm:ss Z", "ISO8601" ]  # 多个格式依次尝试
+    target => "@timestamp"       # 结果写回主时间字段
+  }
+
+  # 例2 mutate：类型转换/改名/替换/删除，瑞士军刀
+  mutate {
+    convert => { "status" => "integer" "bytes" => "integer" "rt" => "float" }
+    rename  => { "clientip" => "client_ip" }          # 字段改名
+    gsub    => [ "uri", "\?.*$", "" ]                 # 正则去掉 uri 的问号参数
+    remove_field => [ "message", "ident", "auth" ]    # 删冗余字段省磁盘
+  }
+
+  # 例3 grok：从 msg 里再切一层（嵌套解析）
+  grok { match => { "msg" => "from %{IP:src_ip} - %{WORD:action}" } }
+
+  # 例4 geoip：IP 变地理位置，地图看板的原料
+  geoip { source => "src_ip" fields => [ "country_name", "city_name", "location" ] }
+
+  # 例5 drop：直接丢弃——健康检查日志没分析价值，白吃磁盘
+  if [uri] == "/health" { drop { } }
+
+  # 例6 ruby：小段代码做 mutate 干不了的事（数值取整）
+  ruby { code => "event.set('rt_ms', (event.get('rt').to_f * 1000).round)" }
+}
+```
 
 | filter 插件 | 一句话定位 | 最常踩的坑 |
 | --- | --- | --- |

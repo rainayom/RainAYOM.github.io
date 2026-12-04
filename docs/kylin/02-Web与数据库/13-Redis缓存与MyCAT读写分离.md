@@ -112,7 +112,12 @@ MyCAT 站在应用和 MySQL 中间，像个“总调度台”：应用以为连�
 
 ### 过期时间与内存淘汰
 
-127.0.0.1:6379> set code abc EX 300    # 300 秒过期（验证码场景） 127.0.0.1:6379> ttl code               # 剩余存活秒数；-1永不过期 -2已过期 # 内存满时的淘汰策略 maxmemory-policy： #   allkeys-lru 缓存场景首选(删最久没用的) / noeviction 默认(满了报错)
+```redis
+127.0.0.1:6379> set code abc EX 300    # 300 秒过期（验证码场景）
+127.0.0.1:6379> ttl code               # 剩余存活秒数；-1永不过期 -2已过期
+# 内存满时的淘汰策略 maxmemory-policy：
+#   allkeys-lru 缓存场景首选(删最久没用的) / noeviction 默认(满了报错)
+```
 
 ### 持久化：RDB vs AOF
 

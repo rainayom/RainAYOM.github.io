@@ -81,7 +81,16 @@ kubectl get nodes    # 全部 STATUS=Ready 才算部署完成
 
 ### init 成功输出逐段解读（看懂它才算会部署）
 
-Your Kubernetes control-plane has initialized successfully!   → 第一段：控制平面初始化成功（apiserver/etcd 已以静态 Pod 跑起） To start using your cluster, you need to run: ... export ...   → 第二段：教你配置 kubectl 凭证（复制执行那两条 mkdir/cp 命令） Then you can join any number of worker nodes by running: kubeadm join ...   → 第三段：工作节点入群命令——立刻复制保存，丢了可再生成 You should now deploy a pod network to the cluster. ...   → 第四段：提示装 CNI——不装节点永远 NotReady
+```bash
+Your Kubernetes control-plane has initialized successfully!
+  → 第一段：控制平面初始化成功（apiserver/etcd 已以静态 Pod 跑起）
+To start using your cluster, you need to run: ... export ...
+  → 第二段：教你配置 kubectl 凭证（复制执行那两条 mkdir/cp 命令）
+Then you can join any number of worker nodes by running: kubeadm join ...
+  → 第三段：工作节点入群命令——立刻复制保存，丢了可再生成
+You should now deploy a pod network to the cluster. ...
+  → 第四段：提示装 CNI——不装节点永远 NotReady
+```
 
 | 输出段 | 要做的动作 | 漏做的后果 |
 | --- | --- | --- |

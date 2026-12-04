@@ -43,7 +43,20 @@ mysql> ALTER USER 'root'@'localhost' IDENTIFIED BY 'Jfedu@123';  # 立刻改密�
 
 ## 三、实战篇：SQL 必备 10 条（建库建表增删改查）
 
-mysql> SHOW DATABASES;                     # 看有哪些库 mysql> CREATE DATABASE jfedu DEFAULT CHARSET utf8mb4;   # 建库（utf8mb4=全Unicode，存emoji不乱码） mysql> USE jfedu;                          # 切换到这个库 mysql> CREATE TABLE students (     ->   id INT PRIMARY KEY AUTO_INCREMENT, # 自增主键：每行唯一编号     ->   name VARCHAR(50) NOT NULL,        # 姓名：必填，最长50字符     ->   age  TINYINT UNSIGNED             # 年龄：无符号小整数 0-255     -> ); mysql> INSERT INTO students(name,age) VALUES ('张三',22); mysql> SELECT * FROM students;             # 查全部 mysql> UPDATE students SET age=23 WHERE name='张三'; mysql> DELETE FROM students WHERE id=1;    # 删数据（没WHERE=删全表！切记）
+```sql
+mysql> SHOW DATABASES;                     # 看有哪些库
+mysql> CREATE DATABASE jfedu DEFAULT CHARSET utf8mb4;   # 建库（utf8mb4=全Unicode，存emoji不乱码）
+mysql> USE jfedu;                          # 切换到这个库
+mysql> CREATE TABLE students (
+    ->   id INT PRIMARY KEY AUTO_INCREMENT, # 自增主键：每行唯一编号
+    ->   name VARCHAR(50) NOT NULL,        # 姓名：必填，最长50字符
+    ->   age  TINYINT UNSIGNED             # 年龄：无符号小整数 0-255
+    -> );
+mysql> INSERT INTO students(name,age) VALUES ('张三',22);
+mysql> SELECT * FROM students;             # 查全部
+mysql> UPDATE students SET age=23 WHERE name='张三';
+mysql> DELETE FROM students WHERE id=1;    # 删数据（没WHERE=删全表！切记）
+```
 
 UPDATE/DELETE 必带 WHERE，执行前先拿 SELECT 确认影响的行——“先查后改”是数据库保命习惯。
 
@@ -94,7 +107,15 @@ mysql -h 192.168.7.50 -uapp -p jfedu   # -h 指服务器IP
 
 ### 客户端效率技巧与备份一条龙
 
-mysql> SELECT * FROM students\G          # \G 竖排显示，字段多时神器 mysql> pager less; SELECT ...           # 结果超过一屏用 less 翻页 mysql> source /tmp/init.sql             # 批量执行 SQL 文件 # 备份（第 19 课有完整脚本）： mysqldump -uroot -p'Jfedu@123' --single-transaction jfedu > /tmp/jfedu.sql mysql -uroot -p jfedu < /tmp/jfedu.sql   # 恢复=反向导回
+```sql
+mysql> SELECT * FROM students\G          # \G 竖排显示，字段多时神器
+mysql> pager less; SELECT ...           # 结果超过一屏用 less 翻页
+mysql> source /tmp/init.sql             # 批量执行 SQL 文件
+
+# 备份（第 19 课有完整脚本）：
+mysqldump -uroot -p'Jfedu@123' --single-transaction jfedu > /tmp/jfedu.sql
+mysql -uroot -p jfedu < /tmp/jfedu.sql   # 恢复=反向导回
+```
 
 ### 忘记 root 密码：skip-grant-tables 重置
 

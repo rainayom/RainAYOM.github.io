@@ -241,7 +241,15 @@ POST _analyze
 
 ### 10.1 文档落在哪个分片：路由算法
 
-shard = hash(routing) % number_of_primary_shards # routing 默认取文档 _id，写入时也可手动指定 # 例：_id=abc123，主分片数=3，hash(abc123)%3=2 → 落到 2 号主分片 # 结论（面试高频）：主分片数在索引创建后【不能修改】—— # 从 3 改成 5，老文档按 3 算出的分片号和按 5 算的对不上，全找不到了。 # 想改只能重建索引或用 _reindex 迁数据；副本数随时可改。
+```bash
+shard = hash(routing) % number_of_primary_shards
+# routing 默认取文档 _id，写入时也可手动指定
+# 例：_id=abc123，主分片数=3，hash(abc123)%3=2 → 落到 2 号主分片
+
+# 结论（面试高频）：主分片数在索引创建后【不能修改】——
+# 从 3 改成 5，老文档按 3 算出的分片号和按 5 算的对不上，全找不到了。
+# 想改只能重建索引或用 _reindex 迁数据；副本数随时可改。
+```
 
 ### 10.2 一条日志的写入流程（主副分片如何协作）
 
@@ -310,7 +318,12 @@ Kibana 是运维的“脸面工程”：领导只看得见你的看板，同事�
 
 ### 12.1 先建数据视图——告诉 Kibana 查哪类索引
 
-路径：Kibana 左侧菜单 -> Stack Management -> 数据视图(Data Views) -> 创建   名称：system-*                    # 支持通配符，一次匹配按天的全部索引   时间戳字段：@timestamp            # 必选！不选时间字段，顶部时间轴就废了 建好后进入 Discover，左上角选中这个视图即可开始探索
+```bash
+路径：Kibana 左侧菜单 -> Stack Management -> 数据视图(Data Views) -> 创建
+  名称：system-*                    # 支持通配符，一次匹配按天的全部索引
+  时间戳字段：@timestamp            # 必选！不选时间字段，顶部时间轴就废了
+建好后进入 Discover，左上角选中这个视图即可开始探索
+```
 
 | 界面元素 | 位置 | 作用与新手坑 |
 | --- | --- | --- |
@@ -323,7 +336,13 @@ Kibana 是运维的“脸面工程”：领导只看得见你的看板，同事�
 
 ### 12.2 KQL 查询语法速成
 
-status >= 500                         # 数值比较 message: "Failed password"            # 短语匹配（引号=当整体） host.name: node-1 and program: sshd   # and / or / not 组合 not uri: /healthcheck                 # 排除健康检查噪音 response_time >= 2 and status: 5*     # 通配符+组合：又慢又失败的请求
+```bash
+status >= 500                         # 数值比较
+message: "Failed password"            # 短语匹配（引号=当整体）
+host.name: node-1 and program: sshd   # and / or / not 组合
+not uri: /healthcheck                 # 排除健康检查噪音
+response_time >= 2 and status: 5*     # 通配符+组合：又慢又失败的请求
+```
 
 三种查询语言一张表分清：KQL 给人用（Kibana 搜索框），Lucene 语法（field:value AND ...）更老牌更强，DSL（JSON）给程序用——三者查同一份数据，能力逐级递进。
 

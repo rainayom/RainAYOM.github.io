@@ -111,7 +111,12 @@ make -j2 && make install
 
 ### 信号控制：不重启完成“重读配置”
 
-/usr/local/nginx/sbin/nginx -s reload   # 平滑重载（worker 换班，不断连接） /usr/local/nginx/sbin/nginx -s quit     # 优雅退出（处理完现有请求） /usr/local/nginx/sbin/nginx -s stop     # 立即停 # 原理：给 master 发信号，kill -HUP $(cat logs/nginx.pid) 是老写法，-s 封装了它
+```bash
+/usr/local/nginx/sbin/nginx -s reload   # 平滑重载（worker 换班，不断连接）
+/usr/local/nginx/sbin/nginx -s quit     # 优雅退出（处理完现有请求）
+/usr/local/nginx/sbin/nginx -s stop     # 立即停
+# 原理：给 master 发信号，kill -HUP $(cat logs/nginx.pid) 是老写法，-s 封装了它
+```
 
 ### 访问日志格式与按天切割
 

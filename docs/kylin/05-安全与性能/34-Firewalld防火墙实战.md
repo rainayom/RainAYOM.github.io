@@ -216,7 +216,14 @@ firewall-cmd --permanent --list-ports  # ④ 复核已保存
 
 富规则（rich rule）是 firewalld 的“精装修”：普通 --add-port 是毛坯房对所有人生效，富规则可以限定“谁能来、走哪个门、来了要不要留监控记录”。语法骨架逐段看：
 
-rule [family=ipv4|ipv6]      [source address=IP/网段]            # 从哪来      [destination address=IP]            # 到哪去（多网卡场景用）      [service name=名 | port port=号 protocol=tcp|udp]   # 走哪个门      [log [level=等级] [limit rate=N/minute]]            # 留不留记录      [accept | reject | drop]            # 怎么处置
+```ini
+rule [family=ipv4|ipv6]
+     [source address=IP/网段]            # 从哪来
+     [destination address=IP]            # 到哪去（多网卡场景用）
+     [service name=名 | port port=号 protocol=tcp|udp]   # 走哪个门
+     [log [level=等级] [limit rate=N/minute]]            # 留不留记录
+     [accept | reject | drop]            # 怎么处置
+```
 
 | 语法要素 | 说明 |
 | --- | --- |

@@ -52,7 +52,21 @@ ansible webs -m setup | less       # 看某台机器的全部 facts（内置变�
 
 ## 三、实战篇：roles 角色化（大项目标准姿势）
 
-roles/ └── nginx/     ├── tasks/main.yml      # 任务清单（必写）     ├── handlers/main.yml   # 触发动作     ├── templates/          # *.j2 模板     ├── files/              # 直接拷的文件     └── vars/main.yml       # 角色变量 # 主剧本只写两行，干净利落： --- - hosts: webs   roles:     - nginx
+```bash
+roles/
+└── nginx/
+    ├── tasks/main.yml      # 任务清单（必写）
+    ├── handlers/main.yml   # 触发动作
+    ├── templates/          # *.j2 模板
+    ├── files/              # 直接拷的文件
+    └── vars/main.yml       # 角色变量
+
+# 主剧本只写两行，干净利落：
+---
+- hosts: webs
+  roles:
+    - nginx
+```
 
 - roles 好处：任务/模板/变量各归各位，一个角色可以被多个剧本复用——团队协作时“你写 nginx 角色、我写 mysql 角色”，拼装即可。
 
@@ -83,11 +97,27 @@ tasks:   - name: 批量建目录     file: path={{ item }} state=directory     l
 
 ### tags：只跑想跑的那一步
 
-tasks:   - name: 安装     dnf: name=nginx state=present     tags: install   - name: 发配置     copy: src=nginx.conf dest=/etc/nginx/nginx.conf     tags: conf ansible-playbook site.yml --tags conf        # 只执行配置分发 ansible-playbook site.yml --skip-tags install # 跳过安装步骤
+```yaml
+tasks:
+  - name: 安装
+    dnf: name=nginx state=present
+    tags: install
+  - name: 发配置
+    copy: src=nginx.conf dest=/etc/nginx/nginx.conf
+    tags: conf
+
+ansible-playbook site.yml --tags conf        # 只执行配置分发
+ansible-playbook site.yml --skip-tags install # 跳过安装步骤
+```
 
 ### Vault：密码不进 Git（安全交底）
 
-ansible-vault create vars/secret.yml      # 加密创建，设 vault 密码 ansible-vault edit vars/secret.yml        # 加密编辑 ansible-playbook site.yml --ask-vault-pass # 运行时输 vault 密码 # db_password: Jfedu@123 存进去的是密文，团队协作/代码仓库都不泄密
+```bash
+ansible-vault create vars/secret.yml      # 加密创建，设 vault 密码
+ansible-vault edit vars/secret.yml        # 加密编辑
+ansible-playbook site.yml --ask-vault-pass # 运行时输 vault 密码
+# db_password: Jfedu@123 存进去的是密文，团队协作/代码仓库都不泄密
+```
 
 ## 六、YAML 语法避坑：逐例对照
 

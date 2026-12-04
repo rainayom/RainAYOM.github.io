@@ -50,7 +50,14 @@ curl -I http://127.0.0.1:8080       # HTTP/1.1 200 = 活了
 
 ## 三、原理篇：server.xml 与连接器
 
-<Server port=8005 shutdown=SHUTDOWN>   <!-- 8005:管理口,发SHUTDOWN就停机(生产改掉!) -->   <Connector port=8080 protocol=HTTP/1.1  <!-- 对外服务口 -->              connectionTimeout=20000 />   <Connector port=8009 protocol=AJP/1.3 />  <!-- 与Apache协作用,现在少用可注释 -->   <Engine name=Catalina defaultHost=localhost>     <Host name=localhost appBase=webapps />   <!-- 应用根 -->
+```xml
+<Server port=8005 shutdown=SHUTDOWN>   <!-- 8005:管理口,发SHUTDOWN就停机(生产改掉!) -->
+  <Connector port=8080 protocol=HTTP/1.1  <!-- 对外服务口 -->
+             connectionTimeout=20000 />
+  <Connector port=8009 protocol=AJP/1.3 />  <!-- 与Apache协作用,现在少用可注释 -->
+  <Engine name=Catalina defaultHost=localhost>
+    <Host name=localhost appBase=webapps />   <!-- 应用根 -->
+```
 
 | 连接器三种 IO 模式 | 特点 | 现状 |
 | --- | --- | --- |
@@ -98,7 +105,12 @@ curl -I http://127.0.0.1:8080/demo/    # 200 = 应用活了
 
 ### server.xml 配虚拟主机（一台跑两个 Java 站）
 
-<Host name=www.a.com appBase=/data/webapps/a unpackWARs=true autoDeploy=true>   <Context path= docBase=/data/webapps/a/>   # path=空 即根路径 </Host> # DNS/hosts 指过来后按域名分别访问；日志在 Host 内加 <Valve className=AccessLogValve .../>
+```xml
+<Host name=www.a.com appBase=/data/webapps/a unpackWARs=true autoDeploy=true>
+  <Context path= docBase=/data/webapps/a/>   # path=空 即根路径
+</Host>
+# DNS/hosts 指过来后按域名分别访问；日志在 Host 内加 <Valve className=AccessLogValve .../>
+```
 
 ### JVM 垃圾回收基础（知道原理才能调优）
 
@@ -112,7 +124,14 @@ curl -I http://127.0.0.1:8080/demo/    # 200 = 应用活了
 
 ### JVM 排查三件工具（jps/jstat/jmap）
 
-jps -l                    # 列出本机 Java 进程（等价 ps + 过滤） jstat -gcutil <pid> 1000  # 每秒打印 GC 情况： #   O=老年代占用%  FGC=Full GC次数  FGCT=Full GC总耗时 #   O 长期 90%+ 且 FGC 频繁飙升 = 堆不够或有泄漏 jmap -heap <pid>          # 看堆配置与使用 jmap -dump:live,format=b,file=/tmp/heap.hprof <pid>   # 手动拍堆快照
+```bash
+jps -l                    # 列出本机 Java 进程（等价 ps + 过滤）
+jstat -gcutil <pid> 1000  # 每秒打印 GC 情况：
+#   O=老年代占用%  FGC=Full GC次数  FGCT=Full GC总耗时
+#   O 长期 90%+ 且 FGC 频繁飙升 = 堆不够或有泄漏
+jmap -heap <pid>          # 看堆配置与使用
+jmap -dump:live,format=b,file=/tmp/heap.hprof <pid>   # 手动拍堆快照
+```
 
 ### 用 systemd 托管 Tomcat（开机自启+崩溃自动拉起）
 
@@ -162,7 +181,27 @@ systemctl daemon-reload && systemctl enable --now tomcat
 
 ## 七、server.xml 逐段精讲（完整版）
 
-<Server port="8005" shutdown="SHUTDOWN">   <!-- 顶层：telnet 连 8005 发字符串 SHUTDOWN 即停机——生产必须改成随机口令并换端口 -->   <Service name="Catalina">     <Connector port="8080" protocol="HTTP/1.1"                connectionTimeout="20000"      <!-- 等客户端发完请求 20 秒 -->                maxThreads="200"               <!-- 工作线程上限：同时最多处理200个请求 -->                acceptCount="100"              <!-- 线程满后排队数，超出拒绝 -->                URIEncoding="UTF-8"            <!-- URL 中文不乱码（9.0默认UTF-8） -->                compression="on" />            <!-- gzip 压缩，与 Nginx gzip 二选一 -->     <Connector port="8009" protocol="AJP/1.3" />  <!-- 配老 Apache 用，纯 Nginx 架构可注释 -->     <Engine name="Catalina" defaultHost="localhost">       <!-- 引擎：把请求按域名分给下面哪个 Host -->       <Host name="localhost" appBase="webapps" unpackWARs="true" autoDeploy="true">         <!-- unpackWARs=自动解压war包  autoDeploy=热部署 -->         <Valve className="org.apache.catalina.valves.AccessLogValve" ... />       </Host>     </Engine>   </Service> </Server>
+```xml
+<Server port="8005" shutdown="SHUTDOWN">
+  <!-- 顶层：telnet 连 8005 发字符串 SHUTDOWN 即停机——生产必须改成随机口令并换端口 -->
+  <Service name="Catalina">
+    <Connector port="8080" protocol="HTTP/1.1"
+               connectionTimeout="20000"      <!-- 等客户端发完请求 20 秒 -->
+               maxThreads="200"               <!-- 工作线程上限：同时最多处理200个请求 -->
+               acceptCount="100"              <!-- 线程满后排队数，超出拒绝 -->
+               URIEncoding="UTF-8"            <!-- URL 中文不乱码（9.0默认UTF-8） -->
+               compression="on" />            <!-- gzip 压缩，与 Nginx gzip 二选一 -->
+    <Connector port="8009" protocol="AJP/1.3" />  <!-- 配老 Apache 用，纯 Nginx 架构可注释 -->
+    <Engine name="Catalina" defaultHost="localhost">
+      <!-- 引擎：把请求按域名分给下面哪个 Host -->
+      <Host name="localhost" appBase="webapps" unpackWARs="true" autoDeploy="true">
+        <!-- unpackWARs=自动解压war包  autoDeploy=热部署 -->
+        <Valve className="org.apache.catalina.valves.AccessLogValve" ... />
+      </Host>
+    </Engine>
+  </Service>
+</Server>
+```
 
 | Connector 关键参数调优卡 | 默认 | 建议 |
 | --- | --- | --- |

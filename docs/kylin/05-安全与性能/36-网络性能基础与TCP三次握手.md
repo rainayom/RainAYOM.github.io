@@ -45,7 +45,17 @@ tcpdump -i ens33 -nn port 80 -c 20
 
 ## 四、实战篇：文件打开数优化（最常踩的坑）
 
-ulimit -n                        # 当前每进程最大文件数（默认1024，太小） vim /etc/security/limits.conf    # 永久调整（*表所有用户） *  soft  nofile  65535 *  hard  nofile  65535 # systemd 服务还要改：/etc/systemd/system/xx.service 加 [Service] LimitNOFILE=65535 systemctl daemon-reload && systemctl restart 服务名 cat /proc/$(pgrep nginx | head -1)/limits | grep open    # 验证生效
+```ini
+ulimit -n                        # 当前每进程最大文件数（默认1024，太小）
+vim /etc/security/limits.conf    # 永久调整（*表所有用户）
+*  soft  nofile  65535
+*  hard  nofile  65535
+# systemd 服务还要改：/etc/systemd/system/xx.service 加
+[Service]
+LimitNOFILE=65535
+systemctl daemon-reload && systemctl restart 服务名
+cat /proc/$(pgrep nginx | head -1)/limits | grep open    # 验证生效
+```
 
 - too many open files 报错的本质：进程打开的 socket/文件数超过 ulimit。它有两层开关：limits.conf（登录会话）和 systemd（服务进程），改了不生效就是改错了层。
 
@@ -110,7 +120,21 @@ ss -tnp state close-wait | head    # 找出 CLOSE_WAIT 的进程（甩锅给开�
 
 ## 八、TCP 报文头逐字段解剖
 
-0                   1                   2                   3  0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 +-------------------------------+-------------------------------+ |          源端口号 16位         |         目的端口号 16位        | +-------------------------------+-------------------------------+ |                        序号 seq (32位)                        | +---------------------------------------------------------------+ |                        确认号 ack (32位)                      | +-------+-+-+-----------+---------------+-----------------------+ |头长度|保留|URG|ACK|PSH|RST|SYN|FIN|         窗口 16位        | +-------+-+-+-----------+---------------+-----------------------+ |        校验和 16位         |       紧急指针 16位        | +---------------------------------------------------------------+
+```bash
+ 0                   1                   2                   3
+ 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
++-------------------------------+-------------------------------+
+|          源端口号 16位         |         目的端口号 16位        |
++-------------------------------+-------------------------------+
+|                        序号 seq (32位)                        |
++---------------------------------------------------------------+
+|                        确认号 ack (32位)                      |
++-------+-+-+-----------+---------------+-----------------------+
+|头长度|保留|URG|ACK|PSH|RST|SYN|FIN|         窗口 16位        |
++-------+-+-+-----------+---------------+-----------------------+
+|        校验和 16位         |       紧急指针 16位        |
++---------------------------------------------------------------+
+```
 
 | 字段 | 作用（讲人话） | 排错价值 |
 | --- | --- | --- |
@@ -298,15 +322,37 @@ iperf3 -c 192.168.7.52 -t 10    # 客户端：测 10 秒
 
 ### 演练一：网站突然大量 502
 
-现象：监控告警 502 激增，用户打不开页面 ① ss -lntp | grep 9000        # 后端 php-fpm 的 9000 端口没人听了！ ② systemctl status php-fpm    # inactive (dead) —— 服务挂了 ③ dmesg -T | grep -i oom      # 内存耗尽，OOM killer 把 php-fpm 全杀了 修复：systemctl restart php-fpm；限制 php 内存上限；available 加告警 复盘：根因是内存被脚本任务吃光 -> 预防靠内存限制+提前告警，而非重启
+```bash
+现象：监控告警 502 激增，用户打不开页面
+① ss -lntp | grep 9000        # 后端 php-fpm 的 9000 端口没人听了！
+② systemctl status php-fpm    # inactive (dead) —— 服务挂了
+③ dmesg -T | grep -i oom      # 内存耗尽，OOM killer 把 php-fpm 全杀了
+修复：systemctl restart php-fpm；限制 php 内存上限；available 加告警
+复盘：根因是内存被脚本任务吃光 -> 预防靠内存限制+提前告警，而非重启
+```
 
 ### 演练二：SSH 突然连不上，网站却正常
 
-现象：ssh 超时，但网站响应正常（网络和机器都活着） ① ping 服务器      通        # 网络层没问题 ② nc -zv IP 22     拒绝      # 22 端口没监听 -> SSH 服务本身的问题 ③ 控制台登录：systemctl status sshd -> failed ④ sshd -t          # 语法检查：报 /etc/ssh/sshd_config line 23 有错 修复：改回配置 -> systemctl restart sshd -> 新窗口验证能登录 复盘：昨晚有人手改配置没做语法检查就重启 -> 规定 sshd -t 通过才能 restart
+```bash
+现象：ssh 超时，但网站响应正常（网络和机器都活着）
+① ping 服务器      通        # 网络层没问题
+② nc -zv IP 22     拒绝      # 22 端口没监听 -> SSH 服务本身的问题
+③ 控制台登录：systemctl status sshd -> failed
+④ sshd -t          # 语法检查：报 /etc/ssh/sshd_config line 23 有错
+修复：改回配置 -> systemctl restart sshd -> 新窗口验证能登录
+复盘：昨晚有人手改配置没做语法检查就重启 -> 规定 sshd -t 通过才能 restart
+```
 
 ### 演练三：一跑备份业务就卡顿
 
-现象：每天凌晨备份时网站响应慢 10 倍 ① iostat -x 2 5    %util 持续 98%    # 磁盘被打满 ② iotop -oPa       rsync 写入最大     # 元凶是备份任务 ③ sar -u -f /var/log/sa/sa28  凌晨 2 点 wa 飙高，与告警时间吻合 修复：rsync --bwlimit=20000 限速；备份挪到业务量最小的 4 点；独立备份盘 复盘：业务盘和备份盘不分家是根因 -> 长期方案是磁盘读写分离
+```bash
+现象：每天凌晨备份时网站响应慢 10 倍
+① iostat -x 2 5    %util 持续 98%    # 磁盘被打满
+② iotop -oPa       rsync 写入最大     # 元凶是备份任务
+③ sar -u -f /var/log/sa/sa28  凌晨 2 点 wa 飙高，与告警时间吻合
+修复：rsync --bwlimit=20000 限速；备份挪到业务量最小的 4 点；独立备份盘
+复盘：业务盘和备份盘不分家是根因 -> 长期方案是磁盘读写分离
+```
 
 | 演练 | 根因一句话 | 预防措施 |
 | --- | --- | --- |

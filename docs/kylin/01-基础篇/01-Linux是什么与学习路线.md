@@ -134,7 +134,10 @@ CPU 一次性能搬多少数据、能“看到”多大内存，取决于它的�
 
 - uname = unix name，-r 表示只输出内核版本（release）。读法：6.6.0 是内核三段号，-132.0.0.111 是发行方打的补丁序号，oe2403sp3 表示“麒麟 V10 24.03 SP3 专用内核”，x86_64 表示 64 位 Intel/AMD 架构。
 
-[root@jfedu ~]# uname -a Linux jfedu 6.6.0-132.0.0.111.oe2403sp3.x86_64 #1 SMP ... x86_64 x86_64 x86_64 GNU/Linux
+```bash
+[root@jfedu ~]# uname -a
+Linux jfedu 6.6.0-132.0.0.111.oe2403sp3.x86_64 #1 SMP ... x86_64 x86_64 x86_64 GNU/Linux
+```
 
 - -a（all）= 所有信息一次给全：内核名 + 主机名 + 内核版本 + 编译时间 + 硬件架构 + 操作系统。面试常问“怎么查内核版本”，答 uname -r 即可。
 
@@ -142,7 +145,16 @@ CPU 一次性能搬多少数据、能“看到”多大内存，取决于它的�
 
 - hostnamectl = hostname + control，一条命令看全家（主机名/系统/内核/架构/虚拟化），是 0 基础优先记的“懒人款”。改主机名：hostnamectl set-hostname 新名字，重开终端生效。
 
-[root@jfedu ~]# free -h               total   used   free   shared  buff/cache  available Mem:          3.6Gi   0.8Gi  2.4Gi   12Mi      0.4Gi      2.6Gi [root@jfedu ~]# lsblk NAME   MAJ:MIN RM  SIZE RO TYPE MOUNTPOINT sda      8:0    0   40G  0 disk ├─sda1   8:1    0    1G  0 part /boot ├─sda2   8:2    0  39G  0 part /
+```bash
+[root@jfedu ~]# free -h
+              total   used   free   shared  buff/cache  available
+Mem:          3.6Gi   0.8Gi  2.4Gi   12Mi      0.4Gi      2.6Gi
+[root@jfedu ~]# lsblk
+NAME   MAJ:MIN RM  SIZE RO TYPE MOUNTPOINT
+sda      8:0    0   40G  0 disk
+├─sda1   8:1    0    1G  0 part /boot
+├─sda2   8:2    0  39G  0 part /
+```
 
 - free -h：-h 让数字“人类可读”（human），自动把字节换算成 Gi/Mi。total=总内存，available=真正还能用的（关键看它）。lsblk = list block devices，列出磁盘分区树：sda 是 40G 整块硬盘，sda1 挂到 /boot、sda2 挂到 /——正好印证第 02 课的“挂载”概念。
 

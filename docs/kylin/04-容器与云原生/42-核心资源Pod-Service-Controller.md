@@ -19,7 +19,14 @@ tags:
 | readinessProbe 就绪 | 能接客了吗 | 摘出 Service，不接流量 |
 | startupProbe 启动 | 起完了吗（给慢应用宽限） | 成功前不跑另外两个探针 |
 
-livenessProbe:   httpGet: path: /healthz   port: 8080   # 方式1: HTTP 返回 2xx/3xx 算健康   initialDelaySeconds: 10     # 启动后等10秒再开始探测   periodSeconds: 5            # 每5秒探一次   failureThreshold: 3         # 连败3次才判死(防抖) # 其他方式: tcpSocket(端口通即可) exec(命令返回0即健康)
+```bash
+livenessProbe:
+  httpGet: path: /healthz   port: 8080   # 方式1: HTTP 返回 2xx/3xx 算健康
+  initialDelaySeconds: 10     # 启动后等10秒再开始探测
+  periodSeconds: 5            # 每5秒探一次
+  failureThreshold: 3         # 连败3次才判死(防抖)
+# 其他方式: tcpSocket(端口通即可) exec(命令返回0即健康)
+```
 
 ## 二、原理篇：Service 三种类型
 
@@ -29,7 +36,19 @@ livenessProbe:   httpGet: path: /healthz   port: 8080   # 方式1: HTTP 返回 2
 | NodePort | 每节点开 30000-32767 端口 | 临时对外/测试 |
 | LoadBalancer | 云厂商 LB 自动绑定 | 云上正式对外 |
 
-apiVersion: v1 kind: Service metadata: name: web-svc spec:   type: NodePort   selector: app: web          # 按标签找到后端 Pod（必须对上!）   ports:   - port: 80                  # Service 自身端口     targetPort: 8080          # Pod 容器端口     nodePort: 30080           # 节点对外端口(不填随机) kubectl get svc web-svc       # 看 PORT(S) 与 CLUSTER-IP
+```yaml
+apiVersion: v1
+kind: Service
+metadata: name: web-svc
+spec:
+  type: NodePort
+  selector: app: web          # 按标签找到后端 Pod（必须对上!）
+  ports:
+  - port: 80                  # Service 自身端口
+    targetPort: 8080          # Pod 容器端口
+    nodePort: 30080           # 节点对外端口(不填随机)
+kubectl get svc web-svc       # 看 PORT(S) 与 CLUSTER-IP
+```
 
 ## 三、实战篇：Deployment 滚动更新与回滚
 
@@ -73,17 +92,46 @@ kubectl create secret generic db-pass --from-literal=password='Jfedu@123'
 
 ### Pod 资源 requests 与 limits（防一台吃光全节点）
 
-resources:   requests:              # 调度依据：节点至少要有这么多才肯放     cpu: 250m            # 0.25 核（1000m=1核）     memory: 256Mi   limits:                # 硬顶：CPU 超了被限流，内存超了直接 OOMKill     cpu: 500m     memory: 512Mi
+```bash
+resources:
+  requests:              # 调度依据：节点至少要有这么多才肯放
+    cpu: 250m            # 0.25 核（1000m=1核）
+    memory: 256Mi
+  limits:                # 硬顶：CPU 超了被限流，内存超了直接 OOMKill
+    cpu: 500m
+    memory: 512Mi
+```
 
 - 没配 limits 的 Pod 是“无上限选手”——一台失控能拖死整个节点。生产规范：所有容器必须带 requests/limits（可用 LimitRange 强制默认值）。
 
 ### Job 与 CronJob：跑完就退出的一次性任务
 
-kind: Job        # 一次性任务：备份/数据迁移，跑完 Pod 自动完成 kind: CronJob    # 定时任务（相当于 K8s 内置 crontab） spec:   schedule: "30 23 * * *"          # 每天23:30   jobTemplate:     spec:       template:         spec:           containers:           - name: backup             image: mysql:8.4             command: ["sh","-c","mysqldump -h db jfedu | gzip > /bak/jfedu.sql.gz"] kubectl get cronjob; kubectl create job --from=cronjob/db-bak test-run  # 手动触发一次
+```sql
+kind: Job        # 一次性任务：备份/数据迁移，跑完 Pod 自动完成
+kind: CronJob    # 定时任务（相当于 K8s 内置 crontab）
+spec:
+  schedule: "30 23 * * *"          # 每天23:30
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          containers:
+          - name: backup
+            image: mysql:8.4
+            command: ["sh","-c","mysqldump -h db jfedu | gzip > /bak/jfedu.sql.gz"]
+kubectl get cronjob; kubectl create job --from=cronjob/db-bak test-run  # 手动触发一次
+```
 
 ### initContainer：正式容器前的“施工队”
 
-initContainers: - name: wait-db   image: busybox   command: ['sh','-c','until nc -z db 3306; do sleep 2; done'] # 所有 init 容器按顺序成功跑完后主容器才启动—— # 常用：等数据库就绪、下载配置、改目录权限，天然解决启动顺序依赖
+```bash
+initContainers:
+- name: wait-db
+  image: busybox
+  command: ['sh','-c','until nc -z db 3306; do sleep 2; done']
+# 所有 init 容器按顺序成功跑完后主容器才启动——
+# 常用：等数据库就绪、下载配置、改目录权限，天然解决启动顺序依赖
+```
 
 ## 七、原理篇：Pod 生命周期深挖（一个 Pod 的一生）
 
@@ -175,7 +223,15 @@ startupProbe:
 | maxUnavailable | 25% | 同时最多 2~3 个 Pod 处于不可用 |
 | 节奏 | - | 起 3 新 → 等 ready → 杀 3 旧 → 循环，直至全换 |
 
-strategy:   type: RollingUpdate   rollingUpdate:     maxSurge: 1              # 每轮最多多起 1 个（资源紧张就调小）     maxUnavailable: 0        # 一个都不许缺（在线业务必配 0，代价是要多占资源） # maxUnavailable: 0 + maxSurge: 1 = 最稳但最慢最占资源的更新方式 # 反之两者都放开 = 更新快但服务容量有波动——按业务容忍度取舍
+```bash
+strategy:
+  type: RollingUpdate
+  rollingUpdate:
+    maxSurge: 1              # 每轮最多多起 1 个（资源紧张就调小）
+    maxUnavailable: 0        # 一个都不许缺（在线业务必配 0，代价是要多占资源）
+# maxUnavailable: 0 + maxSurge: 1 = 最稳但最慢最占资源的更新方式
+# 反之两者都放开 = 更新快但服务容量有波动——按业务容忍度取舍
+```
 
 - 新 Pod 必须 ready 才算数：滚动更新以 readinessProbe 为节拍器——没配就绪探针的 Deployment，新 Pod 一 Running 就被算成功，坏版本照样上线。
 
@@ -232,7 +288,25 @@ spec:
 
 NodePort 是“四层开洞”，域名、路径、HTTPS 这些七层需求交给 Ingress——它就是集群的统一大门（Nginx/网关形态），把外部流量按规则分发给各 Service：
 
-apiVersion: networking.k8s.io/v1 kind: Ingress metadata: { name: jfedu-ing }  spec:   ingressClassName: nginx        # 使用的 Ingress 控制器   rules:   - host: www.jfedu.com          # 按域名分流     http:       paths:       - path: /         pathType: Prefix         backend: { service: { name: web-svc, port: { number: 80 } } }       - path: /api         pathType: Prefix         backend: { service: { name: api-svc, port: { number: 8080 } } } # 前提：装了 Ingress-nginx 控制器（本质是集群里的 nginx） # 本地测试：curl -H 'Host: www.jfedu.com' <节点IP>   （控制器默认 NodePort 80）
+```yaml
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata: { name: jfedu-ing }
+spec:
+  ingressClassName: nginx        # 使用的 Ingress 控制器
+  rules:
+  - host: www.jfedu.com          # 按域名分流
+    http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend: { service: { name: web-svc, port: { number: 80 } } }
+      - path: /api
+        pathType: Prefix
+        backend: { service: { name: api-svc, port: { number: 8080 } } }
+# 前提：装了 Ingress-nginx 控制器（本质是集群里的 nginx）
+# 本地测试：curl -H 'Host: www.jfedu.com' <节点IP>   （控制器默认 NodePort 80）
+```
 
 | 问题 | 答案 |
 | --- | --- |

@@ -64,7 +64,13 @@ systemctl enable --now zabbix-server zabbix-agent2 httpd php-fpm
 
 ## 四、部署篇：Web 初始化五步
 
-浏览器访问 http://IP/zabbix ① 检查前置条件（PHP 参数全 OK）→ ② 填数据库密码 → ③ 填 Server 名称 ④ 默认账号 Admin / 密码 zabbix（A 大写！）→ ⑤ 登录改密码、界面改中文 验证：Monitoring -> Latest data 能看到本机（zabbix-agent2 已装）的指标
+```bash
+浏览器访问 http://IP/zabbix
+① 检查前置条件（PHP 参数全 OK）→ ② 填数据库密码 → ③ 填 Server 名称
+④ 默认账号 Admin / 密码 zabbix（A 大写！）→ ⑤ 登录改密码、界面改中文
+
+验证：Monitoring -> Latest data 能看到本机（zabbix-agent2 已装）的指标
+```
 
 ## 五、故障排查篇（现象→原因→解决）
 

@@ -171,7 +171,30 @@ systemctl restart filebeat
 
 processors 让 Filebeat 在发送前就地做轻加工：打标签、丢噪音、展开 JSON、合并堆栈。原则：轻活自己干，重活（正则）留给 Logstash。
 
-filebeat.inputs: - type: filestream   id: app-logs   paths: [ "/var/log/myapp/*.log" ]   processors:     # 1) add_fields：全局打业务标签，看板按 env/team 筛选     - add_fields: { fields: { env: prod, team: ops } }     # 2) drop_event：条件丢弃，健康检查日志不过网     - drop_event:         when: { contains: { message: "healthcheck" } }     # 3) decode_json_fields：JSON 字符串就地展开成字段     - decode_json_fields:         fields: [ "message" ]      # 展开哪个源字段         target: ""                  # 空串 = 字段放到顶层     # 4) add_host_metadata：自动补主机名/IP/系统版本     - add_host_metadata: ~     # 5) multiline：Java 堆栈在采集端合并（比 Logstash 端省资源）     - multiline:         type: pattern         pattern: '^\d{4}-'         negate: true         match: after               # 不匹配的行挂在上一条之后
+```bash
+filebeat.inputs:
+- type: filestream
+  id: app-logs
+  paths: [ "/var/log/myapp/*.log" ]
+  processors:
+    # 1) add_fields：全局打业务标签，看板按 env/team 筛选
+    - add_fields: { fields: { env: prod, team: ops } }
+    # 2) drop_event：条件丢弃，健康检查日志不过网
+    - drop_event:
+        when: { contains: { message: "healthcheck" } }
+    # 3) decode_json_fields：JSON 字符串就地展开成字段
+    - decode_json_fields:
+        fields: [ "message" ]      # 展开哪个源字段
+        target: ""                  # 空串 = 字段放到顶层
+    # 4) add_host_metadata：自动补主机名/IP/系统版本
+    - add_host_metadata: ~
+    # 5) multiline：Java 堆栈在采集端合并（比 Logstash 端省资源）
+    - multiline:
+        type: pattern
+        pattern: '^\d{4}-'
+        negate: true
+        match: after               # 不匹配的行挂在上一条之后
+```
 
 | processor | 干什么 | when 条件写法举例 |
 | --- | --- | --- |
@@ -354,7 +377,19 @@ filebeat setup --dashboards
 
 ### 16.2 processors：在 Filebeat 端就地加工
 
-filebeat.inputs:   - type: filestream     id: app-logs     paths: [ "/var/log/myapp/*.log" ]     processors:       - add_fields: { fields: { env: prod, team: ops } }   # 全局打标签，方便按团队筛       - drop_event:                                        # 丢弃没用的心跳日志，省带宽           when:             contains: { message: "healthcheck" }       - decode_json_fields: { fields: ["message"], target: "" }  # JSON 日志就地展开       - add_host_metadata: ~                                # 自动补主机 IP/系统信息
+```bash
+filebeat.inputs:
+  - type: filestream
+    id: app-logs
+    paths: [ "/var/log/myapp/*.log" ]
+    processors:
+      - add_fields: { fields: { env: prod, team: ops } }   # 全局打标签，方便按团队筛
+      - drop_event:                                        # 丢弃没用的心跳日志，省带宽
+          when:
+            contains: { message: "healthcheck" }
+      - decode_json_fields: { fields: ["message"], target: "" }  # JSON 日志就地展开
+      - add_host_metadata: ~                                # 自动补主机 IP/系统信息
+```
 
 | 能力 | 手写 input + Logstash | modules + processors |
 | --- | --- | --- |

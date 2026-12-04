@@ -35,7 +35,13 @@ tags:
 | xfs | 大文件性能好、支持超大分区，麒麟 V10/RHEL 默认 | 本课程默认，不用纠结 |
 | ext4 | 老牌稳定、小文件表现好 | 也常见，两者都完全够用 |
 
-[root@jfedu ~]# df -hT Filesystem     Type  Size  Used Avail Use% Mounted on /dev/sda2      xfs    39G  3.2G   36G   9% / /dev/sda1      xfs   1014M  203M  812M  20% /boot tmpfs          tmpfs  1.8G     0  1.8G   0% /dev/shm
+```bash
+[root@jfedu ~]# df -hT
+Filesystem     Type  Size  Used Avail Use% Mounted on
+/dev/sda2      xfs    39G  3.2G   36G   9% /
+/dev/sda1      xfs   1014M  203M  812M  20% /boot
+tmpfs          tmpfs  1.8G     0  1.8G   0% /dev/shm
+```
 
 - df = disk free，-h 人类可读，-T 连文件系统类型一起显示。逐列读：Filesystem=分区设备名，Type=xfs，Size/Used/Avail=总量/已用/可用，Use%=使用率，Mounted on=挂到哪个目录。运维每天盯 Use%，超过 80% 就要处理了。
 
@@ -71,7 +77,11 @@ tags:
 
 游戏的存档功能你一定懂：VMware 快照 = 把虚拟机当前完整状态拍一张“照片”，之后随便折腾（装错包、改崩配置），一键回到拍照那一刻。学 Linux 必开这个功能：
 
-拍快照：VMware 菜单 虚拟机 -> 快照 -> 拍摄快照（命名如 24.03-装机完成） 搞崩了：虚拟机 -> 快照 -> 恢复到快照 -> 十秒回到出厂状态 建议节奏：装完系统拍一次 / 装完常用软件拍一次 / 每个大实验开始前拍一次
+```bash
+拍快照：VMware 菜单 虚拟机 -> 快照 -> 拍摄快照（命名如 24.03-装机完成）
+搞崩了：虚拟机 -> 快照 -> 恢复到快照 -> 十秒回到出厂状态
+建议节奏：装完系统拍一次 / 装完常用软件拍一次 / 每个大实验开始前拍一次
+```
 
 - 注意：快照不是备份！它依赖原虚拟机文件，虚拟机目录删了快照也没了。重要数据仍要拷出来另存。
 

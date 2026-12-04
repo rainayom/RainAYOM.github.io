@@ -99,7 +99,14 @@ server {
 
 ### try_files：前端路由与优雅降级神器
 
-location / {     root /data/www/a;     try_files $uri $uri/ /index.html;   # 依次找：文件→目录→兜底首页 } # 用途1：Vue/React 单页应用刷新 404 的标准解法 # 用途2：图片找不到时兜底占位图，避免一堆 404
+```nginx
+location / {
+    root /data/www/a;
+    try_files $uri $uri/ /index.html;   # 依次找：文件→目录→兜底首页
+}
+# 用途1：Vue/React 单页应用刷新 404 的标准解法
+# 用途2：图片找不到时兜底占位图，避免一堆 404
+```
 
 ### 访问控制与基础认证
 

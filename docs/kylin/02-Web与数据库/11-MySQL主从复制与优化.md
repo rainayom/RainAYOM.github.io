@@ -95,7 +95,12 @@ enforce_gtid_consistency=ON
 
 ### 从库保护：只读 + 延迟从库
 
-SET GLOBAL super_read_only=1;    # 从库设只读(超级用户也写不了)——防“手滑写从库” # 延迟从库：故意落后 1 小时，主库误删表时还有 1 小时窗口来救数据 CHANGE REPLICATION SOURCE TO SOURCE_DELAY=3600;   # 秒
+```sql
+SET GLOBAL super_read_only=1;    # 从库设只读(超级用户也写不了)——防“手滑写从库”
+
+# 延迟从库：故意落后 1 小时，主库误删表时还有 1 小时窗口来救数据
+CHANGE REPLICATION SOURCE TO SOURCE_DELAY=3600;   # 秒
+```
 
 ### 生产备份策略（3-2-1 思想落地）
 

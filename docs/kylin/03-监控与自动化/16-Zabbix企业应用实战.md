@@ -22,7 +22,16 @@ tags:
 
 ## 二、实战篇：邮件报警全流程（对着点）
 
-① Alerts -> Media types -> Email：填 SMTP 服务器/端口(465)/账号/授权码    测试按钮 Test 发一封给自己，收到=媒介通 ② Users -> Admin -> Media：绑定收件邮箱，设置接收时段 1-7,00:00-24:00 ③ Alerts -> Actions -> Trigger actions -> 创建：    条件：Trigger severity >= Warning    操作：发给用户组 Zabbix administrators，用 Email 媒介 ④ 制造故障验证：在被监控机 systemctl stop zabbix-agent2    几分钟后收信："zabbix agent is not available" -> 修好再收一封 RESOLVED
+```bash
+① Alerts -> Media types -> Email：填 SMTP 服务器/端口(465)/账号/授权码
+   测试按钮 Test 发一封给自己，收到=媒介通
+② Users -> Admin -> Media：绑定收件邮箱，设置接收时段 1-7,00:00-24:00
+③ Alerts -> Actions -> Trigger actions -> 创建：
+   条件：Trigger severity >= Warning
+   操作：发给用户组 Zabbix administrators，用 Email 媒介
+④ 制造故障验证：在被监控机 systemctl stop zabbix-agent2
+   几分钟后收信："zabbix agent is not available" -> 修好再收一封 RESOLVED
+```
 
 - 报警闭环标志：既有 PROBLEM 告警、又有 RESOLVED 恢复通知。只有报没有好，半夜会被吓死。
 
@@ -100,7 +109,12 @@ systemctl restart zabbix-agent2
 
 ### 维护窗口（变更期间免打扰）
 
-Data collection -> Maintenance：建维护期   时间：周日凌晨 2:00-6:00；主机：db 组   类型：不采集数据 / 照采不告警（推荐后者，图表不断档） # 月度例行维护前先建窗口，不然告警风暴半夜轰炸全员
+```bash
+Data collection -> Maintenance：建维护期
+  时间：周日凌晨 2:00-6:00；主机：db 组
+  类型：不采集数据 / 照采不告警（推荐后者，图表不断档）
+# 月度例行维护前先建窗口，不然告警风暴半夜轰炸全员
+```
 
 | 再补三个高频坑 | 原因 | 解决 |
 | --- | --- | --- |
