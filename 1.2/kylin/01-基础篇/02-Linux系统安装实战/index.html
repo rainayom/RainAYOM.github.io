@@ -4782,16 +4782,49 @@ tmpfs<span class="w">          </span>tmpfs<span class="w">  </span><span class=
 </ul>
 <h2 id="vmware">三、安装篇：创建虚拟机（VMware，每一步为什么）<a class="headerlink" href="#vmware" title="Permanent link">&para;</a></h2>
 <p>先在 Windows/Mac 上用 VMware 虚拟出一台“电脑”，随坏随删随重建，是 0 基础练手最安全的方式：</p>
-<p>1) 新建虚拟机 -&gt; 典型 -&gt; 稍后安装操作系统    # “稍后安装”= 先把空电脑造好再插系统盘，避免 VMware 的“简易安装”跳过分区步骤 2) 客户机操作系统：Linux / Other Linux 5.x kernel 64位    # 告诉 VMware 这是 64 位 Linux，它才会给你 64 位虚拟硬件 3) CPU 2核 / 内存 2~4G / 磁盘 40G    # 40G 只是“上限额度”，实际用多少占多少，不心疼 4) 网络适配器：NAT    # NAT=虚拟机通过宿主机上网，像员工蹭公司 WiFi，不用自己拉网线，最省心 5) CD/DVD：指定 麒麟 V10-24.03-x86_64.iso，勾选“启动时连接”    # ISO 文件就是“系统光盘”，勾选连接=开机时光驱里有盘</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code><span class="m">1</span><span class="o">)</span><span class="w"> </span>新建虚拟机<span class="w"> </span>-&gt;<span class="w"> </span>典型<span class="w"> </span>-&gt;<span class="w"> </span>稍后安装操作系统
+<span class="c1"># “稍后安装”= 先把空电脑造好再插系统盘，避免 VMware 的“简易安装”跳过分区步骤</span>
+<span class="m">2</span><span class="o">)</span><span class="w"> </span>客户机操作系统：Linux<span class="w"> </span>/<span class="w"> </span>Other<span class="w"> </span>Linux<span class="w"> </span><span class="m">5</span>.x<span class="w"> </span>kernel<span class="w"> </span>64位
+<span class="c1"># 告诉 VMware 这是 64 位 Linux，它才会给你 64 位虚拟硬件</span>
+<span class="m">3</span><span class="o">)</span><span class="w"> </span>CPU<span class="w"> </span>2核<span class="w"> </span>/<span class="w"> </span>内存<span class="w"> </span><span class="m">2</span>~4G<span class="w"> </span>/<span class="w"> </span>磁盘<span class="w"> </span>40G
+<span class="c1"># 40G 只是“上限额度”，实际用多少占多少，不心疼</span>
+<span class="m">4</span><span class="o">)</span><span class="w"> </span>网络适配器：NAT
+<span class="c1"># NAT=虚拟机通过宿主机上网，像员工蹭公司 WiFi，不用自己拉网线，最省心</span>
+<span class="m">5</span><span class="o">)</span><span class="w"> </span>CD/DVD：指定<span class="w"> </span>麒麟<span class="w"> </span>V10-24.03-x86_64.iso，勾选“启动时连接”
+<span class="c1"># ISO 文件就是“系统光盘”，勾选连接=开机时光驱里有盘</span>
+</code></pre></div>
+
 <p><img alt="Linux系统安装实战" src="../../images/02/image1.png" /></p>
 <p>图：安装流程总览</p>
 <h2 id="v10-2403">四、实战篇：麒麟 V10 24.03 安装图解（每一步在做什么）<a class="headerlink" href="#v10-2403" title="Permanent link">&para;</a></h2>
-<p>① 启动虚拟机 -&gt; 选 Install 麒麟 V10 24.03    # 界面里还有一个 Test 选项：先检测安装介质有没有坏，光盘时代常用，ISO 直接装可跳过 ② 语言：中文-简体中国 ③ 安装目的地：自定义分区 -&gt; 标准分区    # 一定要选“自定义”，亲手分一次区，这是本课核心考点    # +号依次添加：/boot 1G、swap 4G、/ 不填大小(吃掉剩余全部) ④ 软件选择：最小安装    # 最小安装=毛坯房，没有图形界面，只有最核心组件——服务器本来就没显示器，练的就是命令行 ⑤ root 密码：设置并勾选“允许 root 使用 SSH 密码登录”（实验环境）    # 生产环境严禁 root 远程密码登录，实验机为了方便先打开 ⑥ 网络和主机名：打开网卡开关，主机名设为 jfedu    # 不打开网卡=装完没网，这是新手第一大坑 ⑦ 开始安装 -&gt; 重启 -&gt; 用 root + 你设的密码登录</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code>①<span class="w"> </span>启动虚拟机<span class="w"> </span>-&gt;<span class="w"> </span>选<span class="w"> </span>Install<span class="w"> </span>麒麟<span class="w"> </span>V10<span class="w"> </span><span class="m">24</span>.03
+<span class="c1"># 界面里还有一个 Test 选项：先检测安装介质有没有坏，光盘时代常用，ISO 直接装可跳过</span>
+②<span class="w"> </span>语言：中文-简体中国
+③<span class="w"> </span>安装目的地：自定义分区<span class="w"> </span>-&gt;<span class="w"> </span>标准分区
+<span class="c1"># 一定要选“自定义”，亲手分一次区，这是本课核心考点</span>
+<span class="c1"># +号依次添加：/boot 1G、swap 4G、/ 不填大小(吃掉剩余全部)</span>
+④<span class="w"> </span>软件选择：最小安装
+<span class="c1"># 最小安装=毛坯房，没有图形界面，只有最核心组件——服务器本来就没显示器，练的就是命令行</span>
+⑤<span class="w"> </span>root<span class="w"> </span>密码：设置并勾选“允许<span class="w"> </span>root<span class="w"> </span>使用<span class="w"> </span>SSH<span class="w"> </span>密码登录”（实验环境）
+<span class="c1"># 生产环境严禁 root 远程密码登录，实验机为了方便先打开</span>
+⑥<span class="w"> </span>网络和主机名：打开网卡开关，主机名设为<span class="w"> </span>jfedu
+<span class="c1"># 不打开网卡=装完没网，这是新手第一大坑</span>
+⑦<span class="w"> </span>开始安装<span class="w"> </span>-&gt;<span class="w"> </span>重启<span class="w"> </span>-&gt;<span class="w"> </span>用<span class="w"> </span>root<span class="w"> </span>+<span class="w"> </span>你设的密码登录
+</code></pre></div>
+
 <ul>
 <li>通用：麒麟 V10 9 安装界面与 麒麟 V10 几乎一致（都用 Anaconda 安装器），按同样分区方案操作即可。</li>
 </ul>
 <h3 id="41">4.1 安装后验证（输出逐行解读）<a class="headerlink" href="#41" title="Permanent link">&para;</a></h3>
-<p>[root@jfedu ~]# cat /etc/os-release NAME="麒麟 V10"        &lt;- 系统是 麒麟 V10，说明装对了 VERSION="24.03 (LTS-SP3)" &lt;- 版本也对 [root@jfedu ~]# ip addr show ens33 | grep inet     inet 192.168.7.50/24 ...   &lt;- 有 IP 说明网卡开了、拿到了地址 [root@jfedu ~]# ping -c2 192.168.7.2 64 bytes from 192.168.7.2: icmp_seq=1 ttl=64 time=0.3 ms   &lt;- 网关能 ping 通=内网正常</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code><span class="o">[</span>root@jfedu<span class="w"> </span>~<span class="o">]</span><span class="c1"># cat /etc/os-release</span>
+<span class="nv">NAME</span><span class="o">=</span><span class="s2">"麒麟 V10"</span><span class="w">                          </span>&lt;-<span class="w"> </span>系统是<span class="w"> </span>麒麟<span class="w"> </span>V10，说明装对了
+<span class="nv">VERSION</span><span class="o">=</span><span class="s2">"24.03 (LTS-SP3)"</span><span class="w">                </span>&lt;-<span class="w"> </span>版本也对
+<span class="o">[</span>root@jfedu<span class="w"> </span>~<span class="o">]</span><span class="c1"># ip addr show ens33 | grep inet</span>
+<span class="w">    </span>inet<span class="w"> </span><span class="m">192</span>.168.7.50/24<span class="w"> </span>...<span class="w">             </span>&lt;-<span class="w"> </span>有<span class="w"> </span>IP<span class="w"> </span>说明网卡开了、拿到了地址
+<span class="o">[</span>root@jfedu<span class="w"> </span>~<span class="o">]</span><span class="c1"># ping -c2 192.168.7.2</span>
+<span class="m">64</span><span class="w"> </span>bytes<span class="w"> </span>from<span class="w"> </span><span class="m">192</span>.168.7.2:<span class="w"> </span><span class="nv">icmp_seq</span><span class="o">=</span><span class="m">1</span><span class="w"> </span><span class="nv">ttl</span><span class="o">=</span><span class="m">64</span><span class="w"> </span><span class="nv">time</span><span class="o">=</span><span class="m">0</span>.3<span class="w"> </span>ms<span class="w">   </span>&lt;-<span class="w"> </span>网关能<span class="w"> </span>ping<span class="w"> </span><span class="nv">通</span><span class="o">=</span>内网正常
+</code></pre></div>
+
 <ul>
 <li>ip addr show ens33：查看名为 ens33 的网卡信息（ens33 是 VMware 虚拟网卡的默认名字）；grep inet 只过滤出带 IP 的行。-c2 表示 ping 2 个包就停，不会一直 ping 下去刷屏。</li>
 </ul>

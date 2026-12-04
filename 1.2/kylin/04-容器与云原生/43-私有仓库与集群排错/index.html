@@ -5280,7 +5280,16 @@ journalctl<span class="w"> </span>--vacuum-size<span class="o">=</span>500M<span
 </table>
 <h2 id="a">附录A：三大高频故障完整定位链（现场剧本级）<a class="headerlink" href="#a" title="Permanent link">&para;</a></h2>
 <h3 id="imagepullbackoff">剧本一：ImagePullBackOff（十有八九是凭证与名字）<a class="headerlink" href="#imagepullbackoff" title="Permanent link">&para;</a></h3>
-<p>① kubectl describe pod web -n prod | grep -A5 Events    Failed to pull image "192.168.7.50/jfedu/nginx:v1": not found ② 节点上手工复现（绕过 K8s 直查）：    crictl pull 192.168.7.50/jfedu/nginx:v1    → unauthorized: authentication required   ← 定性：凭证问题 ③ 查 Secret 是否在同 ns、账号密码是否正确、Harbor 项目是否私有 ④ 修好凭证后 delete pod 让它重建拉取 # 若报 not found 而非 unauthorized → 镜像名/tag 写错，去 Harbor 页面核对</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code>①<span class="w"> </span>kubectl<span class="w"> </span>describe<span class="w"> </span>pod<span class="w"> </span>web<span class="w"> </span>-n<span class="w"> </span>prod<span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span>-A5<span class="w"> </span>Events
+Failed<span class="w"> </span>to<span class="w"> </span>pull<span class="w"> </span>image<span class="w"> </span><span class="s2">"192.168.7.50/jfedu/nginx:v1"</span>:<span class="w"> </span>not<span class="w"> </span>found
+②<span class="w"> </span>节点上手工复现（绕过<span class="w"> </span>K8s<span class="w"> </span>直查）：
+crictl<span class="w"> </span>pull<span class="w"> </span><span class="m">192</span>.168.7.50/jfedu/nginx:v1
+→<span class="w"> </span>unauthorized:<span class="w"> </span>authentication<span class="w"> </span>required<span class="w">   </span>←<span class="w"> </span>定性：凭证问题
+③<span class="w"> </span>查<span class="w"> </span>Secret<span class="w"> </span>是否在同<span class="w"> </span>ns、账号密码是否正确、Harbor<span class="w"> </span>项目是否私有
+④<span class="w"> </span>修好凭证后<span class="w"> </span>delete<span class="w"> </span>pod<span class="w"> </span>让它重建拉取
+<span class="c1"># 若报 not found 而非 unauthorized → 镜像名/tag 写错，去 Harbor 页面核对</span>
+</code></pre></div>
+
 <h3 id="crashloopbackoff">剧本二：CrashLoopBackOff（应用自己起不来）<a class="headerlink" href="#crashloopbackoff" title="Permanent link">&para;</a></h3>
 <div class="codehilite" data-lang="bash"><pre><span></span><code>①<span class="w"> </span>kubectl<span class="w"> </span>logs<span class="w"> </span>web<span class="w"> </span>-f<span class="w"> </span>--previous<span class="w">        </span><span class="c1"># 上一次崩溃前的日志</span>
 <span class="w">   </span>panic:<span class="w"> </span>failed<span class="w"> </span>to<span class="w"> </span>connect<span class="w"> </span>db:3306<span class="w">     </span>←<span class="w"> </span>定性：连不上数据库

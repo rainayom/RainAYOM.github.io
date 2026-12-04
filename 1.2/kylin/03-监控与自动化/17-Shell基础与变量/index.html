@@ -4707,7 +4707,17 @@
 <ul>
 <li>把一串命令按逻辑写进文件，一次执行 = Shell 脚本。类比：把菜谱写下来（食材步骤），以后每次照着做，不用现想——这就是自动化。</li>
 </ul>
-<p>[root@jfedu ~]# vim first.sh #!/bin/bash                    # Shebang：指定解释器，必须有 # 作者：jfedu  用途：第一个脚本   # 注释以#开头 echo "Hello, Kylin" date [root@jfedu ~]# chmod +x first.sh     # 三种执行方式： [root@jfedu ~]# ./first.sh            # ① 需要执行权限 [root@jfedu ~]# bash first.sh         # ② 不需要权限（新开子bash） [root@jfedu ~]# source first.sh       # ③ 在当前shell执行（变量会留下）</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code><span class="o">[</span>root@jfedu<span class="w"> </span>~<span class="o">]</span><span class="c1"># vim first.sh</span>
+<span class="c1">#!/bin/bash                    # Shebang：指定解释器，必须有</span>
+<span class="c1"># 作者：jfedu  用途：第一个脚本   # 注释以#开头</span>
+<span class="nb">echo</span><span class="w"> </span><span class="s2">"Hello, Kylin"</span>
+date
+<span class="o">[</span>root@jfedu<span class="w"> </span>~<span class="o">]</span><span class="c1"># chmod +x first.sh     # 三种执行方式：</span>
+<span class="o">[</span>root@jfedu<span class="w"> </span>~<span class="o">]</span><span class="c1"># ./first.sh            # ① 需要执行权限</span>
+<span class="o">[</span>root@jfedu<span class="w"> </span>~<span class="o">]</span><span class="c1"># bash first.sh         # ② 不需要权限（新开子bash）</span>
+<span class="o">[</span>root@jfedu<span class="w"> </span>~<span class="o">]</span><span class="c1"># source first.sh       # ③ 在当前shell执行（变量会留下）</span>
+</code></pre></div>
+
 <h2 id="_1">二、原理篇：系统变量（脚本里的“填空题”）<a class="headerlink" href="#_1" title="Permanent link">&para;</a></h2>
 <table>
 <thead>

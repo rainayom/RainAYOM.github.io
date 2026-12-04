@@ -4990,7 +4990,15 @@
 </table>
 <h2 id="_2">三、实战篇：查询系统版本（真实环境输出，逐行解读）<a class="headerlink" href="#_2" title="Permanent link">&para;</a></h2>
 <p>拿到一台服务器，第一件事永远是确认“它是什么系统、什么内核、什么架构”——就像医生看病先量体温血压。下面命令在我们的 麒麟 V10 24.03 实验机上真实执行过：</p>
-<p>[root@jfedu ~]# cat /etc/os-release NAME="麒麟 V10" VERSION="24.03 (LTS-SP3)" ID=麒麟 V10 VERSION_ID="24.03" PRETTY_NAME="麒麟 V10 24.03 (LTS-SP3)" ANSI_COLOR="0;31"</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code><span class="o">[</span>root@jfedu<span class="w"> </span>~<span class="o">]</span><span class="c1"># cat /etc/os-release</span>
+<span class="nv">NAME</span><span class="o">=</span><span class="s2">"麒麟 V10"</span>
+<span class="nv">VERSION</span><span class="o">=</span><span class="s2">"24.03 (LTS-SP3)"</span>
+<span class="nv">ID</span><span class="o">=</span>麒麟<span class="w"> </span>V10
+<span class="nv">VERSION_ID</span><span class="o">=</span><span class="s2">"24.03"</span>
+<span class="nv">PRETTY_NAME</span><span class="o">=</span><span class="s2">"麒麟 V10 24.03 (LTS-SP3)"</span>
+<span class="nv">ANSI_COLOR</span><span class="o">=</span><span class="s2">"0;31"</span>
+</code></pre></div>
+
 <ul>
 <li>
 <p>第一行 [root@jfedu ~]# 是命令提示符：root=当前登录用户（最高管理员），jfedu=主机名，~=当前在家目录，#=管理员提示符（普通用户显示 $）。</p>
@@ -5013,7 +5021,13 @@ Linux<span class="w"> </span>jfedu<span class="w"> </span><span class="m">6</spa
 <ul>
 <li>-a（all）= 所有信息一次给全：内核名 + 主机名 + 内核版本 + 编译时间 + 硬件架构 + 操作系统。面试常问“怎么查内核版本”，答 uname -r 即可。</li>
 </ul>
-<p>[root@jfedu ~]# hostnamectl    Static hostname: jfedu          &lt;- 主机名（给机器起的名字）          Operating System: 麒麟 V10 24.03 (LTS-SP3)             Architecture: x86-64   &lt;- 架构，确认是 64 位        Virtualization: vmware      &lt;- 跑在 VMware 虚拟机里</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code><span class="o">[</span>root@jfedu<span class="w"> </span>~<span class="o">]</span><span class="c1"># hostnamectl</span>
+Static<span class="w"> </span>hostname:<span class="w"> </span>jfedu<span class="w">          </span>&lt;-<span class="w"> </span>主机名（给机器起的名字）
+Operating<span class="w"> </span>System:<span class="w"> </span>麒麟<span class="w"> </span>V10<span class="w"> </span><span class="m">24</span>.03<span class="w"> </span><span class="o">(</span>LTS-SP3<span class="o">)</span>
+Architecture:<span class="w"> </span>x86-64<span class="w">   </span>&lt;-<span class="w"> </span>架构，确认是<span class="w"> </span><span class="m">64</span><span class="w"> </span>位
+Virtualization:<span class="w"> </span>vmware<span class="w">      </span>&lt;-<span class="w"> </span>跑在<span class="w"> </span>VMware<span class="w"> </span>虚拟机里
+</code></pre></div>
+
 <ul>
 <li>hostnamectl = hostname + control，一条命令看全家（主机名/系统/内核/架构/虚拟化），是 0 基础优先记的“懒人款”。改主机名：hostnamectl set-hostname 新名字，重开终端生效。</li>
 </ul>

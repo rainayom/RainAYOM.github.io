@@ -5114,10 +5114,29 @@ Startup<span class="w"> </span>finished<span class="w"> </span><span class="k">i
 <h2 id="nmcli-nmtui">八、配置篇：网络配置三种方式逐个过（nmcli / nmtui / 配置文件）<a class="headerlink" href="#nmcli-nmtui" title="Permanent link">&para;</a></h2>
 <p>主线是 nmcli，这里补全另外两种。三种方式最终效果一样——都是让 NetworkManager 把网卡配好，选顺手的用：</p>
 <h3 id="81-nmtui">8.1 nmtui：伪图形界面（怕命令的同学先用它）<a class="headerlink" href="#81-nmtui" title="Permanent link">&para;</a></h3>
-<p>[root@jfedu ~]# nmtui # 弹出蓝色文本菜单（支持鼠标点击） # 1) 选“编辑连接” -&gt; 选中 ens33 -&gt; 编辑 # 2) IPv4 配置选“手动” -&gt; 显示 -&gt; 填地址 192.168.7.50/24、网关 192.168.7.2、DNS 223.5.5.5 # 3) 勾选“自动连接” -&gt; 确定 -&gt; 返回主菜单选“启用连接”，先停用再启用一次 # 本质：nmtui 就是给 nmcli 套了个菜单壳，结果完全相同</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code><span class="o">[</span>root@jfedu<span class="w"> </span>~<span class="o">]</span><span class="c1"># nmtui</span>
+<span class="c1"># 弹出蓝色文本菜单（支持鼠标点击）</span>
+<span class="c1"># 1) 选“编辑连接” -&gt; 选中 ens33 -&gt; 编辑</span>
+<span class="c1"># 2) IPv4 配置选“手动” -&gt; 显示 -&gt; 填地址 192.168.7.50/24、网关 192.168.7.2、DNS 223.5.5.5</span>
+<span class="c1"># 3) 勾选“自动连接” -&gt; 确定 -&gt; 返回主菜单选“启用连接”，先停用再启用一次</span>
+<span class="c1"># 本质：nmtui 就是给 nmcli 套了个菜单壳，结果完全相同</span>
+</code></pre></div>
+
 <h3 id="82">8.2 配置文件：看懂它，批量配网才不懵<a class="headerlink" href="#82" title="Permanent link">&para;</a></h3>
 <p>新系统里每块网卡的配置落在 /etc/NetworkManager/system-connections/ 目录（老系统是 /etc/sysconfig/network-scripts/ifcfg-*，字段思想一样，老文章别慌）：</p>
-<p>[root@jfedu ~]# vim /etc/NetworkManager/system-connections/ens33.nmconnection [connection] id=ens33                      # 连接名 type=ethernet                 # 以太网 autoconnect=true              # 开机自动连接 [ipv4] method=manual                 # manual=静态，auto=DHCP 自动获取 address1=192.168.7.50/24,192.168.7.2    # 地址/掩码,网关 dns=223.5.5.5;114.114.114.114; # 手改文件后必须让 NM 重读并应用： nmcli con reload &amp;&amp; nmcli con up ens33</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code><span class="o">[</span>root@jfedu<span class="w"> </span>~<span class="o">]</span><span class="c1"># vim /etc/NetworkManager/system-connections/ens33.nmconnection</span>
+<span class="o">[</span>connection<span class="o">]</span>
+<span class="nv">id</span><span class="o">=</span>ens33<span class="w">                      </span><span class="c1"># 连接名</span>
+<span class="nv">type</span><span class="o">=</span>ethernet<span class="w">                 </span><span class="c1"># 以太网</span>
+<span class="nv">autoconnect</span><span class="o">=</span><span class="nb">true</span><span class="w">              </span><span class="c1"># 开机自动连接</span>
+<span class="o">[</span>ipv4<span class="o">]</span>
+<span class="nv">method</span><span class="o">=</span>manual<span class="w">                 </span><span class="c1"># manual=静态，auto=DHCP 自动获取</span>
+<span class="nv">address1</span><span class="o">=</span><span class="m">192</span>.168.7.50/24,192.168.7.2<span class="w">    </span><span class="c1"># 地址/掩码,网关</span>
+<span class="nv">dns</span><span class="o">=</span><span class="m">223</span>.5.5.5<span class="p">;</span><span class="m">114</span>.114.114.114<span class="p">;</span>
+<span class="c1"># 手改文件后必须让 NM 重读并应用：</span>
+nmcli<span class="w"> </span>con<span class="w"> </span>reload<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>nmcli<span class="w"> </span>con<span class="w"> </span>up<span class="w"> </span>ens33
+</code></pre></div>
+
 <table>
 <thead>
 <tr>
@@ -5235,7 +5254,14 @@ Startup<span class="w"> </span>finished<span class="w"> </span><span class="k">i
 </tr>
 </tbody>
 </table>
-<p>[root@jfedu ~]# ping -c3 192.168.7.2 64 bytes from 192.168.7.2: icmp_seq=1 ttl=64 time=0.312 ms # 64 bytes=回包大小；icmp_seq=第几个包；ttl=存活跳数；time=往返延迟 --- 192.168.7.2 ping statistics --- 3 packets transmitted, 3 received, 0% packet loss, time 2003ms # 3 发 3 收 0% 丢包 = 线路健康；丢包率是判断网络质量的第一指标</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code><span class="o">[</span>root@jfedu<span class="w"> </span>~<span class="o">]</span><span class="c1"># ping -c3 192.168.7.2</span>
+<span class="m">64</span><span class="w"> </span>bytes<span class="w"> </span>from<span class="w"> </span><span class="m">192</span>.168.7.2:<span class="w"> </span><span class="nv">icmp_seq</span><span class="o">=</span><span class="m">1</span><span class="w"> </span><span class="nv">ttl</span><span class="o">=</span><span class="m">64</span><span class="w"> </span><span class="nv">time</span><span class="o">=</span><span class="m">0</span>.312<span class="w"> </span>ms
+<span class="c1"># 64 bytes=回包大小；icmp_seq=第几个包；ttl=存活跳数；time=往返延迟</span>
+---<span class="w"> </span><span class="m">192</span>.168.7.2<span class="w"> </span>ping<span class="w"> </span>statistics<span class="w"> </span>---
+<span class="m">3</span><span class="w"> </span>packets<span class="w"> </span>transmitted,<span class="w"> </span><span class="m">3</span><span class="w"> </span>received,<span class="w"> </span><span class="m">0</span>%<span class="w"> </span>packet<span class="w"> </span>loss,<span class="w"> </span><span class="nb">time</span><span class="w"> </span>2003ms
+<span class="c1"># 3 发 3 收 0% 丢包 = 线路健康；丢包率是判断网络质量的第一指标</span>
+</code></pre></div>
+
 <ul>
 <li>ttl 彩蛋：每经过一个路由器 ttl 减 1：本机 ping 网关 ttl=64（一跳没走）；ping 公网若 ttl=53，说明路上过了 11 个路由器。看到 ttl 就能大致猜目标远近。</li>
 </ul>
@@ -5283,7 +5309,18 @@ Startup<span class="w"> </span>finished<span class="w"> </span><span class="k">i
 <p>名字只是外号：面试被问 ens33 与 eth0 的区别，答“命名来源不同，配置方式完全相同”即可，不必背诵完整规则。</p>
 <h2 id="_6">十一、实战篇：网络排错五步法（从近到远带案例）<a class="headerlink" href="#_6" title="Permanent link">&para;</a></h2>
 <p>把前面的四步法升级成五步：加上“本机协议栈”和“对端服务”两头，覆盖所有场景。原则只有一条——从近到远，先自己后别人：</p>
-<p>第 1 步 本机网卡:   ip -br addr; nmcli device status                    # 没拿到 IP / DOWN -&gt; nmcli con up ens33 第 2 步 本机协议栈:  ping -c2 127.0.0.1                    # 回环地址都不通 = 本机 TCP/IP 栈异常（罕见） 第 3 步 网关/内网:   ping -c2 192.168.7.2                    # 网关不通 -&gt; 虚拟网络模式/交换机/线缆问题 第 4 步 公网路由:    ping -c2 223.5.5.5; traceroute -n 223.5.5.5                    # 网关通但外网不通 -&gt; 出口/路由/防火墙；traceroute 看断在第几跳 第 5 步 服务/DNS:    nslookup www.baidu.com; curl -v http://www.baidu.com                    # IP 通域名不通 = DNS；端口不通 = 服务或防火墙</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code>第<span class="w"> </span><span class="m">1</span><span class="w"> </span>步<span class="w"> </span>本机网卡:<span class="w">   </span>ip<span class="w"> </span>-br<span class="w"> </span>addr<span class="p">;</span><span class="w"> </span>nmcli<span class="w"> </span>device<span class="w"> </span>status
+<span class="c1"># 没拿到 IP / DOWN -&gt; nmcli con up ens33</span>
+第<span class="w"> </span><span class="m">2</span><span class="w"> </span>步<span class="w"> </span>本机协议栈:<span class="w">  </span>ping<span class="w"> </span>-c2<span class="w"> </span><span class="m">127</span>.0.0.1
+<span class="c1"># 回环地址都不通 = 本机 TCP/IP 栈异常（罕见）</span>
+第<span class="w"> </span><span class="m">3</span><span class="w"> </span>步<span class="w"> </span>网关/内网:<span class="w">   </span>ping<span class="w"> </span>-c2<span class="w"> </span><span class="m">192</span>.168.7.2
+<span class="c1"># 网关不通 -&gt; 虚拟网络模式/交换机/线缆问题</span>
+第<span class="w"> </span><span class="m">4</span><span class="w"> </span>步<span class="w"> </span>公网路由:<span class="w">    </span>ping<span class="w"> </span>-c2<span class="w"> </span><span class="m">223</span>.5.5.5<span class="p">;</span><span class="w"> </span>traceroute<span class="w"> </span>-n<span class="w"> </span><span class="m">223</span>.5.5.5
+<span class="c1"># 网关通但外网不通 -&gt; 出口/路由/防火墙；traceroute 看断在第几跳</span>
+第<span class="w"> </span><span class="m">5</span><span class="w"> </span>步<span class="w"> </span>服务/DNS:<span class="w">    </span>nslookup<span class="w"> </span>www.baidu.com<span class="p">;</span><span class="w"> </span>curl<span class="w"> </span>-v<span class="w"> </span>http://www.baidu.com
+<span class="c1"># IP 通域名不通 = DNS；端口不通 = 服务或防火墙</span>
+</code></pre></div>
+
 <table>
 <thead>
 <tr>
