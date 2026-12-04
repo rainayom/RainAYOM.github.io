@@ -100,12 +100,13 @@ http {                            # 所有网站相关配置都在 http{} 里
 | 选择 | 学习/常规生产 | 需要第三方模块（如 更多压缩/安全模块） |
 
 ```bash
-# 源码编译完整流程（了解即可，重点是三步）
+# 源码编译完整流程
 dnf install -y gcc make pcre-devel zlib-devel openssl-devel   # 编译依赖
-wget http://nginx.org/download/nginx-1.30.6.tar.gz && tar xzf nginx-1.30.6.tar.gz
-cd nginx-1.30.6
+wget http://nginx.org/download/nginx-1.28.3.tar.gz && tar xzf nginx-1.28.3.tar.gz
+cd nginx-1.28.3
 ./configure --prefix=/usr/local/nginx --with-http_ssl_module --with-http_stub_status_module
 make -j2 && make install
+
 /usr/local/nginx/sbin/nginx            # 启动（编译版没有 systemd 单元）
 ```
 
