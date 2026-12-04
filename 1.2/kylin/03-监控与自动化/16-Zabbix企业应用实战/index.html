@@ -4729,7 +4729,16 @@
 <li>配置位置：Alerts/发现 → Discovery 规则（扫描 192.168.7.1-254 的 10050 端口）；自动注册在 Actions → Autoregistration 里配（元数据 metadata 用来区分组，如 linux-db）。</li>
 </ul>
 <h2 id="_2">二、实战篇：邮件报警全流程（对着点）<a class="headerlink" href="#_2" title="Permanent link">&para;</a></h2>
-<p>① Alerts -&gt; Media types -&gt; Email：填 SMTP 服务器/端口(465)/账号/授权码    测试按钮 Test 发一封给自己，收到=媒介通 ② Users -&gt; Admin -&gt; Media：绑定收件邮箱，设置接收时段 1-7,00:00-24:00 ③ Alerts -&gt; Actions -&gt; Trigger actions -&gt; 创建：    条件：Trigger severity &gt;= Warning    操作：发给用户组 Zabbix administrators，用 Email 媒介 ④ 制造故障验证：在被监控机 systemctl stop zabbix-agent2    几分钟后收信："zabbix agent is not available" -&gt; 修好再收一封 RESOLVED</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code>①<span class="w"> </span>Alerts<span class="w"> </span>-&gt;<span class="w"> </span>Media<span class="w"> </span>types<span class="w"> </span>-&gt;<span class="w"> </span>Email：填<span class="w"> </span>SMTP<span class="w"> </span>服务器/端口<span class="o">(</span><span class="m">465</span><span class="o">)</span>/账号/授权码
+<span class="w">   </span>测试按钮<span class="w"> </span>Test<span class="w"> </span>发一封给自己，收到<span class="o">=</span>媒介通
+②<span class="w"> </span>Users<span class="w"> </span>-&gt;<span class="w"> </span>Admin<span class="w"> </span>-&gt;<span class="w"> </span>Media：绑定收件邮箱，设置接收时段<span class="w"> </span><span class="m">1</span>-7,00:00-24:00
+③<span class="w"> </span>Alerts<span class="w"> </span>-&gt;<span class="w"> </span>Actions<span class="w"> </span>-&gt;<span class="w"> </span>Trigger<span class="w"> </span>actions<span class="w"> </span>-&gt;<span class="w"> </span>创建：
+<span class="w">   </span>条件：Trigger<span class="w"> </span>severity<span class="w"> </span>&gt;<span class="o">=</span><span class="w"> </span>Warning
+<span class="w">   </span>操作：发给用户组<span class="w"> </span>Zabbix<span class="w"> </span>administrators，用<span class="w"> </span>Email<span class="w"> </span>媒介
+④<span class="w"> </span>制造故障验证：在被监控机<span class="w"> </span>systemctl<span class="w"> </span>stop<span class="w"> </span>zabbix-agent2
+<span class="w">   </span>几分钟后收信：<span class="s2">"zabbix agent is not available"</span><span class="w"> </span>-&gt;<span class="w"> </span>修好再收一封<span class="w"> </span>RESOLVED
+</code></pre></div>
+
 <ul>
 <li>报警闭环标志：既有 PROBLEM 告警、又有 RESOLVED 恢复通知。只有报没有好，半夜会被吓死。</li>
 </ul>
@@ -4874,7 +4883,12 @@ systemctl<span class="w"> </span>restart<span class="w"> </span>zabbix-agent2
 </code></pre></div>
 
 <h3 id="_8">维护窗口（变更期间免打扰）<a class="headerlink" href="#_8" title="Permanent link">&para;</a></h3>
-<p>Data collection -&gt; Maintenance：建维护期   时间：周日凌晨 2:00-6:00；主机：db 组   类型：不采集数据 / 照采不告警（推荐后者，图表不断档） # 月度例行维护前先建窗口，不然告警风暴半夜轰炸全员</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code>Data<span class="w"> </span>collection<span class="w"> </span>-&gt;<span class="w"> </span>Maintenance：建维护期
+<span class="w">  </span>时间：周日凌晨<span class="w"> </span><span class="m">2</span>:00-6:00；主机：db<span class="w"> </span>组
+<span class="w">  </span>类型：不采集数据<span class="w"> </span>/<span class="w"> </span>照采不告警（推荐后者，图表不断档）
+<span class="c1"># 月度例行维护前先建窗口，不然告警风暴半夜轰炸全员</span>
+</code></pre></div>
+
 <table>
 <thead>
 <tr>

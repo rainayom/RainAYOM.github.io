@@ -5227,7 +5227,15 @@ POST<span class="w"> </span>_analyze
 <h2 id="_3">十、原理篇：分片与副本深挖（数据怎么放、怎么不丢）<a class="headerlink" href="#_3" title="Permanent link">&para;</a></h2>
 <p>一个索引的数据量可能大到单机装不下、查询慢到没法用。ES 的答案：把索引水平切成 N 个主分片（primary shard）分摊到各节点，每个主分片再配 M 个副本分片（replica）做容灾与读分流。</p>
 <h3 id="101">10.1 文档落在哪个分片：路由算法<a class="headerlink" href="#101" title="Permanent link">&para;</a></h3>
-<p>shard = hash(routing) % number_of_primary_shards # routing 默认取文档 _id，写入时也可手动指定 # 例：_id=abc123，主分片数=3，hash(abc123)%3=2 → 落到 2 号主分片 # 结论（面试高频）：主分片数在索引创建后【不能修改】—— # 从 3 改成 5，老文档按 3 算出的分片号和按 5 算的对不上，全找不到了。 # 想改只能重建索引或用 _reindex 迁数据；副本数随时可改。</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code><span class="nv">shard</span><span class="w"> </span><span class="o">=</span><span class="w"> </span>hash<span class="o">(</span>routing<span class="o">)</span><span class="w"> </span>%<span class="w"> </span>number_of_primary_shards
+<span class="c1"># routing 默认取文档 _id，写入时也可手动指定</span>
+<span class="c1"># 例：_id=abc123，主分片数=3，hash(abc123)%3=2 → 落到 2 号主分片</span>
+
+<span class="c1"># 结论（面试高频）：主分片数在索引创建后【不能修改】——</span>
+<span class="c1"># 从 3 改成 5，老文档按 3 算出的分片号和按 5 算的对不上，全找不到了。</span>
+<span class="c1"># 想改只能重建索引或用 _reindex 迁数据；副本数随时可改。</span>
+</code></pre></div>
+
 <h3 id="102">10.2 一条日志的写入流程（主副分片如何协作）<a class="headerlink" href="#102" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
@@ -5391,7 +5399,12 @@ bootstrap.memory_lock:<span class="w"> </span><span class="nb">true</span>
 <h2 id="kibana-discover">十二、使用篇：Kibana 数据视图与 Discover 逐界面精讲<a class="headerlink" href="#kibana-discover" title="Permanent link">&para;</a></h2>
 <p>Kibana 是运维的“脸面工程”：领导只看得见你的看板，同事只记得你的搜索框好不好用。按下面的顺序把每个界面点透。</p>
 <h3 id="121-kibana">12.1 先建数据视图——告诉 Kibana 查哪类索引<a class="headerlink" href="#121-kibana" title="Permanent link">&para;</a></h3>
-<p>路径：Kibana 左侧菜单 -&gt; Stack Management -&gt; 数据视图(Data Views) -&gt; 创建   名称：system-*                    # 支持通配符，一次匹配按天的全部索引   时间戳字段：@timestamp            # 必选！不选时间字段，顶部时间轴就废了 建好后进入 Discover，左上角选中这个视图即可开始探索</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code>路径：Kibana<span class="w"> </span>左侧菜单<span class="w"> </span>-&gt;<span class="w"> </span>Stack<span class="w"> </span>Management<span class="w"> </span>-&gt;<span class="w"> </span>数据视图<span class="o">(</span>Data<span class="w"> </span>Views<span class="o">)</span><span class="w"> </span>-&gt;<span class="w"> </span>创建
+<span class="w">  </span>名称：system-*<span class="w">                    </span><span class="c1"># 支持通配符，一次匹配按天的全部索引</span>
+<span class="w">  </span>时间戳字段：@timestamp<span class="w">            </span><span class="c1"># 必选！不选时间字段，顶部时间轴就废了</span>
+建好后进入<span class="w"> </span>Discover，左上角选中这个视图即可开始探索
+</code></pre></div>
+
 <table>
 <thead>
 <tr>
@@ -5434,7 +5447,13 @@ bootstrap.memory_lock:<span class="w"> </span><span class="nb">true</span>
 </tbody>
 </table>
 <h3 id="122-kql">12.2 KQL 查询语法速成<a class="headerlink" href="#122-kql" title="Permanent link">&para;</a></h3>
-<p>status &gt;= 500                         # 数值比较 message: "Failed password"            # 短语匹配（引号=当整体） host.name: node-1 and program: sshd   # and / or / not 组合 not uri: /healthcheck                 # 排除健康检查噪音 response_time &gt;= 2 and status: 5*     # 通配符+组合：又慢又失败的请求</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code>status<span class="w"> </span>&gt;<span class="o">=</span><span class="w"> </span><span class="m">500</span><span class="w">                         </span><span class="c1"># 数值比较</span>
+message:<span class="w"> </span><span class="s2">"Failed password"</span><span class="w">            </span><span class="c1"># 短语匹配（引号=当整体）</span>
+host.name:<span class="w"> </span>node-1<span class="w"> </span>and<span class="w"> </span>program:<span class="w"> </span>sshd<span class="w">   </span><span class="c1"># and / or / not 组合</span>
+not<span class="w"> </span>uri:<span class="w"> </span>/healthcheck<span class="w">                 </span><span class="c1"># 排除健康检查噪音</span>
+response_time<span class="w"> </span>&gt;<span class="o">=</span><span class="w"> </span><span class="m">2</span><span class="w"> </span>and<span class="w"> </span>status:<span class="w"> </span><span class="m">5</span>*<span class="w">     </span><span class="c1"># 通配符+组合：又慢又失败的请求</span>
+</code></pre></div>
+
 <p>三种查询语言一张表分清：KQL 给人用（Kibana 搜索框），Lucene 语法（field:value AND ...）更老牌更强，DSL（JSON）给程序用——三者查同一份数据，能力逐级递进。</p>
 <h2 id="dsl">十三、查询篇：DSL 查询入门（运维必会的四个查询）<a class="headerlink" href="#dsl" title="Permanent link">&para;</a></h2>
 <p>DSL 是 ES 的原生 JSON 查询语言。在 Kibana 开发工具（Dev Tools）里直接写、回车执行；写告警规则、写脚本都绕不开它。固定骨架：query 里放查询方式，查询方式里放字段和条件。</p>

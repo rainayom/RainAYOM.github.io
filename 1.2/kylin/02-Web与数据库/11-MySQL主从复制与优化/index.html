@@ -4833,7 +4833,12 @@ mysql&gt;<span class="w"> </span>SHOW<span class="w"> </span>REPLICA<span class=
 </code></pre></div>
 
 <h3 id="_4">从库保护：只读 + 延迟从库<a class="headerlink" href="#_4" title="Permanent link">&para;</a></h3>
-<p>SET GLOBAL super_read_only=1;    # 从库设只读(超级用户也写不了)——防“手滑写从库” # 延迟从库：故意落后 1 小时，主库误删表时还有 1 小时窗口来救数据 CHANGE REPLICATION SOURCE TO SOURCE_DELAY=3600;   # 秒</p>
+<div class="codehilite" data-lang="sql"><pre><span></span><code><span class="k">SET</span><span class="w"> </span><span class="k">GLOBAL</span><span class="w"> </span><span class="n">super_read_only</span><span class="o">=</span><span class="mi">1</span><span class="p">;</span><span class="w">    </span><span class="o">#</span><span class="w"> </span><span class="err">从库设只读</span><span class="p">(</span><span class="err">超级用户也写不了</span><span class="p">)</span><span class="err">——防“手滑写从库”</span>
+
+<span class="o">#</span><span class="w"> </span><span class="err">延迟从库：故意落后</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="err">小时，主库误删表时还有</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="err">小时窗口来救数据</span>
+<span class="n">CHANGE</span><span class="w"> </span><span class="n">REPLICATION</span><span class="w"> </span><span class="k">SOURCE</span><span class="w"> </span><span class="k">TO</span><span class="w"> </span><span class="n">SOURCE_DELAY</span><span class="o">=</span><span class="mi">3600</span><span class="p">;</span><span class="w">   </span><span class="o">#</span><span class="w"> </span><span class="err">秒</span>
+</code></pre></div>
+
 <h3 id="3-2-1">生产备份策略（3-2-1 思想落地）<a class="headerlink" href="#3-2-1" title="Permanent link">&para;</a></h3>
 <table>
 <thead>

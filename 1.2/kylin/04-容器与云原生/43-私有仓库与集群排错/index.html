@@ -4934,7 +4934,13 @@ kubectl<span class="w"> </span>delete<span class="w"> </span>pod<span class="w">
 </table>
 <h2 id="crictl-etcd">进阶篇：crictl / etcd 备份 / 报错字典<a class="headerlink" href="#crictl-etcd" title="Permanent link">&para;</a></h2>
 <h3 id="crictl-k8s">crictl：绕过 K8s 直查容器运行时<a class="headerlink" href="#crictl-k8s" title="Permanent link">&para;</a></h3>
-<p>crictl ps                    # 节点上所有容器（含 pause 基础设施容器） crictl images                # 节点缓存了哪些镜像 crictl logs &lt;容器ID&gt;          # kubelet 层面的日志（比 kubectl 更底层） crictl inspect &lt;容器ID&gt; | grep -A2 sandbox    # 查 Pod 的网络沙箱信息 # kubectl 看不到细节时（如镜像拉取真实报错），crictl 是第二现场</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code>crictl<span class="w"> </span>ps<span class="w">                    </span><span class="c1"># 节点上所有容器（含 pause 基础设施容器）</span>
+crictl<span class="w"> </span>images<span class="w">                </span><span class="c1"># 节点缓存了哪些镜像</span>
+crictl<span class="w"> </span>logs<span class="w"> </span>&lt;容器ID&gt;<span class="w">          </span><span class="c1"># kubelet 层面的日志（比 kubectl 更底层）</span>
+crictl<span class="w"> </span>inspect<span class="w"> </span>&lt;容器ID&gt;<span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span>-A2<span class="w"> </span>sandbox<span class="w">    </span><span class="c1"># 查 Pod 的网络沙箱信息</span>
+<span class="c1"># kubectl 看不到细节时（如镜像拉取真实报错），crictl 是第二现场</span>
+</code></pre></div>
+
 <h3 id="etcd">etcd 备份与恢复（集群的“后悔药”）<a class="headerlink" href="#etcd" title="Permanent link">&para;</a></h3>
 <div class="codehilite" data-lang="bash"><pre><span></span><code><span class="c1"># 备份（master 上，建议 cron 每日）：</span>
 <span class="nv">ETCDCTL_API</span><span class="o">=</span><span class="m">3</span><span class="w"> </span>etcdctl<span class="w"> </span>snapshot<span class="w"> </span>save<span class="w"> </span>/backup/etcd-<span class="k">$(</span>date<span class="w"> </span>+%F<span class="k">)</span>.snap<span class="w"> </span><span class="se">\</span>
@@ -5276,9 +5282,24 @@ journalctl<span class="w"> </span>--vacuum-size<span class="o">=</span>500M<span
 <h3 id="imagepullbackoff">剧本一：ImagePullBackOff（十有八九是凭证与名字）<a class="headerlink" href="#imagepullbackoff" title="Permanent link">&para;</a></h3>
 <p>① kubectl describe pod web -n prod | grep -A5 Events    Failed to pull image "192.168.7.50/jfedu/nginx:v1": not found ② 节点上手工复现（绕过 K8s 直查）：    crictl pull 192.168.7.50/jfedu/nginx:v1    → unauthorized: authentication required   ← 定性：凭证问题 ③ 查 Secret 是否在同 ns、账号密码是否正确、Harbor 项目是否私有 ④ 修好凭证后 delete pod 让它重建拉取 # 若报 not found 而非 unauthorized → 镜像名/tag 写错，去 Harbor 页面核对</p>
 <h3 id="crashloopbackoff">剧本二：CrashLoopBackOff（应用自己起不来）<a class="headerlink" href="#crashloopbackoff" title="Permanent link">&para;</a></h3>
-<p>① kubectl logs web -f --previous        # 上一次崩溃前的日志    panic: failed to connect db:3306     ← 定性：连不上数据库 ② exec 进不去（容器秒崩）→ 用一次性容器排查网络：    kubectl run t --rm -it --image=busybox -- nc -zv db-svc 3306 ③ 定位到 CM 配置错/依赖服务没起 → 修复后 Pod 自动恢复 # 技巧：CrashLoopBackOff 的 Pod 探针也会失败，先看应用日志再谈探针</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code>①<span class="w"> </span>kubectl<span class="w"> </span>logs<span class="w"> </span>web<span class="w"> </span>-f<span class="w"> </span>--previous<span class="w">        </span><span class="c1"># 上一次崩溃前的日志</span>
+<span class="w">   </span>panic:<span class="w"> </span>failed<span class="w"> </span>to<span class="w"> </span>connect<span class="w"> </span>db:3306<span class="w">     </span>←<span class="w"> </span>定性：连不上数据库
+②<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>进不去（容器秒崩）→<span class="w"> </span>用一次性容器排查网络：
+<span class="w">   </span>kubectl<span class="w"> </span>run<span class="w"> </span>t<span class="w"> </span>--rm<span class="w"> </span>-it<span class="w"> </span>--image<span class="o">=</span>busybox<span class="w"> </span>--<span class="w"> </span>nc<span class="w"> </span>-zv<span class="w"> </span>db-svc<span class="w"> </span><span class="m">3306</span>
+③<span class="w"> </span>定位到<span class="w"> </span>CM<span class="w"> </span>配置错/依赖服务没起<span class="w"> </span>→<span class="w"> </span>修复后<span class="w"> </span>Pod<span class="w"> </span>自动恢复
+<span class="c1"># 技巧：CrashLoopBackOff 的 Pod 探针也会失败，先看应用日志再谈探针</span>
+</code></pre></div>
+
 <h3 id="notready_1">剧本三：节点 NotReady（从外到里三层查）<a class="headerlink" href="#notready_1" title="Permanent link">&para;</a></h3>
-<p>① ssh 到节点：systemctl status kubelet    inactive → journalctl -u kubelet -n 30 → 多为 swap 又开/证书过期 ② kubelet 活着 → systemctl status containerd / crictl ps    运行时挂 → 重启 containerd，kubelet 自动恢复 ③ 都活着 → kubectl get pods -n kube-flannel -o wide    flannel 异常 → logs 查（常见：vxlan 端口被防火墙拦） ④ 恢复后 kubectl get nodes 确认 Ready，被驱逐的 Pod 自动回流</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code>①<span class="w"> </span>ssh<span class="w"> </span>到节点：systemctl<span class="w"> </span>status<span class="w"> </span>kubelet
+<span class="w">   </span>inactive<span class="w"> </span>→<span class="w"> </span>journalctl<span class="w"> </span>-u<span class="w"> </span>kubelet<span class="w"> </span>-n<span class="w"> </span><span class="m">30</span><span class="w"> </span>→<span class="w"> </span>多为<span class="w"> </span>swap<span class="w"> </span>又开/证书过期
+②<span class="w"> </span>kubelet<span class="w"> </span>活着<span class="w"> </span>→<span class="w"> </span>systemctl<span class="w"> </span>status<span class="w"> </span>containerd<span class="w"> </span>/<span class="w"> </span>crictl<span class="w"> </span>ps
+<span class="w">   </span>运行时挂<span class="w"> </span>→<span class="w"> </span>重启<span class="w"> </span>containerd，kubelet<span class="w"> </span>自动恢复
+③<span class="w"> </span>都活着<span class="w"> </span>→<span class="w"> </span>kubectl<span class="w"> </span>get<span class="w"> </span>pods<span class="w"> </span>-n<span class="w"> </span>kube-flannel<span class="w"> </span>-o<span class="w"> </span>wide
+<span class="w">   </span>flannel<span class="w"> </span>异常<span class="w"> </span>→<span class="w"> </span>logs<span class="w"> </span>查（常见：vxlan<span class="w"> </span>端口被防火墙拦）
+④<span class="w"> </span>恢复后<span class="w"> </span>kubectl<span class="w"> </span>get<span class="w"> </span>nodes<span class="w"> </span>确认<span class="w"> </span>Ready，被驱逐的<span class="w"> </span>Pod<span class="w"> </span>自动回流
+</code></pre></div>
+
 <table>
 <thead>
 <tr>

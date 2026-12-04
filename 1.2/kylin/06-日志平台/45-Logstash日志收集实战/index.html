@@ -4740,7 +4740,11 @@ systemctl<span class="w"> </span><span class="nb">enable</span><span class="w"> 
 <li>grok 是 Logstash 灵魂：内置 %{SYSLOGTIMESTAMP} 等上百模板，把杂乱文本切成 time/host/msg 独立字段——切不出字段，Kibana 里就只能整段搜索没法聚合统计。</li>
 </ul>
 <h2 id="kibana-discover">三、使用篇：Kibana Discover 验证<a class="headerlink" href="#kibana-discover" title="Permanent link">&para;</a></h2>
-<p>Kibana -&gt; Stack Management -&gt; 索引管理：看到 system-2026.10.29=数据进来了 Kibana -&gt; Discover：创建数据视图(system-*) -&gt; 选时间范围 -&gt; 字段树里点 host/msg 聚合 # 搜语法：prog: sshd AND msg: "Failed password"  —— 精准定位爆破记录</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code>Kibana<span class="w"> </span>-&gt;<span class="w"> </span>Stack<span class="w"> </span>Management<span class="w"> </span>-&gt;<span class="w"> </span>索引管理：看到<span class="w"> </span>system-2026.10.29<span class="o">=</span>数据进来了
+Kibana<span class="w"> </span>-&gt;<span class="w"> </span>Discover：创建数据视图<span class="o">(</span>system-*<span class="o">)</span><span class="w"> </span>-&gt;<span class="w"> </span>选时间范围<span class="w"> </span>-&gt;<span class="w"> </span>字段树里点<span class="w"> </span>host/msg<span class="w"> </span>聚合
+<span class="c1"># 搜语法：prog: sshd AND msg: "Failed password"  —— 精准定位爆破记录</span>
+</code></pre></div>
+
 <h2 id="redis">四、原理篇：Redis 队列削峰架构（大流量必学）<a class="headerlink" href="#redis" title="Permanent link">&para;</a></h2>
 <div class="codehilite" data-lang="bash"><pre><span></span><code><span class="c1"># 采集端(filebeat/logstash) -&gt; Redis(缓冲队列) -&gt; Logstash集群消费 -&gt; ES</span>
 output<span class="w"> </span><span class="o">{</span>
@@ -4786,7 +4790,22 @@ output<span class="w"> </span><span class="o">{</span>
 </table>
 <h2 id="filter-logstash">六、进阶篇：常用 filter 插件 与 Logstash 性能调优<a class="headerlink" href="#filter-logstash" title="Permanent link">&para;</a></h2>
 <h3 id="61-filter">6.1 三大常配 filter 插件<a class="headerlink" href="#61-filter" title="Permanent link">&para;</a></h3>
-<p>filter {   # 1) date：把日志里的时间顶替成 @timestamp（否则入库时间是“读到日志的时间”）   date { match =&gt; [ "timestamp", "dd/MMM/yyyy:HH:mm:ss Z" ] target =&gt; "@timestamp" }   # 2) mutate：字段增删改最常用的瑞士军刀   mutate {     convert =&gt; { "status" =&gt; "integer" "bytes" =&gt; "integer" }   # 字符串转数字才能做数值统计     remove_field =&gt; [ "message", "host", "path" ]                # 删冗余字段省磁盘     add_field =&gt; { "env" =&gt; "prod" }   }   # 3) geoip：把 clientip 变成国家/省市/经纬度（做地图看板用）   geoip { source =&gt; "clientip" fields =&gt; ["country_name", "city_name", "location"] } }</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code>filter<span class="w"> </span><span class="o">{</span>
+<span class="w">  </span><span class="c1"># 1) date：把日志里的时间顶替成 @timestamp（否则入库时间是“读到日志的时间”）</span>
+<span class="w">  </span>date<span class="w"> </span><span class="o">{</span><span class="w"> </span><span class="nv">match</span><span class="w"> </span><span class="o">=</span>&gt;<span class="w"> </span><span class="o">[</span><span class="w"> </span><span class="s2">"timestamp"</span>,<span class="w"> </span><span class="s2">"dd/MMM/yyyy:HH:mm:ss Z"</span><span class="w"> </span><span class="o">]</span><span class="w"> </span><span class="nv">target</span><span class="w"> </span><span class="o">=</span>&gt;<span class="w"> </span><span class="s2">"@timestamp"</span><span class="w"> </span><span class="o">}</span>
+
+<span class="w">  </span><span class="c1"># 2) mutate：字段增删改最常用的瑞士军刀</span>
+<span class="w">  </span>mutate<span class="w"> </span><span class="o">{</span>
+<span class="w">    </span><span class="nv">convert</span><span class="w"> </span><span class="o">=</span>&gt;<span class="w"> </span><span class="o">{</span><span class="w"> </span><span class="s2">"status"</span><span class="w"> </span><span class="o">=</span>&gt;<span class="w"> </span><span class="s2">"integer"</span><span class="w"> </span><span class="s2">"bytes"</span><span class="w"> </span><span class="o">=</span>&gt;<span class="w"> </span><span class="s2">"integer"</span><span class="w"> </span><span class="o">}</span><span class="w">   </span><span class="c1"># 字符串转数字才能做数值统计</span>
+<span class="w">    </span><span class="nv">remove_field</span><span class="w"> </span><span class="o">=</span>&gt;<span class="w"> </span><span class="o">[</span><span class="w"> </span><span class="s2">"message"</span>,<span class="w"> </span><span class="s2">"host"</span>,<span class="w"> </span><span class="s2">"path"</span><span class="w"> </span><span class="o">]</span><span class="w">                </span><span class="c1"># 删冗余字段省磁盘</span>
+<span class="w">    </span><span class="nv">add_field</span><span class="w"> </span><span class="o">=</span>&gt;<span class="w"> </span><span class="o">{</span><span class="w"> </span><span class="s2">"env"</span><span class="w"> </span><span class="o">=</span>&gt;<span class="w"> </span><span class="s2">"prod"</span><span class="w"> </span><span class="o">}</span>
+<span class="w">  </span><span class="o">}</span>
+
+<span class="w">  </span><span class="c1"># 3) geoip：把 clientip 变成国家/省市/经纬度（做地图看板用）</span>
+<span class="w">  </span>geoip<span class="w"> </span><span class="o">{</span><span class="w"> </span><span class="nb">source</span><span class="w"> </span><span class="o">=</span>&gt;<span class="w"> </span><span class="s2">"clientip"</span><span class="w"> </span><span class="nv">fields</span><span class="w"> </span><span class="o">=</span>&gt;<span class="w"> </span><span class="o">[</span><span class="s2">"country_name"</span>,<span class="w"> </span><span class="s2">"city_name"</span>,<span class="w"> </span><span class="s2">"location"</span><span class="o">]</span><span class="w"> </span><span class="o">}</span>
+<span class="o">}</span>
+</code></pre></div>
+
 <table>
 <thead>
 <tr>
@@ -5051,7 +5070,35 @@ filter<span class="w"> </span><span class="o">{</span>
 </code></pre></div>
 
 <h2 id="filter">十、实战篇：filter 插件实战六例（每例可直接抄）<a class="headerlink" href="#filter" title="Permanent link">&para;</a></h2>
-<p>filter {   # 例1 date：修正事件时间（几乎所有日志都该配）   date {     match =&gt; [ "time", "dd/MMM/yyyy:HH:mm:ss Z", "ISO8601" ]  # 多个格式依次尝试     target =&gt; "@timestamp"       # 结果写回主时间字段   }   # 例2 mutate：类型转换/改名/替换/删除，瑞士军刀   mutate {     convert =&gt; { "status" =&gt; "integer" "bytes" =&gt; "integer" "rt" =&gt; "float" }     rename  =&gt; { "clientip" =&gt; "client_ip" }          # 字段改名     gsub    =&gt; [ "uri", "\?.*$", "" ]                 # 正则去掉 uri 的问号参数     remove_field =&gt; [ "message", "ident", "auth" ]    # 删冗余字段省磁盘   }   # 例3 grok：从 msg 里再切一层（嵌套解析）   grok { match =&gt; { "msg" =&gt; "from %{IP:src_ip} - %{WORD:action}" } }   # 例4 geoip：IP 变地理位置，地图看板的原料   geoip { source =&gt; "src_ip" fields =&gt; [ "country_name", "city_name", "location" ] }   # 例5 drop：直接丢弃——健康检查日志没分析价值，白吃磁盘   if [uri] == "/health" { drop { } }   # 例6 ruby：小段代码做 mutate 干不了的事（数值取整）   ruby { code =&gt; "event.set('rt_ms', (event.get('rt').to_f * 1000).round)" } }</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code>filter<span class="w"> </span><span class="o">{</span>
+<span class="w">  </span><span class="c1"># 例1 date：修正事件时间（几乎所有日志都该配）</span>
+<span class="w">  </span>date<span class="w"> </span><span class="o">{</span>
+<span class="w">    </span><span class="nv">match</span><span class="w"> </span><span class="o">=</span>&gt;<span class="w"> </span><span class="o">[</span><span class="w"> </span><span class="s2">"time"</span>,<span class="w"> </span><span class="s2">"dd/MMM/yyyy:HH:mm:ss Z"</span>,<span class="w"> </span><span class="s2">"ISO8601"</span><span class="w"> </span><span class="o">]</span><span class="w">  </span><span class="c1"># 多个格式依次尝试</span>
+<span class="w">    </span><span class="nv">target</span><span class="w"> </span><span class="o">=</span>&gt;<span class="w"> </span><span class="s2">"@timestamp"</span><span class="w">       </span><span class="c1"># 结果写回主时间字段</span>
+<span class="w">  </span><span class="o">}</span>
+
+<span class="w">  </span><span class="c1"># 例2 mutate：类型转换/改名/替换/删除，瑞士军刀</span>
+<span class="w">  </span>mutate<span class="w"> </span><span class="o">{</span>
+<span class="w">    </span><span class="nv">convert</span><span class="w"> </span><span class="o">=</span>&gt;<span class="w"> </span><span class="o">{</span><span class="w"> </span><span class="s2">"status"</span><span class="w"> </span><span class="o">=</span>&gt;<span class="w"> </span><span class="s2">"integer"</span><span class="w"> </span><span class="s2">"bytes"</span><span class="w"> </span><span class="o">=</span>&gt;<span class="w"> </span><span class="s2">"integer"</span><span class="w"> </span><span class="s2">"rt"</span><span class="w"> </span><span class="o">=</span>&gt;<span class="w"> </span><span class="s2">"float"</span><span class="w"> </span><span class="o">}</span>
+<span class="w">    </span><span class="nv">rename</span><span class="w">  </span><span class="o">=</span>&gt;<span class="w"> </span><span class="o">{</span><span class="w"> </span><span class="s2">"clientip"</span><span class="w"> </span><span class="o">=</span>&gt;<span class="w"> </span><span class="s2">"client_ip"</span><span class="w"> </span><span class="o">}</span><span class="w">          </span><span class="c1"># 字段改名</span>
+<span class="w">    </span><span class="nv">gsub</span><span class="w">    </span><span class="o">=</span>&gt;<span class="w"> </span><span class="o">[</span><span class="w"> </span><span class="s2">"uri"</span>,<span class="w"> </span><span class="s2">"\?.*</span>$<span class="s2">"</span>,<span class="w"> </span><span class="s2">""</span><span class="w"> </span><span class="o">]</span><span class="w">                 </span><span class="c1"># 正则去掉 uri 的问号参数</span>
+<span class="w">    </span><span class="nv">remove_field</span><span class="w"> </span><span class="o">=</span>&gt;<span class="w"> </span><span class="o">[</span><span class="w"> </span><span class="s2">"message"</span>,<span class="w"> </span><span class="s2">"ident"</span>,<span class="w"> </span><span class="s2">"auth"</span><span class="w"> </span><span class="o">]</span><span class="w">    </span><span class="c1"># 删冗余字段省磁盘</span>
+<span class="w">  </span><span class="o">}</span>
+
+<span class="w">  </span><span class="c1"># 例3 grok：从 msg 里再切一层（嵌套解析）</span>
+<span class="w">  </span>grok<span class="w"> </span><span class="o">{</span><span class="w"> </span><span class="nv">match</span><span class="w"> </span><span class="o">=</span>&gt;<span class="w"> </span><span class="o">{</span><span class="w"> </span><span class="s2">"msg"</span><span class="w"> </span><span class="o">=</span>&gt;<span class="w"> </span><span class="s2">"from %{IP:src_ip} - %{WORD:action}"</span><span class="w"> </span><span class="o">}</span><span class="w"> </span><span class="o">}</span>
+
+<span class="w">  </span><span class="c1"># 例4 geoip：IP 变地理位置，地图看板的原料</span>
+<span class="w">  </span>geoip<span class="w"> </span><span class="o">{</span><span class="w"> </span><span class="nb">source</span><span class="w"> </span><span class="o">=</span>&gt;<span class="w"> </span><span class="s2">"src_ip"</span><span class="w"> </span><span class="nv">fields</span><span class="w"> </span><span class="o">=</span>&gt;<span class="w"> </span><span class="o">[</span><span class="w"> </span><span class="s2">"country_name"</span>,<span class="w"> </span><span class="s2">"city_name"</span>,<span class="w"> </span><span class="s2">"location"</span><span class="w"> </span><span class="o">]</span><span class="w"> </span><span class="o">}</span>
+
+<span class="w">  </span><span class="c1"># 例5 drop：直接丢弃——健康检查日志没分析价值，白吃磁盘</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="o">[</span>uri<span class="o">]</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="s2">"/health"</span><span class="w"> </span><span class="o">{</span><span class="w"> </span>drop<span class="w"> </span><span class="o">{</span><span class="w"> </span><span class="o">}</span><span class="w"> </span><span class="o">}</span>
+
+<span class="w">  </span><span class="c1"># 例6 ruby：小段代码做 mutate 干不了的事（数值取整）</span>
+<span class="w">  </span>ruby<span class="w"> </span><span class="o">{</span><span class="w"> </span><span class="nv">code</span><span class="w"> </span><span class="o">=</span>&gt;<span class="w"> </span><span class="s2">"event.set('rt_ms', (event.get('rt').to_f * 1000).round)"</span><span class="w"> </span><span class="o">}</span>
+<span class="o">}</span>
+</code></pre></div>
+
 <table>
 <thead>
 <tr>

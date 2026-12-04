@@ -5033,7 +5033,12 @@ fail2ban-client<span class="w"> </span>status<span class="w"> </span>sshd<span c
 </table>
 <h2 id="_4">进阶篇：文件锁定 / 历史审计 / 完整性校验<a class="headerlink" href="#_4" title="Permanent link">&para;</a></h2>
 <h3 id="chattr-root">chattr：连 root 都改不了的“文件锁”<a class="headerlink" href="#chattr-root" title="Permanent link">&para;</a></h3>
-<p>chattr +i /etc/passwd      # +i 不可修改/删除/改名（连 root 也不行） lsattr /etc/passwd         # 查看：-----i--------- chattr -i /etc/passwd      # 解锁后才能改 # 典型用途：锁 /etc/passwd /etc/shadow 防被篡改；攻击者也常用它锁病毒文件，先 lsattr 再处理</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code>chattr<span class="w"> </span>+i<span class="w"> </span>/etc/passwd<span class="w">      </span><span class="c1"># +i 不可修改/删除/改名（连 root 也不行）</span>
+lsattr<span class="w"> </span>/etc/passwd<span class="w">         </span><span class="c1"># 查看：-----i---------</span>
+chattr<span class="w"> </span>-i<span class="w"> </span>/etc/passwd<span class="w">      </span><span class="c1"># 解锁后才能改</span>
+<span class="c1"># 典型用途：锁 /etc/passwd /etc/shadow 防被篡改；攻击者也常用它锁病毒文件，先 lsattr 再处理</span>
+</code></pre></div>
+
 <h3 id="history">history 加时间戳与安全审计<a class="headerlink" href="#history" title="Permanent link">&para;</a></h3>
 <div class="codehilite" data-lang="bash"><pre><span></span><code><span class="c1"># /etc/profile 末尾追加：历史命令带时间+执行者IP</span>
 <span class="nb">export</span><span class="w"> </span><span class="nv">HISTTIMEFORMAT</span><span class="o">=</span><span class="s2">"%F %T `who -u am i 2&gt;/dev/null| awk '{print </span><span class="nv">$NF</span><span class="s2">}'|sed -e 's/[()]//g'` "</span>

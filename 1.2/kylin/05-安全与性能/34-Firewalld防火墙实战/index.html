@@ -5222,7 +5222,14 @@ firewall-cmd<span class="w"> </span>--permanent<span class="w"> </span>--list-po
 
 <h2 id="_6">十、富规则语法解剖与五个真实案例<a class="headerlink" href="#_6" title="Permanent link">&para;</a></h2>
 <p>富规则（rich rule）是 firewalld 的“精装修”：普通 --add-port 是毛坯房对所有人生效，富规则可以限定“谁能来、走哪个门、来了要不要留监控记录”。语法骨架逐段看：</p>
-<p>rule [family=ipv4|ipv6]      [source address=IP/网段]            # 从哪来      [destination address=IP]            # 到哪去（多网卡场景用）      [service name=名 | port port=号 protocol=tcp|udp]   # 走哪个门      [log [level=等级] [limit rate=N/minute]]            # 留不留记录      [accept | reject | drop]            # 怎么处置</p>
+<div class="codehilite" data-lang="ini"><pre><span></span><code><span class="na">rule [family</span><span class="o">=</span><span class="s">ipv4|ipv6]</span>
+<span class="w">     </span><span class="na">[source address</span><span class="o">=</span><span class="s">IP/网段]</span><span class="w">            </span><span class="c1"># 从哪来</span>
+<span class="w">     </span><span class="na">[destination address</span><span class="o">=</span><span class="s">IP]</span><span class="w">            </span><span class="c1"># 到哪去（多网卡场景用）</span>
+<span class="w">     </span><span class="na">[service name</span><span class="o">=</span><span class="s">名 | port port=号 protocol=tcp|udp]</span><span class="w">   </span><span class="c1"># 走哪个门</span>
+<span class="w">     </span><span class="na">[log [level</span><span class="o">=</span><span class="s">等级] [limit rate=N/minute]]</span><span class="w">            </span><span class="c1"># 留不留记录</span>
+<span class="w">     </span><span class="na">[accept | reject | drop]            # 怎么处置</span>
+</code></pre></div>
+
 <table>
 <thead>
 <tr>

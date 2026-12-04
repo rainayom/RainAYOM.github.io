@@ -5006,7 +5006,10 @@
 <ul>
 <li>uname = unix name，-r 表示只输出内核版本（release）。读法：6.6.0 是内核三段号，-132.0.0.111 是发行方打的补丁序号，oe2403sp3 表示“麒麟 V10 24.03 SP3 专用内核”，x86_64 表示 64 位 Intel/AMD 架构。</li>
 </ul>
-<p>[root@jfedu ~]# uname -a Linux jfedu 6.6.0-132.0.0.111.oe2403sp3.x86_64 #1 SMP ... x86_64 x86_64 x86_64 GNU/Linux</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code><span class="o">[</span>root@jfedu<span class="w"> </span>~<span class="o">]</span><span class="c1"># uname -a</span>
+Linux<span class="w"> </span>jfedu<span class="w"> </span><span class="m">6</span>.6.0-132.0.0.111.oe2403sp3.x86_64<span class="w"> </span><span class="c1">#1 SMP ... x86_64 x86_64 x86_64 GNU/Linux</span>
+</code></pre></div>
+
 <ul>
 <li>-a（all）= 所有信息一次给全：内核名 + 主机名 + 内核版本 + 编译时间 + 硬件架构 + 操作系统。面试常问“怎么查内核版本”，答 uname -r 即可。</li>
 </ul>
@@ -5014,7 +5017,16 @@
 <ul>
 <li>hostnamectl = hostname + control，一条命令看全家（主机名/系统/内核/架构/虚拟化），是 0 基础优先记的“懒人款”。改主机名：hostnamectl set-hostname 新名字，重开终端生效。</li>
 </ul>
-<p>[root@jfedu ~]# free -h               total   used   free   shared  buff/cache  available Mem:          3.6Gi   0.8Gi  2.4Gi   12Mi      0.4Gi      2.6Gi [root@jfedu ~]# lsblk NAME   MAJ:MIN RM  SIZE RO TYPE MOUNTPOINT sda      8:0    0   40G  0 disk ├─sda1   8:1    0    1G  0 part /boot ├─sda2   8:2    0  39G  0 part /</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code><span class="o">[</span>root@jfedu<span class="w"> </span>~<span class="o">]</span><span class="c1"># free -h</span>
+<span class="w">              </span>total<span class="w">   </span>used<span class="w">   </span>free<span class="w">   </span>shared<span class="w">  </span>buff/cache<span class="w">  </span>available
+Mem:<span class="w">          </span><span class="m">3</span>.6Gi<span class="w">   </span><span class="m">0</span>.8Gi<span class="w">  </span><span class="m">2</span>.4Gi<span class="w">   </span>12Mi<span class="w">      </span><span class="m">0</span>.4Gi<span class="w">      </span><span class="m">2</span>.6Gi
+<span class="o">[</span>root@jfedu<span class="w"> </span>~<span class="o">]</span><span class="c1"># lsblk</span>
+NAME<span class="w">   </span>MAJ:MIN<span class="w"> </span>RM<span class="w">  </span>SIZE<span class="w"> </span>RO<span class="w"> </span>TYPE<span class="w"> </span>MOUNTPOINT
+sda<span class="w">      </span><span class="m">8</span>:0<span class="w">    </span><span class="m">0</span><span class="w">   </span>40G<span class="w">  </span><span class="m">0</span><span class="w"> </span>disk
+├─sda1<span class="w">   </span><span class="m">8</span>:1<span class="w">    </span><span class="m">0</span><span class="w">    </span>1G<span class="w">  </span><span class="m">0</span><span class="w"> </span>part<span class="w"> </span>/boot
+├─sda2<span class="w">   </span><span class="m">8</span>:2<span class="w">    </span><span class="m">0</span><span class="w">  </span>39G<span class="w">  </span><span class="m">0</span><span class="w"> </span>part<span class="w"> </span>/
+</code></pre></div>
+
 <ul>
 <li>free -h：-h 让数字“人类可读”（human），自动把字节换算成 Gi/Mi。total=总内存，available=真正还能用的（关键看它）。lsblk = list block devices，列出磁盘分区树：sda 是 40G 整块硬盘，sda1 挂到 /boot、sda2 挂到 /——正好印证第 02 课的“挂载”概念。</li>
 </ul>

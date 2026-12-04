@@ -4830,7 +4830,14 @@ server<span class="w"> </span><span class="o">{</span>
 </table>
 <h2 id="try_files-gzip">进阶篇：try_files / 限流 / 访问控制 / gzip<a class="headerlink" href="#try_files-gzip" title="Permanent link">&para;</a></h2>
 <h3 id="try_files">try_files：前端路由与优雅降级神器<a class="headerlink" href="#try_files" title="Permanent link">&para;</a></h3>
-<p>location / {     root /data/www/a;     try_files $uri $uri/ /index.html;   # 依次找：文件→目录→兜底首页 } # 用途1：Vue/React 单页应用刷新 404 的标准解法 # 用途2：图片找不到时兜底占位图，避免一堆 404</p>
+<div class="codehilite" data-lang="nginx"><pre><span></span><code><span class="k">location</span><span class="w"> </span><span class="s">/</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kn">root</span><span class="w"> </span><span class="s">/data/www/a</span><span class="p">;</span>
+<span class="w">    </span><span class="kn">try_files</span><span class="w"> </span><span class="nv">$uri</span><span class="w"> </span><span class="nv">$uri/</span><span class="w"> </span><span class="s">/index.html</span><span class="p">;</span><span class="w">   </span><span class="c1"># 依次找：文件→目录→兜底首页</span>
+<span class="p">}</span>
+<span class="c1"># 用途1：Vue/React 单页应用刷新 404 的标准解法</span>
+<span class="c1"># 用途2：图片找不到时兜底占位图，避免一堆 404</span>
+</code></pre></div>
+
 <h3 id="_4">访问控制与基础认证<a class="headerlink" href="#_4" title="Permanent link">&para;</a></h3>
 <div class="codehilite" data-lang="bash"><pre><span></span><code><span class="c1"># 只允许办公室网段访问后台，其他人 403</span>
 location<span class="w"> </span>/admin<span class="w"> </span><span class="o">{</span>

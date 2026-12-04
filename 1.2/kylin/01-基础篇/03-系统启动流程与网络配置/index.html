@@ -4817,7 +4817,12 @@
 </tr>
 </tbody>
 </table>
-<p>[root@jfedu ~]# systemctl get-default multi-user.target          &lt;- 当前默认：开机进字符界面（服务器标准状态） [root@jfedu ~]# systemctl set-default multi-user.target # 把默认启动目标设为字符界面；想临时切换用 systemctl isolate graphical.target</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code><span class="o">[</span>root@jfedu<span class="w"> </span>~<span class="o">]</span><span class="c1"># systemctl get-default</span>
+multi-user.target<span class="w">          </span>&lt;-<span class="w"> </span>当前默认：开机进字符界面（服务器标准状态）
+<span class="o">[</span>root@jfedu<span class="w"> </span>~<span class="o">]</span><span class="c1"># systemctl set-default multi-user.target</span>
+<span class="c1"># 把默认启动目标设为字符界面；想临时切换用 systemctl isolate graphical.target</span>
+</code></pre></div>
+
 <h3 id="22-tcpip-ip">2.2 TCP/IP 与 IP 地址基础（全网通信的“门牌号系统”）<a class="headerlink" href="#22-tcpip-ip" title="Permanent link">&para;</a></h3>
 <ul>
 <li>
@@ -4896,7 +4901,10 @@
 <ul>
 <li>TCP vs UDP 两种快递方式：TCP 像顺丰——先签收确认再送达（可靠，网站/SSH 都用它）；UDP 像扔传单——扔出去就不管（快但不可靠，视频直播/DNS 查询用它）。</li>
 </ul>
-<p>[root@jfedu ~]# ss -lntp | grep 22 LISTEN 0 128 0.0.0.0:22 0.0.0.0:* users:(("sshd",pid=1027,fd=3))</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code><span class="o">[</span>root@jfedu<span class="w"> </span>~<span class="o">]</span><span class="c1"># ss -lntp | grep 22</span>
+LISTEN<span class="w"> </span><span class="m">0</span><span class="w"> </span><span class="m">128</span><span class="w"> </span><span class="m">0</span>.0.0.0:22<span class="w"> </span><span class="m">0</span>.0.0.0:*<span class="w"> </span>users:<span class="o">((</span><span class="s2">"sshd"</span>,pid<span class="o">=</span><span class="m">1027</span>,fd<span class="o">=</span><span class="m">3</span><span class="o">))</span>
+</code></pre></div>
+
 <ul>
 <li>ss -lntp：l=只看在监听的（LISTEN），n=用数字显示端口，t=TCP，p=显示是哪个进程。这行输出说明：sshd 进程（pid 1027）正守着 22 号房间等你来连；0.0.0.0 表示本机所有网卡都接受连接。</li>
 </ul>
@@ -4990,7 +4998,15 @@ ping<span class="w"> </span>-c2<span class="w"> </span><span class="m">192</span
 </ul>
 <h2 id="_3">五、故障排查篇：网络不通四步定位法（背下来，终身受用）<a class="headerlink" href="#_3" title="Permanent link">&para;</a></h2>
 <p>网络不通不要瞎猜，从近到远一层层排——先查自己，再查门牌，再查大门，最后查远方：</p>
-<p>① ip addr         -&gt; IP 有没有拿到？（没有：nmcli con up / 检查 NAT） ② ip route        -&gt; 默认网关在不在？（没有：ipv4.gateway 没配对） ③ ping 网关        -&gt; 小区内部通不通？（不通：虚拟网络/交换机问题） ④ ping 223.5.5.5  -&gt; 出大门后通不通？（网关通但这步不通：出口/防火墙问题） 特殊案例：ping 223.5.5.5 通，但 ping www.baidu.com 失败            -&gt; 典型 DNS 问题，nmcli con mod ens33 ipv4.dns "223.5.5.5" 后 con up</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code>①<span class="w"> </span>ip<span class="w"> </span>addr<span class="w">         </span>-&gt;<span class="w"> </span>IP<span class="w"> </span>有没有拿到？（没有：nmcli<span class="w"> </span>con<span class="w"> </span>up<span class="w"> </span>/<span class="w"> </span>检查<span class="w"> </span>NAT）
+②<span class="w"> </span>ip<span class="w"> </span>route<span class="w">        </span>-&gt;<span class="w"> </span>默认网关在不在？（没有：ipv4.gateway<span class="w"> </span>没配对）
+③<span class="w"> </span>ping<span class="w"> </span>网关<span class="w">        </span>-&gt;<span class="w"> </span>小区内部通不通？（不通：虚拟网络/交换机问题）
+④<span class="w"> </span>ping<span class="w"> </span><span class="m">223</span>.5.5.5<span class="w">  </span>-&gt;<span class="w"> </span>出大门后通不通？（网关通但这步不通：出口/防火墙问题）
+
+特殊案例：ping<span class="w"> </span><span class="m">223</span>.5.5.5<span class="w"> </span>通，但<span class="w"> </span>ping<span class="w"> </span>www.baidu.com<span class="w"> </span>失败
+<span class="w">           </span>-&gt;<span class="w"> </span>典型<span class="w"> </span>DNS<span class="w"> </span>问题，nmcli<span class="w"> </span>con<span class="w"> </span>mod<span class="w"> </span>ens33<span class="w"> </span>ipv4.dns<span class="w"> </span><span class="s2">"223.5.5.5"</span><span class="w"> </span>后<span class="w"> </span>con<span class="w"> </span>up
+</code></pre></div>
+
 <h2 id="_4">六、深挖篇：启动流程逐级拆解（每一级做什么、在哪能打断）<a class="headerlink" href="#_4" title="Permanent link">&para;</a></h2>
 <p>前面给了流程总览，现在拆到“能排错”的深度。总原则一句话：上一级负责找到并启动下一级，任何一级找不到下一级，开机就卡死——所谓排错，就是在找断在哪一级。</p>
 <h3 id="61-biosuefi-post">6.1 第一级：BIOS/UEFI 自检（POST）<a class="headerlink" href="#61-biosuefi-post" title="Permanent link">&para;</a></h3>
@@ -5037,13 +5053,24 @@ ping<span class="w"> </span>-c2<span class="w"> </span><span class="m">192</span
 </tr>
 </tbody>
 </table>
-<p>[root@jfedu ~]# systemd-analyze          # 本次开机总耗时，五段对应启动五级 Startup finished in 1.2s (firmware) + 2.8s (loader) + 2.1s (kernel) + 4.6s (initrd) + 8.9s (userspace) = 19.6s [root@jfedu ~]# systemd-analyze blame    # 每个服务各花多少秒，从慢到快排序   5.1s  NetworkManager-wait-online.service   &lt;- 嫌开机慢就从这里抓最慢的服务</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code><span class="o">[</span>root@jfedu<span class="w"> </span>~<span class="o">]</span><span class="c1"># systemd-analyze          # 本次开机总耗时，五段对应启动五级</span>
+Startup<span class="w"> </span>finished<span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="m">1</span>.2s<span class="w"> </span><span class="o">(</span>firmware<span class="o">)</span><span class="w"> </span>+<span class="w"> </span><span class="m">2</span>.8s<span class="w"> </span><span class="o">(</span>loader<span class="o">)</span><span class="w"> </span>+<span class="w"> </span><span class="m">2</span>.1s<span class="w"> </span><span class="o">(</span>kernel<span class="o">)</span><span class="w"> </span>+<span class="w"> </span><span class="m">4</span>.6s<span class="w"> </span><span class="o">(</span>initrd<span class="o">)</span><span class="w"> </span>+<span class="w"> </span><span class="m">8</span>.9s<span class="w"> </span><span class="o">(</span>userspace<span class="o">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">19</span>.6s
+<span class="o">[</span>root@jfedu<span class="w"> </span>~<span class="o">]</span><span class="c1"># systemd-analyze blame    # 每个服务各花多少秒，从慢到快排序</span>
+<span class="w">  </span><span class="m">5</span>.1s<span class="w">  </span>NetworkManager-wait-online.service<span class="w">   </span>&lt;-<span class="w"> </span>嫌开机慢就从这里抓最慢的服务
+</code></pre></div>
+
 <ul>
 <li>firmware/loader/kernel/initrd/userspace 五段正好对应启动五级——面试能说出这个分段，比背口诀更显功底。</li>
 </ul>
 <h2 id="grub2">七、引导篇：GRUB2 配置与内核参数修改<a class="headerlink" href="#grub2" title="Permanent link">&para;</a></h2>
 <p>GRUB 菜单里那串英文参数是什么？先看配置骨架：grub.cfg 是机器生成的，人不直接改它，只改 /etc/default/grub，改完用 grub2-mkconfig 重新生成：</p>
-<p>[root@jfedu ~]# cat /etc/default/grub GRUB_TIMEOUT=5                    # 菜单倒计时 5 秒，期间按 e 可编辑 GRUB_CMDLINE_LINUX="crashkernel=1G-... rd.lvm.lv=... rhgb quiet" # 这一串就是传给内核的参数；破密码的 rd.break 就追加在这行行尾 GRUB_DISABLE_SUBMENU=true</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code><span class="o">[</span>root@jfedu<span class="w"> </span>~<span class="o">]</span><span class="c1"># cat /etc/default/grub</span>
+<span class="nv">GRUB_TIMEOUT</span><span class="o">=</span><span class="m">5</span><span class="w">                    </span><span class="c1"># 菜单倒计时 5 秒，期间按 e 可编辑</span>
+<span class="nv">GRUB_CMDLINE_LINUX</span><span class="o">=</span><span class="s2">"crashkernel=1G-... rd.lvm.lv=... rhgb quiet"</span>
+<span class="c1"># 这一串就是传给内核的参数；破密码的 rd.break 就追加在这行行尾</span>
+<span class="nv">GRUB_DISABLE_SUBMENU</span><span class="o">=</span><span class="nb">true</span>
+</code></pre></div>
+
 <table>
 <thead>
 <tr>

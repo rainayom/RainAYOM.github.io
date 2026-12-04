@@ -4696,7 +4696,14 @@
 </tr>
 </tbody>
 </table>
-<p>livenessProbe:   httpGet: path: /healthz   port: 8080   # 方式1: HTTP 返回 2xx/3xx 算健康   initialDelaySeconds: 10     # 启动后等10秒再开始探测   periodSeconds: 5            # 每5秒探一次   failureThreshold: 3         # 连败3次才判死(防抖) # 其他方式: tcpSocket(端口通即可) exec(命令返回0即健康)</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code>livenessProbe:
+<span class="w">  </span>httpGet:<span class="w"> </span>path:<span class="w"> </span>/healthz<span class="w">   </span>port:<span class="w"> </span><span class="m">8080</span><span class="w">   </span><span class="c1"># 方式1: HTTP 返回 2xx/3xx 算健康</span>
+<span class="w">  </span>initialDelaySeconds:<span class="w"> </span><span class="m">10</span><span class="w">     </span><span class="c1"># 启动后等10秒再开始探测</span>
+<span class="w">  </span>periodSeconds:<span class="w"> </span><span class="m">5</span><span class="w">            </span><span class="c1"># 每5秒探一次</span>
+<span class="w">  </span>failureThreshold:<span class="w"> </span><span class="m">3</span><span class="w">         </span><span class="c1"># 连败3次才判死(防抖)</span>
+<span class="c1"># 其他方式: tcpSocket(端口通即可) exec(命令返回0即健康)</span>
+</code></pre></div>
+
 <h2 id="service">二、原理篇：Service 三种类型<a class="headerlink" href="#service" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -4724,7 +4731,19 @@
 </tr>
 </tbody>
 </table>
-<p>apiVersion: v1 kind: Service metadata: name: web-svc spec:   type: NodePort   selector: app: web          # 按标签找到后端 Pod（必须对上!）   ports:   - port: 80                  # Service 自身端口     targetPort: 8080          # Pod 容器端口     nodePort: 30080           # 节点对外端口(不填随机) kubectl get svc web-svc       # 看 PORT(S) 与 CLUSTER-IP</p>
+<div class="codehilite" data-lang="yaml"><pre><span></span><code><span class="nt">apiVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">v1</span>
+<span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Service</span>
+<span class="nt">metadata: name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">web-svc</span>
+<span class="nt">spec</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">NodePort</span>
+<span class="w">  </span><span class="nt">selector: app</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">web</span><span class="w">          </span><span class="c1"># 按标签找到后端 Pod（必须对上!）</span>
+<span class="w">  </span><span class="nt">ports</span><span class="p">:</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">port</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">80</span><span class="w">                  </span><span class="c1"># Service 自身端口</span>
+<span class="w">    </span><span class="nt">targetPort</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">8080</span><span class="w">          </span><span class="c1"># Pod 容器端口</span>
+<span class="w">    </span><span class="nt">nodePort</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">30080</span><span class="w">           </span><span class="c1"># 节点对外端口(不填随机)</span>
+<span class="l l-Scalar l-Scalar-Plain">kubectl get svc web-svc</span><span class="w">       </span><span class="c1"># 看 PORT(S) 与 CLUSTER-IP</span>
+</code></pre></div>
+
 <h2 id="deployment">三、实战篇：Deployment 滚动更新与回滚<a class="headerlink" href="#deployment" title="Permanent link">&para;</a></h2>
 <div class="codehilite" data-lang="bash"><pre><span></span><code>kubectl<span class="w"> </span>apply<span class="w"> </span>-f<span class="w"> </span>deploy.yaml<span class="w">                  </span><span class="c1"># 声明 3 副本</span>
 kubectl<span class="w"> </span>scale<span class="w"> </span>deployment<span class="w"> </span>web<span class="w"> </span>--replicas<span class="o">=</span><span class="m">5</span><span class="w">     </span><span class="c1"># 弹性扩到5</span>
@@ -4786,14 +4805,43 @@ kubectl<span class="w"> </span>create<span class="w"> </span>secret<span class="
 </table>
 <h2 id="job-initcontainer">进阶篇：资源限额 / Job 定时任务 / initContainer<a class="headerlink" href="#job-initcontainer" title="Permanent link">&para;</a></h2>
 <h3 id="pod-requests-limits">Pod 资源 requests 与 limits（防一台吃光全节点）<a class="headerlink" href="#pod-requests-limits" title="Permanent link">&para;</a></h3>
-<p>resources:   requests:              # 调度依据：节点至少要有这么多才肯放     cpu: 250m            # 0.25 核（1000m=1核）     memory: 256Mi   limits:                # 硬顶：CPU 超了被限流，内存超了直接 OOMKill     cpu: 500m     memory: 512Mi</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code>resources:
+<span class="w">  </span>requests:<span class="w">              </span><span class="c1"># 调度依据：节点至少要有这么多才肯放</span>
+<span class="w">    </span>cpu:<span class="w"> </span>250m<span class="w">            </span><span class="c1"># 0.25 核（1000m=1核）</span>
+<span class="w">    </span>memory:<span class="w"> </span>256Mi
+<span class="w">  </span>limits:<span class="w">                </span><span class="c1"># 硬顶：CPU 超了被限流，内存超了直接 OOMKill</span>
+<span class="w">    </span>cpu:<span class="w"> </span>500m
+<span class="w">    </span>memory:<span class="w"> </span>512Mi
+</code></pre></div>
+
 <ul>
 <li>没配 limits 的 Pod 是“无上限选手”——一台失控能拖死整个节点。生产规范：所有容器必须带 requests/limits（可用 LimitRange 强制默认值）。</li>
 </ul>
 <h3 id="job-cronjob">Job 与 CronJob：跑完就退出的一次性任务<a class="headerlink" href="#job-cronjob" title="Permanent link">&para;</a></h3>
-<p>kind: Job        # 一次性任务：备份/数据迁移，跑完 Pod 自动完成 kind: CronJob    # 定时任务（相当于 K8s 内置 crontab） spec:   schedule: "30 23 * * *"          # 每天23:30   jobTemplate:     spec:       template:         spec:           containers:           - name: backup             image: mysql:8.4             command: ["sh","-c","mysqldump -h db jfedu | gzip &gt; /bak/jfedu.sql.gz"] kubectl get cronjob; kubectl create job --from=cronjob/db-bak test-run  # 手动触发一次</p>
+<div class="codehilite" data-lang="sql"><pre><span></span><code><span class="n">kind</span><span class="p">:</span><span class="w"> </span><span class="n">Job</span><span class="w">        </span><span class="o">#</span><span class="w"> </span><span class="err">一次性任务：备份</span><span class="o">/</span><span class="err">数据迁移，跑完</span><span class="w"> </span><span class="n">Pod</span><span class="w"> </span><span class="err">自动完成</span>
+<span class="n">kind</span><span class="p">:</span><span class="w"> </span><span class="n">CronJob</span><span class="w">    </span><span class="o">#</span><span class="w"> </span><span class="err">定时任务（相当于</span><span class="w"> </span><span class="n">K8s</span><span class="w"> </span><span class="err">内置</span><span class="w"> </span><span class="n">crontab</span><span class="err">）</span>
+<span class="n">spec</span><span class="p">:</span>
+<span class="w">  </span><span class="n">schedule</span><span class="p">:</span><span class="w"> </span><span class="ss">"30 23 * * *"</span><span class="w">          </span><span class="o">#</span><span class="w"> </span><span class="err">每天</span><span class="mi">23</span><span class="p">:</span><span class="mi">30</span>
+<span class="w">  </span><span class="n">jobTemplate</span><span class="p">:</span>
+<span class="w">    </span><span class="n">spec</span><span class="p">:</span>
+<span class="w">      </span><span class="k">template</span><span class="p">:</span>
+<span class="w">        </span><span class="n">spec</span><span class="p">:</span>
+<span class="w">          </span><span class="n">containers</span><span class="p">:</span>
+<span class="w">          </span><span class="o">-</span><span class="w"> </span><span class="n">name</span><span class="p">:</span><span class="w"> </span><span class="n">backup</span>
+<span class="w">            </span><span class="n">image</span><span class="p">:</span><span class="w"> </span><span class="n">mysql</span><span class="p">:</span><span class="mi">8</span><span class="p">.</span><span class="mi">4</span>
+<span class="w">            </span><span class="n">command</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="ss">"sh"</span><span class="p">,</span><span class="ss">"-c"</span><span class="p">,</span><span class="ss">"mysqldump -h db jfedu | gzip &gt; /bak/jfedu.sql.gz"</span><span class="p">]</span>
+<span class="n">kubectl</span><span class="w"> </span><span class="k">get</span><span class="w"> </span><span class="n">cronjob</span><span class="p">;</span><span class="w"> </span><span class="n">kubectl</span><span class="w"> </span><span class="k">create</span><span class="w"> </span><span class="n">job</span><span class="w"> </span><span class="c1">--from=cronjob/db-bak test-run  # 手动触发一次</span>
+</code></pre></div>
+
 <h3 id="initcontainer">initContainer：正式容器前的“施工队”<a class="headerlink" href="#initcontainer" title="Permanent link">&para;</a></h3>
-<p>initContainers: - name: wait-db   image: busybox   command: ['sh','-c','until nc -z db 3306; do sleep 2; done'] # 所有 init 容器按顺序成功跑完后主容器才启动—— # 常用：等数据库就绪、下载配置、改目录权限，天然解决启动顺序依赖</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code>initContainers:
+-<span class="w"> </span>name:<span class="w"> </span>wait-db
+<span class="w">  </span>image:<span class="w"> </span>busybox
+<span class="w">  </span>command:<span class="w"> </span><span class="o">[</span><span class="s1">'sh'</span>,<span class="s1">'-c'</span>,<span class="s1">'until nc -z db 3306; do sleep 2; done'</span><span class="o">]</span>
+<span class="c1"># 所有 init 容器按顺序成功跑完后主容器才启动——</span>
+<span class="c1"># 常用：等数据库就绪、下载配置、改目录权限，天然解决启动顺序依赖</span>
+</code></pre></div>
+
 <h2 id="pod-pod">七、原理篇：Pod 生命周期深挖（一个 Pod 的一生）<a class="headerlink" href="#pod-pod" title="Permanent link">&para;</a></h2>
 <p>Pod 不是“起了就完”，它有完整的生命周期状态机。看懂状态机，各种奇怪状态（Pending、CrashLoopBackOff）就有了坐标。下面这张表建议贴在工位上——排错时先对号入座：</p>
 <table>
@@ -4980,7 +5028,15 @@ startupProbe:
 </tr>
 </tbody>
 </table>
-<p>strategy:   type: RollingUpdate   rollingUpdate:     maxSurge: 1              # 每轮最多多起 1 个（资源紧张就调小）     maxUnavailable: 0        # 一个都不许缺（在线业务必配 0，代价是要多占资源） # maxUnavailable: 0 + maxSurge: 1 = 最稳但最慢最占资源的更新方式 # 反之两者都放开 = 更新快但服务容量有波动——按业务容忍度取舍</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code>strategy:
+<span class="w">  </span>type:<span class="w"> </span>RollingUpdate
+<span class="w">  </span>rollingUpdate:
+<span class="w">    </span>maxSurge:<span class="w"> </span><span class="m">1</span><span class="w">              </span><span class="c1"># 每轮最多多起 1 个（资源紧张就调小）</span>
+<span class="w">    </span>maxUnavailable:<span class="w"> </span><span class="m">0</span><span class="w">        </span><span class="c1"># 一个都不许缺（在线业务必配 0，代价是要多占资源）</span>
+<span class="c1"># maxUnavailable: 0 + maxSurge: 1 = 最稳但最慢最占资源的更新方式</span>
+<span class="c1"># 反之两者都放开 = 更新快但服务容量有波动——按业务容忍度取舍</span>
+</code></pre></div>
+
 <ul>
 <li>新 Pod 必须 ready 才算数：滚动更新以 readinessProbe 为节拍器——没配就绪探针的 Deployment，新 Pod 一 Running 就被算成功，坏版本照样上线。</li>
 </ul>
@@ -5078,7 +5134,25 @@ spec:
 </ul>
 <h2 id="ingress">十三、实战篇：Ingress 七层路由（域名级流量分发）<a class="headerlink" href="#ingress" title="Permanent link">&para;</a></h2>
 <p>NodePort 是“四层开洞”，域名、路径、HTTPS 这些七层需求交给 Ingress——它就是集群的统一大门（Nginx/网关形态），把外部流量按规则分发给各 Service：</p>
-<p>apiVersion: networking.k8s.io/v1 kind: Ingress metadata: { name: jfedu-ing }  spec:   ingressClassName: nginx        # 使用的 Ingress 控制器   rules:   - host: www.jfedu.com          # 按域名分流     http:       paths:       - path: /         pathType: Prefix         backend: { service: { name: web-svc, port: { number: 80 } } }       - path: /api         pathType: Prefix         backend: { service: { name: api-svc, port: { number: 8080 } } } # 前提：装了 Ingress-nginx 控制器（本质是集群里的 nginx） # 本地测试：curl -H 'Host: www.jfedu.com' &lt;节点IP&gt;   （控制器默认 NodePort 80）</p>
+<div class="codehilite" data-lang="yaml"><pre><span></span><code><span class="nt">apiVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">networking.k8s.io/v1</span>
+<span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Ingress</span>
+<span class="nt">metadata</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> name</span><span class="p">:</span><span class="w"> </span><span class="nv">jfedu-ing</span><span class="w"> </span><span class="p p-Indicator">}</span>
+<span class="nt">spec</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">ingressClassName</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">nginx</span><span class="w">        </span><span class="c1"># 使用的 Ingress 控制器</span>
+<span class="w">  </span><span class="nt">rules</span><span class="p">:</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">host</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">www.jfedu.com</span><span class="w">          </span><span class="c1"># 按域名分流</span>
+<span class="w">    </span><span class="nt">http</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">paths</span><span class="p">:</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">path</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">/</span>
+<span class="w">        </span><span class="nt">pathType</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Prefix</span>
+<span class="w">        </span><span class="nt">backend</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> service</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> name</span><span class="p">:</span><span class="w"> </span><span class="nv">web-svc</span><span class="p p-Indicator">,</span><span class="nt"> port</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> number</span><span class="p">:</span><span class="w"> </span><span class="nv">80</span><span class="w"> </span><span class="p p-Indicator">}</span><span class="w"> </span><span class="p p-Indicator">}</span><span class="w"> </span><span class="p p-Indicator">}</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">path</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">/api</span>
+<span class="w">        </span><span class="nt">pathType</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Prefix</span>
+<span class="w">        </span><span class="nt">backend</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> service</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> name</span><span class="p">:</span><span class="w"> </span><span class="nv">api-svc</span><span class="p p-Indicator">,</span><span class="nt"> port</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> number</span><span class="p">:</span><span class="w"> </span><span class="nv">8080</span><span class="w"> </span><span class="p p-Indicator">}</span><span class="w"> </span><span class="p p-Indicator">}</span><span class="w"> </span><span class="p p-Indicator">}</span>
+<span class="c1"># 前提：装了 Ingress-nginx 控制器（本质是集群里的 nginx）</span>
+<span class="c1"># 本地测试：curl -H 'Host: www.jfedu.com' &lt;节点IP&gt;   （控制器默认 NodePort 80）</span>
+</code></pre></div>
+
 <table>
 <thead>
 <tr>

@@ -4823,7 +4823,12 @@ procs<span class="w"> </span>-----------memory----------<span class="w"> </span>
 </tbody>
 </table>
 <h3 id="pidstat-iotop">按进程追凶：pidstat / iotop<a class="headerlink" href="#pidstat-iotop" title="Permanent link">&para;</a></h3>
-<p>pidstat -u 2 3         # 每个进程的 CPU 使用（%usr/%system/%wait） pidstat -r 2 3         # 每个进程的内存（RSS 实际占用） iotop -oPa             # 只显示真正在读写磁盘的进程（-a 累计模式） # “机器慢”三连：top 找 CPU → pidstat 找进程 → iotop 找 IO，一人一板斧</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code>pidstat<span class="w"> </span>-u<span class="w"> </span><span class="m">2</span><span class="w"> </span><span class="m">3</span><span class="w">         </span><span class="c1"># 每个进程的 CPU 使用（%usr/%system/%wait）</span>
+pidstat<span class="w"> </span>-r<span class="w"> </span><span class="m">2</span><span class="w"> </span><span class="m">3</span><span class="w">         </span><span class="c1"># 每个进程的内存（RSS 实际占用）</span>
+iotop<span class="w"> </span>-oPa<span class="w">             </span><span class="c1"># 只显示真正在读写磁盘的进程（-a 累计模式）</span>
+<span class="c1"># “机器慢”三连：top 找 CPU → pidstat 找进程 → iotop 找 IO，一人一板斧</span>
+</code></pre></div>
+
 <h3 id="swap">swap 该配多大（经验公式）<a class="headerlink" href="#swap" title="Permanent link">&para;</a></h3>
 <table>
 <thead>

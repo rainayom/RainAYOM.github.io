@@ -4836,7 +4836,17 @@ tcpdump<span class="w"> </span>-i<span class="w"> </span>ens33<span class="w"> <
 </code></pre></div>
 
 <h2 id="_2">四、实战篇：文件打开数优化（最常踩的坑）<a class="headerlink" href="#_2" title="Permanent link">&para;</a></h2>
-<p>ulimit -n                        # 当前每进程最大文件数（默认1024，太小） vim /etc/security/limits.conf    # 永久调整（*表所有用户） *  soft  nofile  65535 *  hard  nofile  65535 # systemd 服务还要改：/etc/systemd/system/xx.service 加 [Service] LimitNOFILE=65535 systemctl daemon-reload &amp;&amp; systemctl restart 服务名 cat /proc/$(pgrep nginx | head -1)/limits | grep open    # 验证生效</p>
+<div class="codehilite" data-lang="ini"><pre><span></span><code><span class="na">ulimit -n                        # 当前每进程最大文件数（默认1024，太小）</span>
+<span class="na">vim /etc/security/limits.conf    # 永久调整（*表所有用户）</span>
+<span class="na">*  soft  nofile  65535</span>
+<span class="na">*  hard  nofile  65535</span>
+<span class="c1"># systemd 服务还要改：/etc/systemd/system/xx.service 加</span>
+<span class="k">[Service]</span>
+<span class="na">LimitNOFILE</span><span class="o">=</span><span class="s">65535</span>
+<span class="na">systemctl daemon-reload &amp;&amp; systemctl restart 服务名</span>
+<span class="na">cat /proc/$(pgrep nginx | head -1)/limits | grep open    # 验证生效</span>
+</code></pre></div>
+
 <ul>
 <li>too many open files 报错的本质：进程打开的 socket/文件数超过 ulimit。它有两层开关：limits.conf（登录会话）和 systemd（服务进程），改了不生效就是改错了层。</li>
 </ul>
@@ -5007,7 +5017,21 @@ ss<span class="w"> </span>-tnp<span class="w"> </span>state<span class="w"> </sp
 </li>
 </ul>
 <h2 id="tcp_2">八、TCP 报文头逐字段解剖<a class="headerlink" href="#tcp_2" title="Permanent link">&para;</a></h2>
-<p>0                   1                   2                   3  0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 +-------------------------------+-------------------------------+ |          源端口号 16位         |         目的端口号 16位        | +-------------------------------+-------------------------------+ |                        序号 seq (32位)                        | +---------------------------------------------------------------+ |                        确认号 ack (32位)                      | +-------+-+-+-----------+---------------+-----------------------+ |头长度|保留|URG|ACK|PSH|RST|SYN|FIN|         窗口 16位        | +-------+-+-+-----------+---------------+-----------------------+ |        校验和 16位         |       紧急指针 16位        | +---------------------------------------------------------------+</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code><span class="w"> </span><span class="m">0</span><span class="w">                   </span><span class="m">1</span><span class="w">                   </span><span class="m">2</span><span class="w">                   </span><span class="m">3</span>
+<span class="w"> </span><span class="m">0</span><span class="w"> </span><span class="m">1</span><span class="w"> </span><span class="m">2</span><span class="w"> </span><span class="m">3</span><span class="w"> </span><span class="m">4</span><span class="w"> </span><span class="m">5</span><span class="w"> </span><span class="m">6</span><span class="w"> </span><span class="m">7</span><span class="w"> </span><span class="m">8</span><span class="w"> </span><span class="m">9</span><span class="w"> </span><span class="m">0</span><span class="w"> </span><span class="m">1</span><span class="w"> </span><span class="m">2</span><span class="w"> </span><span class="m">3</span><span class="w"> </span><span class="m">4</span><span class="w"> </span><span class="m">5</span><span class="w"> </span><span class="m">6</span><span class="w"> </span><span class="m">7</span><span class="w"> </span><span class="m">8</span><span class="w"> </span><span class="m">9</span><span class="w"> </span><span class="m">0</span><span class="w"> </span><span class="m">1</span><span class="w"> </span><span class="m">2</span><span class="w"> </span><span class="m">3</span><span class="w"> </span><span class="m">4</span><span class="w"> </span><span class="m">5</span><span class="w"> </span><span class="m">6</span><span class="w"> </span><span class="m">7</span><span class="w"> </span><span class="m">8</span><span class="w"> </span><span class="m">9</span><span class="w"> </span><span class="m">0</span><span class="w"> </span><span class="m">1</span>
++-------------------------------+-------------------------------+
+<span class="p">|</span><span class="w">          </span>源端口号<span class="w"> </span>16位<span class="w">         </span><span class="p">|</span><span class="w">         </span>目的端口号<span class="w"> </span>16位<span class="w">        </span><span class="p">|</span>
++-------------------------------+-------------------------------+
+<span class="p">|</span><span class="w">                        </span>序号<span class="w"> </span>seq<span class="w"> </span><span class="o">(</span>32位<span class="o">)</span><span class="w">                        </span><span class="p">|</span>
++---------------------------------------------------------------+
+<span class="p">|</span><span class="w">                        </span>确认号<span class="w"> </span>ack<span class="w"> </span><span class="o">(</span>32位<span class="o">)</span><span class="w">                      </span><span class="p">|</span>
++-------+-+-+-----------+---------------+-----------------------+
+<span class="p">|</span>头长度<span class="p">|</span>保留<span class="p">|</span>URG<span class="p">|</span>ACK<span class="p">|</span>PSH<span class="p">|</span>RST<span class="p">|</span>SYN<span class="p">|</span>FIN<span class="p">|</span><span class="w">         </span>窗口<span class="w"> </span>16位<span class="w">        </span><span class="p">|</span>
++-------+-+-+-----------+---------------+-----------------------+
+<span class="p">|</span><span class="w">        </span>校验和<span class="w"> </span>16位<span class="w">         </span><span class="p">|</span><span class="w">       </span>紧急指针<span class="w"> </span>16位<span class="w">        </span><span class="p">|</span>
++---------------------------------------------------------------+
+</code></pre></div>
+
 <table>
 <thead>
 <tr>
@@ -5381,11 +5405,33 @@ iperf3<span class="w"> </span>-c<span class="w"> </span><span class="m">192</spa
 <h2 id="_7">十六、排错演练：三条真实故障链完整走一遍<a class="headerlink" href="#_7" title="Permanent link">&para;</a></h2>
 <p>光认识命令还不够，把三条高频故障按“现象 → 排查 → 根因 → 修复 → 复盘”完整走一遍，面试讲故事和值班应急都能直接套用。每条链里注意：每一步只验证一个假设，并且把关键输出截图留痕。</p>
 <h3 id="502">演练一：网站突然大量 502<a class="headerlink" href="#502" title="Permanent link">&para;</a></h3>
-<p>现象：监控告警 502 激增，用户打不开页面 ① ss -lntp | grep 9000        # 后端 php-fpm 的 9000 端口没人听了！ ② systemctl status php-fpm    # inactive (dead) —— 服务挂了 ③ dmesg -T | grep -i oom      # 内存耗尽，OOM killer 把 php-fpm 全杀了 修复：systemctl restart php-fpm；限制 php 内存上限；available 加告警 复盘：根因是内存被脚本任务吃光 -&gt; 预防靠内存限制+提前告警，而非重启</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code>现象：监控告警<span class="w"> </span><span class="m">502</span><span class="w"> </span>激增，用户打不开页面
+①<span class="w"> </span>ss<span class="w"> </span>-lntp<span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span><span class="m">9000</span><span class="w">        </span><span class="c1"># 后端 php-fpm 的 9000 端口没人听了！</span>
+②<span class="w"> </span>systemctl<span class="w"> </span>status<span class="w"> </span>php-fpm<span class="w">    </span><span class="c1"># inactive (dead) —— 服务挂了</span>
+③<span class="w"> </span>dmesg<span class="w"> </span>-T<span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span>-i<span class="w"> </span>oom<span class="w">      </span><span class="c1"># 内存耗尽，OOM killer 把 php-fpm 全杀了</span>
+修复：systemctl<span class="w"> </span>restart<span class="w"> </span>php-fpm；限制<span class="w"> </span>php<span class="w"> </span>内存上限；available<span class="w"> </span>加告警
+复盘：根因是内存被脚本任务吃光<span class="w"> </span>-&gt;<span class="w"> </span>预防靠内存限制+提前告警，而非重启
+</code></pre></div>
+
 <h3 id="ssh">演练二：SSH 突然连不上，网站却正常<a class="headerlink" href="#ssh" title="Permanent link">&para;</a></h3>
-<p>现象：ssh 超时，但网站响应正常（网络和机器都活着） ① ping 服务器      通        # 网络层没问题 ② nc -zv IP 22     拒绝      # 22 端口没监听 -&gt; SSH 服务本身的问题 ③ 控制台登录：systemctl status sshd -&gt; failed ④ sshd -t          # 语法检查：报 /etc/ssh/sshd_config line 23 有错 修复：改回配置 -&gt; systemctl restart sshd -&gt; 新窗口验证能登录 复盘：昨晚有人手改配置没做语法检查就重启 -&gt; 规定 sshd -t 通过才能 restart</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code>现象：ssh<span class="w"> </span>超时，但网站响应正常（网络和机器都活着）
+①<span class="w"> </span>ping<span class="w"> </span>服务器<span class="w">      </span>通<span class="w">        </span><span class="c1"># 网络层没问题</span>
+②<span class="w"> </span>nc<span class="w"> </span>-zv<span class="w"> </span>IP<span class="w"> </span><span class="m">22</span><span class="w">     </span>拒绝<span class="w">      </span><span class="c1"># 22 端口没监听 -&gt; SSH 服务本身的问题</span>
+③<span class="w"> </span>控制台登录：systemctl<span class="w"> </span>status<span class="w"> </span>sshd<span class="w"> </span>-&gt;<span class="w"> </span>failed
+④<span class="w"> </span>sshd<span class="w"> </span>-t<span class="w">          </span><span class="c1"># 语法检查：报 /etc/ssh/sshd_config line 23 有错</span>
+修复：改回配置<span class="w"> </span>-&gt;<span class="w"> </span>systemctl<span class="w"> </span>restart<span class="w"> </span>sshd<span class="w"> </span>-&gt;<span class="w"> </span>新窗口验证能登录
+复盘：昨晚有人手改配置没做语法检查就重启<span class="w"> </span>-&gt;<span class="w"> </span>规定<span class="w"> </span>sshd<span class="w"> </span>-t<span class="w"> </span>通过才能<span class="w"> </span>restart
+</code></pre></div>
+
 <h3 id="_8">演练三：一跑备份业务就卡顿<a class="headerlink" href="#_8" title="Permanent link">&para;</a></h3>
-<p>现象：每天凌晨备份时网站响应慢 10 倍 ① iostat -x 2 5    %util 持续 98%    # 磁盘被打满 ② iotop -oPa       rsync 写入最大     # 元凶是备份任务 ③ sar -u -f /var/log/sa/sa28  凌晨 2 点 wa 飙高，与告警时间吻合 修复：rsync --bwlimit=20000 限速；备份挪到业务量最小的 4 点；独立备份盘 复盘：业务盘和备份盘不分家是根因 -&gt; 长期方案是磁盘读写分离</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code>现象：每天凌晨备份时网站响应慢<span class="w"> </span><span class="m">10</span><span class="w"> </span>倍
+①<span class="w"> </span>iostat<span class="w"> </span>-x<span class="w"> </span><span class="m">2</span><span class="w"> </span><span class="m">5</span><span class="w">    </span>%util<span class="w"> </span>持续<span class="w"> </span><span class="m">98</span>%<span class="w">    </span><span class="c1"># 磁盘被打满</span>
+②<span class="w"> </span>iotop<span class="w"> </span>-oPa<span class="w">       </span>rsync<span class="w"> </span>写入最大<span class="w">     </span><span class="c1"># 元凶是备份任务</span>
+③<span class="w"> </span>sar<span class="w"> </span>-u<span class="w"> </span>-f<span class="w"> </span>/var/log/sa/sa28<span class="w">  </span>凌晨<span class="w"> </span><span class="m">2</span><span class="w"> </span>点<span class="w"> </span>wa<span class="w"> </span>飙高，与告警时间吻合
+修复：rsync<span class="w"> </span>--bwlimit<span class="o">=</span><span class="m">20000</span><span class="w"> </span>限速；备份挪到业务量最小的<span class="w"> </span><span class="m">4</span><span class="w"> </span>点；独立备份盘
+复盘：业务盘和备份盘不分家是根因<span class="w"> </span>-&gt;<span class="w"> </span>长期方案是磁盘读写分离
+</code></pre></div>
+
 <table>
 <thead>
 <tr>

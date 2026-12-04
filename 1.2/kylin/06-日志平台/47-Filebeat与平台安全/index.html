@@ -4970,7 +4970,30 @@ systemctl<span class="w"> </span>restart<span class="w"> </span>filebeat
 </ul>
 <h2 id="processors-filebeat">十、进阶篇：processors 字典（Filebeat 端就地加工）<a class="headerlink" href="#processors-filebeat" title="Permanent link">&para;</a></h2>
 <p>processors 让 Filebeat 在发送前就地做轻加工：打标签、丢噪音、展开 JSON、合并堆栈。原则：轻活自己干，重活（正则）留给 Logstash。</p>
-<p>filebeat.inputs: - type: filestream   id: app-logs   paths: [ "/var/log/myapp/*.log" ]   processors:     # 1) add_fields：全局打业务标签，看板按 env/team 筛选     - add_fields: { fields: { env: prod, team: ops } }     # 2) drop_event：条件丢弃，健康检查日志不过网     - drop_event:         when: { contains: { message: "healthcheck" } }     # 3) decode_json_fields：JSON 字符串就地展开成字段     - decode_json_fields:         fields: [ "message" ]      # 展开哪个源字段         target: ""                  # 空串 = 字段放到顶层     # 4) add_host_metadata：自动补主机名/IP/系统版本     - add_host_metadata: ~     # 5) multiline：Java 堆栈在采集端合并（比 Logstash 端省资源）     - multiline:         type: pattern         pattern: '^\d{4}-'         negate: true         match: after               # 不匹配的行挂在上一条之后</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code>filebeat.inputs:
+-<span class="w"> </span>type:<span class="w"> </span>filestream
+<span class="w">  </span>id:<span class="w"> </span>app-logs
+<span class="w">  </span>paths:<span class="w"> </span><span class="o">[</span><span class="w"> </span><span class="s2">"/var/log/myapp/*.log"</span><span class="w"> </span><span class="o">]</span>
+<span class="w">  </span>processors:
+<span class="w">    </span><span class="c1"># 1) add_fields：全局打业务标签，看板按 env/team 筛选</span>
+<span class="w">    </span>-<span class="w"> </span>add_fields:<span class="w"> </span><span class="o">{</span><span class="w"> </span>fields:<span class="w"> </span><span class="o">{</span><span class="w"> </span>env:<span class="w"> </span>prod,<span class="w"> </span>team:<span class="w"> </span>ops<span class="w"> </span><span class="o">}</span><span class="w"> </span><span class="o">}</span>
+<span class="w">    </span><span class="c1"># 2) drop_event：条件丢弃，健康检查日志不过网</span>
+<span class="w">    </span>-<span class="w"> </span>drop_event:
+<span class="w">        </span>when:<span class="w"> </span><span class="o">{</span><span class="w"> </span>contains:<span class="w"> </span><span class="o">{</span><span class="w"> </span>message:<span class="w"> </span><span class="s2">"healthcheck"</span><span class="w"> </span><span class="o">}</span><span class="w"> </span><span class="o">}</span>
+<span class="w">    </span><span class="c1"># 3) decode_json_fields：JSON 字符串就地展开成字段</span>
+<span class="w">    </span>-<span class="w"> </span>decode_json_fields:
+<span class="w">        </span>fields:<span class="w"> </span><span class="o">[</span><span class="w"> </span><span class="s2">"message"</span><span class="w"> </span><span class="o">]</span><span class="w">      </span><span class="c1"># 展开哪个源字段</span>
+<span class="w">        </span>target:<span class="w"> </span><span class="s2">""</span><span class="w">                  </span><span class="c1"># 空串 = 字段放到顶层</span>
+<span class="w">    </span><span class="c1"># 4) add_host_metadata：自动补主机名/IP/系统版本</span>
+<span class="w">    </span>-<span class="w"> </span>add_host_metadata:<span class="w"> </span>~
+<span class="w">    </span><span class="c1"># 5) multiline：Java 堆栈在采集端合并（比 Logstash 端省资源）</span>
+<span class="w">    </span>-<span class="w"> </span>multiline:
+<span class="w">        </span>type:<span class="w"> </span>pattern
+<span class="w">        </span>pattern:<span class="w"> </span><span class="s1">'^\d{4}-'</span>
+<span class="w">        </span>negate:<span class="w"> </span><span class="nb">true</span>
+<span class="w">        </span>match:<span class="w"> </span>after<span class="w">               </span><span class="c1"># 不匹配的行挂在上一条之后</span>
+</code></pre></div>
+
 <table>
 <thead>
 <tr>
@@ -5343,7 +5366,19 @@ filebeat<span class="w"> </span>setup<span class="w"> </span>--dashboards
 </code></pre></div>
 
 <h3 id="162-processors-filebeat">16.2 processors：在 Filebeat 端就地加工<a class="headerlink" href="#162-processors-filebeat" title="Permanent link">&para;</a></h3>
-<p>filebeat.inputs:   - type: filestream     id: app-logs     paths: [ "/var/log/myapp/*.log" ]     processors:       - add_fields: { fields: { env: prod, team: ops } }   # 全局打标签，方便按团队筛       - drop_event:                                        # 丢弃没用的心跳日志，省带宽           when:             contains: { message: "healthcheck" }       - decode_json_fields: { fields: ["message"], target: "" }  # JSON 日志就地展开       - add_host_metadata: ~                                # 自动补主机 IP/系统信息</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code>filebeat.inputs:
+<span class="w">  </span>-<span class="w"> </span>type:<span class="w"> </span>filestream
+<span class="w">    </span>id:<span class="w"> </span>app-logs
+<span class="w">    </span>paths:<span class="w"> </span><span class="o">[</span><span class="w"> </span><span class="s2">"/var/log/myapp/*.log"</span><span class="w"> </span><span class="o">]</span>
+<span class="w">    </span>processors:
+<span class="w">      </span>-<span class="w"> </span>add_fields:<span class="w"> </span><span class="o">{</span><span class="w"> </span>fields:<span class="w"> </span><span class="o">{</span><span class="w"> </span>env:<span class="w"> </span>prod,<span class="w"> </span>team:<span class="w"> </span>ops<span class="w"> </span><span class="o">}</span><span class="w"> </span><span class="o">}</span><span class="w">   </span><span class="c1"># 全局打标签，方便按团队筛</span>
+<span class="w">      </span>-<span class="w"> </span>drop_event:<span class="w">                                        </span><span class="c1"># 丢弃没用的心跳日志，省带宽</span>
+<span class="w">          </span>when:
+<span class="w">            </span>contains:<span class="w"> </span><span class="o">{</span><span class="w"> </span>message:<span class="w"> </span><span class="s2">"healthcheck"</span><span class="w"> </span><span class="o">}</span>
+<span class="w">      </span>-<span class="w"> </span>decode_json_fields:<span class="w"> </span><span class="o">{</span><span class="w"> </span>fields:<span class="w"> </span><span class="o">[</span><span class="s2">"message"</span><span class="o">]</span>,<span class="w"> </span>target:<span class="w"> </span><span class="s2">""</span><span class="w"> </span><span class="o">}</span><span class="w">  </span><span class="c1"># JSON 日志就地展开</span>
+<span class="w">      </span>-<span class="w"> </span>add_host_metadata:<span class="w"> </span>~<span class="w">                                </span><span class="c1"># 自动补主机 IP/系统信息</span>
+</code></pre></div>
+
 <table>
 <thead>
 <tr>

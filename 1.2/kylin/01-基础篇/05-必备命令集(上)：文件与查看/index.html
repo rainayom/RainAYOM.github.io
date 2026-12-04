@@ -4809,7 +4809,10 @@
 <h2 id="ls-l">二、原理篇：ls -l 输出逐列解读（本课最重要的一张图）<a class="headerlink" href="#ls-l" title="Permanent link">&para;</a></h2>
 <p><img alt="必备命令集(上)：文件与查看" src="../../images/05/image1.png" /></p>
 <p>图：ls -l 每一段是什么</p>
-<p>[root@jfedu ~]# ls -l /etc/hostname -rw-r--r--. 1 root root 13 10-20 15:30 /etc/hostname</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code><span class="o">[</span>root@jfedu<span class="w"> </span>~<span class="o">]</span><span class="c1"># ls -l /etc/hostname</span>
+-rw-r--r--.<span class="w"> </span><span class="m">1</span><span class="w"> </span>root<span class="w"> </span>root<span class="w"> </span><span class="m">13</span><span class="w"> </span><span class="m">10</span>-20<span class="w"> </span><span class="m">15</span>:30<span class="w"> </span>/etc/hostname
+</code></pre></div>
+
 <ul>
 <li>
 <p>第1段 -rw-r--r--：权限。第一个字符是类型（- 文件，d 目录，l 软链接），后面 9 个字符 3 个一组：属主 rw-（可读可写不可执行）、属组 r--（只读）、其他人 r--（只读）。末尾那个 . 表示带 SELinux 标签。</p>
@@ -4904,7 +4907,12 @@ rm<span class="w"> </span>-rf<span class="w"> </span>/tmp/a<span class="w">     
 </tr>
 </tbody>
 </table>
-<p>[root@jfedu ~]# tail -f /var/log/messages Oct 29 09:12:01 jfedu systemd: Started Session 3 of user root. Oct 29 09:12:31 jfedu systemd: Starting Cleanup of Temporary Directories... # 屏幕上会“滚动直播”新日志，Ctrl+c 退出。看服务报错的第一神器</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code><span class="o">[</span>root@jfedu<span class="w"> </span>~<span class="o">]</span><span class="c1"># tail -f /var/log/messages</span>
+Oct<span class="w"> </span><span class="m">29</span><span class="w"> </span><span class="m">09</span>:12:01<span class="w"> </span>jfedu<span class="w"> </span>systemd:<span class="w"> </span>Started<span class="w"> </span>Session<span class="w"> </span><span class="m">3</span><span class="w"> </span>of<span class="w"> </span>user<span class="w"> </span>root.
+Oct<span class="w"> </span><span class="m">29</span><span class="w"> </span><span class="m">09</span>:12:31<span class="w"> </span>jfedu<span class="w"> </span>systemd:<span class="w"> </span>Starting<span class="w"> </span>Cleanup<span class="w"> </span>of<span class="w"> </span>Temporary<span class="w"> </span>Directories...
+<span class="c1"># 屏幕上会“滚动直播”新日志，Ctrl+c 退出。看服务报错的第一神器</span>
+</code></pre></div>
+
 <ul>
 <li>tail -f 逐行读：每行 = 时间 + 主机名 + 谁写的 + 内容。排错时一边 tail -f 一边重启服务，报错当场现形。</li>
 </ul>
@@ -5054,9 +5062,19 @@ ls<span class="w"> </span>-l<span class="w"> </span>/usr/local/tomcat<span class
 </code></pre></div>
 
 <h3 id="which-type-alias">命令从哪来：which / type / alias<a class="headerlink" href="#which-type-alias" title="Permanent link">&para;</a></h3>
-<p>which ls                    # 命令的可执行文件在哪（/usr/bin/ls） type cd                     # cd 是 shell 内置命令，which 找不到它 alias                       # 看当前所有别名（ll=ls -l 就是别名！） echo "alias eg='grep -Rni'" &gt;&gt; ~/.bashrc &amp;&amp; source ~/.bashrc   # 自定义永久别名</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code>which<span class="w"> </span>ls<span class="w">                    </span><span class="c1"># 命令的可执行文件在哪（/usr/bin/ls）</span>
+<span class="nb">type</span><span class="w"> </span><span class="nb">cd</span><span class="w">                     </span><span class="c1"># cd 是 shell 内置命令，which 找不到它</span>
+<span class="nb">alias</span><span class="w">                       </span><span class="c1"># 看当前所有别名（ll=ls -l 就是别名！）</span>
+<span class="nb">echo</span><span class="w"> </span><span class="s2">"alias eg='grep -Rni'"</span><span class="w"> </span>&gt;&gt;<span class="w"> </span>~/.bashrc<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">source</span><span class="w"> </span>~/.bashrc<span class="w">   </span><span class="c1"># 自定义永久别名</span>
+</code></pre></div>
+
 <h3 id="stat">文件三时间戳：stat（排查“谁动过这文件”）<a class="headerlink" href="#stat" title="Permanent link">&para;</a></h3>
-<p>stat /etc/hostname # Access  (atime): 最后访问时间 —— 每次读都会刷新 # Modify  (mtime): 内容最后修改时间 —— ls -l 显示的就是它 # Change  (ctime): 属性(权限/属主)最后变化时间 —— 被人 chmod 过它就变</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code>stat<span class="w"> </span>/etc/hostname
+<span class="c1"># Access  (atime): 最后访问时间 —— 每次读都会刷新</span>
+<span class="c1"># Modify  (mtime): 内容最后修改时间 —— ls -l 显示的就是它</span>
+<span class="c1"># Change  (ctime): 属性(权限/属主)最后变化时间 —— 被人 chmod 过它就变</span>
+</code></pre></div>
+
 <h3 id="_7">进阶综合实战：安全批量操作<a class="headerlink" href="#_7" title="Permanent link">&para;</a></h3>
 <div class="codehilite" data-lang="bash"><pre><span></span><code><span class="c1"># 1) 批量改名：所有 .txt 追加日期后缀（先预览再执行！）</span>
 <span class="k">for</span><span class="w"> </span>f<span class="w"> </span><span class="k">in</span><span class="w"> </span>*.txt<span class="p">;</span><span class="w"> </span><span class="k">do</span><span class="w"> </span><span class="nb">echo</span><span class="w"> </span>mv<span class="w"> </span><span class="s2">"</span><span class="nv">$f</span><span class="s2">"</span><span class="w"> </span><span class="s2">"</span><span class="si">${</span><span class="nv">f</span><span class="p">%.txt</span><span class="si">}</span><span class="s2">-</span><span class="k">$(</span>date<span class="w"> </span>+%F<span class="k">)</span><span class="s2">.txt"</span><span class="p">;</span><span class="w"> </span><span class="k">done</span><span class="w">  </span><span class="c1"># 预览</span>
@@ -5443,7 +5461,14 @@ grep<span class="w"> </span><span class="s1">'Failed password'</span><span class
 <h2 id="_8">十一、生产案例：磁盘爆满排查全过程（完整复盘）<a class="headerlink" href="#_8" title="Permanent link">&para;</a></h2>
 <p>场景：凌晨收到告警“根分区使用率 96%”。下面是标准排查五步，每步命令都可在实验机复现。核心思路：先用 df 定位哪个分区满，再用 du 逐层下钻定位哪个目录大，最后找到具体文件处理。</p>
 <h4 id="1-df-h">第 1 步：df -h 看哪个分区满了<a class="headerlink" href="#1-df-h" title="Permanent link">&para;</a></h4>
-<p>[root@jfedu ~]# df -h Filesystem      Size  Used Avail Use% Mounted on /dev/nvme0n1p2   50G   48G  2.0G  96% / /dev/nvme0n1p1  500M  180M  320M  36% /boot # 逐列读：Filesystem=设备名  Size=总容量  Used=已用  Avail=可用 # Use%=使用率（告警就看它） Mounted on=挂载点。结论：根分区满了</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code><span class="o">[</span>root@jfedu<span class="w"> </span>~<span class="o">]</span><span class="c1"># df -h</span>
+Filesystem<span class="w">      </span>Size<span class="w">  </span>Used<span class="w"> </span>Avail<span class="w"> </span>Use%<span class="w"> </span>Mounted<span class="w"> </span>on
+/dev/nvme0n1p2<span class="w">   </span>50G<span class="w">   </span>48G<span class="w">  </span><span class="m">2</span>.0G<span class="w">  </span><span class="m">96</span>%<span class="w"> </span>/
+/dev/nvme0n1p1<span class="w">  </span>500M<span class="w">  </span>180M<span class="w">  </span>320M<span class="w">  </span><span class="m">36</span>%<span class="w"> </span>/boot
+<span class="c1"># 逐列读：Filesystem=设备名  Size=总容量  Used=已用  Avail=可用</span>
+<span class="c1"># Use%=使用率（告警就看它） Mounted on=挂载点。结论：根分区满了</span>
+</code></pre></div>
+
 <h4 id="2-du">第 2 步：du 逐层下钻找大目录<a class="headerlink" href="#2-du" title="Permanent link">&para;</a></h4>
 <div class="codehilite" data-lang="bash"><pre><span></span><code>du<span class="w"> </span>-sh<span class="w"> </span>/*<span class="w"> </span><span class="m">2</span>&gt;/dev/null<span class="w">                 </span><span class="c1"># 先看根下每个一级目录各占多少</span>
 du<span class="w"> </span>-sh<span class="w"> </span>/var/*<span class="w"> </span><span class="m">2</span>&gt;/dev/null<span class="w">             </span><span class="c1"># 假设 /var 最大，继续往下钻</span>
@@ -5462,7 +5487,11 @@ du<span class="w"> </span>-sh<span class="w"> </span>/var/log/*<span class="w"> 
 
 <h4 id="5-df-du">第 5 步：特殊情况——df 满了但 du 找不到大文件<a class="headerlink" href="#5-df-du" title="Permanent link">&para;</a></h4>
 <p>du 加起来的数远小于 df 显示的已用量？八成是“文件被删了但进程还抓着不放”：日志被 rm 了，但写它的进程还开着句柄，空间要等进程重启才归还。用 lsof 验证：</p>
-<p>lsof | grep deleted | sort -k7 -rn | head # 输出里有 COMMAND PID USER FD SIZE ... (deleted) # 带 deleted 标记的就是僵尸文件。处理：systemctl restart 对应服务即可释放</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code>lsof<span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span>deleted<span class="w"> </span><span class="p">|</span><span class="w"> </span>sort<span class="w"> </span>-k7<span class="w"> </span>-rn<span class="w"> </span><span class="p">|</span><span class="w"> </span>head
+<span class="c1"># 输出里有 COMMAND PID USER FD SIZE ... (deleted)</span>
+<span class="c1"># 带 deleted 标记的就是僵尸文件。处理：systemctl restart 对应服务即可释放</span>
+</code></pre></div>
+
 <table>
 <thead>
 <tr>

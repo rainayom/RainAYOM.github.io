@@ -4940,7 +4940,28 @@ kubectl<span class="w"> </span>get<span class="w"> </span>ippool<span class="w">
 
 <h2 id="networkpolicy">八、实战篇：NetworkPolicy 逐段精读与连通验证<a class="headerlink" href="#networkpolicy" title="Permanent link">&para;</a></h2>
 <p>NetworkPolicy 是 K8s 层的“防火墙规则”，选中一组 Pod，再声明谁能进（ingress）、谁能出（egress）。默认一切放行；一旦有策略选中某 Pod，未放行的流量全被拒（白名单逻辑）：</p>
-<p>apiVersion: networking.k8s.io/v1 kind: NetworkPolicy metadata:   name: db-allow-frontend   namespace: prod            # ② 策略生效的命名空间 spec:   podSelector:               # ① 选中本 ns 内 app=db 的 Pod（被保护对象）     matchLabels:       app: db   policyTypes:               # ③ 声明管进、管出，还是都管   - Ingress   ingress:                   # ④ 白名单：只放行这些来源   - from:     - namespaceSelector:     #   来源命名空间必须带标签         matchLabels: name: prod       podSelector:           #   且来源 Pod 要带标签（两个条件同时满足）         matchLabels: app: frontend     ports:     - protocol: TCP       port: 3306             #   只放行 3306</p>
+<div class="codehilite" data-lang="yaml"><pre><span></span><code><span class="nt">apiVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">networking.k8s.io/v1</span>
+<span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">NetworkPolicy</span>
+<span class="nt">metadata</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">db-allow-frontend</span>
+<span class="w">  </span><span class="nt">namespace</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">prod</span><span class="w">            </span><span class="c1"># ② 策略生效的命名空间</span>
+<span class="nt">spec</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">podSelector</span><span class="p">:</span><span class="w">               </span><span class="c1"># ① 选中本 ns 内 app=db 的 Pod（被保护对象）</span>
+<span class="w">    </span><span class="nt">matchLabels</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">app</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">db</span>
+<span class="w">  </span><span class="nt">policyTypes</span><span class="p">:</span><span class="w">               </span><span class="c1"># ③ 声明管进、管出，还是都管</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Ingress</span>
+<span class="w">  </span><span class="nt">ingress</span><span class="p">:</span><span class="w">                   </span><span class="c1"># ④ 白名单：只放行这些来源</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">from</span><span class="p">:</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">namespaceSelector</span><span class="p">:</span><span class="w">     </span><span class="c1">#   来源命名空间必须带标签</span>
+<span class="w">        </span><span class="nt">matchLabels: name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">prod</span>
+<span class="w">      </span><span class="nt">podSelector</span><span class="p">:</span><span class="w">           </span><span class="c1">#   且来源 Pod 要带标签（两个条件同时满足）</span>
+<span class="w">        </span><span class="nt">matchLabels: app</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">frontend</span>
+<span class="w">    </span><span class="nt">ports</span><span class="p">:</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">protocol</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">TCP</span>
+<span class="w">      </span><span class="nt">port</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">3306</span><span class="w">             </span><span class="c1">#   只放行 3306</span>
+</code></pre></div>
+
 <table>
 <thead>
 <tr>

@@ -4763,7 +4763,15 @@
 <ul>
 <li>ping = 敲邻居门看在不在家（网络层连通性）。它走 ICMP 协议，只证明“路通”，不证明“店里开门”（服务正常）。</li>
 </ul>
-<p>[root@jfedu ~]# ping -c3 223.5.5.5 64 bytes from 223.5.5.5: icmp_seq=1 ttl=118 time=13.2 ms 64 bytes from 223.5.5.5: icmp_seq=2 ttl=118 time=12.8 ms 64 bytes from 223.5.5.5: icmp_seq=3 ttl=118 time=13.0 ms --- 223.5.5.5 ping statistics --- 3 packets transmitted, 3 received, 0% packet loss, time 2003ms</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code><span class="o">[</span>root@jfedu<span class="w"> </span>~<span class="o">]</span><span class="c1"># ping -c3 223.5.5.5</span>
+<span class="m">64</span><span class="w"> </span>bytes<span class="w"> </span>from<span class="w"> </span><span class="m">223</span>.5.5.5:<span class="w"> </span><span class="nv">icmp_seq</span><span class="o">=</span><span class="m">1</span><span class="w"> </span><span class="nv">ttl</span><span class="o">=</span><span class="m">118</span><span class="w"> </span><span class="nv">time</span><span class="o">=</span><span class="m">13</span>.2<span class="w"> </span>ms
+<span class="m">64</span><span class="w"> </span>bytes<span class="w"> </span>from<span class="w"> </span><span class="m">223</span>.5.5.5:<span class="w"> </span><span class="nv">icmp_seq</span><span class="o">=</span><span class="m">2</span><span class="w"> </span><span class="nv">ttl</span><span class="o">=</span><span class="m">118</span><span class="w"> </span><span class="nv">time</span><span class="o">=</span><span class="m">12</span>.8<span class="w"> </span>ms
+<span class="m">64</span><span class="w"> </span>bytes<span class="w"> </span>from<span class="w"> </span><span class="m">223</span>.5.5.5:<span class="w"> </span><span class="nv">icmp_seq</span><span class="o">=</span><span class="m">3</span><span class="w"> </span><span class="nv">ttl</span><span class="o">=</span><span class="m">118</span><span class="w"> </span><span class="nv">time</span><span class="o">=</span><span class="m">13</span>.0<span class="w"> </span>ms
+
+---<span class="w"> </span><span class="m">223</span>.5.5.5<span class="w"> </span>ping<span class="w"> </span>statistics<span class="w"> </span>---
+<span class="m">3</span><span class="w"> </span>packets<span class="w"> </span>transmitted,<span class="w"> </span><span class="m">3</span><span class="w"> </span>received,<span class="w"> </span><span class="m">0</span>%<span class="w"> </span>packet<span class="w"> </span>loss,<span class="w"> </span><span class="nb">time</span><span class="w"> </span>2003ms
+</code></pre></div>
+
 <ul>
 <li>
 <p>输出解读：逐行读：64 bytes=回包大小；icmp_seq=第几个包（连续说明没丢包）；ttl=还剩几跳寿命（每过一个路由器减 1）；time=往返耗时。最后的统计行 0% packet loss 才是关键——丢了说明链路不稳。</p>
@@ -4976,7 +4984,15 @@ wget<span class="w"> </span>-q<span class="w"> </span>--spider<span class="w"> <
 </tbody>
 </table>
 <h3 id="vim_1">VIM 进阶：可视模式与效率操作<a class="headerlink" href="#vim_1" title="Permanent link">&para;</a></h3>
-<p>v / V / Ctrl+v       # 可视模式：按字符/按行/按块选中 # 块注释神器：Ctrl+v 选中多行 -&gt; 大写 I 输入 # -&gt; Esc，多行同时加 # :r !date             # 把命令输出插入当前行下方（配置里留时间戳） :1,5d                # 删除第 1~5 行 :g/^#/d              # 删除所有 # 注释行（g=全局） :e /etc/hosts        # 当前窗口再开一个文件，:bn 来回切换 u 撤销 / Ctrl+r 重做 / . 重复上一次修改</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code>v<span class="w"> </span>/<span class="w"> </span>V<span class="w"> </span>/<span class="w"> </span>Ctrl+v<span class="w">       </span><span class="c1"># 可视模式：按字符/按行/按块选中</span>
+<span class="c1"># 块注释神器：Ctrl+v 选中多行 -&gt; 大写 I 输入 # -&gt; Esc，多行同时加 #</span>
+:r<span class="w"> </span>!date<span class="w">             </span><span class="c1"># 把命令输出插入当前行下方（配置里留时间戳）</span>
+:1,5d<span class="w">                </span><span class="c1"># 删除第 1~5 行</span>
+:g/^#/d<span class="w">              </span><span class="c1"># 删除所有 # 注释行（g=全局）</span>
+:e<span class="w"> </span>/etc/hosts<span class="w">        </span><span class="c1"># 当前窗口再开一个文件，:bn 来回切换</span>
+u<span class="w"> </span>撤销<span class="w"> </span>/<span class="w"> </span>Ctrl+r<span class="w"> </span>重做<span class="w"> </span>/<span class="w"> </span>.<span class="w"> </span>重复上一次修改
+</code></pre></div>
+
 <table>
 <thead>
 <tr>
@@ -5156,7 +5172,15 @@ Ctrl+r<span class="w"> </span>输入关键词<span class="w">         </span><sp
 </ul>
 <h2 id="ss-nc">七、端口与连接工具箱：ss / nc / 报错字典<a class="headerlink" href="#ss-nc" title="Permanent link">&para;</a></h2>
 <p>“服务起了但连不上”是新手最常见的场景。这一节解决两个问题：怎么确认端口在监听（ss），怎么从另一台机器验证端口可达（nc），最后附一张报错速查字典。</p>
-<p>[root@jfedu ~]# ss -tlnp State  Recv-Q  Send-Q  Local Address:Port  Peer Address:Port  Process LISTEN 0       128     0.0.0.0:22          0.0.0.0:*          users:(("sshd",pid=1010)) LISTEN 0       128        [::]:80             [::]:*             users:(("nginx",pid=2030)) # 逐列读：State=LISTEN 表示在监听；Local Address:Port=监听地址和端口 # 0.0.0.0:22=所有网卡都能连 22 端口；127.0.0.1:xxxx=只有本机能连（远程连不上先看这！） # Process 列直接告诉你哪个进程占用。找不到对应端口=服务根本没起来</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code><span class="o">[</span>root@jfedu<span class="w"> </span>~<span class="o">]</span><span class="c1"># ss -tlnp</span>
+State<span class="w">  </span>Recv-Q<span class="w">  </span>Send-Q<span class="w">  </span>Local<span class="w"> </span>Address:Port<span class="w">  </span>Peer<span class="w"> </span>Address:Port<span class="w">  </span>Process
+LISTEN<span class="w"> </span><span class="m">0</span><span class="w">       </span><span class="m">128</span><span class="w">     </span><span class="m">0</span>.0.0.0:22<span class="w">          </span><span class="m">0</span>.0.0.0:*<span class="w">          </span>users:<span class="o">((</span><span class="s2">"sshd"</span>,pid<span class="o">=</span><span class="m">1010</span><span class="o">))</span>
+LISTEN<span class="w"> </span><span class="m">0</span><span class="w">       </span><span class="m">128</span><span class="w">        </span><span class="o">[</span>::<span class="o">]</span>:80<span class="w">             </span><span class="o">[</span>::<span class="o">]</span>:*<span class="w">             </span>users:<span class="o">((</span><span class="s2">"nginx"</span>,pid<span class="o">=</span><span class="m">2030</span><span class="o">))</span>
+<span class="c1"># 逐列读：State=LISTEN 表示在监听；Local Address:Port=监听地址和端口</span>
+<span class="c1"># 0.0.0.0:22=所有网卡都能连 22 端口；127.0.0.1:xxxx=只有本机能连（远程连不上先看这！）</span>
+<span class="c1"># Process 列直接告诉你哪个进程占用。找不到对应端口=服务根本没起来</span>
+</code></pre></div>
+
 <table>
 <thead>
 <tr>
@@ -5320,9 +5344,24 @@ ping<span class="w"> </span>-c2<span class="w"> </span>www.baidu.com<span class=
 </tbody>
 </table>
 <h4 id="n">宏：把一套动作录下来重复 N 次<a class="headerlink" href="#n" title="Permanent link">&para;</a></h4>
-<p>q a            # 1) 按 qa 开始录制，动作存进寄存器 a …… 一顿操作 ……   # 2) 中间做的每一步都会被记录 q              # 3) 再按 q 结束录制 @ a            # 4) 重放一遍 a 里的动作 1 0 @ a        # 5) 数字+@a = 重放 10 遍（100 行同结构数据 30 秒整理完） # 典型场景：把 500 行 IP,端口 逐行改成配置文件格式——录一遍，@a 刷到底</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code>q<span class="w"> </span>a<span class="w">            </span><span class="c1"># 1) 按 qa 开始录制，动作存进寄存器 a</span>
+……<span class="w"> </span>一顿操作<span class="w"> </span>……<span class="w">   </span><span class="c1"># 2) 中间做的每一步都会被记录</span>
+q<span class="w">              </span><span class="c1"># 3) 再按 q 结束录制</span>
+@<span class="w"> </span>a<span class="w">            </span><span class="c1"># 4) 重放一遍 a 里的动作</span>
+<span class="m">1</span><span class="w"> </span><span class="m">0</span><span class="w"> </span>@<span class="w"> </span>a<span class="w">        </span><span class="c1"># 5) 数字+@a = 重放 10 遍（100 行同结构数据 30 秒整理完）</span>
+<span class="c1"># 典型场景：把 500 行 IP,端口 逐行改成配置文件格式——录一遍，@a 刷到底</span>
+</code></pre></div>
+
 <h4 id="_3">替换命令完整语法与修饰符<a class="headerlink" href="#_3" title="Permanent link">&para;</a></h4>
-<p>:[范围]s/旧/新/[修饰符] :%s/old/new/g         # % 全文件  g 每行所有匹配都换 :%s/old/new/gc        # c = 每处确认：y 换 / n 跳过 / a 全换 / q 退出 :1,10s/^#//g          # 只处理 1~10 行；^ 锚定行首 :%s/\s+$//g          # 去掉所有行尾空格（\s 空白符 + 一个或多个 $ 行尾） :%s/old/new/gi        # i = 忽略大小写 :%s#/data/old#/data/new#g   # 内容里有 / 时，分隔符可换成 # 避免写反斜杠</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code>:<span class="o">[</span>范围<span class="o">]</span>s/旧/新/<span class="o">[</span>修饰符<span class="o">]</span>
+:%s/old/new/g<span class="w">         </span><span class="c1"># % 全文件  g 每行所有匹配都换</span>
+:%s/old/new/gc<span class="w">        </span><span class="c1"># c = 每处确认：y 换 / n 跳过 / a 全换 / q 退出</span>
+:1,10s/^#//g<span class="w">          </span><span class="c1"># 只处理 1~10 行；^ 锚定行首</span>
+:%s/<span class="se">\s\+</span>$//g<span class="w">          </span><span class="c1"># 去掉所有行尾空格（\s 空白符 \+ 一个或多个 $ 行尾）</span>
+:%s/old/new/gi<span class="w">        </span><span class="c1"># i = 忽略大小写</span>
+:%s#/data/old#/data/new#g<span class="w">   </span><span class="c1"># 内容里有 / 时，分隔符可换成 # 避免写反斜杠</span>
+</code></pre></div>
+
 <table>
 <thead>
 <tr>
@@ -5503,7 +5542,12 @@ ip<span class="w"> </span>addr<span class="w"> </span>show<span class="w"> </spa
 </code></pre></div>
 
 <h4 id="2">案例 2：给连续多行统一缩进或加注释<a class="headerlink" href="#2" title="Permanent link">&para;</a></h4>
-<p>J               # 普通模式下：合并下一行（整理粘贴乱的配置超好用） 5 &gt;&gt;            # 当前行起 5 行整体右缩进；5 &lt;&lt; 左缩进 =               # 自动缩进当前行；=G 从当前行缩进到文件尾 Ctrl+v 选中多行 -&gt; I 输入 # -&gt; Esc   # 块注释（前面讲过，最常用）</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code>J<span class="w">               </span><span class="c1"># 普通模式下：合并下一行（整理粘贴乱的配置超好用）</span>
+<span class="m">5</span><span class="w"> </span>&gt;&gt;<span class="w">            </span><span class="c1"># 当前行起 5 行整体右缩进；5 &lt;&lt; 左缩进</span>
+<span class="o">=</span><span class="w">               </span><span class="c1"># 自动缩进当前行；=G 从当前行缩进到文件尾</span>
+Ctrl+v<span class="w"> </span>选中多行<span class="w"> </span>-&gt;<span class="w"> </span>I<span class="w"> </span>输入<span class="w"> </span><span class="c1"># -&gt; Esc   # 块注释（前面讲过，最常用）</span>
+</code></pre></div>
+
 <h4 id="3vim">案例 3：不打开编辑器也能批量替换（vim 命令行模式）<a class="headerlink" href="#3vim" title="Permanent link">&para;</a></h4>
 <div class="codehilite" data-lang="bash"><pre><span></span><code>vim<span class="w"> </span>+<span class="s1">'%s/Listen 80/Listen 8080/g'</span><span class="w"> </span>+wq<span class="w"> </span>/etc/httpd/conf/httpd.conf
 <span class="c1"># 打开文件 -&gt; 执行替换 -&gt; 保存退出，一条命令全做完，适合放进脚本</span>

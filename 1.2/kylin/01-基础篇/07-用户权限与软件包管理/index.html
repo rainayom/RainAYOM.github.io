@@ -4859,7 +4859,13 @@
 <p>系统里所有用户登记在 /etc/passwd，密码指纹在 /etc/shadow（加密的，谁也看不了明文），组登记在 /etc/group。</p>
 </li>
 </ul>
-<p>[root@jfedu ~]# head -1 /etc/passwd root:x:0:0:root:/root:/bin/bash # 冒号隔开 7 列，逐列读： # 1)root 用户名  2)x 密码占位(真密码在shadow)  3)0 uid  4)0 gid # 5)root 备注全名  6)/root 家目录  7)/bin/bash 登录后用的shell</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code><span class="o">[</span>root@jfedu<span class="w"> </span>~<span class="o">]</span><span class="c1"># head -1 /etc/passwd</span>
+root:x:0:0:root:/root:/bin/bash
+<span class="c1"># 冒号隔开 7 列，逐列读：</span>
+<span class="c1"># 1)root 用户名  2)x 密码占位(真密码在shadow)  3)0 uid  4)0 gid</span>
+<span class="c1"># 5)root 备注全名  6)/root 家目录  7)/bin/bash 登录后用的shell</span>
+</code></pre></div>
+
 <ul>
 <li>第7列是“这个用户登录后能不能用命令”的开关：/bin/bash=正常登录；/sbin/nologin=禁止登录（服务专用账号都这样，如 mysql 服务的运行账号）。</li>
 </ul>
@@ -5146,7 +5152,12 @@ ls<span class="w"> </span>-l<span class="w"> </span>查看时权限末尾出现<
 </code></pre></div>
 
 <h3 id="_4">源码编译三步曲（知道流程即可）<a class="headerlink" href="#_4" title="Permanent link">&para;</a></h3>
-<p>./configure --prefix=/usr/local/soft    # ① 检测环境+指定安装路径 make -j2                                 # ② 编译（-j2 双线程加速） make install                             # ③ 安装落盘 # 前提：dnf install -y gcc make；卸载=直接删 --prefix 目录，干净</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code>./configure<span class="w"> </span>--prefix<span class="o">=</span>/usr/local/soft<span class="w">    </span><span class="c1"># ① 检测环境+指定安装路径</span>
+make<span class="w"> </span>-j2<span class="w">                                 </span><span class="c1"># ② 编译（-j2 双线程加速）</span>
+make<span class="w"> </span>install<span class="w">                             </span><span class="c1"># ③ 安装落盘</span>
+<span class="c1"># 前提：dnf install -y gcc make；卸载=直接删 --prefix 目录，干净</span>
+</code></pre></div>
+
 <table>
 <thead>
 <tr>
@@ -5325,7 +5336,14 @@ find<span class="w"> </span>/var/www/app<span class="w"> </span>-type<span class
 <p>递归 chmod 777 是生产事故高发动作，安全扫描必报警。任何时候想敲 777，先停下来想“到底谁需要什么权限”，用 chown + 精确数字代替——这是面试和实岗都认可的专业素养。</p>
 <h2 id="sudoers">八、sudoers 语法逐字段讲解与生产模板<a class="headerlink" href="#sudoers" title="Permanent link">&para;</a></h2>
 <p>sudo 的授权规则写在 /etc/sudoers，这个文件有语法校验，必须用 visudo 编辑——保存时自动检查语法，写错能拦下来；直接 vim 改错可能导致 sudo 整体瘫痪，而且文件被锁时还会强制只读。</p>
-<p>zhangsan  ALL=(ALL)   /usr/bin/systemctl restart nginx    │       │    │            │    │       │    │            └─ 第4字段：允许执行的命令（必须绝对路径，多条逗号隔开）    │       │    └─ 第3字段：以谁的身份执行（(ALL)=任意身份，通常就是 root）    │       └─ 第2字段：在哪些主机生效（单机环境固定写 ALL）    └─ 第1字段：授权给谁（用户名或 %组名，%wheel 即 wheel 组全员）</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code>zhangsan<span class="w">  </span><span class="nv">ALL</span><span class="o">=(</span>ALL<span class="o">)</span><span class="w">   </span>/usr/bin/systemctl<span class="w"> </span>restart<span class="w"> </span>nginx
+<span class="w">   </span>│<span class="w">       </span>│<span class="w">    </span>│<span class="w">            </span>│
+<span class="w">   </span>│<span class="w">       </span>│<span class="w">    </span>│<span class="w">            </span>└─<span class="w"> </span>第4字段：允许执行的命令（必须绝对路径，多条逗号隔开）
+<span class="w">   </span>│<span class="w">       </span>│<span class="w">    </span>└─<span class="w"> </span>第3字段：以谁的身份执行（<span class="o">(</span>ALL<span class="o">)=</span>任意身份，通常就是<span class="w"> </span>root）
+<span class="w">   </span>│<span class="w">       </span>└─<span class="w"> </span>第2字段：在哪些主机生效（单机环境固定写<span class="w"> </span>ALL）
+<span class="w">   </span>└─<span class="w"> </span>第1字段：授权给谁（用户名或<span class="w"> </span>%组名，%wheel<span class="w"> </span>即<span class="w"> </span>wheel<span class="w"> </span>组全员）
+</code></pre></div>
+
 <table>
 <thead>
 <tr>
@@ -5531,7 +5549,13 @@ dnf<span class="w"> </span>repolist<span class="w">                           </
 <p>自建内网 mirror 的进阶思路：找一台能上外网的机器把 rpm 包同步到内网服务器，对目录执行 createrepo /data/repo 生成元数据，其余机器 baseurl 写 http://内网IP/repo 即可。原理与 ISO 源完全相同。</p>
 <h2 id="gpg">十一、软件包排错案例：依赖冲突与 GPG 公钥报错<a class="headerlink" href="#gpg" title="Permanent link">&para;</a></h2>
 <h4 id="1dnf-install-nothing-provides">案例 1：dnf install 报依赖冲突（nothing provides）<a class="headerlink" href="#1dnf-install-nothing-provides" title="Permanent link">&para;</a></h4>
-<p>Error:  Problem: conflicting requests   - nothing provides libfoo.so.1 needed by app-1.0-1.x86_64 # 读法：要装的 app 需要 libfoo.so.1 这个库文件， # 但当前所有仓库里没有任何包能提供它</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code>Error:
+<span class="w"> </span>Problem:<span class="w"> </span>conflicting<span class="w"> </span>requests
+<span class="w">  </span>-<span class="w"> </span>nothing<span class="w"> </span>provides<span class="w"> </span>libfoo.so.1<span class="w"> </span>needed<span class="w"> </span>by<span class="w"> </span>app-1.0-1.x86_64
+<span class="c1"># 读法：要装的 app 需要 libfoo.so.1 这个库文件，</span>
+<span class="c1"># 但当前所有仓库里没有任何包能提供它</span>
+</code></pre></div>
+
 <p>排查固定三步：先找谁提供这个库，再看是不是旧版本占位，最后核对完整依赖清单。</p>
 <div class="codehilite" data-lang="bash"><pre><span></span><code>dnf<span class="w"> </span>provides<span class="w"> </span><span class="s1">'*/libfoo.so*'</span><span class="w">      </span><span class="c1"># 第1步：全仓库找哪个包提供这个库</span>
 dnf<span class="w"> </span>list<span class="w"> </span>installed<span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span>foo<span class="w">    </span><span class="c1"># 第2步：看是不是已装了不兼容的旧版本</span>
@@ -5565,7 +5589,11 @@ dnf<span class="w"> </span>deplist<span class="w"> </span>app<span class="w">   
 </tbody>
 </table>
 <h4 id="2gpg">案例 2：GPG 公钥校验失败<a class="headerlink" href="#2gpg" title="Permanent link">&para;</a></h4>
-<p>warning: /xxx.rpm: Header V4 RSA/SHA256 Signature, key ID xxx: NOKEY Public key for xxx.rpm is not installed # 读法：rpm 包带发行方数字签名，本机没导入对应公钥，验签通不过</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code>warning:<span class="w"> </span>/xxx.rpm:<span class="w"> </span>Header<span class="w"> </span>V4<span class="w"> </span>RSA/SHA256<span class="w"> </span>Signature,<span class="w"> </span>key<span class="w"> </span>ID<span class="w"> </span>xxx:<span class="w"> </span>NOKEY
+Public<span class="w"> </span>key<span class="w"> </span><span class="k">for</span><span class="w"> </span>xxx.rpm<span class="w"> </span>is<span class="w"> </span>not<span class="w"> </span>installed
+<span class="c1"># 读法：rpm 包带发行方数字签名，本机没导入对应公钥，验签通不过</span>
+</code></pre></div>
+
 <div class="codehilite" data-lang="bash"><pre><span></span><code><span class="c1"># 正规处理：导入发行方公钥</span>
 rpm<span class="w"> </span>--import<span class="w"> </span>/etc/pki/rpm-gpg/RPM-GPG-KEY-*
 <span class="c1"># 临时绕过（仅自建源/测试环境）：dnf install --nogpgcheck xxx.rpm</span>

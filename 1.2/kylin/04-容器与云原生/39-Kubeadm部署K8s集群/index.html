@@ -4734,7 +4734,16 @@ kubectl<span class="w"> </span>get<span class="w"> </span>nodes<span class="w"> 
 </code></pre></div>
 
 <h3 id="init">init 成功输出逐段解读（看懂它才算会部署）<a class="headerlink" href="#init" title="Permanent link">&para;</a></h3>
-<p>Your Kubernetes control-plane has initialized successfully!   → 第一段：控制平面初始化成功（apiserver/etcd 已以静态 Pod 跑起） To start using your cluster, you need to run: ... export ...   → 第二段：教你配置 kubectl 凭证（复制执行那两条 mkdir/cp 命令） Then you can join any number of worker nodes by running: kubeadm join ...   → 第三段：工作节点入群命令——立刻复制保存，丢了可再生成 You should now deploy a pod network to the cluster. ...   → 第四段：提示装 CNI——不装节点永远 NotReady</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code>Your<span class="w"> </span>Kubernetes<span class="w"> </span>control-plane<span class="w"> </span>has<span class="w"> </span>initialized<span class="w"> </span>successfully!
+<span class="w">  </span>→<span class="w"> </span>第一段：控制平面初始化成功（apiserver/etcd<span class="w"> </span>已以静态<span class="w"> </span>Pod<span class="w"> </span>跑起）
+To<span class="w"> </span>start<span class="w"> </span>using<span class="w"> </span>your<span class="w"> </span>cluster,<span class="w"> </span>you<span class="w"> </span>need<span class="w"> </span>to<span class="w"> </span>run:<span class="w"> </span>...<span class="w"> </span><span class="nb">export</span><span class="w"> </span>...
+<span class="w">  </span>→<span class="w"> </span>第二段：教你配置<span class="w"> </span>kubectl<span class="w"> </span>凭证（复制执行那两条<span class="w"> </span>mkdir/cp<span class="w"> </span>命令）
+Then<span class="w"> </span>you<span class="w"> </span>can<span class="w"> </span>join<span class="w"> </span>any<span class="w"> </span>number<span class="w"> </span>of<span class="w"> </span>worker<span class="w"> </span>nodes<span class="w"> </span>by<span class="w"> </span>running:<span class="w"> </span>kubeadm<span class="w"> </span>join<span class="w"> </span>...
+<span class="w">  </span>→<span class="w"> </span>第三段：工作节点入群命令——立刻复制保存，丢了可再生成
+You<span class="w"> </span>should<span class="w"> </span>now<span class="w"> </span>deploy<span class="w"> </span>a<span class="w"> </span>pod<span class="w"> </span>network<span class="w"> </span>to<span class="w"> </span>the<span class="w"> </span>cluster.<span class="w"> </span>...
+<span class="w">  </span>→<span class="w"> </span>第四段：提示装<span class="w"> </span>CNI——不装节点永远<span class="w"> </span>NotReady
+</code></pre></div>
+
 <table>
 <thead>
 <tr>

@@ -4685,7 +4685,13 @@
 </tr>
 </tbody>
 </table>
-<p>[root@jfedu ~]# df -hT Filesystem     Type  Size  Used Avail Use% Mounted on /dev/sda2      xfs    39G  3.2G   36G   9% / /dev/sda1      xfs   1014M  203M  812M  20% /boot tmpfs          tmpfs  1.8G     0  1.8G   0% /dev/shm</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code><span class="o">[</span>root@jfedu<span class="w"> </span>~<span class="o">]</span><span class="c1"># df -hT</span>
+Filesystem<span class="w">     </span>Type<span class="w">  </span>Size<span class="w">  </span>Used<span class="w"> </span>Avail<span class="w"> </span>Use%<span class="w"> </span>Mounted<span class="w"> </span>on
+/dev/sda2<span class="w">      </span>xfs<span class="w">    </span>39G<span class="w">  </span><span class="m">3</span>.2G<span class="w">   </span>36G<span class="w">   </span><span class="m">9</span>%<span class="w"> </span>/
+/dev/sda1<span class="w">      </span>xfs<span class="w">   </span>1014M<span class="w">  </span>203M<span class="w">  </span>812M<span class="w">  </span><span class="m">20</span>%<span class="w"> </span>/boot
+tmpfs<span class="w">          </span>tmpfs<span class="w">  </span><span class="m">1</span>.8G<span class="w">     </span><span class="m">0</span><span class="w">  </span><span class="m">1</span>.8G<span class="w">   </span><span class="m">0</span>%<span class="w"> </span>/dev/shm
+</code></pre></div>
+
 <ul>
 <li>df = disk free，-h 人类可读，-T 连文件系统类型一起显示。逐列读：Filesystem=分区设备名，Type=xfs，Size/Used/Avail=总量/已用/可用，Use%=使用率，Mounted on=挂到哪个目录。运维每天盯 Use%，超过 80% 就要处理了。</li>
 </ul>
@@ -4766,7 +4772,11 @@
 <p>第 22 课 LVS 集群实验用的 192.168.7.x 网段就是桥接/自定义 NAT 网段。切换模式：虚拟机设置 → 网络适配器，改完 nmcli con up 重新拿 IP。</p>
 <h3 id="22">2.2 快照：装完系统先“存档”<a class="headerlink" href="#22" title="Permanent link">&para;</a></h3>
 <p>游戏的存档功能你一定懂：VMware 快照 = 把虚拟机当前完整状态拍一张“照片”，之后随便折腾（装错包、改崩配置），一键回到拍照那一刻。学 Linux 必开这个功能：</p>
-<p>拍快照：VMware 菜单 虚拟机 -&gt; 快照 -&gt; 拍摄快照（命名如 24.03-装机完成） 搞崩了：虚拟机 -&gt; 快照 -&gt; 恢复到快照 -&gt; 十秒回到出厂状态 建议节奏：装完系统拍一次 / 装完常用软件拍一次 / 每个大实验开始前拍一次</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code>拍快照：VMware<span class="w"> </span>菜单<span class="w"> </span>虚拟机<span class="w"> </span>-&gt;<span class="w"> </span>快照<span class="w"> </span>-&gt;<span class="w"> </span>拍摄快照（命名如<span class="w"> </span><span class="m">24</span>.03-装机完成）
+搞崩了：虚拟机<span class="w"> </span>-&gt;<span class="w"> </span>快照<span class="w"> </span>-&gt;<span class="w"> </span>恢复到快照<span class="w"> </span>-&gt;<span class="w"> </span>十秒回到出厂状态
+建议节奏：装完系统拍一次<span class="w"> </span>/<span class="w"> </span>装完常用软件拍一次<span class="w"> </span>/<span class="w"> </span>每个大实验开始前拍一次
+</code></pre></div>
+
 <ul>
 <li>注意：快照不是备份！它依赖原虚拟机文件，虚拟机目录删了快照也没了。重要数据仍要拷出来另存。</li>
 </ul>

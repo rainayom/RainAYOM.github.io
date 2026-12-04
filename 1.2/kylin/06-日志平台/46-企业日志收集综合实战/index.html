@@ -5261,7 +5261,14 @@ filter<span class="w"> </span><span class="o">{</span>
 </ul>
 <h3 id="112-space">11.2 Space 空间与角色：多租户隔离<a class="headerlink" href="#112-space" title="Permanent link">&para;</a></h3>
 <p>企业里开发、测试、运维都来查日志，但开发不该看全量数据。方案：按团队建 Space（空间），每个 Space 只放该团队的视图和看板；再用角色把“用户→Space→索引权限”串起来。</p>
-<p>路径：Stack Management -&gt; 空间(Spaces)：创建 dev-space / ops-space       Stack Management -&gt; 角色(Roles)：         dev 角色 -&gt; 指定空间 dev-space                  -&gt; 索引权限：nginx-<em>、tomcat-</em> 只读(read)       Stack Management -&gt; 用户(Users)：zhangsan 绑定 dev 角色 # 效果：张三登录只看到 dev-space 里的看板，只能查 nginx/tomcat 日志</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code>路径：Stack<span class="w"> </span>Management<span class="w"> </span>-&gt;<span class="w"> </span>空间<span class="o">(</span>Spaces<span class="o">)</span>：创建<span class="w"> </span>dev-space<span class="w"> </span>/<span class="w"> </span>ops-space
+<span class="w">      </span>Stack<span class="w"> </span>Management<span class="w"> </span>-&gt;<span class="w"> </span>角色<span class="o">(</span>Roles<span class="o">)</span>：
+<span class="w">        </span>dev<span class="w"> </span>角色<span class="w"> </span>-&gt;<span class="w"> </span>指定空间<span class="w"> </span>dev-space
+<span class="w">                 </span>-&gt;<span class="w"> </span>索引权限：nginx-*、tomcat-*<span class="w"> </span>只读<span class="o">(</span><span class="nb">read</span><span class="o">)</span>
+<span class="w">      </span>Stack<span class="w"> </span>Management<span class="w"> </span>-&gt;<span class="w"> </span>用户<span class="o">(</span>Users<span class="o">)</span>：zhangsan<span class="w"> </span>绑定<span class="w"> </span>dev<span class="w"> </span>角色
+<span class="c1"># 效果：张三登录只看到 dev-space 里的看板，只能查 nginx/tomcat 日志</span>
+</code></pre></div>
+
 <h2 id="ilm">十二、进阶篇：ILM 生命周期完整案例（从建策略到验证）<a class="headerlink" href="#ilm" title="Permanent link">&para;</a></h2>
 <p>第 44 课讲过 ILM 概念，这里走一遍生产级完整案例：热温冷三阶段 + 按大小滚动 + 自动删除，命令可直接抄。</p>
 <div class="codehilite" data-lang="bash"><pre><span></span><code><span class="c1"># 1) 建策略：写满 50GB 或满 1 天滚动新索引（先到先触发）</span>

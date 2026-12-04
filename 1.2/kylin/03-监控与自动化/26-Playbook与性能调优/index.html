@@ -4685,7 +4685,21 @@ ansible<span class="w"> </span>webs<span class="w"> </span>-m<span class="w"> </
 </code></pre></div>
 
 <h2 id="roles">三、实战篇：roles 角色化（大项目标准姿势）<a class="headerlink" href="#roles" title="Permanent link">&para;</a></h2>
-<p>roles/ └── nginx/     ├── tasks/main.yml      # 任务清单（必写）     ├── handlers/main.yml   # 触发动作     ├── templates/          # *.j2 模板     ├── files/              # 直接拷的文件     └── vars/main.yml       # 角色变量 # 主剧本只写两行，干净利落： --- - hosts: webs   roles:     - nginx</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code>roles/
+└──<span class="w"> </span>nginx/
+<span class="w">    </span>├──<span class="w"> </span>tasks/main.yml<span class="w">      </span><span class="c1"># 任务清单（必写）</span>
+<span class="w">    </span>├──<span class="w"> </span>handlers/main.yml<span class="w">   </span><span class="c1"># 触发动作</span>
+<span class="w">    </span>├──<span class="w"> </span>templates/<span class="w">          </span><span class="c1"># *.j2 模板</span>
+<span class="w">    </span>├──<span class="w"> </span>files/<span class="w">              </span><span class="c1"># 直接拷的文件</span>
+<span class="w">    </span>└──<span class="w"> </span>vars/main.yml<span class="w">       </span><span class="c1"># 角色变量</span>
+
+<span class="c1"># 主剧本只写两行，干净利落：</span>
+---
+-<span class="w"> </span>hosts:<span class="w"> </span>webs
+<span class="w">  </span>roles:
+<span class="w">    </span>-<span class="w"> </span>nginx
+</code></pre></div>
+
 <ul>
 <li>roles 好处：任务/模板/变量各归各位，一个角色可以被多个剧本复用——团队协作时“你写 nginx 角色、我写 mysql 角色”，拼装即可。</li>
 </ul>
@@ -4762,9 +4776,25 @@ ansible<span class="w"> </span>webs<span class="w"> </span>-m<span class="w"> </
 <h3 id="loop-when">loop 与 when：剧本里的循环与分支<a class="headerlink" href="#loop-when" title="Permanent link">&para;</a></h3>
 <p>tasks:   - name: 批量建目录     file: path={{ item }} state=directory     loop:                        # item 依次取列表值       - /data/logs       - /data/conf       - /data/backup   - name: 仅 麒麟 V10 系安装     dnf: name=nginx state=present     when: ansible_os_family == "RedHat"   # facts 变量做条件   - name: 仅内存够时启动压缩     service: name=nginx state=started     when: ansible_memtotal_mb &gt; 2048</p>
 <h3 id="tags">tags：只跑想跑的那一步<a class="headerlink" href="#tags" title="Permanent link">&para;</a></h3>
-<p>tasks:   - name: 安装     dnf: name=nginx state=present     tags: install   - name: 发配置     copy: src=nginx.conf dest=/etc/nginx/nginx.conf     tags: conf ansible-playbook site.yml --tags conf        # 只执行配置分发 ansible-playbook site.yml --skip-tags install # 跳过安装步骤</p>
+<div class="codehilite" data-lang="yaml"><pre><span></span><code><span class="nt">tasks</span><span class="p">:</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">安装</span>
+<span class="w">    </span><span class="nt">dnf</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">name=nginx state=present</span>
+<span class="w">    </span><span class="nt">tags</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">install</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">发配置</span>
+<span class="w">    </span><span class="nt">copy</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">src=nginx.conf dest=/etc/nginx/nginx.conf</span>
+<span class="w">    </span><span class="nt">tags</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">conf</span>
+
+<span class="l l-Scalar l-Scalar-Plain">ansible-playbook site.yml --tags conf</span><span class="w">        </span><span class="c1"># 只执行配置分发</span>
+<span class="l l-Scalar l-Scalar-Plain">ansible-playbook site.yml --skip-tags install</span><span class="w"> </span><span class="c1"># 跳过安装步骤</span>
+</code></pre></div>
+
 <h3 id="vault-git">Vault：密码不进 Git（安全交底）<a class="headerlink" href="#vault-git" title="Permanent link">&para;</a></h3>
-<p>ansible-vault create vars/secret.yml      # 加密创建，设 vault 密码 ansible-vault edit vars/secret.yml        # 加密编辑 ansible-playbook site.yml --ask-vault-pass # 运行时输 vault 密码 # db_password: Jfedu@123 存进去的是密文，团队协作/代码仓库都不泄密</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code>ansible-vault<span class="w"> </span>create<span class="w"> </span>vars/secret.yml<span class="w">      </span><span class="c1"># 加密创建，设 vault 密码</span>
+ansible-vault<span class="w"> </span>edit<span class="w"> </span>vars/secret.yml<span class="w">        </span><span class="c1"># 加密编辑</span>
+ansible-playbook<span class="w"> </span>site.yml<span class="w"> </span>--ask-vault-pass<span class="w"> </span><span class="c1"># 运行时输 vault 密码</span>
+<span class="c1"># db_password: Jfedu@123 存进去的是密文，团队协作/代码仓库都不泄密</span>
+</code></pre></div>
+
 <h2 id="yaml">六、YAML 语法避坑：逐例对照<a class="headerlink" href="#yaml" title="Permanent link">&para;</a></h2>
 <p>Playbook 九成的报错是 YAML 写法问题。YAML 是「用缩进表达层级」的语言，规则不多但条条致命。逐例对照下面的对错示范，遇到报错先回来查表。</p>
 <table>

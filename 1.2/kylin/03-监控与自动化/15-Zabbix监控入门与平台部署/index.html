@@ -4739,7 +4739,13 @@ systemctl<span class="w"> </span><span class="nb">enable</span><span class="w"> 
 </code></pre></div>
 
 <h2 id="web">四、部署篇：Web 初始化五步<a class="headerlink" href="#web" title="Permanent link">&para;</a></h2>
-<p>浏览器访问 http://IP/zabbix ① 检查前置条件（PHP 参数全 OK）→ ② 填数据库密码 → ③ 填 Server 名称 ④ 默认账号 Admin / 密码 zabbix（A 大写！）→ ⑤ 登录改密码、界面改中文 验证：Monitoring -&gt; Latest data 能看到本机（zabbix-agent2 已装）的指标</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code>浏览器访问<span class="w"> </span>http://IP/zabbix
+①<span class="w"> </span>检查前置条件（PHP<span class="w"> </span>参数全<span class="w"> </span>OK）→<span class="w"> </span>②<span class="w"> </span>填数据库密码<span class="w"> </span>→<span class="w"> </span>③<span class="w"> </span>填<span class="w"> </span>Server<span class="w"> </span>名称
+④<span class="w"> </span>默认账号<span class="w"> </span>Admin<span class="w"> </span>/<span class="w"> </span>密码<span class="w"> </span>zabbix（A<span class="w"> </span>大写！）→<span class="w"> </span>⑤<span class="w"> </span>登录改密码、界面改中文
+
+验证：Monitoring<span class="w"> </span>-&gt;<span class="w"> </span>Latest<span class="w"> </span>data<span class="w"> </span>能看到本机（zabbix-agent2<span class="w"> </span>已装）的指标
+</code></pre></div>
+
 <h2 id="_2">五、故障排查篇（现象→原因→解决）<a class="headerlink" href="#_2" title="Permanent link">&para;</a></h2>
 <table>
 <thead>

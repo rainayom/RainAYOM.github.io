@@ -4855,7 +4855,12 @@ make<span class="w"> </span>-j2<span class="w"> </span><span class="o">&amp;&amp
 </code></pre></div>
 
 <h3 id="_4">信号控制：不重启完成“重读配置”<a class="headerlink" href="#_4" title="Permanent link">&para;</a></h3>
-<p>/usr/local/nginx/sbin/nginx -s reload   # 平滑重载（worker 换班，不断连接） /usr/local/nginx/sbin/nginx -s quit     # 优雅退出（处理完现有请求） /usr/local/nginx/sbin/nginx -s stop     # 立即停 # 原理：给 master 发信号，kill -HUP $(cat logs/nginx.pid) 是老写法，-s 封装了它</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code>/usr/local/nginx/sbin/nginx<span class="w"> </span>-s<span class="w"> </span>reload<span class="w">   </span><span class="c1"># 平滑重载（worker 换班，不断连接）</span>
+/usr/local/nginx/sbin/nginx<span class="w"> </span>-s<span class="w"> </span>quit<span class="w">     </span><span class="c1"># 优雅退出（处理完现有请求）</span>
+/usr/local/nginx/sbin/nginx<span class="w"> </span>-s<span class="w"> </span>stop<span class="w">     </span><span class="c1"># 立即停</span>
+<span class="c1"># 原理：给 master 发信号，kill -HUP $(cat logs/nginx.pid) 是老写法，-s 封装了它</span>
+</code></pre></div>
+
 <h3 id="_5">访问日志格式与按天切割<a class="headerlink" href="#_5" title="Permanent link">&para;</a></h3>
 <div class="codehilite" data-lang="bash"><pre><span></span><code><span class="c1"># nginx.conf 里自定义日志格式（第 46 课 JSON 化的前置知识）</span>
 log_format<span class="w"> </span>main<span class="w"> </span><span class="s1">'$remote_addr - $remote_user [$time_local] "$request" '</span>
