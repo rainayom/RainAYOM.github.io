@@ -102,7 +102,19 @@ ansible-doc copy              # 模块说明书（EXAMPLES 必看）
 
 ### Inventory 高级写法（生产清单长这样）
 
-[web1]                       # 嵌套组：组里套组 192.168.7.51 [web2] 192.168.7.52 [webs:children]              # children=聚合组 web1 web2 [webs:vars] ansible_user=ops ansible_port=52222           # SSH 改过端口就要在这里声明 ansible_ssh_private_key_file=~/.ssh/id_rsa
+```ini
+[web1]                       # 嵌套组：组里套组
+192.168.7.51
+[web2]
+192.168.7.52
+[webs:children]              # children=聚合组
+web1
+web2
+[webs:vars]
+ansible_user=ops
+ansible_port=52222           # SSH 改过端口就要在这里声明
+ansible_ssh_private_key_file=~/.ssh/id_rsa
+```
 
 ### 并发执行与 facts 常用变量
 

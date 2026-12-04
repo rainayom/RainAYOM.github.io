@@ -108,7 +108,12 @@ while (( i < 3 )); do echo $i; (( i++ )); done
 
 ### break 与 continue（循环的刹车和跳过）
 
-for ip in 128 129 130 131; do     ping -c1 -W1 192.168.7.$ip &>/dev/null || continue   # 不在线跳过     ssh 192.168.7.$ip uptime || break                     # ssh 失败终止全部 done
+```bash
+for ip in 128 129 130 131; do
+ping -c1 -W1 192.168.7.$ip &>/dev/null || continue   # 不在线跳过
+ssh 192.168.7.$ip uptime || break                     # ssh 失败终止全部
+done
+```
 
 ### select 菜单与 until 循环
 
