@@ -77,7 +77,7 @@ http {                            # 所有网站相关配置都在 http{} 里
 | systemctl restart nginx | 重启 | 配置大改/挂了才用 |
 | nginx -s stop / quit | 立即停 / 优雅停 | quit 等请求处理完再退 |
 
-- 部署一个自己的页面验证：echo '<h1>hello jfedu</h1>' > /usr/share/nginx/html/index.html，然后浏览器/curl 访问 http://IP 看效果。
+- 部署一个自己的页面验证：`echo '<h1>hello jfedu</h1>' > /usr/share/nginx/html/index.html`，然后浏览器/curl 访问 `http://IP` 看效果。
 
 ## 六、故障排查篇（现象→原因→解决）
 

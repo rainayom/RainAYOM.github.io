@@ -85,7 +85,16 @@ systemctl enable --now zabbix-server zabbix-agent2 httpd php-fpm
 
 ### 把第一台被监控机加进来（Web 页面六步）
 
-① 被监控机(129) 装包：dnf install -y zabbix-agent2    vim /etc/zabbix/zabbix_agent2.conf -> Server=192.168.7.50（Server 端 IP）    systemctl enable --now zabbix-agent2 ② Web：Data collection -> Hosts -> Create host ③ 填 Host name(=129 主机名)/Groups 选 Linux servers/Interfaces 填 129 IP ④ Templates 里 linked template 选 "Linux by Zabbix agent"（官方套餐） ⑤ 保存后 Availability 列变绿色 ZBX = 通了 ⑥ Monitoring -> Latest data 挑几个指标 -> Graphs 页看曲线
+```bash
+① 被监控机(129) 装包：dnf install -y zabbix-agent2
+vim /etc/zabbix/zabbix_agent2.conf -> Server=192.168.7.50（Server 端 IP）
+systemctl enable --now zabbix-agent2
+② Web：Data collection -> Hosts -> Create host
+③ 填 Host name(=129 主机名)/Groups 选 Linux servers/Interfaces 填 129 IP
+④ Templates 里 linked template 选 "Linux by Zabbix agent"（官方套餐）
+⑤ 保存后 Availability 列变绿色 ZBX = 通了
+⑥ Monitoring -> Latest data 挑几个指标 -> Graphs 页看曲线
+```
 
 ### 模板与宏（复用与批量改的关键）
 

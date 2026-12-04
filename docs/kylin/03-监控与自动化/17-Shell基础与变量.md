@@ -15,7 +15,17 @@ tags:
 
 - 把一串命令按逻辑写进文件，一次执行 = Shell 脚本。类比：把菜谱写下来（食材步骤），以后每次照着做，不用现想——这就是自动化。
 
-[root@jfedu ~]# vim first.sh #!/bin/bash                    # Shebang：指定解释器，必须有 # 作者：jfedu  用途：第一个脚本   # 注释以#开头 echo "Hello, Kylin" date [root@jfedu ~]# chmod +x first.sh     # 三种执行方式： [root@jfedu ~]# ./first.sh            # ① 需要执行权限 [root@jfedu ~]# bash first.sh         # ② 不需要权限（新开子bash） [root@jfedu ~]# source first.sh       # ③ 在当前shell执行（变量会留下）
+```bash
+[root@jfedu ~]# vim first.sh
+#!/bin/bash                    # Shebang：指定解释器，必须有
+# 作者：jfedu  用途：第一个脚本   # 注释以#开头
+echo "Hello, Kylin"
+date
+[root@jfedu ~]# chmod +x first.sh     # 三种执行方式：
+[root@jfedu ~]# ./first.sh            # ① 需要执行权限
+[root@jfedu ~]# bash first.sh         # ② 不需要权限（新开子bash）
+[root@jfedu ~]# source first.sh       # ③ 在当前shell执行（变量会留下）
+```
 
 ## 二、原理篇：系统变量（脚本里的“填空题”）
 

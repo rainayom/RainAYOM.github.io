@@ -122,7 +122,15 @@ CPU 一次性能搬多少数据、能“看到”多大内存，取决于它的�
 
 拿到一台服务器，第一件事永远是确认“它是什么系统、什么内核、什么架构”——就像医生看病先量体温血压。下面命令在我们的 麒麟 V10 24.03 实验机上真实执行过：
 
-[root@jfedu ~]# cat /etc/os-release NAME="麒麟 V10" VERSION="24.03 (LTS-SP3)" ID=麒麟 V10 VERSION_ID="24.03" PRETTY_NAME="麒麟 V10 24.03 (LTS-SP3)" ANSI_COLOR="0;31"
+```bash
+[root@jfedu ~]# cat /etc/os-release
+NAME="麒麟 V10"
+VERSION="24.03 (LTS-SP3)"
+ID=麒麟 V10
+VERSION_ID="24.03"
+PRETTY_NAME="麒麟 V10 24.03 (LTS-SP3)"
+ANSI_COLOR="0;31"
+```
 
 - 第一行 [root@jfedu ~]# 是命令提示符：root=当前登录用户（最高管理员），jfedu=主机名，~=当前在家目录，#=管理员提示符（普通用户显示 $）。
 
@@ -141,7 +149,13 @@ Linux jfedu 6.6.0-132.0.0.111.oe2403sp3.x86_64 #1 SMP ... x86_64 x86_64 x86_64 G
 
 - -a（all）= 所有信息一次给全：内核名 + 主机名 + 内核版本 + 编译时间 + 硬件架构 + 操作系统。面试常问“怎么查内核版本”，答 uname -r 即可。
 
-[root@jfedu ~]# hostnamectl    Static hostname: jfedu          <- 主机名（给机器起的名字）          Operating System: 麒麟 V10 24.03 (LTS-SP3)             Architecture: x86-64   <- 架构，确认是 64 位        Virtualization: vmware      <- 跑在 VMware 虚拟机里
+```bash
+[root@jfedu ~]# hostnamectl
+Static hostname: jfedu          <- 主机名（给机器起的名字）
+Operating System: 麒麟 V10 24.03 (LTS-SP3)
+Architecture: x86-64   <- 架构，确认是 64 位
+Virtualization: vmware      <- 跑在 VMware 虚拟机里
+```
 
 - hostnamectl = hostname + control，一条命令看全家（主机名/系统/内核/架构/虚拟化），是 0 基础优先记的“懒人款”。改主机名：hostnamectl set-hostname 新名字，重开终端生效。
 
