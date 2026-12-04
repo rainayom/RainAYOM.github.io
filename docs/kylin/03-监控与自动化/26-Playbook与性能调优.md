@@ -95,18 +95,19 @@ roles/
 
 ```yaml
 tasks:
-- name: 批量建目录
-file: path={{ item }} state=directory
-loop:                        # item 依次取列表值
-- /data/logs
-- /data/conf
-- /data/backup
-- name: 仅 麒麟 V10 系安装
-dnf: name=nginx state=present
-when: ansible_os_family == "RedHat"   # facts 变量做条件
-- name: 仅内存够时启动压缩
-service: name=nginx state=started
-when: ansible_memtotal_mb > 2048
+  - name: 批量建目录
+    file: path={{ item }} state=directory
+    loop:                        # item 依次取列表值
+      - /data/logs
+      - /data/conf
+      - /data/backup
+
+  - name: 仅 CentOS 系安装
+    dnf: name=nginx state=present
+    when: ansible_os_family == "RedHat"   # facts 变量做条件
+  - name: 仅内存够时启动压缩
+    service: name=nginx state=started
+    when: ansible_memtotal_mb > 2048
 ```
 
 ### tags：只跑想跑的那一步

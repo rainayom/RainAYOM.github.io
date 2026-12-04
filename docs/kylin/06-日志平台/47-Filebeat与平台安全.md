@@ -125,20 +125,23 @@ Filebeat 内部是一条三节流水线：input 负责发现和看管文件，ha
 ```yaml
 filebeat.inputs:
 - type: filestream            # 8.x 推荐类型（旧的 log 类型已废弃）
-id: nginx-access             # 唯一 ID，registry 靠它认文件
-enabled: true
-paths:
-- /var/log/nginx/access_json.log
-exclude_lines: ['^#']         # 排除 # 开头的注释行
-tags: ["nginx"]               # 标签数组，下游按标签分流
-fields: { env: prod }         # 自定义结构化字段
-fields_under_root: true       # 字段放到顶层（否则套在 fields. 下）
+  id: nginx-access             # 唯一 ID，registry 靠它认文件
+  enabled: true
+  paths:
+    - /var/log/nginx/access_json.log
+  exclude_lines: ['^#']         # 排除 # 开头的注释行
+  tags: ["nginx"]               # 标签数组，下游按标签分流
+  fields: { env: prod }         # 自定义结构化字段
+  fields_under_root: true       # 字段放到顶层（否则套在 fields. 下）
+
 output.logstash:
-hosts: ["192.168.7.50:5044", "192.168.7.51:5044"]  # 多台自动切换
-worker: 2                     # 每个 host 的并发连接数
-loadbalance: true             # 多 host 轮询（默认只做故障切换）
+  hosts: ["192.168.7.50:5044", "192.168.7.51:5044"]  # 多台自动切换
+  worker: 2                     # 每个 host 的并发连接数
+  loadbalance: true             # 多 host 轮询（默认只做故障切换）
+
 queue.mem:
-events: 4096                  # 内存队列容量，洪峰时缓冲
+  events: 4096                  # 内存队列容量，洪峰时缓冲
+
 logging.level: info             # 排障时改 debug 能看到每一步
 max_procs: 2                    # 限制 CPU 使用，业务机上要收敛
 ```
