@@ -115,6 +115,38 @@ systemd-analyze critical-chain        # 关键路径（串行阻塞点）
 | 5 | `graphical.target` | 图形界面 |
 | 6 | `reboot.target` | 重启 |
 
+### 用户级服务（不占 root）
+
+systemd 除系统实例（`system`）外，每个登录用户还有一个 `user` 实例，unit 目录也是两套：
+
+| 路径 | 谁来写 | 生效范围 |
+| --- | --- | --- |
+| `/usr/lib/systemd/user/` | 软件包安装 | 所有用户，升级会被覆盖 |
+| `/etc/systemd/user/` | 管理员 | 所有用户，优先级更高 |
+| `~/.config/systemd/user/` | 用户自己 | 只对自己生效（个人服务放这里） |
+
+自己的脚本、开发环境这类服务不必占 root，也不需要写进 `/etc`：
+
+```bash
+mkdir -p ~/.config/systemd/user
+vim ~/.config/systemd/user/mydemo.service      # 内容同样是 Unit/Service/Install 三段
+
+systemctl --user daemon-reload
+systemctl --user enable --now mydemo
+systemctl --user status mydemo --no-pager
+journalctl --user -u mydemo -f
+```
+
+两个前提差异：
+
+- 用户级 unit 里不要写 `User=` / `Group=`（本来就是当前用户），`WantedBy=` 一般写 `default.target`。
+- 用户服务默认**跟着登录会话走**，SSH 一断就被停。要常驻/开机即起，给它开 linger：
+
+```bash
+loginctl enable-linger appuser                 # 该用户不必登录也常驻
+loginctl show-user appuser | grep Linger       # Linger=yes 才算生效
+```
+
 ## 四、unit 文件三段结构
 
 一个最小可用的服务单元：
@@ -150,6 +182,7 @@ WantedBy=multi-user.target
 | 指令 | 作用 | 备注 |
 | --- | --- | --- |
 | `Description` | 人类可读描述，`status` 里显示 | 写清楚干什么、给谁用 |
+| `Documentation` | 文档链接（可选） | 指向内部 wiki 或配置说明 |
 | `After` / `Before` | 仅控制**启动顺序**，不保证对方启动成功 | 最常用的 `After=network-online.target` |
 | `Requires` | 强依赖：对方启动失败则本服务也失败 | 慎用，容易连锁失败 |
 | `Wants` | 弱依赖：对方失败不影响本服务 | 推荐用它代替 Requires |
@@ -169,6 +202,7 @@ WantedBy=multi-user.target
 | `oneshot` | 一次性任务，跑完就退出 | 进程退出（且 `RemainAfterExit=yes` 才保持 active） | 初始化脚本、挂载 |
 | `notify` | 程序主动调 `sd_notify` 报告就绪 | 收到 READY=1 | 支持 systemd 通知的服务 |
 | `dbus` | 通过 D-Bus 激活 | 总线名出现 | 桌面类服务 |
+| `idle` | 等其它任务都跑完再启动 | 同 simple | 想让自己输出不混进别的服务日志时用 |
 
 常用执行指令：
 
@@ -177,6 +211,7 @@ WantedBy=multi-user.target
 | `ExecStart` | 启动命令，**必须绝对路径**；多条则每条都拉起，不能写 `;` 串联 |
 | `ExecStartPre` / `ExecStartPost` | 启动前/后的钩子命令（可多条） |
 | `ExecStop` | 停止命令；不写则默认发 SIGTERM |
+| `ExecStopPost` | 停止之后再执行的清理命令（收尾：删锁文件、清临时目录） |
 | `ExecReload` | `systemctl reload` 调用的命令，通常 `/bin/kill -HUP $MAINPID` |
 | `WorkingDirectory` | 工作目录，服务里的相对路径以它为准 |
 | `User` / `Group` | 降权运行（强烈建议，别用 root 跑业务） |
@@ -184,7 +219,7 @@ WantedBy=multi-user.target
 | `Restart` | 自动拉起策略，见下表 |
 | `RestartSec` | 重启前等待秒数（默认 100ms，太短会疯狂刷日志） |
 | `TimeoutStopSec` | 停止超时，超时后强杀 |
-| `KillMode` | `control-group`（默认，杀整个 cgroup）/ `process`（只杀主进程） |
+| `KillMode` | 停止时杀谁，四种取值见下表 |
 | `LimitNOFILE` | 文件句柄上限，等价 `ulimit -n`（Nginx/Java 必调） |
 | `PIDFile` | `Type=forking` 时指认 pid 文件路径 |
 | `RemainAfterExit` | `oneshot` 退出后仍显示 active |
@@ -198,8 +233,18 @@ WantedBy=multi-user.target
 | `always` | 只要退出就拉起（含正常退出） |
 | `on-failure` | 非 0 退出码、被信号杀、超时、看门狗触发 |
 | `on-abnormal` | 被信号杀、超时、看门狗（正常 exit 不拉） |
+| `on-abort` | 仅收到未被捕获的信号而终止时拉起（更窄） |
 | `on-success` | 仅正常退出时拉起（少见） |
 | `on-watchdog` | 仅看门狗超时 |
+
+`KillMode=` 取值（决定 `systemctl stop` 时杀的范围，杀不干净就会残留进程占端口）：
+
+| 值 | 行为 | 用在哪 |
+| --- | --- | --- |
+| `control-group`（默认） | 杀掉该服务 cgroup 内所有进程 | 绝大多数服务 |
+| `process` | 只杀 `ExecStart` 的主进程 | 需要自己管理子进程的老程序 |
+| `mixed` | 主进程收 SIGTERM，其余子进程收 SIGKILL | 子进程不响应 TERM 时 |
+| `none` | 只执行 ExecStop，不发信号 | 由服务自己保证优雅退出 |
 
 ### 4.3 `[Install]` 段：开机怎么挂
 
@@ -255,9 +300,9 @@ WantedBy=multi-user.target
 EOF
 ```
 
-第 3 步，权限收紧（unit 文件不该让普通用户改）：
+如果程序本身是个"启动脚本"（脚本里 `nohup ... &` 把真正进程甩到后台、自己就退出了），`Type=simple` 会立刻判定服务已退出，出现 `activating` 或反复重启。两种改法任选其一：把脚本末尾改成前台 `exec /opt/demo/bin/demo -c ...`（推荐，保持 `simple`）；或保留脚本写法，改 `Type=forking` 并配 `PIDFile=/run/demo.pid`（脚本里要把子进程 pid 写进这个文件）。
 
-```bash
+第 3 步，权限收紧（unit 文件不该让普通用户改）：```bash
 chown root:root /etc/systemd/system/demo.service
 chmod 644 /etc/systemd/system/demo.service
 ```
