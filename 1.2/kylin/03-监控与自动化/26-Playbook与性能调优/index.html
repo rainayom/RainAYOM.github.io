@@ -4774,7 +4774,21 @@ ansible<span class="w"> </span>webs<span class="w"> </span>-m<span class="w"> </
 </table>
 <h2 id="loop-when-tags-vault">进阶篇：loop 循环 / when 条件 / tags / Vault<a class="headerlink" href="#loop-when-tags-vault" title="Permanent link">&para;</a></h2>
 <h3 id="loop-when">loop 与 when：剧本里的循环与分支<a class="headerlink" href="#loop-when" title="Permanent link">&para;</a></h3>
-<p>tasks:   - name: 批量建目录     file: path={{ item }} state=directory     loop:                        # item 依次取列表值       - /data/logs       - /data/conf       - /data/backup   - name: 仅 麒麟 V10 系安装     dnf: name=nginx state=present     when: ansible_os_family == "RedHat"   # facts 变量做条件   - name: 仅内存够时启动压缩     service: name=nginx state=started     when: ansible_memtotal_mb &gt; 2048</p>
+<div class="codehilite" data-lang="yaml"><pre><span></span><code><span class="nt">tasks</span><span class="p">:</span>
+<span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">批量建目录</span>
+<span class="nt">file</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">path={{ item }} state=directory</span>
+<span class="nt">loop</span><span class="p">:</span><span class="w">                        </span><span class="c1"># item 依次取列表值</span>
+<span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">/data/logs</span>
+<span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">/data/conf</span>
+<span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">/data/backup</span>
+<span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">仅 麒麟 V10 系安装</span>
+<span class="nt">dnf</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">name=nginx state=present</span>
+<span class="nt">when</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ansible_os_family == "RedHat"</span><span class="w">   </span><span class="c1"># facts 变量做条件</span>
+<span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">仅内存够时启动压缩</span>
+<span class="nt">service</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">name=nginx state=started</span>
+<span class="nt">when</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ansible_memtotal_mb &gt; 2048</span>
+</code></pre></div>
+
 <h3 id="tags">tags：只跑想跑的那一步<a class="headerlink" href="#tags" title="Permanent link">&para;</a></h3>
 <div class="codehilite" data-lang="yaml"><pre><span></span><code><span class="nt">tasks</span><span class="p">:</span>
 <span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">安装</span>

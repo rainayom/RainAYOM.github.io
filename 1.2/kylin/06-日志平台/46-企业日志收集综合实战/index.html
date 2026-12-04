@@ -5390,7 +5390,27 @@ GET<span class="w"> </span>nginx-2026.10.29/_ilm/explain
 <h2 id="nginxtomcat">十四、实战篇：完整收集链路配置档案（Nginx+Tomcat 双日志）<a class="headerlink" href="#nginxtomcat" title="Permanent link">&para;</a></h2>
 <p>把本课内容钉成一份“从业务机到看板”的完整配置档案：采集端一个 filebeat.yml 收两种日志，Logstash 一个 conf 解析分流，Kibana 五步验证。三段配置背下来，面试手写架构题不发愁。</p>
 <h3 id="141-filebeatyml-129">14.1 采集端：filebeat.yml（业务机 129）<a class="headerlink" href="#141-filebeatyml-129" title="Permanent link">&para;</a></h3>
-<p>filebeat.inputs: - type: filestream   id: nginx-access   paths: [ "/var/log/nginx/access_json.log" ]   tags: [ "nginx" ] - type: filestream   id: tomcat-catalina   paths: [ "/usr/local/tomcat/logs/catalina.out" ]   tags: [ "tomcat" ]   processors:                              # Java 堆栈在采集端合并     - multiline:         type: pattern         pattern: '^\d{4}-'         negate: true         match: after output.redis:   hosts: [ "192.168.7.51" ]   key: "logs"                              # 全部进 Redis 队列，削峰   datatype: list</p>
+<div class="codehilite" data-lang="yaml"><pre><span></span><code><span class="nt">filebeat.inputs</span><span class="p">:</span>
+<span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">filestream</span>
+<span class="nt">id</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">nginx-access</span>
+<span class="nt">paths</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="w"> </span><span class="s">"/var/log/nginx/access_json.log"</span><span class="w"> </span><span class="p p-Indicator">]</span>
+<span class="nt">tags</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="w"> </span><span class="s">"nginx"</span><span class="w"> </span><span class="p p-Indicator">]</span>
+<span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">filestream</span>
+<span class="nt">id</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">tomcat-catalina</span>
+<span class="nt">paths</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="w"> </span><span class="s">"/usr/local/tomcat/logs/catalina.out"</span><span class="w"> </span><span class="p p-Indicator">]</span>
+<span class="nt">tags</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="w"> </span><span class="s">"tomcat"</span><span class="w"> </span><span class="p p-Indicator">]</span>
+<span class="nt">processors</span><span class="p">:</span><span class="w">                              </span><span class="c1"># Java 堆栈在采集端合并</span>
+<span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">multiline</span><span class="p">:</span>
+<span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">pattern</span>
+<span class="nt">pattern</span><span class="p">:</span><span class="w"> </span><span class="s">'^\\d{4}-'</span>
+<span class="nt">negate</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<span class="nt">match</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">after</span>
+<span class="nt">output.redis</span><span class="p">:</span>
+<span class="nt">hosts</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="w"> </span><span class="s">"192.168.7.51"</span><span class="w"> </span><span class="p p-Indicator">]</span>
+<span class="nt">key</span><span class="p">:</span><span class="w"> </span><span class="s">"logs"</span><span class="w">                              </span><span class="c1"># 全部进 Redis 队列，削峰</span>
+<span class="nt">datatype</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">list</span>
+</code></pre></div>
+
 <h3 id="142-logstash-mainconf-128">14.2 解析端：Logstash main.conf（日志中心 128）<a class="headerlink" href="#142-logstash-mainconf-128" title="Permanent link">&para;</a></h3>
 <p>input {   redis { host =&gt; "192.168.7.51" port =&gt; 6379 data_type =&gt; "list" key =&gt; "logs" } } filter {   if "nginx" in [tags] {     json { source =&gt; "message" remove_field =&gt; [ "message" ] }     date { match =&gt; [ "time", "ISO8601" ] target =&gt; "@timestamp" }     mutate { convert =&gt; { "status" =&gt; "integer" "rt" =&gt; "float" } }   } else if "tomcat" in [tags] {     grok {       match =&gt; { "message" =&gt; "%{TIMESTAMP_ISO8601:log_time} %{LOGLEVEL:level} %{GREEDYDATA:msg}" }     }     date { match =&gt; [ "log_time", "ISO8601" ] target =&gt; "@timestamp" }     if [message] =~ /ERROR/ { mutate { add_field =&gt; { "is_error" =&gt; "true" } } }   } } output {   if "nginx" in [tags] {     elasticsearch { hosts =&gt; ["https://127.0.0.1:9200"] index =&gt; "nginx-%{+YYYY.MM.dd}" user =&gt; "elastic" password =&gt; "密码" ssl_enabled =&gt; true ssl_certificate_verification =&gt; false }   } else if "tomcat" in [tags] {     elasticsearch { hosts =&gt; ["https://127.0.0.1:9200"] index =&gt; "tomcat-%{+YYYY.MM.dd}" user =&gt; "elastic" password =&gt; "密码" ssl_enabled =&gt; true ssl_certificate_verification =&gt; false }   } }</p>
 <table>

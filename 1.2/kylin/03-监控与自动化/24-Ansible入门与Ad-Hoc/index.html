@@ -4824,7 +4824,19 @@ ansible-doc<span class="w"> </span>copy<span class="w">              </span><spa
 </table>
 <h2 id="inventory-facts">进阶篇：Inventory 进阶 / 并发与 facts<a class="headerlink" href="#inventory-facts" title="Permanent link">&para;</a></h2>
 <h3 id="inventory">Inventory 高级写法（生产清单长这样）<a class="headerlink" href="#inventory" title="Permanent link">&para;</a></h3>
-<p>[web1]                       # 嵌套组：组里套组 192.168.7.51 [web2] 192.168.7.52 [webs:children]              # children=聚合组 web1 web2 [webs:vars] ansible_user=ops ansible_port=52222           # SSH 改过端口就要在这里声明 ansible_ssh_private_key_file=~/.ssh/id_rsa</p>
+<div class="codehilite" data-lang="ini"><pre><span></span><code><span class="na">[web1]                       # 嵌套组：组里套组</span>
+<span class="na">192.168.7.51</span>
+<span class="k">[web2]</span>
+<span class="na">192.168.7.52</span>
+<span class="na">[webs</span><span class="o">:</span><span class="s">children]</span><span class="w">              </span><span class="c1"># children=聚合组</span>
+<span class="na">web1</span>
+<span class="na">web2</span>
+<span class="k">[webs:vars]</span>
+<span class="na">ansible_user</span><span class="o">=</span><span class="s">ops</span>
+<span class="na">ansible_port</span><span class="o">=</span><span class="s">52222</span><span class="w">           </span><span class="c1"># SSH 改过端口就要在这里声明</span>
+<span class="na">ansible_ssh_private_key_file</span><span class="o">=</span><span class="s">~/.ssh/id_rsa</span>
+</code></pre></div>
+
 <h3 id="facts">并发执行与 facts 常用变量<a class="headerlink" href="#facts" title="Permanent link">&para;</a></h3>
 <div class="codehilite" data-lang="bash"><pre><span></span><code>ansible<span class="w"> </span>webs<span class="w"> </span>-m<span class="w"> </span>shell<span class="w"> </span>-a<span class="w"> </span><span class="s1">'sleep 5'</span><span class="w"> </span>-f<span class="w"> </span><span class="m">20</span><span class="w">     </span><span class="c1"># -f 20 并发20台一起跑(默认5)</span>
 
