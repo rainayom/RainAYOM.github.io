@@ -23,6 +23,8 @@ tags:
 | 01 | 统一底层基座 | docker-ce + `openeuler-ssh` 镜像 + 可 SSH 的容器 | ✅ 已完成 |
 | 02 | Portainer 管理台（中文版） | 社区汉化版 Web 图形管理台，纳管本机 Docker | ✅ 已完成 |
 | 03 | Shell 一键部署 | 4 个幂等脚本：装 docker、构建镜像、批量建主机、装中文 Portainer | ✅ 已完成 |
+| 04 | KVM 虚拟化平台 | KVM + libvirt + WebVirtCloud 控制台，可开虚机 | ✅ 已完成 |
+| 05 | mall 电商全栈（传统方式） | Nginx/MySQL/Redis/ZK/Kafka/ELK + Prometheus 全链路监控 | 📝 文档已完成 |
 
 ## 怎么加一篇
 
