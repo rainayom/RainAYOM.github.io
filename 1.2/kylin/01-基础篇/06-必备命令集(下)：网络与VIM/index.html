@@ -4956,7 +4956,11 @@ wget<span class="w"> </span>-q<span class="w"> </span>--spider<span class="w"> <
 </code></pre></div>
 
 <h3 id="ping">端口测试三板斧（比 ping 更接近真相）<a class="headerlink" href="#ping" title="Permanent link">&para;</a></h3>
-<p>nc -zv 192.168.7.50 80       # 测端口通不通，秒级出结论 telnet 192.168.7.50 22       # 老牌工具，连上后 Ctrl+] 再 quit 退出 curl -m 3 http://192.168.7.50   # -m 3 最多等 3 秒，防卡死</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code>nc<span class="w"> </span>-zv<span class="w"> </span><span class="m">192</span>.168.7.50<span class="w"> </span><span class="m">80</span><span class="w">       </span><span class="c1"># 测端口通不通，秒级出结论</span>
+telnet<span class="w"> </span><span class="m">192</span>.168.7.50<span class="w"> </span><span class="m">22</span><span class="w">       </span><span class="c1"># 老牌工具，连上后 Ctrl+] 再 quit 退出</span>
+curl<span class="w"> </span>-m<span class="w"> </span><span class="m">3</span><span class="w"> </span>http://192.168.7.50<span class="w">   </span><span class="c1"># -m 3 最多等 3 秒，防卡死</span>
+</code></pre></div>
+
 <table>
 <thead>
 <tr>

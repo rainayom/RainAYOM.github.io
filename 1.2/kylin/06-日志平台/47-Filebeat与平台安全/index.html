@@ -4875,7 +4875,26 @@ Kibana<span class="w"> </span>-&gt;<span class="w"> </span>Stack<span class="w">
 </li>
 </ul>
 <h2 id="filebeatyml">八、实战篇：filebeat.yml 逐段精讲（配置即文档）<a class="headerlink" href="#filebeatyml" title="Permanent link">&para;</a></h2>
-<p>filebeat.inputs: - type: filestream            # 8.x 推荐类型（旧的 log 类型已废弃）   id: nginx-access             # 唯一 ID，registry 靠它认文件   enabled: true   paths:     - /var/log/nginx/access_json.log   exclude_lines: ['^#']         # 排除 # 开头的注释行   tags: ["nginx"]               # 标签数组，下游按标签分流   fields: { env: prod }         # 自定义结构化字段   fields_under_root: true       # 字段放到顶层（否则套在 fields. 下） output.logstash:   hosts: ["192.168.7.50:5044", "192.168.7.51:5044"]  # 多台自动切换   worker: 2                     # 每个 host 的并发连接数   loadbalance: true             # 多 host 轮询（默认只做故障切换） queue.mem:   events: 4096                  # 内存队列容量，洪峰时缓冲 logging.level: info             # 排障时改 debug 能看到每一步 max_procs: 2                    # 限制 CPU 使用，业务机上要收敛</p>
+<div class="codehilite" data-lang="yaml"><pre><span></span><code><span class="nt">filebeat.inputs</span><span class="p">:</span>
+<span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">filestream</span><span class="w">            </span><span class="c1"># 8.x 推荐类型（旧的 log 类型已废弃）</span>
+<span class="nt">id</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">nginx-access</span><span class="w">             </span><span class="c1"># 唯一 ID，registry 靠它认文件</span>
+<span class="nt">enabled</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<span class="nt">paths</span><span class="p">:</span>
+<span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">/var/log/nginx/access_json.log</span>
+<span class="nt">exclude_lines</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">'^#'</span><span class="p p-Indicator">]</span><span class="w">         </span><span class="c1"># 排除 # 开头的注释行</span>
+<span class="nt">tags</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">"nginx"</span><span class="p p-Indicator">]</span><span class="w">               </span><span class="c1"># 标签数组，下游按标签分流</span>
+<span class="nt">fields</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> env</span><span class="p">:</span><span class="w"> </span><span class="nv">prod</span><span class="w"> </span><span class="p p-Indicator">}</span><span class="w">         </span><span class="c1"># 自定义结构化字段</span>
+<span class="nt">fields_under_root</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span><span class="w">       </span><span class="c1"># 字段放到顶层（否则套在 fields. 下）</span>
+<span class="nt">output.logstash</span><span class="p">:</span>
+<span class="nt">hosts</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">"192.168.7.50:5044"</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="s">"192.168.7.51:5044"</span><span class="p p-Indicator">]</span><span class="w">  </span><span class="c1"># 多台自动切换</span>
+<span class="nt">worker</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">2</span><span class="w">                     </span><span class="c1"># 每个 host 的并发连接数</span>
+<span class="nt">loadbalance</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span><span class="w">             </span><span class="c1"># 多 host 轮询（默认只做故障切换）</span>
+<span class="nt">queue.mem</span><span class="p">:</span>
+<span class="nt">events</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">4096</span><span class="w">                  </span><span class="c1"># 内存队列容量，洪峰时缓冲</span>
+<span class="nt">logging.level</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">info</span><span class="w">             </span><span class="c1"># 排障时改 debug 能看到每一步</span>
+<span class="nt">max_procs</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">2</span><span class="w">                    </span><span class="c1"># 限制 CPU 使用，业务机上要收敛</span>
+</code></pre></div>
+
 <table>
 <thead>
 <tr>
