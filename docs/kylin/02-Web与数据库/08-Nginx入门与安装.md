@@ -132,7 +132,7 @@ mv /usr/local/nginx/logs/access.log /usr/local/nginx/logs/access-$(date +%F).log
 kill -USR1 $(cat /usr/local/nginx/logs/nginx.pid)
 ```
 
-### 第一个静态网站完整部署（对着敲）
+### 第一个静态网站完整部署
 
 ```bash
 mkdir -p /data/www/mysite && echo '<h1>我的第一个网站</h1>' > /data/www/mysite/index.html
