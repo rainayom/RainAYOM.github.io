@@ -4259,10 +4259,21 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#17-rootpkg" class="md-nav__link">
+  <a href="#17-github" class="md-nav__link">
     <span class="md-ellipsis">
       
-        1.7 下载清单（统一放 /root/pkg）
+        1.7 源码包下载清单（官网 / GitHub）
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#18" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.8 下载与校验
       
     </span>
   </a>
@@ -4992,7 +5003,7 @@
 <tr>
 <td>Nginx</td>
 <td>1.28</td>
-<td>1.28.0（源码编译）</td>
+<td>1.28.3（源码编译）</td>
 <td>前端静态站点 + 三个后端服务反向代理 + stub_status</td>
 <td>80 / 443，18080（stub）</td>
 <td>是（原生用 1.22）</td>
@@ -5000,7 +5011,7 @@
 <tr>
 <td>MySQL</td>
 <td>5.7</td>
-<td>5.7.44（glibc2.17 tar）</td>
+<td>5.7.44（glibc2.12 tar）</td>
 <td>业务主库：商品、订单、会员、权限</td>
 <td>3306</td>
 <td>是</td>
@@ -5268,36 +5279,278 @@ chronyc<span class="w"> </span>sources<span class="w"> </span>-v<span class="w">
 timedatectl<span class="w"> </span>set-timezone<span class="w"> </span>Asia/Shanghai
 </code></pre></div>
 
-<h3 id="17-rootpkg">1.7 下载清单（统一放 /root/pkg）<a class="headerlink" href="#17-rootpkg" title="Permanent link">&para;</a></h3>
-<div class="codehilite" data-lang="bash"><pre><span></span><code>mkdir<span class="w"> </span>-p<span class="w"> </span>/root/pkg<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">cd</span><span class="w"> </span>/root/pkg
-<span class="c1"># Nginx 源码</span>
-curl<span class="w"> </span>-LO<span class="w"> </span>https://nginx.org/download/nginx-1.28.0.tar.gz
-<span class="c1"># MySQL 5.7（glibc2.17 版，新版发行版必须用它，glibc2.12 版会缺 ncurses5）</span>
-curl<span class="w"> </span>-LO<span class="w"> </span>https://downloads.mysql.com/archives/get/p/23/file/mysql-5.7.44-linux-glibc2.17-x86_64.tar.gz
-<span class="c1"># Redis 源码</span>
-curl<span class="w"> </span>-LO<span class="w"> </span>https://download.redis.io/releases/redis-6.2.17.tar.gz
-<span class="c1"># ZooKeeper / Kafka</span>
-curl<span class="w"> </span>-LO<span class="w"> </span>https://archive.apache.org/dist/zookeeper/zookeeper-3.8.4/apache-zookeeper-3.8.4-bin.tar.gz
-curl<span class="w"> </span>-LO<span class="w"> </span>https://archive.apache.org/dist/kafka/3.8.0/kafka_2.13-3.8.0.tgz
-<span class="c1"># ELK 7.17.4</span>
-curl<span class="w"> </span>-LO<span class="w"> </span>https://artifacts.elastic.co/downloads/elasticsearch/elasticsearch-7.17.4-linux-x86_64.tar.gz
-curl<span class="w"> </span>-LO<span class="w"> </span>https://artifacts.elastic.co/downloads/logstash/logstash-7.17.4-linux-x86_64.tar.gz
-curl<span class="w"> </span>-LO<span class="w"> </span>https://artifacts.elastic.co/downloads/kibana/kibana-7.17.4-linux-x86_64.tar.gz
-curl<span class="w"> </span>-LO<span class="w"> </span>https://artifacts.elastic.co/downloads/beats/filebeat/filebeat-7.17.4-linux-x86_64.tar.gz
-<span class="c1"># MongoDB 5.0（mall 原生依赖）</span>
-curl<span class="w"> </span>-LO<span class="w"> </span>https://fastdl.mongodb.org/linux/mongodb-linux-x86_64-rhel80-5.0.24.tgz
-<span class="c1"># RabbitMQ（mall 原生依赖）</span>
-curl<span class="w"> </span>-LO<span class="w"> </span>https://github.com/rabbitmq/rabbitmq-server/releases/download/v3.10.5/rabbitmq-server-generic-unix-3.10.5.tar.xz
-ls<span class="w"> </span>-lh<span class="w"> </span>/root/pkg
+<h3 id="17-github">1.7 源码包下载清单（官网 / GitHub）<a class="headerlink" href="#17-github" title="Permanent link">&para;</a></h3>
+<blockquote>
+<p>全部走官方渠道：产品官网的下载页 + 官方 CDN 直链，GitHub 项目一律用 releases 页。第三方镜像只作应急，版本号和校验值容易对不上。</p>
+</blockquote>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>组件</th>
+<th>版本</th>
+<th>下载页面（官网 / GitHub）</th>
+<th>直链</th>
+<th>文件</th>
+<th>大小</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Nginx</td>
+<td>1.28.3</td>
+<td>https://nginx.org/en/download.html</td>
+<td>https://nginx.org/download/nginx-1.28.3.tar.gz</td>
+<td><code>nginx-1.28.3.tar.gz</code></td>
+<td>1.3 MB</td>
+</tr>
+<tr>
+<td>2</td>
+<td>MySQL</td>
+<td>5.7.44</td>
+<td>https://dev.mysql.com/downloads/mysql/5.7.html</td>
+<td>https://cdn.mysql.com/archives/mysql-5.7/mysql-5.7.44-linux-glibc2.12-x86_64.tar.gz</td>
+<td><code>mysql-5.7.44-linux-glibc2.12-x86_64.tar.gz</code></td>
+<td>662.6 MB</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Redis</td>
+<td>6.2.17</td>
+<td>https://redis.io/downloads/</td>
+<td>https://download.redis.io/releases/redis-6.2.17.tar.gz</td>
+<td><code>redis-6.2.17.tar.gz</code></td>
+<td>2.4 MB</td>
+</tr>
+<tr>
+<td>4</td>
+<td>ZooKeeper</td>
+<td>3.8.4</td>
+<td>https://zookeeper.apache.org/releases.html</td>
+<td>https://archive.apache.org/dist/zookeeper/zookeeper-3.8.4/apache-zookeeper-3.8.4-bin.tar.gz</td>
+<td><code>apache-zookeeper-3.8.4-bin.tar.gz</code></td>
+<td>13.9 MB</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Kafka</td>
+<td>3.8.0</td>
+<td>https://kafka.apache.org/downloads</td>
+<td>https://archive.apache.org/dist/kafka/3.8.0/kafka_2.13-3.8.0.tgz</td>
+<td><code>kafka_2.13-3.8.0.tgz</code></td>
+<td>110 MB</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Elasticsearch</td>
+<td>7.17.4</td>
+<td>https://www.elastic.co/downloads/past-releases/elasticsearch-7-17-4</td>
+<td>https://artifacts.elastic.co/downloads/elasticsearch/elasticsearch-7.17.4-linux-x86_64.tar.gz</td>
+<td><code>elasticsearch-7.17.4-linux-x86_64.tar.gz</code></td>
+<td>327 MB</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Logstash</td>
+<td>7.17.4</td>
+<td>https://www.elastic.co/downloads/past-releases/logstash-7-17-4</td>
+<td>https://artifacts.elastic.co/downloads/logstash/logstash-7.17.4-linux-x86_64.tar.gz</td>
+<td><code>logstash-7.17.4-linux-x86_64.tar.gz</code></td>
+<td>302 MB</td>
+</tr>
+<tr>
+<td>8</td>
+<td>Kibana</td>
+<td>7.17.4</td>
+<td>https://www.elastic.co/downloads/past-releases/kibana-7-17-4</td>
+<td>https://artifacts.elastic.co/downloads/kibana/kibana-7.17.4-linux-x86_64.tar.gz</td>
+<td><code>kibana-7.17.4-linux-x86_64.tar.gz</code></td>
+<td>296 MB</td>
+</tr>
+<tr>
+<td>9</td>
+<td>Filebeat</td>
+<td>7.17.4</td>
+<td>https://www.elastic.co/downloads/past-releases/filebeat-7-17-4</td>
+<td>https://artifacts.elastic.co/downloads/beats/filebeat/filebeat-7.17.4-linux-x86_64.tar.gz</td>
+<td><code>filebeat-7.17.4-linux-x86_64.tar.gz</code></td>
+<td>41 MB</td>
+</tr>
+<tr>
+<td>10</td>
+<td>IK 分词插件</td>
+<td>7.17.4</td>
+<td>https://github.com/medcl/elasticsearch-analysis-ik/releases</td>
+<td>https://github.com/medcl/elasticsearch-analysis-ik/releases/download/v7.17.4/elasticsearch-analysis-ik-7.17.4.zip</td>
+<td><code>elasticsearch-analysis-ik-7.17.4.zip</code></td>
+<td>7.2 MB</td>
+</tr>
+<tr>
+<td>11</td>
+<td>MongoDB</td>
+<td>5.0.24</td>
+<td>https://www.mongodb.com/try/download/community</td>
+<td>https://fastdl.mongodb.org/linux/mongodb-linux-x86_64-rhel80-5.0.24.tgz</td>
+<td><code>mongodb-linux-x86_64-rhel80-5.0.24.tgz</code></td>
+<td>83.7 MB</td>
+</tr>
+<tr>
+<td>12</td>
+<td>RabbitMQ</td>
+<td>3.10.5</td>
+<td>https://www.rabbitmq.com/download.html</td>
+<td>https://github.com/rabbitmq/rabbitmq-server/releases/download/v3.10.5/rabbitmq-server-generic-unix-3.10.5.tar.xz</td>
+<td><code>rabbitmq-server-generic-unix-3.10.5.tar.xz</code></td>
+<td>21 MB</td>
+</tr>
+<tr>
+<td>13</td>
+<td>JDK 8（Temurin）</td>
+<td>8u422-b05</td>
+<td>https://adoptium.net/temurin/releases/?version=8</td>
+<td>https://github.com/adoptium/temurin8-binaries/releases/download/jdk8u422-b05/OpenJDK8U-jdk_x64_linux_hotspot_8u422b05.tar.gz</td>
+<td><code>OpenJDK8U-jdk_x64_linux_hotspot_8u422b05.tar.gz</code></td>
+<td>103 MB</td>
+</tr>
+<tr>
+<td>14</td>
+<td>Prometheus</td>
+<td>2.55.1</td>
+<td>https://prometheus.io/download/</td>
+<td>https://github.com/prometheus/prometheus/releases/download/v2.55.1/prometheus-2.55.1.linux-amd64.tar.gz</td>
+<td><code>prometheus-2.55.1.linux-amd64.tar.gz</code></td>
+<td>89 MB</td>
+</tr>
+<tr>
+<td>15</td>
+<td>node_exporter</td>
+<td>1.8.2</td>
+<td>https://github.com/prometheus/node_exporter/releases</td>
+<td>https://github.com/prometheus/node_exporter/releases/download/v1.8.2/node_exporter-1.8.2.linux-amd64.tar.gz</td>
+<td><code>node_exporter-1.8.2.linux-amd64.tar.gz</code></td>
+<td>9.9 MB</td>
+</tr>
+<tr>
+<td>16</td>
+<td>mysqld_exporter</td>
+<td>0.15.1</td>
+<td>https://github.com/prometheus/mysqld_exporter/releases</td>
+<td>https://github.com/prometheus/mysqld_exporter/releases/download/v0.15.1/mysqld_exporter-0.15.1.linux-amd64.tar.gz</td>
+<td><code>mysqld_exporter-0.15.1.linux-amd64.tar.gz</code></td>
+<td>9.9 MB</td>
+</tr>
+<tr>
+<td>17</td>
+<td>elasticsearch_exporter</td>
+<td>1.7.0</td>
+<td>https://github.com/prometheus-community/elasticsearch_exporter/releases</td>
+<td>https://github.com/prometheus-community/elasticsearch_exporter/releases/download/v1.7.0/elasticsearch_exporter-1.7.0.linux-amd64.tar.gz</td>
+<td><code>elasticsearch_exporter-1.7.0.linux-amd64.tar.gz</code></td>
+<td>10 MB</td>
+</tr>
+<tr>
+<td>18</td>
+<td>redis_exporter</td>
+<td>1.62.0</td>
+<td>https://github.com/oliver006/redis_exporter/releases</td>
+<td>https://github.com/oliver006/redis_exporter/releases/download/v1.62.0/redis_exporter-v1.62.0.linux-amd64.tar.gz</td>
+<td><code>redis_exporter-v1.62.0.linux-amd64.tar.gz</code></td>
+<td>10 MB</td>
+</tr>
+<tr>
+<td>19</td>
+<td>nginx-prometheus-exporter</td>
+<td>1.3.0</td>
+<td>https://github.com/nginx/nginx-prometheus-exporter/releases</td>
+<td>https://github.com/nginx/nginx-prometheus-exporter/releases/download/v1.3.0/nginx-prometheus-exporter_1.3.0_linux_amd64.tar.gz</td>
+<td><code>nginx-prometheus-exporter_1.3.0_linux_amd64.tar.gz</code></td>
+<td>8.7 MB</td>
+</tr>
+<tr>
+<td>20</td>
+<td>kafka_exporter</td>
+<td>1.7.0</td>
+<td>https://github.com/danielqsj/kafka_exporter/releases</td>
+<td>https://github.com/danielqsj/kafka_exporter/releases/download/v1.7.0/kafka_exporter-1.7.0.linux-amd64.tar.gz</td>
+<td><code>kafka_exporter-1.7.0.linux-amd64.tar.gz</code></td>
+<td>9.8 MB</td>
+</tr>
+<tr>
+<td>21</td>
+<td>Grafana</td>
+<td>11.3.0</td>
+<td>https://grafana.com/grafana/download</td>
+<td>https://dl.grafana.com/oss/release/grafana-11.3.0.linux-amd64.tar.gz</td>
+<td><code>grafana-11.3.0.linux-amd64.tar.gz</code></td>
+<td>126.5 MB</td>
+</tr>
+</tbody>
+</table>
+<p>合计约 1.9 GB。除 MySQL、MongoDB、Grafana 为实测值外，其余为官方包标称大小。</p>
+<div class="admonition tip">
+<p class="admonition-title">几个官方地址的取法</p>
+<ul>
+<li><strong>Elastic 历史版本</strong>：<code>https://www.elastic.co/downloads/past-releases</code> 里按产品 + 版本搜，比在 <code>/downloads/elasticsearch</code> 首页猜路径稳；直链固定为 <code>artifacts.elastic.co/downloads/&lt;产品&gt;/&lt;文件&gt;</code>。</li>
+<li><strong>Kafka / ZooKeeper</strong>：当前版本在 <code>downloads.apache.org</code>，<strong>已归档的版本只在 <code>archive.apache.org</code></strong>（3.8.0 就属归档，<code>downloads.apache.org</code> 返回 404）。</li>
+<li><strong>MySQL 5.7</strong>：官方下载页会引导到 <code>downloads.mysql.com/archives/</code>，真实直链在 <code>cdn.mysql.com/archives/mysql-5.7/</code>，速度比 archives 接口快一个量级。</li>
+<li><strong>GitHub</strong>：认 <code>releases/download/&lt;tag&gt;/&lt;file&gt;</code>，<code>latest</code> 类链接不要写进文档，版本会漂。</li>
+</ul>
+</div>
+<h3 id="18">1.8 下载与校验<a class="headerlink" href="#18" title="Permanent link">&para;</a></h3>
+<p>离线包统一存放：本机 <code>D:\study\源码包</code>，服务器 <code>/root/pkg</code>。两边同名，后续部署脚本只认文件名。</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code><span class="c1"># 服务器上批量下载（断点续传，断线重跑同一条命令即可）</span>
+mkdir<span class="w"> </span>-p<span class="w"> </span>/root/pkg<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">cd</span><span class="w"> </span>/root/pkg
+<span class="k">while</span><span class="w"> </span><span class="nb">read</span><span class="w"> </span>-r<span class="w"> </span>u<span class="p">;</span><span class="w"> </span><span class="k">do</span>
+<span class="w">  </span>curl<span class="w"> </span>-fL<span class="w"> </span>-C<span class="w"> </span>-<span class="w"> </span>--retry<span class="w"> </span><span class="m">3</span><span class="w"> </span>--retry-delay<span class="w"> </span><span class="m">3</span><span class="w"> </span>-O<span class="w"> </span><span class="s2">"</span><span class="nv">$u</span><span class="s2">"</span>
+<span class="k">done</span><span class="w"> </span><span class="s">&lt;&lt;'EOF'</span>
+<span class="s">https://nginx.org/download/nginx-1.28.3.tar.gz</span>
+<span class="s">https://cdn.mysql.com/archives/mysql-5.7/mysql-5.7.44-linux-glibc2.12-x86_64.tar.gz</span>
+<span class="s">https://download.redis.io/releases/redis-6.2.17.tar.gz</span>
+<span class="s">https://archive.apache.org/dist/zookeeper/zookeeper-3.8.4/apache-zookeeper-3.8.4-bin.tar.gz</span>
+<span class="s">https://archive.apache.org/dist/kafka/3.8.0/kafka_2.13-3.8.0.tgz</span>
+<span class="s">https://artifacts.elastic.co/downloads/elasticsearch/elasticsearch-7.17.4-linux-x86_64.tar.gz</span>
+<span class="s">https://artifacts.elastic.co/downloads/logstash/logstash-7.17.4-linux-x86_64.tar.gz</span>
+<span class="s">https://artifacts.elastic.co/downloads/kibana/kibana-7.17.4-linux-x86_64.tar.gz</span>
+<span class="s">https://artifacts.elastic.co/downloads/beats/filebeat/filebeat-7.17.4-linux-x86_64.tar.gz</span>
+<span class="s">https://github.com/medcl/elasticsearch-analysis-ik/releases/download/v7.17.4/elasticsearch-analysis-ik-7.17.4.zip</span>
+<span class="s">https://fastdl.mongodb.org/linux/mongodb-linux-x86_64-rhel80-5.0.24.tgz</span>
+<span class="s">https://github.com/rabbitmq/rabbitmq-server/releases/download/v3.10.5/rabbitmq-server-generic-unix-3.10.5.tar.xz</span>
+<span class="s">https://github.com/adoptium/temurin8-binaries/releases/download/jdk8u422-b05/OpenJDK8U-jdk_x64_linux_hotspot_8u422b05.tar.gz</span>
+<span class="s">https://github.com/prometheus/prometheus/releases/download/v2.55.1/prometheus-2.55.1.linux-amd64.tar.gz</span>
+<span class="s">https://github.com/prometheus/node_exporter/releases/download/v1.8.2/node_exporter-1.8.2.linux-amd64.tar.gz</span>
+<span class="s">https://github.com/prometheus/mysqld_exporter/releases/download/v0.15.1/mysqld_exporter-0.15.1.linux-amd64.tar.gz</span>
+<span class="s">https://github.com/prometheus-community/elasticsearch_exporter/releases/download/v1.7.0/elasticsearch_exporter-1.7.0.linux-amd64.tar.gz</span>
+<span class="s">https://github.com/oliver006/redis_exporter/releases/download/v1.62.0/redis_exporter-v1.62.0.linux-amd64.tar.gz</span>
+<span class="s">https://github.com/nginx/nginx-prometheus-exporter/releases/download/v1.3.0/nginx-prometheus-exporter_1.3.0_linux_amd64.tar.gz</span>
+<span class="s">https://github.com/danielqsj/kafka_exporter/releases/download/v1.7.0/kafka_exporter-1.7.0.linux-amd64.tar.gz</span>
+<span class="s">https://dl.grafana.com/oss/release/grafana-11.3.0.linux-amd64.tar.gz</span>
+<span class="s">EOF</span>
 </code></pre></div>
 
-<p>编译依赖：</p>
-<div class="codehilite" data-lang="bash"><pre><span></span><code>dnf<span class="w"> </span>-y<span class="w"> </span>install<span class="w"> </span>gcc<span class="w"> </span>gcc-c++<span class="w"> </span>make<span class="w"> </span>pcre2-devel<span class="w"> </span>zlib-devel<span class="w"> </span>openssl-devel<span class="w"> </span>libaio<span class="w"> </span>ncurses-compat-libs<span class="w"> </span><span class="se">\</span>
-<span class="w">               </span>tar<span class="w"> </span>xz<span class="w"> </span>which<span class="w"> </span>net-tools<span class="w"> </span>lsof<span class="w"> </span>jq<span class="w"> </span>unzip<span class="w"> </span>rsync
-dnf<span class="w"> </span>-y<span class="w"> </span>install<span class="w"> </span>erlang<span class="w">   </span><span class="c1"># RabbitMQ 3.10 需要 Erlang 23~25</span>
-erl<span class="w"> </span>-version
+<p>下载完先验完整性，别等解压到一半才发现是半包（断点续传失败最常见的结果就是包被截断）：</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code><span class="nb">cd</span><span class="w"> </span>/root/pkg
+<span class="k">for</span><span class="w"> </span>f<span class="w"> </span><span class="k">in</span><span class="w"> </span>*.tar.gz<span class="w"> </span>*.tgz<span class="p">;</span><span class="w"> </span><span class="k">do</span>
+<span class="w">  </span><span class="nb">printf</span><span class="w"> </span><span class="s2">"%-56s "</span><span class="w"> </span><span class="s2">"</span><span class="nv">$f</span><span class="s2">"</span>
+<span class="w">  </span>tar<span class="w"> </span>-tzf<span class="w"> </span><span class="s2">"</span><span class="nv">$f</span><span class="s2">"</span><span class="w"> </span>&gt;/dev/null<span class="w"> </span><span class="m">2</span>&gt;<span class="p">&amp;</span><span class="m">1</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">echo</span><span class="w"> </span>OK<span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="nb">echo</span><span class="w"> </span>BAD
+<span class="k">done</span>
+<span class="k">for</span><span class="w"> </span>f<span class="w"> </span><span class="k">in</span><span class="w"> </span>*.tar.xz<span class="p">;</span><span class="w"> </span><span class="k">do</span>
+<span class="w">  </span><span class="nb">printf</span><span class="w"> </span><span class="s2">"%-56s "</span><span class="w"> </span><span class="s2">"</span><span class="nv">$f</span><span class="s2">"</span>
+<span class="w">  </span>tar<span class="w"> </span>-tJf<span class="w"> </span><span class="s2">"</span><span class="nv">$f</span><span class="s2">"</span><span class="w"> </span>&gt;/dev/null<span class="w"> </span><span class="m">2</span>&gt;<span class="p">&amp;</span><span class="m">1</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">echo</span><span class="w"> </span>OK<span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="nb">echo</span><span class="w"> </span>BAD
+<span class="k">done</span>
+unzip<span class="w"> </span>-tq<span class="w"> </span>elasticsearch-analysis-ik-7.17.4.zip
+
+<span class="c1"># 大小速查</span>
+ls<span class="w"> </span>-lh<span class="w"> </span>/root/pkg<span class="w"> </span><span class="p">|</span><span class="w"> </span>awk<span class="w"> </span><span class="s1">'{print $5, $9}'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>sort<span class="w"> </span>-k2
 </code></pre></div>
 
+<div class="admonition warning">
+<p class="admonition-title">断点续传的两个坑</p>
+<ul>
+<li><code>curl -C -</code> 对已经完整但被改名成 <code>.part</code> 的文件会返回 416（Requested Range Not Satisfiable）；这其实说明文件已完整，<code>mv x.part x</code> 再校验即可，别重新下载。</li>
+<li>服务器重启或 curl 被 kill 后，<code>.part</code> 文件保留才能续；本篇下载脚本里刻意不删 part，就是为了这个。</li>
+</ul>
+</div>
 <h2 id="nginx-12880443-stub_status">二、Nginx 1.28（80/443 + 反向代理 + stub_status）<a class="headerlink" href="#nginx-12880443-stub_status" title="Permanent link">&para;</a></h2>
 <h3 id="21">2.1 先处理端口冲突<a class="headerlink" href="#21" title="Permanent link">&para;</a></h3>
 <p>130 上 80 端口被系统包 nginx 1.24 占着（<code>--prefix=/usr/share/nginx</code>）。替换前先确认它在服务什么，别把现有页面弄丢：</p>
@@ -5313,7 +5566,7 @@ ss<span class="w"> </span>-lntp<span class="w"> </span><span class="p">|</span><
 </code></pre></div>
 
 <h3 id="22">2.2 编译安装<a class="headerlink" href="#22" title="Permanent link">&para;</a></h3>
-<div class="codehilite" data-lang="bash"><pre><span></span><code><span class="nb">cd</span><span class="w"> </span>/root/pkg<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>tar<span class="w"> </span>xf<span class="w"> </span>nginx-1.28.0.tar.gz<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">cd</span><span class="w"> </span>nginx-1.28.0
+<div class="codehilite" data-lang="bash"><pre><span></span><code><span class="nb">cd</span><span class="w"> </span>/root/pkg<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>tar<span class="w"> </span>xf<span class="w"> </span>nginx-1.28.3.tar.gz<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">cd</span><span class="w"> </span>nginx-1.28.3
 ./configure<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>--prefix<span class="o">=</span>/opt/app/nginx<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>--conf-path<span class="o">=</span>/opt/app/nginx/conf/nginx.conf<span class="w"> </span><span class="se">\</span>
@@ -5451,7 +5704,7 @@ systemctl<span class="w"> </span>status<span class="w"> </span>nginx<span class=
 </code></pre></div>
 
 <p><strong>验证</strong>：</p>
-<div class="codehilite" data-lang="bash"><pre><span></span><code>/opt/app/nginx/sbin/nginx<span class="w"> </span>-v<span class="w">                 </span><span class="c1"># nginx version: nginx/1.28.0</span>
+<div class="codehilite" data-lang="bash"><pre><span></span><code>/opt/app/nginx/sbin/nginx<span class="w"> </span>-v<span class="w">                 </span><span class="c1"># nginx version: nginx/1.28.3</span>
 ss<span class="w"> </span>-lntp<span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span>-E<span class="w"> </span><span class="s1">':80|:18080'</span>
 curl<span class="w"> </span>-s<span class="w"> </span>http://127.0.0.1:18080/nginx_status<span class="w">  </span><span class="c1"># Active connections / server accepts handled requests</span>
 </code></pre></div>
@@ -5463,15 +5716,18 @@ curl<span class="w"> </span>-s<span class="w"> </span>http://127.0.0.1:18080/ngi
 <h2 id="mysql-57443306">三、MySQL 5.7.44（3306）<a class="headerlink" href="#mysql-57443306" title="Permanent link">&para;</a></h2>
 <h3 id="31">3.1 安装<a class="headerlink" href="#31" title="Permanent link">&para;</a></h3>
 <div class="codehilite" data-lang="bash"><pre><span></span><code><span class="nb">cd</span><span class="w"> </span>/root/pkg
-tar<span class="w"> </span>xf<span class="w"> </span>mysql-5.7.44-linux-glibc2.17-x86_64.tar.gz<span class="w"> </span>-C<span class="w"> </span>/opt/app
-ln<span class="w"> </span>-sfn<span class="w"> </span>/opt/app/mysql-5.7.44-linux-glibc2.17-x86_64<span class="w"> </span>/opt/app/mysql
+tar<span class="w"> </span>xf<span class="w"> </span>mysql-5.7.44-linux-glibc2.12-x86_64.tar.gz<span class="w"> </span>-C<span class="w"> </span>/opt/app
+ln<span class="w"> </span>-sfn<span class="w"> </span>/opt/app/mysql-5.7.44-linux-glibc2.12-x86_64<span class="w"> </span>/opt/app/mysql
 mkdir<span class="w"> </span>-p<span class="w"> </span>/data/mysql/<span class="o">{</span>data,log,tmp,binlog<span class="o">}</span>
 chown<span class="w"> </span>-R<span class="w"> </span>mysql:appgrp<span class="w"> </span>/data/mysql<span class="w"> </span>/opt/app/mysql
 </code></pre></div>
 
 <div class="admonition warning">
-<p class="admonition-title">老版本 MySQL 在新发行版上的经典坑</p>
-<p><code>mysqld: error while loading shared libraries: libncurses.so.5</code> —— glibc2.12 版 tar 包依赖 ncurses5，openEuler 24.03 只有 ncurses6。两个解法：用 glibc2.17 版包（本篇做法），或 <code>dnf install ncurses-compat-libs</code> 补 5 的兼容库。</p>
+<p class="admonition-title">MySQL 5.7 在新发行版上必装兼容库</p>
+<p>MySQL 官方 5.7.44 只提供 <code>linux-glibc2.12</code> 版 tar 包（<code>glibc2.17</code> 版并不存在，别照旧教程找）。它动态链接 <code>libncurses.so.5</code> / <code>libtinfo.so.5</code>，而 openEuler 24.03 只有 ncurses6，直接启动会报：</p>
+<p><code>text
+mysqld: error while loading shared libraries: libncurses.so.5: cannot open shared object file</code></p>
+<p>解法：<code>dnf install ncurses-compat-libs</code>（本篇第 1.7 节的依赖清单已包含），装完 <code>ldd /opt/app/mysql/bin/mysqld | grep "not found"</code> 应为空。</p>
 </div>
 <h3 id="32">3.2 配置<a class="headerlink" href="#32" title="Permanent link">&para;</a></h3>
 <div class="codehilite" data-lang="ini"><pre><span></span><code><span class="c1"># /etc/my.cnf</span>
@@ -6681,7 +6937,7 @@ curl<span class="w"> </span>-s<span class="w"> </span>-o<span class="w"> </span>
 <td>1</td>
 <td>Nginx 版本与端口</td>
 <td><code>nginx -v</code>、<code>ss -lntp \| grep -E ':80\|:18080'</code></td>
-<td>1.28.0，两个端口都 LISTEN</td>
+<td>1.28.3，两个端口都 LISTEN</td>
 </tr>
 <tr>
 <td>2</td>
@@ -6811,8 +7067,8 @@ curl<span class="w"> </span>-s<span class="w"> </span>-o<span class="w"> </span>
 <tbody>
 <tr>
 <td><code>mysqld: error while loading shared libraries: libncurses.so.5</code></td>
-<td>用了 glibc2.12 版 MySQL 包，新系统只有 ncurses6</td>
-<td>换 glibc2.17 包，或 <code>dnf install ncurses-compat-libs</code></td>
+<td>5.7 官方包依赖 ncurses5，新系统只有 ncurses6</td>
+<td><code>dnf install ncurses-compat-libs</code>，再 <code>ldd mysqld | grep "not found"</code> 确认</td>
 </tr>
 <tr>
 <td><code>Job for mysql.service failed ... status=203/EXEC</code></td>
