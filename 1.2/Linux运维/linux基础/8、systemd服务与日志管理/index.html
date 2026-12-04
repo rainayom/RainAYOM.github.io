@@ -981,6 +981,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="三、systemctl 常用命令">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#root" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        用户级服务（不占 root）
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -4351,6 +4368,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="三、systemctl 常用命令">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#root" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        用户级服务（不占 root）
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -4677,7 +4711,7 @@
 <p>要改软件自带的服务，正确做法是 <code>systemctl edit</code> 生成 drop-in（见第九节），而不是改 <code>/usr/lib</code> 下的原文件。</p>
 <h2 id="systemctl">三、systemctl 常用命令<a class="headerlink" href="#systemctl" title="Permanent link">&para;</a></h2>
 <p>服务生命周期：</p>
-<div class="codehilite" data-lang="bash"><pre><span></span><code>systemctl<span class="w"> </span>start<span class="w"> </span>nginx<span class="w">            </span><span class="c1"># 启动</span>
+<div class="codehilite"><pre><span></span><code>systemctl<span class="w"> </span>start<span class="w"> </span>nginx<span class="w">            </span><span class="c1"># 启动</span>
 systemctl<span class="w"> </span>stop<span class="w"> </span>nginx<span class="w">             </span><span class="c1"># 停止</span>
 systemctl<span class="w"> </span>restart<span class="w"> </span>nginx<span class="w">          </span><span class="c1"># 重启（进程重建，连接断）</span>
 systemctl<span class="w"> </span>reload<span class="w"> </span>nginx<span class="w">           </span><span class="c1"># 重载配置（进程不重建，需服务自身支持）</span>
@@ -4686,7 +4720,7 @@ systemctl<span class="w"> </span>status<span class="w"> </span>nginx<span class=
 </code></pre></div>
 
 <p>开机自启（enable 和 start 是两件独立的事，这是新手第一个坑）：</p>
-<div class="codehilite" data-lang="bash"><pre><span></span><code>systemctl<span class="w"> </span><span class="nb">enable</span><span class="w"> </span>nginx<span class="w">           </span><span class="c1"># 只建开机自启软链，不启动</span>
+<div class="codehilite"><pre><span></span><code>systemctl<span class="w"> </span><span class="nb">enable</span><span class="w"> </span>nginx<span class="w">           </span><span class="c1"># 只建开机自启软链，不启动</span>
 systemctl<span class="w"> </span>disable<span class="w"> </span>nginx<span class="w">          </span><span class="c1"># 取消开机自启，不停止</span>
 systemctl<span class="w"> </span><span class="nb">enable</span><span class="w"> </span>--now<span class="w"> </span>nginx<span class="w">     </span><span class="c1"># 建软链 + 立即启动（最常用）</span>
 systemctl<span class="w"> </span>disable<span class="w"> </span>--now<span class="w"> </span>nginx<span class="w">    </span><span class="c1"># 取消自启 + 立即停止</span>
@@ -4697,7 +4731,7 @@ systemctl<span class="w"> </span>unmask<span class="w"> </span>nginx<span class=
 </code></pre></div>
 
 <p>查询与批量操作：</p>
-<div class="codehilite" data-lang="bash"><pre><span></span><code>systemctl<span class="w"> </span>list-units<span class="w"> </span>--type<span class="o">=</span>service<span class="w"> </span>--state<span class="o">=</span>running<span class="w">   </span><span class="c1"># 当前运行中的服务</span>
+<div class="codehilite"><pre><span></span><code>systemctl<span class="w"> </span>list-units<span class="w"> </span>--type<span class="o">=</span>service<span class="w"> </span>--state<span class="o">=</span>running<span class="w">   </span><span class="c1"># 当前运行中的服务</span>
 systemctl<span class="w"> </span>list-unit-files<span class="w"> </span>--type<span class="o">=</span>service<span class="w"> </span>--state<span class="o">=</span>enabled<span class="w">  </span><span class="c1"># 所有开机自启项</span>
 systemctl<span class="w"> </span>--failed<span class="w">                                   </span><span class="c1"># 只看失败单元（排障第一命令）</span>
 systemctl<span class="w"> </span>cat<span class="w"> </span>nginx<span class="w">                                  </span><span class="c1"># 打印 unit 内容 + 所有 drop-in</span>
@@ -4708,7 +4742,7 @@ systemctl<span class="w"> </span>list-dependencies<span class="w"> </span>multi-
 </code></pre></div>
 
 <p>target 与启动性能：</p>
-<div class="codehilite" data-lang="bash"><pre><span></span><code>systemctl<span class="w"> </span>get-default<span class="w">                 </span><span class="c1"># 当前默认 target</span>
+<div class="codehilite"><pre><span></span><code>systemctl<span class="w"> </span>get-default<span class="w">                 </span><span class="c1"># 当前默认 target</span>
 systemctl<span class="w"> </span>set-default<span class="w"> </span>multi-user.target<span class="w">   </span><span class="c1"># 设默认（等价旧版 修改 inittab 的 3）</span>
 systemctl<span class="w"> </span>isolate<span class="w"> </span>rescue.target<span class="w">       </span><span class="c1"># 临时切换（单用户排障）</span>
 systemd-analyze<span class="w">                       </span><span class="c1"># 总启动耗时</span>
@@ -4753,9 +4787,56 @@ systemd-analyze<span class="w"> </span>critical-chain<span class="w">        </s
 </tr>
 </tbody>
 </table>
+<h3 id="root">用户级服务（不占 root）<a class="headerlink" href="#root" title="Permanent link">&para;</a></h3>
+<p>systemd 除系统实例（<code>system</code>）外，每个登录用户还有一个 <code>user</code> 实例，unit 目录也是两套：</p>
+<table>
+<thead>
+<tr>
+<th>路径</th>
+<th>谁来写</th>
+<th>生效范围</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>/usr/lib/systemd/user/</code></td>
+<td>软件包安装</td>
+<td>所有用户，升级会被覆盖</td>
+</tr>
+<tr>
+<td><code>/etc/systemd/user/</code></td>
+<td>管理员</td>
+<td>所有用户，优先级更高</td>
+</tr>
+<tr>
+<td><code>~/.config/systemd/user/</code></td>
+<td>用户自己</td>
+<td>只对自己生效（个人服务放这里）</td>
+</tr>
+</tbody>
+</table>
+<p>自己的脚本、开发环境这类服务不必占 root，也不需要写进 <code>/etc</code>：</p>
+<div class="codehilite"><pre><span></span><code>mkdir<span class="w"> </span>-p<span class="w"> </span>~/.config/systemd/user
+vim<span class="w"> </span>~/.config/systemd/user/mydemo.service<span class="w">      </span><span class="c1"># 内容同样是 Unit/Service/Install 三段</span>
+
+systemctl<span class="w"> </span>--user<span class="w"> </span>daemon-reload
+systemctl<span class="w"> </span>--user<span class="w"> </span><span class="nb">enable</span><span class="w"> </span>--now<span class="w"> </span>mydemo
+systemctl<span class="w"> </span>--user<span class="w"> </span>status<span class="w"> </span>mydemo<span class="w"> </span>--no-pager
+journalctl<span class="w"> </span>--user<span class="w"> </span>-u<span class="w"> </span>mydemo<span class="w"> </span>-f
+</code></pre></div>
+
+<p>两个前提差异：</p>
+<ul>
+<li>用户级 unit 里不要写 <code>User=</code> / <code>Group=</code>（本来就是当前用户），<code>WantedBy=</code> 一般写 <code>default.target</code>。</li>
+<li>用户服务默认<strong>跟着登录会话走</strong>，SSH 一断就被停。要常驻/开机即起，给它开 linger：</li>
+</ul>
+<div class="codehilite"><pre><span></span><code>loginctl<span class="w"> </span>enable-linger<span class="w"> </span>appuser<span class="w">                 </span><span class="c1"># 该用户不必登录也常驻</span>
+loginctl<span class="w"> </span>show-user<span class="w"> </span>appuser<span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span>Linger<span class="w">       </span><span class="c1"># Linger=yes 才算生效</span>
+</code></pre></div>
+
 <h2 id="unit">四、unit 文件三段结构<a class="headerlink" href="#unit" title="Permanent link">&para;</a></h2>
 <p>一个最小可用的服务单元：</p>
-<div class="codehilite" data-lang="ini"><pre><span></span><code><span class="k">[Unit]</span>
+<div class="codehilite"><pre><span></span><code><span class="k">[Unit]</span>
 <span class="na">Description</span><span class="o">=</span><span class="s">Demo 业务服务</span>
 <span class="na">Documentation</span><span class="o">=</span><span class="s">https://example.com/demo</span>
 <span class="na">After</span><span class="o">=</span><span class="s">network-online.target</span>
@@ -4794,6 +4875,11 @@ systemd-analyze<span class="w"> </span>critical-chain<span class="w">        </s
 <td><code>Description</code></td>
 <td>人类可读描述，<code>status</code> 里显示</td>
 <td>写清楚干什么、给谁用</td>
+</tr>
+<tr>
+<td><code>Documentation</code></td>
+<td>文档链接（可选）</td>
+<td>指向内部 wiki 或配置说明</td>
 </tr>
 <tr>
 <td><code>After</code> / <code>Before</code></td>
@@ -4875,6 +4961,12 @@ systemd-analyze<span class="w"> </span>critical-chain<span class="w">        </s
 <td>总线名出现</td>
 <td>桌面类服务</td>
 </tr>
+<tr>
+<td><code>idle</code></td>
+<td>等其它任务都跑完再启动</td>
+<td>同 simple</td>
+<td>想让自己输出不混进别的服务日志时用</td>
+</tr>
 </tbody>
 </table>
 <p>常用执行指令：</p>
@@ -4897,6 +4989,10 @@ systemd-analyze<span class="w"> </span>critical-chain<span class="w">        </s
 <tr>
 <td><code>ExecStop</code></td>
 <td>停止命令；不写则默认发 SIGTERM</td>
+</tr>
+<tr>
+<td><code>ExecStopPost</code></td>
+<td>停止之后再执行的清理命令（收尾：删锁文件、清临时目录）</td>
 </tr>
 <tr>
 <td><code>ExecReload</code></td>
@@ -4928,7 +5024,7 @@ systemd-analyze<span class="w"> </span>critical-chain<span class="w">        </s
 </tr>
 <tr>
 <td><code>KillMode</code></td>
-<td><code>control-group</code>（默认，杀整个 cgroup）/ <code>process</code>（只杀主进程）</td>
+<td>停止时杀谁，四种取值见下表</td>
 </tr>
 <tr>
 <td><code>LimitNOFILE</code></td>
@@ -4974,12 +5070,48 @@ systemd-analyze<span class="w"> </span>critical-chain<span class="w">        </s
 <td>被信号杀、超时、看门狗（正常 exit 不拉）</td>
 </tr>
 <tr>
+<td><code>on-abort</code></td>
+<td>仅收到未被捕获的信号而终止时拉起（更窄）</td>
+</tr>
+<tr>
 <td><code>on-success</code></td>
 <td>仅正常退出时拉起（少见）</td>
 </tr>
 <tr>
 <td><code>on-watchdog</code></td>
 <td>仅看门狗超时</td>
+</tr>
+</tbody>
+</table>
+<p><code>KillMode=</code> 取值（决定 <code>systemctl stop</code> 时杀的范围，杀不干净就会残留进程占端口）：</p>
+<table>
+<thead>
+<tr>
+<th>值</th>
+<th>行为</th>
+<th>用在哪</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>control-group</code>（默认）</td>
+<td>杀掉该服务 cgroup 内所有进程</td>
+<td>绝大多数服务</td>
+</tr>
+<tr>
+<td><code>process</code></td>
+<td>只杀 <code>ExecStart</code> 的主进程</td>
+<td>需要自己管理子进程的老程序</td>
+</tr>
+<tr>
+<td><code>mixed</code></td>
+<td>主进程收 SIGTERM，其余子进程收 SIGKILL</td>
+<td>子进程不响应 TERM 时</td>
+</tr>
+<tr>
+<td><code>none</code></td>
+<td>只执行 ExecStop，不发信号</td>
+<td>由服务自己保证优雅退出</td>
 </tr>
 </tbody>
 </table>
@@ -5010,13 +5142,13 @@ systemd-analyze<span class="w"> </span>critical-chain<span class="w">        </s
 <h2 id="_1">五、实战一：把自研程序做成系统服务<a class="headerlink" href="#_1" title="Permanent link">&para;</a></h2>
 <p>场景：程序放在 <code>/opt/demo</code>，以 <code>appuser</code> 跑，配置在 <code>/opt/demo/conf/app.yaml</code>，挂了要自动拉起。</p>
 <p>第 1 步，建运行用户与目录：</p>
-<div class="codehilite" data-lang="bash"><pre><span></span><code>useradd<span class="w"> </span>-r<span class="w"> </span>-s<span class="w"> </span>/sbin/nologin<span class="w"> </span>appuser
+<div class="codehilite"><pre><span></span><code>useradd<span class="w"> </span>-r<span class="w"> </span>-s<span class="w"> </span>/sbin/nologin<span class="w"> </span>appuser
 mkdir<span class="w"> </span>-p<span class="w"> </span>/opt/demo/<span class="o">{</span>bin,conf,logs<span class="o">}</span>
 chown<span class="w"> </span>-R<span class="w"> </span>appuser:appuser<span class="w"> </span>/opt/demo
 </code></pre></div>
 
 <p>第 2 步，写 unit 文件 <code>/etc/systemd/system/demo.service</code>：</p>
-<div class="codehilite" data-lang="bash"><pre><span></span><code>cat<span class="w"> </span>&gt;<span class="w"> </span>/etc/systemd/system/demo.service<span class="w"> </span><span class="s">&lt;&lt;'EOF'</span>
+<div class="codehilite"><pre><span></span><code>cat<span class="w"> </span>&gt;<span class="w"> </span>/etc/systemd/system/demo.service<span class="w"> </span><span class="s">&lt;&lt;'EOF'</span>
 <span class="s">[Unit]</span>
 <span class="s">Description=Demo 业务服务 (8080)</span>
 <span class="s">After=network-online.target</span>
@@ -5045,31 +5177,32 @@ chown<span class="w"> </span>-R<span class="w"> </span>appuser:appuser<span clas
 <span class="s">EOF</span>
 </code></pre></div>
 
-<p>第 3 步，权限收紧（unit 文件不该让普通用户改）：</p>
-<div class="codehilite" data-lang="bash"><pre><span></span><code>chown<span class="w"> </span>root:root<span class="w"> </span>/etc/systemd/system/demo.service
-chmod<span class="w"> </span><span class="m">644</span><span class="w"> </span>/etc/systemd/system/demo.service
-</code></pre></div>
+<p>如果程序本身是个"启动脚本"（脚本里 <code>nohup ... &amp;</code> 把真正进程甩到后台、自己就退出了），<code>Type=simple</code> 会立刻判定服务已退出，出现 <code>activating</code> 或反复重启。两种改法任选其一：把脚本末尾改成前台 <code>exec /opt/demo/bin/demo -c ...</code>（推荐，保持 <code>simple</code>）；或保留脚本写法，改 <code>Type=forking</code> 并配 <code>PIDFile=/run/demo.pid</code>（脚本里要把子进程 pid 写进这个文件）。</p>
+<p>第 3 步，权限收紧（unit 文件不该让普通用户改）：```bash
+chown root:root /etc/systemd/system/demo.service
+chmod 644 /etc/systemd/system/demo.service</p>
+<div class="codehilite"><pre><span></span><code><span class="err">第</span><span class="w"> </span><span class="mi">4</span><span class="w"> </span><span class="err">步，加载并启动：</span>
 
-<p>第 4 步，加载并启动：</p>
-<div class="codehilite" data-lang="bash"><pre><span></span><code>systemctl<span class="w"> </span>daemon-reload<span class="w">          </span><span class="c1"># 新增/修改 unit 后必须执行，否则找不到或跑的是旧内容</span>
-systemctl<span class="w"> </span><span class="nb">enable</span><span class="w"> </span>--now<span class="w"> </span>demo
-systemctl<span class="w"> </span>status<span class="w"> </span>demo<span class="w"> </span>--no-pager
+<span class="err">```</span><span class="n">bash</span>
+<span class="n">systemctl</span><span class="w"> </span><span class="n">daemon</span><span class="o">-</span><span class="n">reload</span><span class="w">          </span><span class="c1"># 新增/修改 unit 后必须执行，否则找不到或跑的是旧内容</span>
+<span class="n">systemctl</span><span class="w"> </span><span class="n">enable</span><span class="w"> </span><span class="o">--</span><span class="n">now</span><span class="w"> </span><span class="n">demo</span>
+<span class="n">systemctl</span><span class="w"> </span><span class="n">status</span><span class="w"> </span><span class="n">demo</span><span class="w"> </span><span class="o">--</span><span class="n">no</span><span class="o">-</span><span class="n">pager</span>
 </code></pre></div>
 
 <p>第 5 步，验证自愈与开机自启：</p>
-<div class="codehilite" data-lang="bash"><pre><span></span><code><span class="c1"># 自愈：杀掉主进程，看是否 5 秒后被拉起</span>
+<div class="codehilite"><pre><span></span><code><span class="c1">## 自愈：杀掉主进程，看是否 5 秒后被拉起</span>
 systemctl<span class="w"> </span>show<span class="w"> </span>demo<span class="w"> </span>-p<span class="w"> </span>MainPID<span class="w"> </span>--value<span class="w"> </span><span class="p">|</span><span class="w"> </span>xargs<span class="w"> </span>-r<span class="w"> </span><span class="nb">kill</span><span class="w"> </span>-9
 sleep<span class="w"> </span><span class="m">8</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>systemctl<span class="w"> </span>is-active<span class="w"> </span>demo<span class="w">          </span><span class="c1"># 期望 active</span>
 
-<span class="c1"># 开机自启：确认软链已建</span>
+<span class="c1">## 开机自启：确认软链已建</span>
 ls<span class="w"> </span>-l<span class="w"> </span>/etc/systemd/system/multi-user.target.wants/demo.service
 
-<span class="c1"># 真重启验证（实验机可做）</span>
+<span class="c1">## 真重启验证（实验机可做）</span>
 reboot
 </code></pre></div>
 
 <p>一次性任务（<code>oneshot</code>）写法差别只在这几行：</p>
-<div class="codehilite" data-lang="ini"><pre><span></span><code><span class="k">[Service]</span>
+<div class="codehilite"><pre><span></span><code><span class="k">[Service]</span>
 <span class="na">Type</span><span class="o">=</span><span class="s">oneshot</span>
 <span class="na">RemainAfterExit</span><span class="o">=</span><span class="s">yes</span>
 <span class="na">ExecStart</span><span class="o">=</span><span class="s">/opt/demo/bin/init.sh</span>
@@ -5079,7 +5212,7 @@ reboot
 <h2 id="timer-cron">六、实战二：timer 定时任务（替代 cron）<a class="headerlink" href="#timer-cron" title="Permanent link">&para;</a></h2>
 <p><code>.timer</code> 负责"什么时候跑"，配套的 <code>.service</code> 负责"跑什么"。两者同名放同一目录。</p>
 <p>要执行的脚本 <code>/opt/demo/bin/backup.sh</code>（自己加 <code>chmod +x</code>），配 <code>/etc/systemd/system/demo-backup.service</code>：</p>
-<div class="codehilite" data-lang="ini"><pre><span></span><code><span class="k">[Unit]</span>
+<div class="codehilite"><pre><span></span><code><span class="k">[Unit]</span>
 <span class="na">Description</span><span class="o">=</span><span class="s">Demo 数据备份（由 timer 触发）</span>
 
 <span class="k">[Service]</span>
@@ -5092,7 +5225,7 @@ reboot
 </code></pre></div>
 
 <p>配 <code>/etc/systemd/system/demo-backup.timer</code>：</p>
-<div class="codehilite" data-lang="ini"><pre><span></span><code><span class="k">[Unit]</span>
+<div class="codehilite"><pre><span></span><code><span class="k">[Unit]</span>
 <span class="na">Description</span><span class="o">=</span><span class="s">每天 03:30 备份 Demo 数据</span>
 
 <span class="k">[Timer]</span>
@@ -5176,12 +5309,12 @@ reboot
 </tbody>
 </table>
 <p>写完先验证表达式对不对，别等到凌晨才发现没跑：</p>
-<div class="codehilite" data-lang="bash"><pre><span></span><code>systemd-analyze<span class="w"> </span>calendar<span class="w"> </span><span class="s2">"Mon..Fri 09:00"</span><span class="w">        </span><span class="c1"># 打印下次触发时间</span>
+<div class="codehilite"><pre><span></span><code>systemd-analyze<span class="w"> </span>calendar<span class="w"> </span><span class="s2">"Mon..Fri 09:00"</span><span class="w">        </span><span class="c1"># 打印下次触发时间</span>
 systemd-analyze<span class="w"> </span>calendar<span class="w"> </span><span class="s2">"*-*-* 03:30:00"</span><span class="w"> </span>--iterations<span class="o">=</span><span class="m">3</span>
 </code></pre></div>
 
 <p>启用与检查：</p>
-<div class="codehilite" data-lang="bash"><pre><span></span><code>systemctl<span class="w"> </span>daemon-reload
+<div class="codehilite"><pre><span></span><code>systemctl<span class="w"> </span>daemon-reload
 systemctl<span class="w"> </span><span class="nb">enable</span><span class="w"> </span>--now<span class="w"> </span>demo-backup.timer
 systemctl<span class="w"> </span>list-timers<span class="w"> </span>--all<span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span>demo<span class="w">          </span><span class="c1"># NEXT / LAST / 剩余时间 一目了然</span>
 systemctl<span class="w"> </span>start<span class="w"> </span>demo-backup.service<span class="w">              </span><span class="c1"># 手动跑一次验证脚本本身</span>
@@ -5192,7 +5325,7 @@ journalctl<span class="w"> </span>-u<span class="w"> </span>demo-backup.service<
 <h2 id="journald">七、journald 日志：一条命令查全机器<a class="headerlink" href="#journald" title="Permanent link">&para;</a></h2>
 <p>systemd 把 stdout/stderr、内核日志、syslog 全部收进 journal（二进制、带结构化字段），<code>journalctl</code> 检索。</p>
 <p>最常用组合：</p>
-<div class="codehilite" data-lang="bash"><pre><span></span><code>journalctl<span class="w"> </span>-u<span class="w"> </span>nginx<span class="w"> </span>-f<span class="w">                       </span><span class="c1"># 跟踪某个服务（排障常驻窗口）</span>
+<div class="codehilite"><pre><span></span><code>journalctl<span class="w"> </span>-u<span class="w"> </span>nginx<span class="w"> </span>-f<span class="w">                       </span><span class="c1"># 跟踪某个服务（排障常驻窗口）</span>
 journalctl<span class="w"> </span>-u<span class="w"> </span>nginx<span class="w"> </span>--since<span class="w"> </span><span class="s2">"10 min ago"</span><span class="w">     </span><span class="c1"># 最近 10 分钟</span>
 journalctl<span class="w"> </span>-u<span class="w"> </span>nginx<span class="w"> </span>--since<span class="w"> </span><span class="s2">"2026-12-04 09:00"</span><span class="w"> </span>--until<span class="w"> </span><span class="s2">"2026-12-04 10:00"</span>
 journalctl<span class="w"> </span>-p<span class="w"> </span>err<span class="w"> </span>-b<span class="w">                         </span><span class="c1"># 本次开机所有 error 及以上</span>
@@ -5247,14 +5380,14 @@ journalctl<span class="w"> </span>-u<span class="w"> </span>nginx<span class="w"
 </tbody>
 </table>
 <p><strong>默认日志重启就丢</strong>（存在 <code>/run/log/journal</code>，内存盘）。要持久化：</p>
-<div class="codehilite" data-lang="bash"><pre><span></span><code>mkdir<span class="w"> </span>-p<span class="w"> </span>/var/log/journal
+<div class="codehilite"><pre><span></span><code>mkdir<span class="w"> </span>-p<span class="w"> </span>/var/log/journal
 systemd-tmpfiles<span class="w"> </span>--create<span class="w"> </span>--prefix<span class="w"> </span>/var/log/journal
 systemctl<span class="w"> </span>restart<span class="w"> </span>systemd-journald
 journalctl<span class="w"> </span>--disk-usage<span class="w">                 </span><span class="c1"># 当前占用</span>
 </code></pre></div>
 
 <p>或在 <code>/etc/systemd/journald.conf</code> 里显式写：</p>
-<div class="codehilite" data-lang="ini"><pre><span></span><code><span class="k">[Journal]</span>
+<div class="codehilite"><pre><span></span><code><span class="k">[Journal]</span>
 <span class="na">Storage</span><span class="o">=</span><span class="s">persistent</span>
 <span class="na">SystemMaxUse</span><span class="o">=</span><span class="s">2G</span>
 <span class="na">SystemMaxFileSize</span><span class="o">=</span><span class="s">200M</span>
@@ -5263,13 +5396,13 @@ journalctl<span class="w"> </span>--disk-usage<span class="w">                 <
 </code></pre></div>
 
 <p>然后 <code>systemctl restart systemd-journald</code>。清理旧日志（不想等自动轮转）：</p>
-<div class="codehilite" data-lang="bash"><pre><span></span><code>journalctl<span class="w"> </span>--vacuum-time<span class="o">=</span>7d<span class="w">      </span><span class="c1"># 只留 7 天</span>
+<div class="codehilite"><pre><span></span><code>journalctl<span class="w"> </span>--vacuum-time<span class="o">=</span>7d<span class="w">      </span><span class="c1"># 只留 7 天</span>
 journalctl<span class="w"> </span>--vacuum-size<span class="o">=</span>500M<span class="w">    </span><span class="c1"># 只留 500M</span>
 </code></pre></div>
 
 <h2 id="_2">八、资源限制与轻量加固<a class="headerlink" href="#_2" title="Permanent link">&para;</a></h2>
 <p><code>[Service]</code> 段里直接写（推荐）：</p>
-<div class="codehilite" data-lang="ini"><pre><span></span><code><span class="k">[Service]</span>
+<div class="codehilite"><pre><span></span><code><span class="k">[Service]</span>
 <span class="na">MemoryMax</span><span class="o">=</span><span class="s">1G</span><span class="w">              </span><span class="c1"># 内存硬上限，超了 OOM 杀本服务（cgroup v2 / systemd 240+）</span>
 <span class="na">MemoryHigh</span><span class="o">=</span><span class="s">800M</span><span class="w">           </span><span class="c1"># 软上限，超了先限速回收</span>
 <span class="na">CPUQuota</span><span class="o">=</span><span class="s">150%</span><span class="w">             </span><span class="c1"># 最多用 1.5 个核</span>
@@ -5280,7 +5413,7 @@ journalctl<span class="w"> </span>--vacuum-size<span class="o">=</span>500M<span
 
 <p>CentOS 7（systemd 219，cgroup v1）用旧名：<code>MemoryLimit=</code>、<code>CPUShares=</code>，且需要 <code>systemctl daemon-reload</code> 后重启服务生效。</p>
 <p>不改 unit 文件、临时调限额：</p>
-<div class="codehilite" data-lang="bash"><pre><span></span><code>systemctl<span class="w"> </span>set-property<span class="w"> </span>demo<span class="w"> </span><span class="nv">MemoryMax</span><span class="o">=</span>2G<span class="w"> </span><span class="nv">CPUQuota</span><span class="o">=</span><span class="m">200</span>%
+<div class="codehilite"><pre><span></span><code>systemctl<span class="w"> </span>set-property<span class="w"> </span>demo<span class="w"> </span><span class="nv">MemoryMax</span><span class="o">=</span>2G<span class="w"> </span><span class="nv">CPUQuota</span><span class="o">=</span><span class="m">200</span>%
 systemctl<span class="w"> </span>show<span class="w"> </span>demo<span class="w"> </span>-p<span class="w"> </span>MemoryMax<span class="w"> </span>-p<span class="w"> </span>CPUQuota
 </code></pre></div>
 
@@ -5318,16 +5451,16 @@ systemctl<span class="w"> </span>show<span class="w"> </span>demo<span class="w"
 </table>
 <h2 id="unitdrop-in">九、改别人写的 unit：drop-in 覆盖<a class="headerlink" href="#unitdrop-in" title="Permanent link">&para;</a></h2>
 <p>不要 <code>vim /usr/lib/systemd/system/nginx.service</code>。正确姿势是生成覆盖片段：</p>
-<div class="codehilite" data-lang="bash"><pre><span></span><code>systemctl<span class="w"> </span>edit<span class="w"> </span>nginx<span class="w">            </span><span class="c1"># 生成 /etc/systemd/system/nginx.service.d/override.conf</span>
+<div class="codehilite"><pre><span></span><code>systemctl<span class="w"> </span>edit<span class="w"> </span>nginx<span class="w">            </span><span class="c1"># 生成 /etc/systemd/system/nginx.service.d/override.conf</span>
 </code></pre></div>
 
 <p>编辑器里只写要改的段，例如把句柄数调大：</p>
-<div class="codehilite" data-lang="ini"><pre><span></span><code><span class="k">[Service]</span>
+<div class="codehilite"><pre><span></span><code><span class="k">[Service]</span>
 <span class="na">LimitNOFILE</span><span class="o">=</span><span class="s">65535</span>
 </code></pre></div>
 
 <p>保存后：</p>
-<div class="codehilite" data-lang="bash"><pre><span></span><code>systemctl<span class="w"> </span>daemon-reload
+<div class="codehilite"><pre><span></span><code>systemctl<span class="w"> </span>daemon-reload
 systemctl<span class="w"> </span>restart<span class="w"> </span>nginx
 systemctl<span class="w"> </span>cat<span class="w"> </span>nginx<span class="w">             </span><span class="c1"># 确认原文件 + override 叠加后的最终内容</span>
 </code></pre></div>
@@ -5336,7 +5469,7 @@ systemctl<span class="w"> </span>cat<span class="w"> </span>nginx<span class="w"
 <p><strong>改了 unit 但没生效？</strong> 99% 是漏了 <code>daemon-reload</code>。systemd 只在 reload 时重新读盘。</p>
 <h2 id="5">十、排错：5 个最常见的坑<a class="headerlink" href="#5" title="Permanent link">&para;</a></h2>
 <p>第 1 步永远是这两条：</p>
-<div class="codehilite" data-lang="bash"><pre><span></span><code>systemctl<span class="w"> </span>status<span class="w"> </span>demo<span class="w"> </span>--no-pager<span class="w">      </span><span class="c1"># 看 Active 行、Process 行、最后几行日志</span>
+<div class="codehilite"><pre><span></span><code>systemctl<span class="w"> </span>status<span class="w"> </span>demo<span class="w"> </span>--no-pager<span class="w">      </span><span class="c1"># 看 Active 行、Process 行、最后几行日志</span>
 journalctl<span class="w"> </span>-xeu<span class="w"> </span>demo<span class="w"> </span>-n<span class="w"> </span><span class="m">50</span><span class="w"> </span>--no-pager<span class="w"> </span><span class="c1"># 看完整报错与 explain 提示</span>
 </code></pre></div>
 
@@ -5391,7 +5524,7 @@ journalctl<span class="w"> </span>-xeu<span class="w"> </span>demo<span class="w
 <li><strong>端口被占或 SELinux 拦</strong> → <code>ss -lntp | grep :8080</code> 查占用；<code>getenforce</code>、<code>ausearch -m avc -ts recent</code> 查 SELinux 拒绝。</li>
 </ol>
 <p>排查完的收尾动作：</p>
-<div class="codehilite" data-lang="bash"><pre><span></span><code>systemctl<span class="w"> </span>reset-failed<span class="w"> </span>demo<span class="w">     </span><span class="c1"># 清掉 failed 计数，否则被 StartLimit 卡住不再拉起</span>
+<div class="codehilite"><pre><span></span><code>systemctl<span class="w"> </span>reset-failed<span class="w"> </span>demo<span class="w">     </span><span class="c1"># 清掉 failed 计数，否则被 StartLimit 卡住不再拉起</span>
 </code></pre></div>
 
 <h2 id="_3">十一、上线一个服务的标准清单<a class="headerlink" href="#_3" title="Permanent link">&para;</a></h2>
