@@ -5392,23 +5392,23 @@ GET<span class="w"> </span>nginx-2026.10.29/_ilm/explain
 <h3 id="141-filebeatyml-129">14.1 采集端：filebeat.yml（业务机 129）<a class="headerlink" href="#141-filebeatyml-129" title="Permanent link">&para;</a></h3>
 <div class="codehilite" data-lang="yaml"><pre><span></span><code><span class="nt">filebeat.inputs</span><span class="p">:</span>
 <span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">filestream</span>
-<span class="nt">id</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">nginx-access</span>
-<span class="nt">paths</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="w"> </span><span class="s">"/var/log/nginx/access_json.log"</span><span class="w"> </span><span class="p p-Indicator">]</span>
-<span class="nt">tags</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="w"> </span><span class="s">"nginx"</span><span class="w"> </span><span class="p p-Indicator">]</span>
+<span class="w">  </span><span class="nt">id</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">nginx-access</span>
+<span class="w">  </span><span class="nt">paths</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="w"> </span><span class="s">"/var/log/nginx/access_json.log"</span><span class="w"> </span><span class="p p-Indicator">]</span>
+<span class="w">  </span><span class="nt">tags</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="w"> </span><span class="s">"nginx"</span><span class="w"> </span><span class="p p-Indicator">]</span>
 <span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">filestream</span>
-<span class="nt">id</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">tomcat-catalina</span>
-<span class="nt">paths</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="w"> </span><span class="s">"/usr/local/tomcat/logs/catalina.out"</span><span class="w"> </span><span class="p p-Indicator">]</span>
-<span class="nt">tags</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="w"> </span><span class="s">"tomcat"</span><span class="w"> </span><span class="p p-Indicator">]</span>
-<span class="nt">processors</span><span class="p">:</span><span class="w">                              </span><span class="c1"># Java 堆栈在采集端合并</span>
-<span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">multiline</span><span class="p">:</span>
-<span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">pattern</span>
-<span class="nt">pattern</span><span class="p">:</span><span class="w"> </span><span class="s">'^\\d{4}-'</span>
-<span class="nt">negate</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
-<span class="nt">match</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">after</span>
+<span class="w">  </span><span class="nt">id</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">tomcat-catalina</span>
+<span class="w">  </span><span class="nt">paths</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="w"> </span><span class="s">"/usr/local/tomcat/logs/catalina.out"</span><span class="w"> </span><span class="p p-Indicator">]</span>
+<span class="w">  </span><span class="nt">tags</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="w"> </span><span class="s">"tomcat"</span><span class="w"> </span><span class="p p-Indicator">]</span>
+<span class="w">  </span><span class="nt">processors</span><span class="p">:</span><span class="w">                              </span><span class="c1"># Java 堆栈在采集端合并</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">multiline</span><span class="p">:</span>
+<span class="w">        </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">pattern</span>
+<span class="w">        </span><span class="nt">pattern</span><span class="p">:</span><span class="w"> </span><span class="s">'^\\d{4}-'</span>
+<span class="w">        </span><span class="nt">negate</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<span class="w">        </span><span class="nt">match</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">after</span>
 <span class="nt">output.redis</span><span class="p">:</span>
-<span class="nt">hosts</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="w"> </span><span class="s">"192.168.7.51"</span><span class="w"> </span><span class="p p-Indicator">]</span>
-<span class="nt">key</span><span class="p">:</span><span class="w"> </span><span class="s">"logs"</span><span class="w">                              </span><span class="c1"># 全部进 Redis 队列，削峰</span>
-<span class="nt">datatype</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">list</span>
+<span class="w">  </span><span class="nt">hosts</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="w"> </span><span class="s">"192.168.7.51"</span><span class="w"> </span><span class="p p-Indicator">]</span>
+<span class="w">  </span><span class="nt">key</span><span class="p">:</span><span class="w"> </span><span class="s">"logs"</span><span class="w">                              </span><span class="c1"># 全部进 Redis 队列，削峰</span>
+<span class="w">  </span><span class="nt">datatype</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">list</span>
 </code></pre></div>
 
 <h3 id="142-logstash-mainconf-128">14.2 解析端：Logstash main.conf（日志中心 128）<a class="headerlink" href="#142-logstash-mainconf-128" title="Permanent link">&para;</a></h3>
