@@ -2,7 +2,9 @@
    配合 stylesheets/kb-nav.css 使用：
    - 首页：回到当前知识库首页
    - 目录：下面的文档树；右侧两个按钮是「定位当前文档」和一键 展开/折叠
-   - 记下每个分组是开还是关，翻页后原样还原，不再只展开当前页所在分支 */
+   - 展开状态按「知识库」分开记，翻页后原样还原；新建的知识库第一次进来默认全开
+   状态存法：{"v":3,"open":[key...],"closed":[key...]}；key 取分组指向的页面地址，
+   不是 __nav_4_2 这种位置编号，所以新建知识库、调整目录顺序都不会串。 */
 (function () {
   "use strict";
 
@@ -64,52 +66,90 @@
     if (wrap) wrap.scrollTop = 0;
   }
 
-  /* ---------- 展开状态记忆 ---------- */
+  /* ---------- 展开状态记忆（按知识库分开存） ---------- */
 
-  var OPEN_KEY = "kb-nav-open";
+  var PREFIX = "kb-nav-open:";
+  var LEGACY = "kb-nav-open";
 
-  function readOpen() {
+  // 当前知识库：优先取当前激活的顶级标签页地址（Linux运维 / 麒麟 Kylin / 项目实战…）
+  function kbKey() {
+    var tab =
+      document.querySelector(".md-tabs__item--active > .md-tabs__link") ||
+      document.querySelector(".md-tabs__link--active");
+    var href = tab && tab.getAttribute("href");
+    if (href && href !== "#") return href.replace(/index\.html$/, "").replace(/^\.[./]*\//, "");
+    var parts = location.pathname.split("/").filter(Boolean);
+    if (parts.length > 1) return parts[0] + "/" + parts[1];
+    return parts[0] || "root";
+  }
+
+  function storeKey() {
+    return PREFIX + kbKey();
+  }
+
+  function readState() {
     try {
-      var v = window.localStorage.getItem(OPEN_KEY);
-      return v === null ? null : JSON.parse(v);
+      var raw = window.localStorage.getItem(storeKey());
+      if (!raw) return null;
+      var o = JSON.parse(raw);
+      // 只认新格式；老格式（纯数组，跨知识库互相污染）直接当作没记录
+      if (!o || o.v !== 3 || !Array.isArray(o.open) || !Array.isArray(o.closed)) return null;
+      return o;
     } catch (e) {
       return null;
     }
   }
 
-  function writeOpen(list) {
+  function writeState(st) {
     try {
-      window.localStorage.setItem(OPEN_KEY, JSON.stringify(list));
+      window.localStorage.setItem(storeKey(), JSON.stringify(st));
+      window.localStorage.removeItem(LEGACY);
     } catch (e) {
       /* 无 localStorage 时不记忆 */
     }
   }
 
-  // 分组的稳定标识：Material 给每个分组开关分配的 id，同一份 nav 在每个页面都相同
+  /* 分组的稳定标识：
+     不能用 Material 的 __nav_4_2 —— 它是「目录里的第几项」，新加一个知识库（或调整顺序）
+     全体编号都会平移，旧记录就会套到别的分组上，表现就是「一展开别的自己关了」。
+     这里改用分组指向的页面地址（加新库、重排目录都不变），没有链接的纯分组才退回 id。 */
   function keyOf(input) {
-    return input.id || "";
+    var li = input.closest("li.md-nav__item");
+    var a =
+      (li && li.querySelector(".md-nav__container a.md-nav__link")) ||
+      (li && li.querySelector(":scope > a.md-nav__link"));
+    if (a && a.getAttribute("href")) {
+      return "h:" + normalize(a.href).replace(/^https?:\/\/[^/]+/, "");
+    }
+    return "i:" + (input.id || "");
   }
 
   function snapshot() {
-    var out = [];
+    var open = [];
+    var closed = [];
     toggles().forEach(function (t) {
-      if (t.checked) out.push(keyOf(t));
+      var k = keyOf(t);
+      if (!k) return;
+      (t.checked ? open : closed).push(k);
     });
-    return out;
+    return { v: 3, open: open, closed: closed };
   }
 
   function saveNow() {
-    writeOpen(snapshot());
+    if (!isWide()) return; // 抽屉模式下主题自己管，别把窄屏状态记下来
+    writeState(snapshot());
   }
 
-  function applyOpen(list) {
-    if (!list) return;
-    var set = Object.create(null);
-    list.forEach(function (k) {
-      if (k) set[k] = true;
+  // 记录里写着关的才关，其余一律展开（保住「默认全开」的手感）
+  function applyState(st) {
+    if (!st) return;
+    var closed = Object.create(null);
+    st.closed.forEach(function (k) {
+      closed[k] = true;
     });
     toggles().forEach(function (t) {
-      t.checked = !!set[keyOf(t)];
+      if (closed[keyOf(t)]) t.checked = false;
+      else t.checked = true;
     });
   }
 
@@ -139,16 +179,18 @@
       .forEach(openAncestors);
   }
 
-  // 还原：首次访问默认全开并记下来；之后按记录逐个还原
+  // 还原：窄屏交给主题；宽屏第一次访问默认全开并记下，之后按本知识库的记录还原
   function restore() {
-    var saved = readOpen();
-    if (saved === null) {
-      expandAll();
-      writeOpen(snapshot());
+    if (!isWide()) return;
+    var st = readState();
+    if (!st) {
+      expandAll(true);
+      saveNow();
       return;
     }
-    applyOpen(saved);
-    if (saved.length) openCurrentAncestors();
+    applyState(st);
+    openCurrentAncestors();
+    saveNow(); // 把这次补齐后的状态写回，保证下次一致
   }
 
   function locateCurrent() {
@@ -226,10 +268,11 @@
         locateCurrent();
       } else if (anyExpanded()) {
         collapseAll();
+        saveNow();
       } else {
         expandAll(true);
+        saveNow();
       }
-      saveNow();
       syncToggleBtn();
     });
 
@@ -277,7 +320,7 @@
   window.addEventListener("resize", function () {
     window.clearTimeout(resizeTimer);
     resizeTimer = window.setTimeout(function () {
-      restore();
+      if (isWide()) restore();
       syncToggleBtn();
     }, 200);
   });
@@ -296,9 +339,13 @@
     },
     locateCurrent: locateCurrent,
     state: snapshot,
+    key: storeKey,
     reset: function () {
-      writeOpen([]);
+      try {
+        window.localStorage.removeItem(storeKey());
+      } catch (e) {}
       location.reload();
     }
   };
 })();
+
