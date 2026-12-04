@@ -4511,13 +4511,6 @@
       
       
       
-        <a href="../../../tags/#tag:jf2152" class="md-tag">jf2152</a>
-      
-    
-      
-      
-      
-      
         <a href="../../../tags/#tag:kylin" class="md-tag">kylin</a>
       
     
@@ -4539,7 +4532,6 @@
 </div>
 <blockquote>
 <p>—— rd.break 重置密码 → SSH 远程 → 目录结构 FHS（第 04 课 / 全系列 47 课）</p>
-<p>京峰教育 JF2152 班 · 课件1《Linux云计算入门篇》</p>
 </blockquote>
 <h2 id="root">一、概念篇：忘记 root 密码怎么办？<a class="headerlink" href="#root" title="Permanent link">&para;</a></h2>
 <p>先讲原理再动手：Linux 校验密码发生在系统启动完成之后。如果你能在“启动早期”（总管家 systemd 还没上岗时）打断流程，就能拿到一个不经过密码校验的 shell——就像趁保安还没到岗先溜进大楼。这就是 rd.break 的全部原理。</p>
@@ -5282,9 +5274,6 @@ systemctl<span class="w"> </span>restart<span class="w"> </span>sshd<span class=
 </tbody>
 </table>
 <p>口诀：rd.break 打断早，sysroot 改读写；passwd 加 autorelabel，两下 exit 重启好；远程全靠 SSH，免密三步不能少；etc 配置 var 日志，目录结构要记牢。</p>
-<blockquote>
-<p>—— 京峰教育 JF2152 班课程笔记，配套命令均可在实验环境直接复制执行 ——</p>
-</blockquote>
 
 
 

@@ -4621,13 +4621,6 @@
       
       
       
-        <a href="../../../tags/#tag:jf2152" class="md-tag">jf2152</a>
-      
-    
-      
-      
-      
-      
         <a href="../../../tags/#tag:kylin" class="md-tag">kylin</a>
       
     
@@ -4649,13 +4642,12 @@
 </div>
 <blockquote>
 <p>—— 第一个脚本 → 系统变量 → 自定义/环境变量 → read 与运算（第 17 课 / 全系列 47 课）</p>
-<p>京峰教育 JF2152 班 · 课件4《Linux Shell编程实战》</p>
 </blockquote>
 <h2 id="shell">一、概念篇：Shell 脚本是什么<a class="headerlink" href="#shell" title="Permanent link">&para;</a></h2>
 <ul>
 <li>把一串命令按逻辑写进文件，一次执行 = Shell 脚本。类比：把菜谱写下来（食材步骤），以后每次照着做，不用现想——这就是自动化。</li>
 </ul>
-<p>[root@jfedu ~]# vim first.sh #!/bin/bash                    # Shebang：指定解释器，必须有 # 作者：jfedu  用途：第一个脚本   # 注释以#开头 echo "Hello, 京峰教育 JF2152" date [root@jfedu ~]# chmod +x first.sh     # 三种执行方式： [root@jfedu ~]# ./first.sh            # ① 需要执行权限 [root@jfedu ~]# bash first.sh         # ② 不需要权限（新开子bash） [root@jfedu ~]# source first.sh       # ③ 在当前shell执行（变量会留下）</p>
+<p>[root@jfedu ~]# vim first.sh #!/bin/bash                    # Shebang：指定解释器，必须有 # 作者：jfedu  用途：第一个脚本   # 注释以#开头 echo "Hello, Kylin" date [root@jfedu ~]# chmod +x first.sh     # 三种执行方式： [root@jfedu ~]# ./first.sh            # ① 需要执行权限 [root@jfedu ~]# bash first.sh         # ② 不需要权限（新开子bash） [root@jfedu ~]# source first.sh       # ③ 在当前shell执行（变量会留下）</p>
 <h2 id="_1">二、原理篇：系统变量（脚本里的“填空题”）<a class="headerlink" href="#_1" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -5488,7 +5480,7 @@ vim<span class="w"> </span>varlab.sh
 <span class="c1"># 1) 位置参数与特殊变量</span>
 <span class="nb">echo</span><span class="w"> </span><span class="s2">"脚本:</span><span class="nv">$0</span><span class="s2"> 参数1:</span><span class="nv">$1</span><span class="s2"> 个数:</span><span class="nv">$#</span><span class="s2">"</span>
 <span class="c1"># 2) 变量定义与替换（注意等号两侧无空格）</span>
-<span class="nv">name</span><span class="o">=</span>JF2152
+<span class="nv">name</span><span class="o">=</span>kylin-node1
 <span class="nb">echo</span><span class="w"> </span><span class="s2">"欢迎 </span><span class="si">${</span><span class="nv">name</span><span class="si">}</span><span class="s2"> 的同学"</span>
 <span class="c1"># 3) read 交互 + 静默输入</span>
 <span class="nb">read</span><span class="w"> </span>-p<span class="w"> </span><span class="s2">"你的名字: "</span><span class="w"> </span>who
@@ -5630,9 +5622,6 @@ tr<span class="w"> </span><span class="s1">':'</span><span class="w"> </span><sp
 </tbody>
 </table>
 <p>口诀：井叹定解释，变量无空格；双引解析单引原样，$? 只看上一条；bash -x 排错宝，读入解释逐行跑。</p>
-<blockquote>
-<p>—— 京峰教育 JF2152 班课程笔记，配套命令均可在实验环境直接复制执行 ——</p>
-</blockquote>
 
 
 

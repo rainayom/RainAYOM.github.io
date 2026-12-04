@@ -4677,13 +4677,6 @@
       
       
       
-        <a href="../../../tags/#tag:jf2152" class="md-tag">jf2152</a>
-      
-    
-      
-      
-      
-      
         <a href="../../../tags/#tag:kylin" class="md-tag">kylin</a>
       
     
@@ -4705,7 +4698,6 @@
 </div>
 <blockquote>
 <p>—— 镜像命令 → 容器生命周期 → 进入与查看 → 导入导出（第 29 课 / 全系列 47 课）</p>
-<p>京峰教育 JF2152 班 · 课件7《实战Docker企业虚拟化技术》</p>
 </blockquote>
 <h2 id="_1">一、实战篇：镜像命令<a class="headerlink" href="#_1" title="Permanent link">&para;</a></h2>
 <div class="codehilite" data-lang="bash"><pre><span></span><code>docker<span class="w"> </span>pull<span class="w"> </span>openeuler/openeuler:latest<span class="w">   </span><span class="c1"># 拉镜像（仓库:标签）</span>
@@ -5312,7 +5304,7 @@ docker<span class="w"> </span>image<span class="w"> </span>prune<span class="w">
 <div class="codehilite" data-lang="bash"><pre><span></span><code><span class="c1"># ① 拉镜像（确认网络与加速器都正常）</span>
 docker<span class="w"> </span>pull<span class="w"> </span>nginx:1.27
 <span class="c1"># ② 准备数据目录，塞一个自己的首页（数据放宿主，容器随便删）</span>
-mkdir<span class="w"> </span>-p<span class="w"> </span>/data/web<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">echo</span><span class="w"> </span><span class="s1">'&lt;h1&gt;JF2152 Docker 实战&lt;/h1&gt;'</span><span class="w"> </span>&gt;<span class="w"> </span>/data/web/index.html
+mkdir<span class="w"> </span>-p<span class="w"> </span>/data/web<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">echo</span><span class="w"> </span><span class="s1">'&lt;h1&gt;Kylin Docker 实战&lt;/h1&gt;'</span><span class="w"> </span>&gt;<span class="w"> </span>/data/web/index.html
 <span class="c1"># ③ 一条 run 带全出生配置：后台+命名+端口+卷+自启策略</span>
 docker<span class="w"> </span>run<span class="w"> </span>-d<span class="w"> </span>--name<span class="w"> </span>web1<span class="w"> </span>-p<span class="w"> </span><span class="m">8080</span>:80<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>-v<span class="w"> </span>/data/web:/usr/share/nginx/html<span class="w"> </span><span class="se">\</span>
@@ -5525,9 +5517,6 @@ docker<span class="w"> </span>run<span class="w"> </span>-d<span class="w"> </sp
 </tbody>
 </table>
 <p>口诀：run 七参定乾坤，ps -a 看生死；exec -it 进去逛，logs inspect stats 查；save load 搬镜像，export import 拍快照；数据不丢靠 -v。</p>
-<blockquote>
-<p>—— 京峰教育 JF2152 班课程笔记，配套命令均可在实验环境直接复制执行 ——</p>
-</blockquote>
 
 
 
