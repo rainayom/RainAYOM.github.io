@@ -4770,8 +4770,24 @@ sudo<span class="w"> </span>bash<span class="w"> </span>install.sh<span class="w
 <td>wheels 版本与目标 Python 不匹配</td>
 <td>在同版本 Python 上重跑 <code>packaging/build-bundles.sh</code></td>
 </tr>
+<tr>
+<td>## 7. 管理面板（:8090）</td>
+<td></td>
+<td></td>
+</tr>
 </tbody>
 </table>
+<p>站点之外还有一个单文件的管理面板：<code>http://192.168.7.130:8090</code>（<code>server/admin_server.py</code>，零依赖，systemd <code>mkdocs-admin.service</code>）。它负责日常运维：看服务与服务器状态、改文档、管标签和知识库、做备份恢复、一键推送发布、发布到 GitHub、管账号。</p>
+<ul>
+<li><strong><a href="../admin-guide/">管理面板手册</a></strong>：能干什么、权限模型、三分钟上手。</li>
+<li><strong><a href="../admin-guide/panel/">面板功能逐项说明</a></strong>：概览指标怎么来的、时间范围与刷新策略、文档/标签/知识库/备份/设置。</li>
+<li><strong><a href="../admin-guide/github/">推送到自己的 GitHub</a></strong>：四步发布向导（仓库、认证、Pages、Release）、两条自动发布定时线的分工、常见故障。</li>
+<li><strong><a href="../admin-guide/users/">账号、密码与用户管理</a></strong>：管理员与只读账号的边界、改密码、增删禁用用户、Basic 认证的注意事项。</li>
+</ul>
+<div class="admonition tip">
+<p class="admonition-title">先看手册再改配置</p>
+<p>面板里所有设置都存在服务器端（<code>backup/admin/settings.json</code>、<code>users.json</code>、<code>gh_token</code>），换电脑和换浏览器都跟着走；改之前建议先点一次「备份」。</p>
+</div>
 
 
 
