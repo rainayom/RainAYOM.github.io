@@ -274,10 +274,17 @@ def host_metrics():
         up = float(Path("/proc/uptime").read_text().split()[0])
     except (OSError, ValueError):
         up = 0
+    ip = ""
+    try:
+        _rc, out, _ = run(["hostname", "-I"], 5, dict(os.environ))
+        ip = (out.split() or [""])[0]
+    except Exception:  # noqa: BLE001
+        pass
     return {"cpu": cpu, "mem_total": total_mem, "mem_used": used,
             "mem_pct": round(used / total_mem * 100, 1) if total_mem else 0,
             "load1": round(load1, 2), "load5": round(load5, 2), "load15": round(load15, 2),
-            "uptime": uptime_str(up), "uptime_sec": int(up)}
+            "uptime": uptime_str(up), "uptime_sec": int(up),
+            "ip": ip, "host": os.uname().nodename if hasattr(os, "uname") else ""}
 
 
 def uptime_str(sec: float) -> str:
@@ -358,7 +365,7 @@ def api_status():
     global _last_sample
     _last_sample = (len(md_files), total_bytes, ok_cnt, len(services),
                     df_line[4] if len(df_line) > 4 else "0%",
-                    host.get("cpu"), host.get("mem_pct"))
+                    host.get("cpu"), host.get("mem_pct"), img_bytes, md_bytes)
     hist_add(*_last_sample)
 
     return {
@@ -410,8 +417,12 @@ def _hist_load() -> list[dict]:
 
 
 def hist_add(docs_files: int, docs_bytes: int, svc_ok: int, svc_total: int,
-             disk_pct, cpu=None, mem_pct=None):
-    """按最小间隔追加一个采样点，返回全部点。"""
+             disk_pct, cpu=None, mem_pct=None, img_bytes=None, md_bytes=None):
+    """按最小间隔追加一个采样点，返回全部点。
+
+    字段：t 时间 / d 篇数 / b 总体积 / i 引用图片体积 / x 正文体积
+          s 在线服务数 / n 服务总数 / u 磁盘% / c CPU% / m 内存%
+    """
     with _hist_lock:
         pts = _hist_load()
         now = int(time.time())
@@ -422,6 +433,7 @@ def hist_add(docs_files: int, docs_bytes: int, svc_ok: int, svc_total: int,
         except ValueError:
             pct = 0.0
         pts.append({"t": now, "d": docs_files, "b": docs_bytes,
+                    "i": img_bytes, "x": md_bytes,
                     "s": svc_ok, "n": svc_total, "u": round(pct, 1),
                     "c": cpu, "m": mem_pct})
         pts = pts[-HIST_KEEP:]
@@ -445,10 +457,10 @@ def _downsample(pts: list[dict], limit: int) -> list[dict]:
         if not chunk:
             continue
         row = {"t": chunk[len(chunk) // 2]["t"]}
-        for k in ("d", "b", "s", "n", "u", "c", "m"):
+        for k in ("d", "b", "s", "n", "u", "c", "m", "i", "x"):
             vals = [p[k] for p in chunk if isinstance(p.get(k), (int, float))]
             row[k] = (sum(vals) / len(vals)) if vals else None
-        for k in ("b",):   # 体积取桶内最大值，涨了看得见
+        for k in ("b", "i", "x"):   # 体积取桶内最大值，涨了看得见
             vals = [p[k] for p in chunk if isinstance(p.get(k), (int, float))]
             row[k] = max(vals) if vals else None
         out.append(row)
@@ -770,6 +782,50 @@ def _hist_sampler():
             api_status()
         except Exception:  # noqa: BLE001
             pass
+
+
+def api_pushlog(days=7, limit=120):
+    """把 autopush 的 journal 按「一次发布」聚合成可读列表。"""
+    rc, out, err = run(["journalctl", "-u", "mkdocs-autopush.service",
+                        "-u", "mkdocs-autopush-hourly.service",
+                        "--since", f"{int(days)} days ago",
+                        "-o", "cat", "--no-pager", "-n", "4000"], 30, dict(os.environ))
+    if rc != 0 and not out:
+        raise ValueError(f"读日志失败：{err[:200]}")
+    runs = []
+    for line in out.splitlines():
+        m = re.match(r"\[(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2})\]\s?(.*)", line)
+        if not m:
+            if runs and line.strip().startswith(("PermissionError", "error", "Traceback")):
+                runs[-1]["lines"].append(line.strip()[:200])
+            continue
+        ts, txt = m.group(1), m.group(2).strip()
+        if not txt:
+            continue
+        try:
+            epoch = time.mktime(time.strptime(ts, "%Y-%m-%d %H:%M:%S"))
+        except ValueError:
+            epoch = 0
+        new_run = False
+        if not runs:
+            new_run = True
+        elif "全量模式" in txt:
+            new_run = True
+        elif "标签无需补全" in txt and epoch - runs[-1]["t"] >= 60:
+            new_run = True     # 上一条已经过去一分钟，说明是新一轮定时
+        if new_run:
+            runs.append({"t": epoch, "time": ts, "lines": []})
+        runs[-1]["lines"].append(txt)
+    rows = []
+    for r in runs[-int(limit):]:
+        txt = "\n".join(r["lines"])
+        low = txt.lower()
+        bad = ("失败" in txt) or ("error" in low) or ("permission denied" in low)
+        done = ("完成，pages" in low) or ("推送 gh-pages" in low)
+        rows.append({"time": r["time"], "text": txt[:800],
+                     "ok": bool(done and not bad), "bad": bool(bad)})
+    rows.reverse()
+    return {"entries": rows, "total": len(rows), "days": int(days)}
 
 
 def api_docs(q=""):
@@ -1187,6 +1243,12 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(api_status())
             if path == "/api/history":
                 return self._json(api_history(q))
+            if path == "/api/pushlog":
+                try:
+                    days = int(q.get("days", ["7"])[0])
+                except ValueError:
+                    days = 7
+                return self._json(api_pushlog(max(1, min(30, days))))
             if path == "/api/docs":
                 return self._json(api_docs(q.get("q", [""])[0]))
             if path == "/api/doc":
@@ -1198,6 +1260,8 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/api/backups":
                 return self._json(api_backups())
             if path == "/api/backup/download":
+                if self.me.get("role") != "admin":
+                    return self._json({"error": "只读账号不能下载备份包"}, 403)
                 return self._download(q.get("name", [""])[0])
             if path == "/api/restore/inspect":
                 return self._json(_inspect(q.get("name", [""])[0]))
@@ -1374,8 +1438,19 @@ body[data-theme=light] .form input,body[data-theme=light] .form select{backgroun
 .lrow{display:grid;grid-template-columns:150px 1fr 52px;gap:6px;align-items:center;margin-bottom:6px}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 @media (max-width:620px){.lrow{grid-template-columns:1fr}.grid2{grid-template-columns:1fr}}
-.chart{color:var(--fg);margin-top:2px}
+.chart{color:var(--fg);margin-top:2px;position:relative}
 .chart svg{display:block}
+.ctip{position:absolute;pointer-events:none;display:none;z-index:4;padding:6px 9px;border-radius:7px;
+ background:var(--panel);border:1px solid var(--line);box-shadow:0 8px 24px rgba(0,0,0,.45);
+ font-size:11.5px;line-height:1.6;white-space:nowrap;color:var(--fg)}
+.ctip b{display:block;font-size:11px;color:var(--dim);font-weight:500;margin-bottom:2px}
+.ctip i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px;vertical-align:0}
+.fh{font-size:11.5px;color:var(--dim);line-height:1.6;margin:-2px 0 4px}
+.fh a{color:var(--acc);text-decoration:none}
+.fh a:hover{text-decoration:underline}
+.plrow{border-bottom:1px solid var(--line);padding:9px 2px}
+.plrow b{font-size:12.5px}
+.plog{margin:5px 0 0;font-size:11.5px;line-height:1.6;color:var(--dim);white-space:pre-wrap;max-height:104px;overflow:hidden}
 .chips{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:10px}
 .chip{font-size:12px;color:var(--dim);display:flex;align-items:center}
 pre.log{max-height:360px;font-size:13px;line-height:1.7}
@@ -1623,7 +1698,8 @@ function openSettings(cfg){
     ${(()=>{const g=cfg.github||{};return `
     <div class="row" style="margin-top:10px;padding-top:10px;border-top:1px solid var(--line)">
      <b style="font-size:12.5px">GitHub 发布</b><span class="muted">推送到自己的仓库，换仓库只改这里</span>
-     <button class="btn mini" id="sGhWiz" type="button">打开发布向导 →</button></div>
+     <button class="btn mini" id="sGhWiz" type="button">打开发布向导 →</button>
+     <a class="muted" href="${MURL("github","step1")}" target="_blank" rel="noopener" style="font-size:12px">手册</a></div>
     <div class="grid2">
      <label>仓库 owner/repo<input id="sGr" value="${esc(g.owner_repo||"")}" placeholder="用户名/仓库名"></label>
      <label>发布分支<input id="sGb" value="${esc(g.branch||"gh-pages")}" placeholder="gh-pages"></label>
@@ -1693,7 +1769,7 @@ function openPwd(){
     <label>原密码<input type="password" id="po" autocomplete="current-password"></label>
     <label>新密码（至少 6 位）<input type="password" id="pn" autocomplete="new-password"></label>
     <label>再输一次<input type="password" id="pn2" autocomplete="new-password"></label>
-    <div class="hint">改完立即生效。浏览器缓存的旧密码不会自动更新，重新打开页面并输入新密码即可。</div>
+    <div class="hint">改完立即生效。浏览器缓存的旧密码不会自动更新，重新打开页面并输入新密码即可。<a href="${MURL("users","pwd")}" target="_blank" rel="noopener">看说明 ↗</a></div>
    </div>
    <div class="row" style="margin-top:12px;justify-content:flex-end">
     <button class="btn" id="pc">取消</button><button class="btn pri" id="ps">确认修改</button></div>
@@ -1727,7 +1803,7 @@ async function openUsers(){
   const m=$("#modal");
   m.innerHTML=`<div class="mbox" style="width:min(760px,96vw)">
    <div class="spread"><h3 style="margin:0">用户管理</h3><button class="btn" id="mX" title="关闭">✕</button></div>
-   <div class="hint" style="margin-top:10px">只读账号能看概览、文档、标签、知识库和备份列表，但不能改任何东西、也不能下载恢复；删除用户不影响已登录的浏览器会话缓存，必要时让对方刷新。</div>
+   <div class="hint" style="margin-top:10px">只读账号能看概览、文档、标签、知识库和备份列表，但不能改任何东西。删除用户不影响已登录的浏览器会话缓存，必要时让对方刷新。<a href="${MURL("users","users")}" target="_blank" rel="noopener">权限说明 ↗</a></div>
    <div id="uList" style="margin-top:10px" class="muted">加载中…</div>
    <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--line)">
     <b style="font-size:12.5px">添加用户</b>
@@ -1775,6 +1851,39 @@ async function openUsers(){
     }catch(err){banner("bad",err.message)}
   };
 }
+/* ---------------- 历史推送日志 ---------------- */
+function plRows(rows,filter){
+  const list=rows.filter(r=>filter==="all"||(filter==="ok"&&r.ok)||(filter==="bad"&&r.bad));
+  if(!list.length)return '<div class="muted" style="padding:14px">这个时间范围内没有符合条件的记录</div>';
+  return list.map(r=>`<div class="plrow">
+   <div class="spread"><b>${esc(r.time)}</b>
+    <span class="roTag" style="${r.ok?"border-color:rgba(31,157,85,.6);color:#37b26e":(r.bad?"border-color:rgba(214,69,69,.6);color:#ff9b9b":"")}">${r.ok?"成功":(r.bad?"失败":"跳过/无改动")}</span></div>
+   <pre class="plog">${esc(r.text)}</pre></div>`).join("");
+}
+function openPushLog(){
+  const m=$("#modal");
+  m.innerHTML=`<div class="mbox" style="width:min(880px,96vw)">
+   <div class="spread"><h3 style="margin:0">历史推送日志</h3><button class="btn" id="mX" title="关闭">✕</button></div>
+   <div class="hint" style="margin-top:10px">来自 <code>journalctl -u mkdocs-autopush -u mkdocs-autopush-hourly</code>，每次发布聚合成一条：起止时间、是否推送、失败原因。最近的十几条同时显示在概览页底部。</div>
+   <div class="row" style="margin-top:10px">
+    <select id="plDays"><option value="1">近 1 天</option><option value="7" selected>近 7 天</option><option value="30">近 30 天</option></select>
+    <select id="plF"><option value="all">全部</option><option value="ok">只看成功</option><option value="bad">只看失败</option></select>
+    <button class="btn" id="plRe">刷新</button><span class="muted" id="plCnt"></span>
+   </div>
+   <div id="plList" style="margin-top:10px;max-height:56vh;overflow:auto">加载中…</div></div>`;
+  m.classList.add("show");
+  $("#mX").onclick=closeSettings;
+  let rows=[];
+  const paint=()=>{$("#plList").innerHTML=plRows(rows,$("#plF").value);
+    $("#plCnt").textContent=`共 ${rows.length} 条`};
+  const load=async()=>{
+    $("#plList").innerHTML='<div class="muted" style="padding:14px">读日志中…</div>';
+    try{const d=await api("/api/pushlog?days="+$("#plDays").value);rows=d.entries||[];paint()}
+    catch(e){$("#plList").innerHTML='<div style="color:#ff9b9b;padding:14px">'+esc(e.message)+'</div>'}
+  };
+  $("#plDays").onchange=load;$("#plF").onchange=paint;$("#plRe").onclick=load;
+  load();
+}
 /* ---------------- 推送到 GitHub：分步向导 ---------------- */
 let GH=null,GHSTEP=1,GHRES=null;
 async function openGh(){
@@ -1796,22 +1905,31 @@ function drawGh(){
      <label>仓库 owner/repo<input id="gR" value="${esc(g.owner_repo||"")}" placeholder="rainayom/RainAYOM.github.io"></label>
      <label>发布分支<input id="gB" value="${esc(g.branch||"gh-pages")}"></label>
     </div>
+    <div class="fh">仓库填 <code>用户名/仓库名</code>，不带 <code>https://github.com/</code>；分支是 mike 的部署分支，通常 <code>gh-pages</code>。<a href="${MURL("github","step1")}" target="_blank" rel="noopener">看不懂？看第 1 步图解 ↗</a></div>
     <label>Git 远端地址（SSH 方式用）<input id="gRem" value="${esc(g.remote||"")}" placeholder="git@github.com:用户名/仓库.git"></label>
+    <div class="fh">以 <code>.git</code> 结尾；SSH 填 <code>git@github.com:用户名/仓库.git</code>，HTTPS 填完整地址即可。</div>
     <label>Pages 访问地址<input id="gP" value="${esc(g.pages_url||"")}" placeholder="https://用户名.github.io/"></label>
+    <div class="fh">仓库名是 <code>用户名.github.io</code> 时就是站点根；普通仓库要带 <code>/仓库名/</code>。<a href="${MURL("github","step3")}" target="_blank" rel="noopener">Pages 怎么配 ↗</a></div>
    </div>`;
   else if(GHSTEP===2)body=`
    <h4>认证：让服务器能推得动</h4>
    <p class="tip">两种方式二选一。SSH 私钥最稳（仓库已配好 deploy key）；Token 适合换机器或不想管密钥，需要 <code>repo</code> 权限，配好后同样能调 API 建 Release。</p>
    <div class="form">
     <label>认证方式<select id="gA"><option value="ssh"${g.auth!=="token"?" selected":""}>SSH 私钥（推荐）</option><option value="token"${g.auth==="token"?" selected":""}>Personal Access Token</option></select></label>
+    <div class="fh">SSH：公钥贴到仓库 <code>Settings → Deploy keys</code> 并勾 <b>Allow write access</b>；Token：classic token 勾 <code>repo</code>。<a href="${MURL("github","step2")}" target="_blank" rel="noopener">两种方式的操作步骤 ↗</a></div>
     <label>SSH 私钥路径<input id="gK" value="${esc(g.ssh_key||"")}" placeholder="/var/lib/mkdocs/.ssh/github_deploy2"></label>
+    <div class="fh">服务器上的绝对路径，权限必须 <code>600</code>、属主 <code>mkdocs</code>，否则 ssh 直接拒绝。</div>
     <label>GitHub Token（只写不读，留空表示不修改）<input id="gT" type="password" placeholder="${GH&&GH.token_set?"已保存，需要换才填":"未配置"}"></label>
+    <div class="fh">只有换 token 时才填；保存后写入 <code>backup/admin/gh_token</code>（600），页面永远不回显。</div>
     <div class="hint">服务器上私钥权限必须 600、属主 mkdocs；deploy key 要勾选允许写入（Allow write access）。</div>
    </div>`;
   else if(GHSTEP===3)body=`
    <h4>GitHub Pages</h4>
    <p class="tip">站点地址：<code>${esc(g.pages_url||"-")}</code>，发布分支 <code>${esc(g.branch||"gh-pages")}</code>。点下面的按钮会调 GitHub API 把 Pages 源指到这个分支；已经开过会提示无需重复。</p>
-   <div class="form"><div class="hint">如果仓库是 <code>用户名.github.io</code>，Pages 根路径即站点根；普通仓库会挂在 <code>/仓库名/</code> 下，记得把上面的访问地址一起改。</div></div>
+   <div class="form">
+    <div class="hint">如果仓库是 <code>用户名.github.io</code>，Pages 根路径即站点根；普通仓库会挂在 <code>/仓库名/</code> 下，记得把上面的访问地址一起改。</div>
+    <div class="fh">按钮走 GitHub API，需要第 2 步的 Token；不想给 token 就点右边链接去网页手动开。<a href="${MURL("github","step3")}" target="_blank" rel="noopener">Pages 配置说明 ↗</a></div>
+   </div>
    <div class="row" style="margin-top:10px"><button class="btn" id="gPg">检查并启用 Pages</button>
     <a class="btn" href="https://github.com/${esc(g.owner_repo||"")}/settings/pages" target="_blank" rel="noopener">打开仓库 Pages 设置 ↗</a></div>`;
   else body=`
@@ -1822,6 +1940,7 @@ function drawGh(){
      <label>版本号<input id="gTag" value="${esc(GH&&GH.last_tag&&GH.last_tag[0]==="v"?GH.last_tag:"v1.4.0")}" placeholder="v1.4.0"></label>
      <label>标题<input id="gName" placeholder="留空则与版本号一致"></label>
     </div>
+    <div class="fh">版本号形如 <code>v1.4.0</code>，可带 <code>-rc.1</code> 后缀；当前仓库最新 tag：<code>${esc((GH&&GH.last_tag)||"无")}</code>。<a href="${MURL("github","step4")}" target="_blank" rel="noopener">Release 说明 ↗</a></div>
     <label>更新说明<textarea id="gBody" rows="6" style="background:var(--code);border:1px solid var(--line);border-radius:6px;padding:8px;color:var(--fg);font-size:12.5px;font-family:inherit" placeholder="## 变更&#10;- 管理面板新增发布向导"></textarea></label>
     <label style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="gPre" style="width:auto"> 标记为预发布（prerelease）</label>
     ${(GH&&GH.assets&&GH.assets.length)?`<label>随版本上传的离线包（packaging/out/）
@@ -1929,9 +2048,25 @@ setInterval(()=>{$("#clock").textContent=new Date().toLocaleString("zh-CN",{hour
 
 /* ---------------- 概览（唯一带刷新/自动刷新的页面） ---------------- */
 function fmtB(b){b=Number(b)||0;return b>=1048576?(b/1048576).toFixed(1)+" MB":b>=1024?(b/1024).toFixed(0)+" KB":b+" B"}
+/* 服务单元 → 中文标识（面板里不再直接暴露 unit 名） */
+const SVC_CN={
+ "mkdocs-serve.service":"文档站点",
+ "mkdocs-versions.service":"版本服务",
+ "mkdocs-editor.service":"网页编辑器",
+ "mkdocs-autopush.timer":"自动发布（5 分钟）",
+ "mkdocs-autopush-hourly.timer":"全量发布（每小时）",
+ "smb.service":"文件共享 SMB",
+ "nginx.service":"Nginx 网关"};
+const svcName=n=>SVC_CN[n]||n.replace(/\.(service|timer)$/,"");
+/* 手册链接：面板里凡是需要解释的地方都指到线上指南对应小节 */
+function MURL(page,anchor){
+  const base=(CFG.site_base||"https://rainayom.github.io/").replace(/\/?$/,"/");
+  return base+"latest/admin-guide/"+page+(anchor?"#"+anchor:"");
+}
 function drawChart(host,series,opt){
  if(!host)return;opt=opt||{};
  const acc=getComputedStyle(document.body).getPropertyValue("--acc").trim()||"#4f8cff";
+ series=(series||[]).filter(s=>s&&s.pts&&s.pts.length);
  const pts=series.flatMap(s=>s.pts||[]);
  if(pts.length<2){host.innerHTML='<div class="muted" style="padding:34px 0;text-align:center">采样中：每 1 分钟 1 点，满 2 点后出曲线</div>';return}
  const W=Math.max(240,host.clientWidth||520),H=opt.h||150,P={l:46,r:14,t:14,b:20};
@@ -1942,6 +2077,7 @@ function drawChart(host,series,opt){
  const ts=pts.map(p=>p.t),t0=Math.min(...ts),t1=Math.max(...ts);
  const X=t=>P.l+(t-t0)/((t1-t0)||1)*iw,Y=v=>P.t+ih-(v-min)/(max-min)*ih;
  const hhmm=t=>new Date(t*1000).toLocaleTimeString("zh-CN",{hour:"2-digit",minute:"2-digit",hour12:false});
+ const fullTime=t=>new Date(t*1000).toLocaleString("zh-CN",{month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:false});
  let s=`<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}">`;
  for(let i=0;i<=3;i++){const y=P.t+ih*i/3,v=max-(max-min)*i/3;
   s+=`<line x1="${P.l}" y1="${y.toFixed(1)}" x2="${W-P.r}" y2="${y.toFixed(1)}" stroke="currentColor" stroke-opacity=".10"/>`;
@@ -1955,18 +2091,55 @@ function drawChart(host,series,opt){
   s+=`<path d="${d}" fill="none" stroke="${col}" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>`;
   const last=se.pts[se.pts.length-1];
   s+=`<circle cx="${X(last.t).toFixed(1)}" cy="${Y(last.v).toFixed(1)}" r="3" fill="${col}"/>`});
+ s+=`<g class="hxg" style="display:none"><line class="hxl" y1="${P.t}" y2="${P.t+ih}" stroke="currentColor" stroke-opacity=".35" stroke-dasharray="3 3"/>`;
+ series.forEach(se=>{s+=`<circle class="hxc" r="3.4" fill="${se.color||acc}" stroke="#fff" stroke-width="1" stroke-opacity=".8"/>`});
+ s+=`</g><rect class="hxr" x="${P.l}" y="${P.t}" width="${iw}" height="${ih}" fill="transparent" style="cursor:crosshair"/>`;
  s+="</svg>";
  if(series.length>1){
   s+='<div class="legend">'+series.map(se=>`<span><i style="background:${se.color||acc}"></i>${esc(se.name||"")}</span>`).join("")+"</div>";
  }
  host.innerHTML=s;
+ /* 悬停读数：竖线 + 每条曲线最近点 + 浮层（时间与具体数值） */
+ const svg=host.querySelector("svg"),g=host.querySelector(".hxg"),rect=host.querySelector(".hxr");
+ if(!svg||!g||!rect)return;
+ const tip=document.createElement("div");tip.className="ctip";host.appendChild(tip);
+ const fmtOf=se=>se.fmt||opt.fmt||(v=>String(Math.round(v*100)/100));
+ const svgNS="http://www.w3.org/2000/svg";
+ const line=g.querySelector(".hxl"),dots=[...g.querySelectorAll(".hxc")];
+ const scaleX=()=>{const r=svg.getBoundingClientRect();return r.width?W/r.width:1};
+ const move=e=>{
+  const box=svg.getBoundingClientRect(),k=box.width?W/box.width:1;
+  let px=(e.clientX-box.left)*k;
+  if(px<P.l||px>P.l+iw){g.style.display="none";tip.style.display="none";return}
+  const t=t0+(px-P.l)/iw*((t1-t0)||1);
+  let rows=[],anchorT=t,anchorX=px;
+  series.forEach((se,i)=>{
+   let best=null,bd=Infinity;
+   for(const p of se.pts){const d=Math.abs(p.t-t);if(d<bd){bd=d;best=p}}
+   if(!best)return;
+   if(i===0){anchorT=best.t;anchorX=X(best.t)}
+   const dot=dots[i];
+   if(dot){dot.setAttribute("cx",X(best.t).toFixed(1));dot.setAttribute("cy",Y(best.v).toFixed(1))}
+   rows.push(`<div><i style="background:${se.color||acc}"></i>${esc(se.name||"")} <b style="display:inline;color:var(--fg);font-size:11.5px">${fmtOf(se)(best.v)}</b></div>`);
+  });
+  line.setAttribute("x1",anchorX.toFixed(1));line.setAttribute("x2",anchorX.toFixed(1));
+  g.style.display="";
+  tip.innerHTML=`<b>${fullTime(anchorT)}</b>${rows.join("")}`;
+  tip.style.display="block";
+  const hostW=host.clientWidth||W;
+  const left=(anchorX/k)+12;
+  tip.style.left=Math.min(left,hostW-tip.offsetWidth-4)+"px";
+  tip.style.top="6px";
+ };
+ rect.addEventListener("mousemove",move);
+ rect.addEventListener("mouseleave",()=>{g.style.display="none";tip.style.display="none"});
 }
 let RZ=null;
 window.addEventListener("resize",()=>{clearTimeout(RZ);RZ=setTimeout(()=>{
  if(TAB==="overview"&&window._ovData){const o=window._ovData;
   drawChart($("#cSvc"),o.svc,{zero:true,h:150,fmt:v=>v.toFixed(0)});
   drawChart($("#cRes"),o.res,{zero:true,h:150,fmt:v=>v.toFixed(0)});
-  drawChart($("#cDoc"),o.doc,{zero:true,h:150,fmt:v=>v.toFixed(1)+"M"})}},200)});
+  drawChart($("#cDoc"),o.doc,{zero:true,h:150,fmt:v=>v.toFixed(0)})}},200)});
 
 async function vOverview(){
  if(!window.SILENT)$("#view").innerHTML='<div class="muted">加载中…</div>';
@@ -1980,7 +2153,7 @@ async function vOverview(){
  const okCnt=d.services.filter(s=>s.ok).length;
  const cpu=H0.cpu==null?"-":H0.cpu.toFixed(0)+"%";
  const memp=(H0.mem_pct||0).toFixed(0);
- const chips=d.services.map(s=>`<span class="chip"><span class="dot ${s.ok?"ok":"bad"}"></span>${esc(s.name.replace(/\.(service|timer)$/,""))}<span style="margin-left:5px">${esc(s.active)}</span></span>`).join("");
+ const chips=d.services.map(s=>`<span class="chip" title="${esc(s.name)}"><span class="dot ${s.ok?"ok":"bad"}"></span>${esc(svcName(s.name))}<span style="margin-left:5px">${esc(s.active)}</span></span>`).join("");
  const bar=v=>`<i style="width:${Math.max(0,Math.min(100,v))}%"></i>`;
  const linkHtml=(CFG.links||[]).map(l=>`<a class="btn" href="${esc(l.url)}" target="_blank" rel="noopener">${linkIcon(l.url,l.label)}${esc(l.label)}</a>`).join("");
  $("#view").innerHTML=`
@@ -2000,7 +2173,7 @@ async function vOverview(){
  </div>
  <div class="card" style="margin-top:12px">
   <div class="spread"><h3 style="margin:0">服务器状态</h3>
-   <span class="muted">已运行 ${esc(H0.uptime||"-")} · 负载 ${esc(H0.load1??"-")} / ${esc(H0.load5??"-")} / ${esc(H0.load15??"-")}</span></div>
+   <span class="muted">${esc(H0.ip||"-")}${H0.host?" · "+esc(H0.host):""} · 已运行 ${esc(H0.uptime||"-")} · 负载 ${esc(H0.load1??"-")} / ${esc(H0.load5??"-")} / ${esc(H0.load15??"-")}</span></div>
   <div class="metrics">
    <div class="m"><b>CPU 使用率</b><span>${cpu}</span><i class="bar">${bar(H0.cpu||0)}</i></div>
    <div class="m"><b>内存</b><span>${memp}%</span><em>${fmtB(H0.mem_used||0)} / ${fmtB(H0.mem_total||0)}</em><i class="bar">${bar(H0.mem_pct||0)}</i></div>
@@ -2018,33 +2191,45 @@ async function vOverview(){
   </div>
   <div class="card">
    <div class="spread"><h3 style="margin:0">资源占用趋势</h3>
-    <span class="muted">CPU ${cpu} · 内存 ${memp}%</span></div>
+    <span class="muted">${esc(H0.ip||"-")} · CPU ${cpu} · 内存 ${memp}%</span></div>
    <div class="chart" id="cRes"></div>
   </div>
   <div class="card">
    <div class="spread"><h3 style="margin:0">文档占用趋势</h3>
-    <span class="muted">${d.docs.files} 篇 · 图 ${d.docs.images||0} 张 · ${fmtB(d.docs.bytes||0)}</span></div>
+    <span class="muted">${d.docs.files} 篇 · 图 ${d.docs.images||0} 张 · 共 ${fmtB(d.docs.bytes||0)}</span></div>
    <div class="chart" id="cDoc"></div>
-   <div class="muted" style="margin-top:6px">正文 ${fmtB(d.docs.md_bytes||0)} + 引用图片 ${fmtB(d.docs.img_bytes||0)}；${GAP} 秒一点，滚动保留 7 天</div>
+   <div class="muted" style="margin-top:6px">整体 ${fmtB(d.docs.bytes||0)} = 正文 ${fmtB(d.docs.md_bytes||0)} + 引用图片 ${fmtB(d.docs.img_bytes||0)}；${GAP} 秒一点，滚动保留 7 天</div>
   </div>
  </div>
  <div class="card" style="margin-top:12px">
   <div class="spread"><h3 style="margin:0">最近提交与自动发布日志</h3>
-   <span class="muted">HEAD ${esc(d.git.head)}</span></div>
+   <span class="row" style="gap:8px"><span class="muted">HEAD ${esc(d.git.head)}</span>
+    <button class="btn mini" id="btnPLog">历史推送日志</button></span></div>
   ${d.git.changed_files.length?`<div class="muted" style="margin-top:6px">改动：${esc(d.git.changed_files.slice(0,8).join("、"))}${d.git.changed>8?" …":""}</div>`:""}
   <pre class="log" style="margin-top:8px">${esc((d.autopush.log||[]).join("\n"))}</pre>
   <div class="row" style="margin-top:10px"><button class="btn pri" id="btnPush">立即推送发布</button>
    <span class="spin" id="pushSpin" style="display:none"></span>
    <span class="hint inline" id="pushTip">全量提交（含 server/）并构建发布，约 30 秒</span></div>
  </div>`;
- const svcS=[{name:"在线服务",pts:P.map(p=>({t:p.t,v:p.s}))}];
- const resS=[{name:"CPU %",color:"#4f8cff",pts:P.filter(p=>p.c!=null).map(p=>({t:p.t,v:p.c}))},
-             {name:"内存 %",color:"#f0a33a",pts:P.filter(p=>p.m!=null).map(p=>({t:p.t,v:p.m}))}];
- const docS=[{name:"体积 MB",pts:P.map(p=>({t:p.t,v:p.b/1048576}))}];
+ const svcS=[{name:"在线服务",pts:P.map(p=>({t:p.t,v:p.s})),fmt:v=>v.toFixed(0)+" 个"}];
+ const cpuPts=P.filter(p=>p.c!=null).map(p=>({t:p.t,v:p.c}));
+ const memPts=P.filter(p=>p.m!=null).map(p=>({t:p.t,v:p.m}));
+ const diskPts=P.filter(p=>p.u!=null).map(p=>({t:p.t,v:p.u}));
+ const resS=[{name:"CPU %",color:"#4f8cff",pts:cpuPts,fmt:v=>v.toFixed(1)+" %"},
+             {name:"内存 %",color:"#f0a33a",pts:memPts,fmt:v=>v.toFixed(1)+" %"},
+             {name:"磁盘 %",color:"#9b6cf0",pts:diskPts,fmt:v=>v.toFixed(1)+" %"}].filter(s=>s.pts.length);
+ const mb=v=>(v||0)/1048576;
+ const docS=[
+   {name:"整体占用",color:"#4f8cff",pts:P.filter(p=>p.b!=null).map(p=>({t:p.t,v:mb(p.b)})),fmt:v=>v.toFixed(2)+" MB"},
+   {name:"引用图片",color:"#f0a33a",pts:P.filter(p=>p.i!=null).map(p=>({t:p.t,v:mb(p.i)})),fmt:v=>v.toFixed(2)+" MB"},
+   {name:"正文文档",color:"#37b26e",pts:P.filter(p=>p.x!=null).map(p=>({t:p.t,v:mb(p.x)})),fmt:v=>v.toFixed(2)+" MB"}
+ ].filter(s=>s.pts.length);
  window._ovData={svc:svcS,res:resS,doc:docS};
  drawChart($("#cSvc"),svcS,{zero:true,h:150,fmt:v=>v.toFixed(0)});
  drawChart($("#cRes"),resS,{zero:true,h:150,fmt:v=>v.toFixed(0)});
- drawChart($("#cDoc"),docS,{zero:true,h:150,fmt:v=>v.toFixed(1)+"M"});
+ drawChart($("#cDoc"),docS,{zero:true,h:150,fmt:v=>v.toFixed(0)});
+ window._ovData={svc:svcS,res:resS,doc:docS};
+ const plb=$("#btnPLog");if(plb)plb.onclick=openPushLog;
  $("#btnPush").onclick=async()=>{
   const b=$("#btnPush"),sp=$("#pushSpin"),tip=$("#pushTip");
   if(b.disabled)return;
