@@ -15,6 +15,10 @@ if [[ -z "${VERSION:-}" ]]; then
     VERSION="1.0"
   fi
 fi
+# 固定 deploy key，避免 SSH_AUTH_SOCK 指向别的 agent 导致 fetch/push 报 publickey
+if [[ -z "${GIT_SSH_COMMAND:-}" && -f /var/lib/mkdocs/.ssh/github_deploy2 ]]; then
+  export GIT_SSH_COMMAND="ssh -i /var/lib/mkdocs/.ssh/github_deploy2 -o IdentitiesOnly=yes -o StrictHostKeyChecking=no"
+fi
 LOCK="${LOCK:-/var/lib/mkdocs/autopush.lock}"
 
 export PATH="$VENV/bin:/usr/local/bin:/usr/bin:/bin"
