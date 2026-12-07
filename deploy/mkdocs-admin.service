@@ -1,0 +1,21 @@
+[Unit]
+Description=运维知识库管理面板 (:8090)
+After=network.target
+
+[Service]
+Type=simple
+User=mkdocs
+Group=docs
+WorkingDirectory=/srv/mkdocs/repo
+Environment=MK_HOME=/srv/mkdocs
+Environment=ADMIN_PORT=8090
+Environment=HOME=/var/lib/mkdocs
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/usr/bin/python3 /srv/mkdocs/repo/server/admin_server.py
+Restart=always
+RestartSec=3
+PrivateTmp=yes
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=multi-user.target
