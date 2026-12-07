@@ -1224,7 +1224,8 @@ function openSettings(cfg){
 }
 function closeSettings(){const m=$("#modal");m.classList.remove("show");m.innerHTML="";}
 $("#setBtn").onclick=()=>openSettings();
-$("#modal").addEventListener("click",e=>{if(e.target.id==="modal")closeSettings()});const ed=$("#ed");return TAB==="docs"&&ed&&!ed.disabled&&ed.value!==(window._saved||"")}
+$("#modal").addEventListener("click",e=>{if(e.target.id==="modal")closeSettings()});
+function editDirty(){const ed=$("#ed");return TAB==="docs"&&ed&&!ed.disabled&&ed.value!==(window._saved||"")}
 async function doRefresh(auto){
   if(TAB!=="overview"||window._pushing)return;
   const b=$("#refreshBtn");if(b)b.classList.add("sp");
