@@ -130,7 +130,8 @@ cd mkdocs-offline-wheels-v1.3.0
 | 文档 | 全库 md 列表（可搜索）、在线编辑保存、新建、删除（进回收站 `backup/admin/_deleted/`） |
 | 标签 | 扫描 front-matter 统计每个标签的篇数，点击标签名可全局重命名 |
 | 知识库 | 按一级目录统计篇数/字数/最近更新 |
-| 备份 | 一键打包 `docs/ + mkdocs.yml + hooks/ + overrides/ + requirements*`（不含 site、.git），列表可下载/删除，自动保留最近 15 份 |
+| 备份/恢复 | 一键打包 `docs/ + mkdocs.yml + hooks/ + overrides/ + requirements*`（不含 site、.git），可下载/删除；任意备份可一键恢复，恢复前自动快照 `pre-restore-*`（可回滚），也支持上传外部 `.tar.gz` 备份包 |
+| 外观 | 明/暗切换 + 5 套强调色（蓝/青/绿/紫/橙），存在浏览器 `localStorage`，不影响服务端 |
 
 ```bash
 systemctl status mkdocs-admin            # 服务单元 deploy/mkdocs-admin.service
@@ -140,6 +141,8 @@ ls -lh /srv/mkdocs/backup/admin/         # 备份产物
 
 - 鉴权是 HTTP Basic，账号在 `/srv/mkdocs/admin.token`（格式 `admin:密码`），**不要提交到仓库**。
 - 面板以 `mkdocs` 身份运行，写文件天然是 `mkdocs:docs`；「立即推送发布」通过 sudo 白名单只放行 `systemctl start mkdocs-autopush.service` 这一条。
+- **恢复的安全设计**：恢复前一定先打一份 `pre-restore-<时间>.tar.gz` 快照（保留 5 份），恢复过程先解到 `/tmp` 并校验成员路径（禁 `..`、禁绝对路径）、校验顶层只允许 `docs/ mkdocs.yml hooks/ overrides/ requirements*`，两层确认后才覆盖；默认只恢复 `docs/`，选择「全部恢复」才会连配置一起覆盖。恢复完建议点「立即推送发布」重建站点。
+- 备份保留：常规 `kb-*` 留 15 份、快照 `pre-restore-*` 留 5 份、上传包 `up-*` 不自动清。
 - 端口 8090 直接对外，内网使用；如需走 nginx 反代，加一个 `location /admin/ { proxy_pass http://127.0.0.1:8090/; }` 即可。
 
 ## 文件共享（SMB）

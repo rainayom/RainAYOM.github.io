@@ -8,6 +8,8 @@
   - 标签管理：front-matter 标签统计、全局重命名
   - 知识库管理：按一级目录统计篇数/字数/更新时间
   - 备份：整库 tar.gz（docs + mkdocs.yml + hooks + requirements）、列表、下载、删除、保留最近 15 份
+  - 恢复：从任意备份包还原（先自动快照当前状态，可回滚）、支持上传外部备份包
+  - 外观：明/暗 + 5 套强调色，存在浏览器本地
 
 鉴权：HTTP Basic，凭据在 /srv/mkdocs/admin.token（首行 user:pass）。
 启动：ADMIN_PORT=8090 python3 server/admin_server.py
@@ -289,16 +291,17 @@ def api_backups():
     if not BACKUP.exists():
         return []
     rows = []
-    for p in sorted(BACKUP.glob("kb-*.tar.gz"), reverse=True):
+    for p in sorted(BACKUP.glob("*.tar.gz"), reverse=True):
         st = p.stat()
-        rows.append({"name": p.name, "size": round(st.st_size / 1048576, 2),
+        kind = "pre" if p.name.startswith("pre-restore-") else ("up" if p.name.startswith("up-") else "kb")
+        rows.append({"name": p.name, "size": round(st.st_size / 1048576, 2), "kind": kind,
                      "mtime": time.strftime("%Y-%m-%d %H:%M", time.localtime(st.st_mtime))})
     return rows
 
 
-def make_backup():
+def make_backup(prefix="kb"):
     BACKUP.mkdir(parents=True, exist_ok=True)
-    name = f"kb-{time.strftime('%Y%m%d-%H%M%S')}.tar.gz"
+    name = f"{prefix}-{time.strftime('%Y%m%d-%H%M%S')}.tar.gz"
     dest = BACKUP / name
     targets = []
     for rel in ("docs", "mkdocs.yml", "hooks", "overrides", "requirements.txt", "requirements.lock.txt"):
@@ -310,13 +313,91 @@ def make_backup():
             tar.add(str(REPO / rel), arcname=rel,
                     filter=lambda ti: None if ("/site/" in ti.name or "/.git/" in ti.name) else ti)
     size = round(dest.stat().st_size / 1048576, 2)
-    olds = sorted(BACKUP.glob("kb-*.tar.gz"), reverse=True)
-    for p in olds[KEEP_BACKUPS:]:
-        try:
-            p.unlink()
-        except OSError:
-            pass
-    return {"ok": True, "name": name, "size": size, "kept": min(len(olds), KEEP_BACKUPS)}
+    # 普通备份保留 15 份，恢复前快照保留 5 份
+    for pat, keep in (("kb-*.tar.gz", KEEP_BACKUPS), ("pre-restore-*.tar.gz", 5)):
+        for p in sorted(BACKUP.glob(pat), reverse=True)[keep:]:
+            try:
+                p.unlink()
+            except OSError:
+                pass
+    return {"ok": True, "name": name, "size": size}
+
+
+SAFE_TOP = {"docs", "mkdocs.yml", "hooks", "overrides", "requirements.txt",
+            "requirements.lock.txt", "VERSION", "mkdocs.yml.bak"}
+NAME_RE = re.compile(r"^(kb|pre-restore|up)-[\w.\-]+\.tar\.gz$")
+
+
+def _inspect(name):
+    p = BACKUP / name
+    if not p.exists():
+        raise FileNotFoundError(name)
+    with tarfile.open(p, "r:gz") as tar:
+        ms = tar.getmembers()
+    tops = sorted({m.name.split("/")[0] for m in ms})
+    md = [m for m in ms if m.name.endswith(".md") and m.isfile()]
+    return {"name": name, "size": round(p.stat().st_size / 1048576, 2),
+            "entries": len(ms), "md": len(md), "tops": tops,
+            "bad": [t for t in tops if t not in SAFE_TOP]}
+
+
+def restore_backup(name, mode="docs"):
+    if not NAME_RE.match(name or ""):
+        raise ValueError("非法备份名")
+    info = _inspect(name)
+    if info["bad"]:
+        raise ValueError(f"包内含非预期顶层路径：{info['bad']}")
+    tops = [t for t in info["tops"] if t in ("docs", "hooks", "overrides", "mkdocs.yml")
+            or t.startswith("requirements")]
+    if mode != "all":
+        tops = [t for t in tops if t == "docs"]
+    if not tops:
+        raise ValueError("包内没有可恢复的内容")
+    snap = make_backup("pre-restore")          # 先快照当前状态，可回滚
+    tmp = Path(f"/tmp/kbadmin-restore-{int(time.time())}")
+    shutil.rmtree(tmp, ignore_errors=True)
+    tmp.mkdir(parents=True, exist_ok=True)
+    try:
+        with tarfile.open(BACKUP / name, "r:gz") as tar:
+            for m in tar.getmembers():
+                if m.name.startswith("/") or ".." in Path(m.name).parts:
+                    raise ValueError(f"非法成员：{m.name}")
+            tar.extractall(tmp)                 # 已逐个校验成员路径
+        restored = []
+        for top in tops:
+            src = tmp / top
+            if not src.exists():
+                continue
+            dst = REPO / top
+            if dst.is_dir():
+                shutil.rmtree(dst)
+            elif dst.exists():
+                dst.unlink()
+            if src.is_dir():
+                shutil.copytree(src, dst)
+            else:
+                shutil.copy2(src, dst)
+            restored.append(top)
+        return {"ok": True, "from": name, "mode": mode, "restored": restored,
+                "md": info["md"], "snapshot": snap["name"],
+                "hint": "恢复完成，建议点「立即推送发布」重建站点"}
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+def save_upload(raw):
+    if len(raw) < 100 or len(raw) > 300 * 1048576:
+        raise ValueError("文件为空或超过 300MB")
+    name = f"up-{time.strftime('%Y%m%d-%H%M%S')}.tar.gz"
+    p = BACKUP / name
+    BACKUP.mkdir(parents=True, exist_ok=True)
+    p.write_bytes(raw)
+    try:
+        _inspect(name)
+    except Exception:
+        p.unlink(missing_ok=True)
+        raise ValueError("不是有效的 tar.gz 备份包")
+    return name
 
 
 def trigger_autopush():
@@ -398,6 +479,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(api_backups())
             if path == "/api/backup/download":
                 return self._download(q.get("name", [""])[0])
+            if path == "/api/restore/inspect":
+                return self._json(_inspect(q.get("name", [""])[0]))
             return self._json({"error": "not found"}, 404)
         except FileNotFoundError:
             return self._json({"error": "文件不存在"}, 404)
@@ -422,6 +505,13 @@ class Handler(BaseHTTPRequestHandler):
                               {"WWW-Authenticate": 'Basic realm="kb-admin"'})
         u = urllib.parse.urlparse(self.path)
         try:
+            if u.path == "/api/restore/upload":
+                n = int(self.headers.get("Content-Length") or 0)
+                if n > 300 * 1048576:
+                    return self._json({"error": "文件超过 300MB"}, 413)
+                raw = self.rfile.read(n) if n else b""
+                name = save_upload(raw)
+                return self._json({"ok": True, "name": name, **_inspect(name)})
             b = self._body()
             if u.path == "/api/doc":
                 return self._json(save_doc(b.get("path", ""), b.get("content", "")))
@@ -433,6 +523,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(rename_tag(b.get("old", ""), b.get("new", "")))
             if u.path == "/api/backup":
                 return self._json(make_backup())
+            if u.path == "/api/restore":
+                return self._json(restore_backup(b.get("name", ""), b.get("mode", "docs")))
             if u.path == "/api/autopush":
                 return self._json(trigger_autopush())
             if u.path == "/api/backup/delete":
@@ -455,7 +547,15 @@ ADMIN_HTML = r"""<!doctype html>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>知识库管理面板</title>
 <style>
-:root{--bg:#0f1115;--panel:#171a21;--line:#262b36;--fg:#d7dce5;--dim:#8b93a3;--acc:#4f8cff;--ok:#2ec27e;--warn:#e5a50a;--bad:#e01b24}
+:root{--bg:#0f1115;--panel:#171a21;--line:#262b36;--fg:#d7dce5;--dim:#8b93a3;--acc:#4f8cff;--code:#0b0d12;--ok:#2ec27e;--warn:#e5a50a;--bad:#e01b24}
+body[data-theme=light]{--bg:#f5f7fb;--panel:#fff;--line:#e1e6ef;--fg:#1f2430;--dim:#667085;--code:#f0f3f8;--ok:#12805c;--warn:#a06a00;--bad:#c01c28}
+body[data-theme=light] tr:hover td{background:#f2f5fa}
+body[data-theme=light] nav button.on{background:#e8eefc;color:#1b3a75;border-color:#d3ddf2}
+body[data-theme=light] .list div:hover,body[data-theme=light] .list div.on{background:#e8eefc;color:#12233f}
+body[data-theme=light] .tag{background:#e7efff;color:#2a54a8}
+body[data-theme=light] input[type=text],body[data-theme=light] input[type=search],body[data-theme=light] textarea{background:#fff}
+body[data-theme=light] .btn{background:#fff}
+body[data-theme=light] .toast{background:#fff}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.55 -apple-system,"Segoe UI","Microsoft YaHei",sans-serif}
 header{display:flex;align-items:center;gap:14px;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--panel);position:sticky;top:0;z-index:5}
@@ -475,9 +575,9 @@ th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
 th{color:var(--dim);font-weight:500;font-size:12px}
 tr:hover td{background:#1c2029}
 code,pre{font-family:ui-monospace,Consolas,monospace}
-pre{background:#0b0d12;border:1px solid var(--line);border-radius:6px;padding:10px;overflow:auto;font-size:12px;max-height:260px;margin:0}
+pre{background:var(--code);border:1px solid var(--line);border-radius:6px;padding:10px;overflow:auto;font-size:12px;max-height:260px;margin:0}
 input,textarea,button{font:inherit;color:var(--fg)}
-input[type=text],input[type=search],textarea{background:#0b0d12;border:1px solid var(--line);border-radius:6px;padding:6px 8px;width:100%}
+input[type=text],input[type=search],textarea{background:var(--code);border:1px solid var(--line);border-radius:6px;padding:6px 8px;width:100%;color:var(--fg)}
 textarea{min-height:340px;resize:vertical;line-height:1.6;font-family:ui-monospace,Consolas,monospace;font-size:13px}
 .btn{background:#222836;border:1px solid var(--line);border-radius:6px;padding:6px 12px;cursor:pointer}
 .btn:hover{border-color:var(--acc)}
@@ -498,7 +598,10 @@ textarea{min-height:340px;resize:vertical;line-height:1.6;font-family:ui-monospa
 </style></head><body>
 <header><h1>知识库管理面板</h1>
 <nav id="nav"></nav>
-<div style="flex:1"></div><span class="muted" id="clock"></span></header>
+<div style="flex:1"></div>
+<button class="btn" id="themeBtn" title="切换明暗">🌙</button>
+<span id="dots" style="display:flex;gap:5px;align-items:center"></span>
+<span class="muted" id="clock" style="margin-left:6px"></span></header>
 <main id="view"></main>
 <div class="toast" id="toast"></div>
 <script>
@@ -507,6 +610,28 @@ let TAB="overview", CUR=null;
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("show");clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove("show"),2600);}
+
+/* ---------------- 外观 ---------------- */
+const ACCENTS=[["蓝","#4f8cff"],["青","#20b8b0"],["绿","#2ec27e"],["紫","#a06bff"],["橙","#f0883e"]];
+let UI=JSON.parse(localStorage.getItem("kb_ui")||"{}");
+function applyUI(){
+  document.body.dataset.theme=UI.theme||"dark";
+  document.documentElement.style.setProperty("--acc",UI.acc||ACCENTS[0][1]);
+  $("#themeBtn").textContent=(UI.theme==="light")?"☀️":"🌙";
+  $("#dots").innerHTML=ACCENTS.map(([n,c])=>`<span data-c="${c}" title="${n}" style="width:14px;height:14px;border-radius:50%;cursor:pointer;background:${c};display:inline-block;border:2px solid ${((UI.acc||ACCENTS[0][1])===c)?"#fff":"transparent"}"></span>`).join("");
+}
+function saveUI(){localStorage.setItem("kb_ui",JSON.stringify(UI));applyUI();}
+$("#themeBtn").onclick=()=>{UI.theme=(UI.theme==="light")?"dark":"light";saveUI();render();};
+$("#dots").onclick=e=>{const c=e.target.dataset.c;if(c){UI.acc=c;saveUI();}};
+applyUI();
+
+/* ---------------- 文档路径 -> 线上 URL ---------------- */
+function siteUrl(p){
+  let s=p.replace(/\.md$/,"");
+  if(s.endsWith("/index"))s=s.slice(0,-6); else if(s==="index")s="";
+  const parts=s.split("/").filter(Boolean).map(encodeURIComponent).join("/");
+  return "https://rainayom.github.io/latest/"+(parts?parts+"/":"");
+}
 async function api(p,opt){const r=await fetch(p,{headers:{"Content-Type":"application/json"},...opt});
  if(!r.ok){let e={};try{e=await r.json()}catch{};throw new Error(e.error||r.status+" "+r.statusText)}
  return r.headers.get("content-type").includes("json")?r.json():r.text();}
@@ -555,7 +680,7 @@ async function vDocs(){
  <button class="btn" id="bn">新建</button><span class="muted" id="cnt"></span></div></div>
  <div class="split" style="margin-top:12px"><div class="card list" id="list"></div>
  <div class="card"><div class="spread"><div class="muted" id="dp">未选择文件</div>
- <div class="row"><button class="btn" id="save">保存</button><button class="btn danger" id="del">删除</button></div></div>
+ <div class="row"><button class="btn" id="open">线上预览</button><button class="btn" id="save">保存</button><button class="btn danger" id="del">删除</button></div></div>
  <textarea id="ed" placeholder="从左侧选择文件…" style="margin-top:8px"></textarea>
  <div class="muted" id="meta" style="margin-top:6px"></div></div></div>`;
  const load=async()=>{const q=$("#q").value.trim();const rows=await api("/api/docs?q="+encodeURIComponent(q));
@@ -573,6 +698,7 @@ async function vDocs(){
   body:JSON.stringify({path:CUR,content:$("#ed").value})});toast(`已保存（${r.words} 字）`);load()}catch(e){toast(e.message)}};
  $("#del").onclick=async()=>{if(!CUR||!confirm("移入回收站？\n"+CUR))return;
   try{await api("/api/doc/delete",{method:"POST",body:JSON.stringify({path:CUR})});toast("已移入回收站");CUR=null;$("#ed").value="";$("#dp").textContent="未选择文件";load()}catch(e){toast(e.message)}};
+ $("#open").onclick=()=>{if(!CUR)return toast("先选一个文件");window.open(siteUrl(CUR),"_blank")};
  load();
 }
 
@@ -603,21 +729,57 @@ async function vKb(){
  </tbody></table></div>`;
 }
 
-/* ---------------- 备份 ---------------- */
+/* ---------------- 备份 / 恢复 ---------------- */
 async function vBackup(){
  const rows=await api("/api/backups");
  const tot=rows.reduce((a,b)=>a+b.size,0);
+ const kindTxt={kb:"常规",pre:"恢复前快照",up:"上传"};
  $("#view").innerHTML=`<div class="card"><div class="spread"><h3>整库备份（${rows.length} 份，共 ${tot.toFixed(1)} MB）</h3>
-  <div class="row"><button class="btn pri" id="mk">立即备份</button><span class="muted">保留最近 15 份，超出自删</span></div></div>
-  <table><thead><tr><th>文件</th><th>大小</th><th>时间</th><th style="width:130px"></th></tr></thead><tbody>
-  ${rows.map(r=>`<tr><td>${esc(r.name)}</td><td>${r.size} MB</td><td class="muted">${esc(r.mtime)}</td>
-   <td class="row"><a class="btn" href="/api/backup/download?name=${encodeURIComponent(r.name)}">下载</a>
-   <button class="btn danger" data-x="${esc(r.name)}">删</button></td></tr>`).join("")||'<tr><td colspan="4" class="muted">还没有备份</td></tr>'}
-  </tbody></table><div class="muted" style="margin-top:8px">内容：docs/ + mkdocs.yml + hooks/ + overrides/ + requirements*.txt（不含 site、.git）</div></div>`;
+  <div class="row"><button class="btn pri" id="mk">立即备份</button>
+   <label class="btn" style="cursor:pointer">上传备份包<input type="file" id="up" accept=".gz,.tgz" class="hide"></label>
+   <span class="muted">常规保留 15 份 · 快照保留 5 份</span></div></div>
+  <table><thead><tr><th>文件</th><th>类型</th><th>大小</th><th>时间</th><th style="width:230px"></th></tr></thead><tbody>
+  ${rows.map(r=>`<tr><td>${esc(r.name)}</td><td class="muted">${kindTxt[r.kind]||r.kind}</td><td>${r.size} MB</td><td class="muted">${esc(r.mtime)}</td>
+   <td class="row"><button class="btn" data-rs="${esc(r.name)}">恢复</button>
+   <a class="btn" href="/api/backup/download?name=${encodeURIComponent(r.name)}">下载</a>
+   <button class="btn danger" data-x="${esc(r.name)}">删</button></td></tr>`).join("")||'<tr><td colspan="5" class="muted">还没有备份</td></tr>'}
+  </tbody></table>
+  <div class="muted" style="margin-top:8px">备份内容：docs/ + mkdocs.yml + hooks/ + overrides/ + requirements*.txt（不含 site、.git）。<br>
+  恢复会先把当前状态快照为 <code>pre-restore-*</code>，再整体覆盖；恢复完点「立即推送发布」重建站点。</div></div>`;
+
  $("#mk").onclick=async()=>{const b=$("#mk");b.disabled=true;b.textContent="打包中…";
   try{const r=await api("/api/backup",{method:"POST",body:"{}"});toast(`已生成 ${r.name}（${r.size} MB）`);vBackup()}catch(e){toast(e.message);b.disabled=false;b.textContent="立即备份"}};
+
+ $("#up").onchange=async e=>{const f=e.target.files[0];if(!f)return;
+  if(!confirm(`上传「${f.name}」并准备恢复？\n当前状态会先自动快照。`))return;
+  toast("上传中…");
+  try{
+    const r=await fetch("/api/restore/upload",{method:"POST",headers:{"Content-Type":"application/gzip"},body:f});
+    const j=await r.json(); if(!r.ok) throw new Error(j.error||r.status);
+    toast(`已上传：${j.name}（${j.md} 篇 md）`);
+    if(confirm(`包内 ${j.md} 篇文档、${j.entries} 个条目。\n确认恢复到当前仓库？`)) await doRestore(j.name);
+  }catch(err){toast(err.message)}};
+
  $("#view").querySelectorAll("button[data-x]").forEach(x=>x.onclick=async()=>{const n=x.dataset.x;
   if(!confirm("删除备份 "+n+" ?"))return;try{await api("/api/backup/delete",{method:"POST",body:JSON.stringify({name:n})});toast("已删除");vBackup()}catch(e){toast(e.message)}});
+
+ $("#view").querySelectorAll("button[data-rs]").forEach(x=>x.onclick=async()=>{const n=x.dataset.rs;
+  try{
+    const i=await api("/api/restore/inspect?name="+encodeURIComponent(n));
+    if(i.bad&&i.bad.length)return toast("包内含非预期路径："+i.bad.join(","));
+    if(!confirm(`恢复 ${n} ？\n\n• 含 ${i.md} 篇 md、${i.entries} 个条目\n• 会先快照当前状态（pre-restore-*）\n• docs/ 将被整体覆盖，包里没有的新文件会消失\n\n确认继续？`))return;
+    await doRestore(n);
+  }catch(e){toast(e.message)}});
+}
+async function doRestore(name){
+ toast("恢复中，请稍候…");
+ const mode = confirm("是否同时恢复 mkdocs.yml / hooks / overrides 等配置？\n\n确定 = 全部恢复\n取消 = 只恢复 docs/（推荐）") ? "all" : "docs";
+ try{
+  const r=await api("/api/restore",{method:"POST",body:JSON.stringify({name,mode})});
+  toast(`已恢复 ${r.restored.join("、")}（快照：${r.snapshot}）`);
+  if(confirm("恢复完成。现在立即推送发布？")){await api("/api/autopush",{method:"POST",body:"{}"});toast("已触发发布，约 1 分钟后生效")}
+  vBackup();
+ }catch(e){toast("恢复失败："+e.message)}
 }
 render();
 </script></body></html>
