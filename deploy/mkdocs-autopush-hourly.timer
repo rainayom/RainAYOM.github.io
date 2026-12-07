@@ -1,0 +1,12 @@
+[Unit]
+Description=每小时全量同步一次（含 server 面板代码，其余改动仍按 5 分钟）
+
+[Timer]
+OnBootSec=15min
+OnUnitActiveSec=1h
+AccuracySec=1min
+Persistent=false
+Unit=mkdocs-autopush-hourly.service
+
+[Install]
+WantedBy=timers.target

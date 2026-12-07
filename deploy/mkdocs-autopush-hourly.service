@@ -1,0 +1,20 @@
+[Unit]
+Description=MkDocs 每小时全量同步（含 server 面板代码）并发布
+Documentation=https://rainayom.github.io/
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=mkdocs
+Group=docs
+WorkingDirectory=/srv/mkdocs/repo
+Environment=HOME=/var/lib/mkdocs
+Environment=PATH=/srv/mkdocs/.venv/bin:/usr/local/bin:/usr/bin:/bin
+Environment=ROOT=/srv/mkdocs/repo
+Environment=VENV=/srv/mkdocs/.venv
+Environment=ALIAS=latest
+Environment=AUTOPUSH_ALL=1
+ExecStart=/srv/mkdocs/repo/autopush.sh
+TimeoutStartSec=300
+Nice=10

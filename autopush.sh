@@ -1,25 +1,15 @@
 #!/usr/bin/env bash
 # 文档改动自动提交并发布到 GitHub Pages
-# 由 mkdocs-autopush.timer 每 5 分钟触发；手工执行等价于立即同步一次。
+#   常规（每 5 分钟，AUTOPUSH_ALL=0）：只提交 server/ 之外的改动
+#   每小时（AUTOPUSH_ALL=1）：连 server/ 面板代码一起提交
 set -euo pipefail
 
 ROOT="${ROOT:-/srv/mkdocs/repo}"
 VENV="${VENV:-/srv/mkdocs/.venv}"
+VERSION="${VERSION:-1.0}"
 ALIAS="${ALIAS:-latest}"
-# 版本号与 git tag 对齐：v1.2.0 -> 1.2；显式传入 VERSION 时以传入值为准
-if [[ -z "${VERSION:-}" ]]; then
-  _tag="$(git -C "$ROOT" describe --tags --abbrev=0 2>/dev/null || true)"
-  if [[ -n "$_tag" ]]; then
-    VERSION="$(printf '%s' "$_tag" | sed -E 's/^v//' | cut -d. -f1,2)"
-  else
-    VERSION="1.0"
-  fi
-fi
-# 固定 deploy key，避免 SSH_AUTH_SOCK 指向别的 agent 导致 fetch/push 报 publickey
-if [[ -z "${GIT_SSH_COMMAND:-}" && -f /var/lib/mkdocs/.ssh/github_deploy2 ]]; then
-  export GIT_SSH_COMMAND="ssh -i /var/lib/mkdocs/.ssh/github_deploy2 -o IdentitiesOnly=yes -o StrictHostKeyChecking=no"
-fi
 LOCK="${LOCK:-/var/lib/mkdocs/autopush.lock}"
+ALL="${AUTOPUSH_ALL:-0}"
 
 export PATH="$VENV/bin:/usr/local/bin:/usr/bin:/bin"
 export HOME="${HOME:-/var/lib/mkdocs}"
@@ -48,32 +38,37 @@ if [[ -x "$VENV/bin/python" && -f "$ROOT/tools/autotag.py" ]]; then
   fi
 fi
 
-# 1) 有无改动
+# 1) 有无改动（常规模式排除 server/）
+SKIP_BUILD=0
 if [[ -n "$(git status --porcelain)" ]]; then
-  log "检测到改动，提交中"
   git add -A
-  git commit -q -m "auto: $(date +'%F %T') 自动同步文档" || log "无实际变更，跳过提交"
+  if [[ "$ALL" == "1" ]]; then
+    log "全量模式：server/ 一并提交"
+  else
+    git reset -q -- server 2>/dev/null || true
+    log "常规模式：server/ 不进本次提交"
+  fi
+  if git diff --cached --quiet; then
+    log "本次只有 server/ 改动，留给每小时任务"
+    SKIP_BUILD=1
+  else
+    log "检测到改动，提交中"
+    if [[ "$ALL" == "1" ]]; then
+      git commit -q -m "auto: $(date +'%F %T') 自动同步（含面板 server/）" || log "无实际变更，跳过提交"
+    else
+      git commit -q -m "auto: $(date +'%F %T') 自动同步文档" || log "无实际变更，跳过提交"
+    fi
+  fi
 else
   log "工作区干净，无新增改动"
 fi
 
-# 1.5) 先吸收远端（PR 合并 / 网页直接提交 都会让远端领先）
-if git fetch -q origin main 2>/dev/null; then
-  behind="$(git rev-list --count main..origin/main)"
-  if [[ "$behind" -gt 0 ]]; then
-    log "远端领先 $behind 个提交，rebase 同步"
-    if ! git pull -q --rebase origin main; then
-      log "rebase 冲突，保留本地修改，本轮跳过推送"
-      exit 1
-    fi
-  fi
-fi
-
 # 2) main 是否领先远端
+AHEAD=0
 if git rev-parse --verify -q origin/main >/dev/null; then
-  ahead="$(git rev-list --count origin/main..main)"
-  if [[ "$ahead" -gt 0 ]]; then
-    log "推送 main（$ahead 个提交）"
+  AHEAD="$(git rev-list --count origin/main..main)"
+  if [[ "$AHEAD" -gt 0 ]]; then
+    log "推送 main（$AHEAD 个提交）"
     git push -q origin main
   else
     log "main 与远端一致"
@@ -83,7 +78,13 @@ else
   git push -q -u origin main
 fi
 
-# 3) 构建并发布版本，产出 gh-pages
+# 3) 本次没有可发布内容就不白跑构建
+if [[ "$SKIP_BUILD" == "1" && "$AHEAD" == "0" ]]; then
+  log "本次无可发布内容，跳过构建"
+  exit 0
+fi
+
+# 4) 构建并发布版本，产出 gh-pages
 log "mike deploy $VERSION -> $ALIAS"
 if mike deploy --update-aliases "$VERSION" "$ALIAS" 2>&1 | tail -3; then
   mike set-default "$ALIAS" >/dev/null 2>&1 || true

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # 文档改动自动提交并发布到 GitHub Pages
-# 由 mkdocs-autopush.timer 每 5 分钟触发；手工执行等价于立即同步一次。
+#   常规（每 5 分钟，AUTOPUSH_ALL=0）：只提交 server/ 之外的改动
+#   每小时（AUTOPUSH_ALL=1）：连 server/ 面板代码一起提交
 set -euo pipefail
 
 ROOT="${ROOT:-/srv/mkdocs/repo}"
@@ -8,6 +9,7 @@ VENV="${VENV:-/srv/mkdocs/.venv}"
 VERSION="${VERSION:-1.0}"
 ALIAS="${ALIAS:-latest}"
 LOCK="${LOCK:-/var/lib/mkdocs/autopush.lock}"
+ALL="${AUTOPUSH_ALL:-0}"
 
 export PATH="$VENV/bin:/usr/local/bin:/usr/bin:/bin"
 export HOME="${HOME:-/var/lib/mkdocs}"
@@ -36,20 +38,37 @@ if [[ -x "$VENV/bin/python" && -f "$ROOT/tools/autotag.py" ]]; then
   fi
 fi
 
-# 1) 有无改动
+# 1) 有无改动（常规模式排除 server/）
+SKIP_BUILD=0
 if [[ -n "$(git status --porcelain)" ]]; then
-  log "检测到改动，提交中"
   git add -A
-  git commit -q -m "auto: $(date +'%F %T') 自动同步文档" || log "无实际变更，跳过提交"
+  if [[ "$ALL" == "1" ]]; then
+    log "全量模式：server/ 一并提交"
+  else
+    git reset -q -- server 2>/dev/null || true
+    log "常规模式：server/ 不进本次提交"
+  fi
+  if git diff --cached --quiet; then
+    log "本次只有 server/ 改动，留给每小时任务"
+    SKIP_BUILD=1
+  else
+    log "检测到改动，提交中"
+    if [[ "$ALL" == "1" ]]; then
+      git commit -q -m "auto: $(date +'%F %T') 自动同步（含面板 server/）" || log "无实际变更，跳过提交"
+    else
+      git commit -q -m "auto: $(date +'%F %T') 自动同步文档" || log "无实际变更，跳过提交"
+    fi
+  fi
 else
   log "工作区干净，无新增改动"
 fi
 
 # 2) main 是否领先远端
+AHEAD=0
 if git rev-parse --verify -q origin/main >/dev/null; then
-  ahead="$(git rev-list --count origin/main..main)"
-  if [[ "$ahead" -gt 0 ]]; then
-    log "推送 main（$ahead 个提交）"
+  AHEAD="$(git rev-list --count origin/main..main)"
+  if [[ "$AHEAD" -gt 0 ]]; then
+    log "推送 main（$AHEAD 个提交）"
     git push -q origin main
   else
     log "main 与远端一致"
@@ -59,7 +78,13 @@ else
   git push -q -u origin main
 fi
 
-# 3) 构建并发布版本，产出 gh-pages
+# 3) 本次没有可发布内容就不白跑构建
+if [[ "$SKIP_BUILD" == "1" && "$AHEAD" == "0" ]]; then
+  log "本次无可发布内容，跳过构建"
+  exit 0
+fi
+
+# 4) 构建并发布版本，产出 gh-pages
 log "mike deploy $VERSION -> $ALIAS"
 if mike deploy --update-aliases "$VERSION" "$ALIAS" 2>&1 | tail -3; then
   mike set-default "$ALIAS" >/dev/null 2>&1 || true
