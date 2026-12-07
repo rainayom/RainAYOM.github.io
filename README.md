@@ -122,7 +122,7 @@ cd mkdocs-offline-wheels-v1.3.0
 
 ## 管理面板（:8090）
 
-`server/admin_server.py`，单文件、只用 Python 标准库，常驻内存约 12MB，无 npm、无外部 CDN。
+`server/admin_server.py`，单文件、只用 Python 标准库，常驻内存约 30MB，无 npm、无外部 CDN。
 
 | 页签 | 能做什么 |
 | --- | --- |
