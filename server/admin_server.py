@@ -101,6 +101,18 @@ def iter_md():
         yield p
 
 
+IMG_RE = re.compile(r"!\[[^\]]*\]\(\s*<?([^)\s>]+)|<img[^>]+src=[\"']([^\"']+)", re.I)
+
+
+def _img_refs(text: str) -> list[str]:
+    out = []
+    for a, b in IMG_RE.findall(text):
+        ref = a or b
+        if ref:
+            out.append(ref)
+    return out
+
+
 def svc(name: str):
     rc1, out1, _ = run(["systemctl", "is-active", name], 6, dict(os.environ))
     rc2, out2, _ = run(["systemctl", "is-enabled", name], 6, dict(os.environ))
@@ -197,16 +209,34 @@ def api_status():
 
     md_files = list(iter_md())
     total_words = 0
-    total_bytes = 0
+    md_bytes = 0
+    img_bytes = 0
+    img_set = set()
     newest = 0.0
     for p in md_files:
         try:
             st = p.stat()
-            total_bytes += st.st_size
+            md_bytes += st.st_size
             newest = max(newest, st.st_mtime)
-            total_words += words_of(p.read_text(encoding="utf-8", errors="ignore"))
+            text = p.read_text(encoding="utf-8", errors="ignore")
+            total_words += words_of(text)
         except OSError:
-            pass
+            continue
+        # 统计本文引用的图片（同一张图多处引用只算一次）
+        for ref in _img_refs(text):
+            ref = ref.strip().strip("<>")
+            if not ref or ref.startswith(("http://", "https://", "//", "data:", "mailto:", "#")):
+                continue
+            ref = urllib.parse.unquote(ref.split("#")[0].split("?")[0])
+            try:
+                ip = (p.parent / ref).resolve()
+                if DOCS not in ip.parents or ip in img_set or not ip.is_file():
+                    continue
+                img_set.add(ip)
+                img_bytes += ip.stat().st_size
+            except OSError:
+                continue
+    total_bytes = md_bytes + img_bytes
 
     host = host_metrics()
     ok_cnt = sum(1 for s in services if s["ok"])
@@ -232,6 +262,7 @@ def api_status():
                  "avail": df_line[3] if len(df_line) > 3 else "",
                  "pct": df_line[4] if len(df_line) > 4 else ""},
         "docs": {"files": len(md_files), "words": total_words, "bytes": total_bytes,
+                 "md_bytes": md_bytes, "img_bytes": img_bytes, "images": len(img_set),
                  "newest": time.strftime("%Y-%m-%d %H:%M", time.localtime(newest)) if newest else "-"},
     }
 
@@ -1166,9 +1197,9 @@ async function vOverview(){
   </div>
   <div class="card">
    <div class="spread"><h3 style="margin:0">文档占用趋势</h3>
-    <span class="muted">${d.docs.files} 篇 · ${fmtB(d.docs.bytes||0)}</span></div>
+    <span class="muted">${d.docs.files} 篇 · 图 ${d.docs.images||0} 张 · ${fmtB(d.docs.bytes||0)}</span></div>
    <div class="chart" id="cDoc"></div>
-   <div class="muted" style="margin-top:6px">${GAP} 秒一点，滚动保留 7 天</div>
+   <div class="muted" style="margin-top:6px">正文 ${fmtB(d.docs.md_bytes||0)} + 引用图片 ${fmtB(d.docs.img_bytes||0)}；${GAP} 秒一点，滚动保留 7 天</div>
   </div>
  </div>
  <div class="card" style="margin-top:12px">
