@@ -15,7 +15,6 @@ ExecStart=/usr/bin/python3 /srv/mkdocs/repo/server/admin_server.py
 Restart=always
 RestartSec=3
 PrivateTmp=yes
-NoNewPrivileges=yes
 
 [Install]
 WantedBy=multi-user.target
