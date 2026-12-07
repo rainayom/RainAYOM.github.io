@@ -12,6 +12,7 @@
 | 本机站点 | `http://<服务器IP>:8000` | `mkdocs-serve` 实时预览，改完刷新即见 |
 | 多版本视图 | `http://<服务器IP>:8001` | `mike serve`，可切历史版本 |
 | 网页编辑器 | `http://<服务器IP>:8080` | md-editor-v3，保存即写仓库 |
+| 管理面板 | `http://<服务器IP>:8090` | 服务与推送状态、文档/标签/知识库管理、整库备份（Basic 认证） |
 | SMB 共享 | `\\<服务器IP>\share` | 映射为网络驱动器，直接改 md 与图片 |
 | 使用指南 | [docs/guide.md](docs/guide.md) | 部署、日常、排障 |
 | 变更记录 | [CHANGELOG.md](CHANGELOG.md) | 各版本差异 |
@@ -39,6 +40,7 @@
 | 评论 | 基于 GitHub Discussions 的自建评论区 |
 | 编辑入口 | 所有者直写仓库，其他人 fork → PR |
 | 网页编辑器 | 单预览、28 项工具栏、导出 PDF、未保存拦截 |
+| 管理面板 | `:8090` 单文件零依赖（标准库）：服务/推送状态、手动触发发布、文档编辑、标签重命名、整库备份 |
 | 多版本 | mike 管理版本与 `latest` 别名，版本号跟随 git tag |
 | 文件共享 | Samba `[share]` → `docs/`，`@docs` 组读写 |
 | 自动发布 | `mkdocs-autopush.timer` 每 5 分钟：autotag → commit → rebase → push → `mike deploy` |
@@ -58,6 +60,7 @@ tools/                   autotag（补标签）、fix_headings（标题修正）
 overrides/               模板覆盖
 editor/                  网页编辑器前端（Vue3 + md-editor-v3）
 server/editor_server.py  编辑器后端（零依赖标准库）
+server/admin_server.py   管理面板后端（零依赖标准库，:8090）
 packaging/               打源码包 / 离线包（build-bundles.sh）
 requirements.txt         依赖区间（mkdocs-material / awesome-pages / mike）
 requirements.lock.txt    依赖精确版本（37 个包，离线包与服务器 venv 按它装）
@@ -117,6 +120,28 @@ cd mkdocs-offline-wheels-v1.3.0
 
 > **前置条件**：Python **3.11**、x86_64。openEuler 24.03 LTS 自带 3.11，直接可用；麒麟 V10 默认 3.7，这套 cp311 轮子装不上，需按 `--platform manylinux2014_x86_64 --python-version 37` 另出一套。全套 whl 是二进制轮子（PyYAML、watchdog 为预编译版），目标机不需要 gcc，也不需要联网。
 
+## 管理面板（:8090）
+
+`server/admin_server.py`，单文件、只用 Python 标准库，常驻内存约 12MB，无 npm、无外部 CDN。
+
+| 页签 | 能做什么 |
+| --- | --- |
+| 概览 | 文档总数/字数、推送状态（本地改动、ahead/behind）、autopush 上次运行与下次触发、mike 版本、各服务 active 状态、磁盘、失败单元提示 |
+| 文档 | 全库 md 列表（可搜索）、在线编辑保存、新建、删除（进回收站 `backup/admin/_deleted/`） |
+| 标签 | 扫描 front-matter 统计每个标签的篇数，点击标签名可全局重命名 |
+| 知识库 | 按一级目录统计篇数/字数/最近更新 |
+| 备份 | 一键打包 `docs/ + mkdocs.yml + hooks/ + overrides/ + requirements*`（不含 site、.git），列表可下载/删除，自动保留最近 15 份 |
+
+```bash
+systemctl status mkdocs-admin            # 服务单元 deploy/mkdocs-admin.service
+cat /srv/mkdocs/admin.token              # Basic 认证凭据（600，仅 mkdocs 可读）
+ls -lh /srv/mkdocs/backup/admin/         # 备份产物
+```
+
+- 鉴权是 HTTP Basic，账号在 `/srv/mkdocs/admin.token`（格式 `admin:密码`），**不要提交到仓库**。
+- 面板以 `mkdocs` 身份运行，写文件天然是 `mkdocs:docs`；「立即推送发布」通过 sudo 白名单只放行 `systemctl start mkdocs-autopush.service` 这一条。
+- 端口 8090 直接对外，内网使用；如需走 nginx 反代，加一个 `location /admin/ { proxy_pass http://127.0.0.1:8090/; }` 即可。
+
 ## 文件共享（SMB）
 
 FTP 已下线（v1.2.0 起），统一用 Samba：
@@ -173,6 +198,9 @@ git tag -a v1.3.0 -m "..." && git push origin v1.3.0   # 打完 tag，下一轮 
 | `/1.3/` 报 404、`/1.2/` 正常 | mike 尚未部署该版本，或 gh-pages 推送后 Pages 还在构建（约 1 分钟） |
 | 离线装依赖报 `not a supported wheel` | 目标机不是 Python 3.11 / x86_64；cp311 轮子不能跨版本用，需另出对应版本套件 |
 | 站点上出现 `xxx.md.bak` | `docs/` 里有备份文件被当静态资源打包，备份应放 `/srv/mkdocs/backup/` 而不是 `docs/` |
+| 定时器每 5 分钟失败、日志 `status=203/EXEC` | 脚本可执行位被改掉（如 `chmod 664 autopush.sh`），`chmod 775 autopush.sh` 后 `systemctl reset-failed mkdocs-autopush.service` |
+| 管理面板打不开 / 401 | 服务没起：`systemctl restart mkdocs-admin`；401 是密码不对，看 `/srv/mkdocs/admin.token` |
+| 管理面板看不到 autopush 日志 | `mkdocs` 不在 `systemd-journal` 组，`usermod -aG systemd-journal mkdocs` 后重启面板 |
 
 ## License
 
