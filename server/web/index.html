@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>知识库管理面板</title>
+<link rel="stylesheet" href="/static/panel.css"></head><body>
+<header><h1 id="ptitle">知识库管理面板</h1>
+<nav id="nav"></nav>
+<div style="flex:1"></div>
+<div class="tbox">
+ <button class="btn" id="rangeBtn" title="选择监控时间范围">近 1 小时 ▾</button>
+ <div class="tmenu" id="tmenu">
+  <div class="it" data-r="3600">近 1 小时</div>
+  <div class="it" data-r="21600">近 6 小时</div>
+  <div class="it" data-r="86400">近 24 小时</div>
+  <div class="it" data-r="604800">近 7 天</div>
+  <div class="sep"></div>
+  <div class="cust">
+   <input type="datetime-local" id="tFrom" title="开始时间">
+   <input type="datetime-local" id="tTo" title="结束时间">
+   <button class="btn" id="tApply" style="padding:4px 8px">应用自定义区间</button>
+  </div>
+ </div>
+</div>
+<button class="btn icon" id="refreshBtn" title="立即刷新（当前页）">↻</button>
+<select id="refreshSel" title="自动刷新间隔">
+<option value="0">手动刷新</option><option value="5">5 秒</option><option value="30">30 秒</option><option value="60">1 分钟</option>
+</select>
+<button class="btn set" id="setBtn" title="设置入口地址、发布参数、账号等">⚙ 设置</button>
+<button class="btn set needAdmin" id="ghBtn" title="发布到自己的 GitHub 仓库：仓库参数、认证、Pages、Release">🚀 推送到 GitHub</button>
+<button class="btn" id="themeBtn" title="切换明暗">🌙</button>
+<div class="usr">
+<button class="avatar" id="avBtn" title="用户设置">A</button>
+<div class="umenu" id="umenu">
+ <div class="who"><b id="uName">-</b><span id="uRole">-</span></div>
+ <div class="mi" id="uPwd">修改密码</div>
+ <div class="mi needAdmin" id="uUsers">用户管理</div>
+ <div class="mi" id="uMe">当前账号信息</div>
+ <div class="mi danger" id="uOut">退出登录</div>
+</div>
+</div>
+<span class="muted" id="clock" style="margin-left:8px"></span></header>
+<main id="view"></main>
+<div class="toast" id="toast"></div>
+<div class="zoombg" id="zoombg"></div>
+<div class="banner" id="banner"><span class="ico" id="bIco">✓</span><span class="txt" id="bMsg"></span></div>
+<div class="modal" id="modal"></div>
+<script src="/api/boot.js"></script>
+<script src="/static/panel.js"></script></body></html>

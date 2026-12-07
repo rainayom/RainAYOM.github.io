@@ -1,0 +1,33 @@
+[Unit]
+Description=运维知识库管理面板 (:8090)
+Documentation=file:///srv/mkdocs/repo/server/README.md
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=mkdocs
+Group=docs
+WorkingDirectory=/srv/mkdocs/repo
+Environment=MK_HOME=/srv/mkdocs
+Environment=ADMIN_PORT=8090
+Environment=HOME=/var/lib/mkdocs
+Environment=PYTHONUNBUFFERED=1
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStart=/usr/bin/python3 -u /srv/mkdocs/repo/server/admin_server.py
+
+Restart=always
+RestartSec=3
+
+# 面板要通过 sudo 触发发布单元，这里不能开 NoNewPrivileges（踩过：开了之后 sudo 直接失败）
+PrivateTmp=yes
+ProtectSystem=full
+ProtectHome=read-only
+ReadWritePaths=/srv/mkdocs/backup /srv/mkdocs/repo
+
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=mkdocs-admin
+
+[Install]
+WantedBy=multi-user.target

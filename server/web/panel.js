@@ -1,0 +1,932 @@
+const CFG=window.CFG||{};
+const ME=CFG.me||{user:"admin",role:"admin"};
+const IS_ADMIN=ME.role==="admin";
+const TABS=[["overview","概览"],["docs","文档"],["tags","标签"],["kb","知识库"],["backup","备份"]];
+let TAB="overview", CUR=null;
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("show");clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove("show"),2600);}
+/* 入口按钮图标：名称里已带 emoji 就用名称的，否则按地址补 */
+const EMOJI_RE=/^(?:[\u2600-\u27BF\uFE0F\u{1F000}-\u{1FAFF}]|\uD83C|\uD83D|\uD83E)/u;
+function linkIcon(url,label){
+  if(EMOJI_RE.test(String(label||"").trim()))return "";
+  if(/github\.com/i.test(url))return "🐙 ";
+  if(/github\.io/i.test(url))return "🌐 ";
+  return "🖥 ";
+}
+/* 顶部居中结果条：成功绿勾，失败红叉 */
+let BT=null;
+function banner(kind,msg){
+  const b=$("#banner");if(!b)return;
+  b.className="banner "+(kind==="ok"?"ok":"bad");
+  $("#bIco").textContent=kind==="ok"?"✓":"✕";
+  $("#bMsg").textContent=msg;
+  void b.offsetWidth;
+  requestAnimationFrame(()=>b.classList.add("show"));
+  clearTimeout(BT);BT=setTimeout(()=>b.classList.remove("show"),4200);
+}
+
+/* ---------------- 外观（仅明暗，配色用默认） ---------------- */
+let UI=JSON.parse(localStorage.getItem("kb_ui")||"{}");
+function applyUI(){
+  document.body.dataset.theme=UI.theme||"dark";
+  $("#themeBtn").textContent=(UI.theme==="light")?"☀️":"🌙";
+}
+function saveUI(){localStorage.setItem("kb_ui",JSON.stringify(UI));applyUI();}
+$("#themeBtn").onclick=()=>{UI.theme=(UI.theme==="light")?"dark":"light";saveUI();render();};
+applyUI();
+/* ---------------- 站点设置（存服务器，换浏览器/新部署都跟着走） ---------------- */
+function applyCfg(){
+  const t=CFG.title||"知识库管理面板";
+  const el=$("#ptitle");if(el)el.textContent=t;
+  document.title=t;
+  if(UI.range==null)UI.range=CFG.range||3600;
+  /* 管理员改了默认时间范围，所有人跟着切一次；之后各自的临时选择仍然保留 */
+  if(CFG.range&&UI.defRange!==CFG.range){UI.range=CFG.range;UI.defRange=CFG.range;UI.rf=0;UI.rt=0;}
+  if(UI.refresh==null)UI.refresh=CFG.refresh||0;
+  const sel=$("#refreshSel");if(sel)sel.value=String(UI.refresh);
+}
+applyCfg();
+/* ---------------- 刷新 + 时间范围（Grafana 风格） ---------------- */
+let RT=null;
+function refreshLabel(){return UI.refresh>=60?"1 分钟":(UI.refresh||0)+" 秒"}
+/* 刷新只服务概览页：其他页签隐藏控件并停掉定时器 */
+function syncRefresh(){
+  const on=TAB==="overview";
+  ["refreshBtn","refreshSel","rangeBtn"].forEach(id=>{const e=$("#"+id);if(e)e.style.display=on?"":"none"});
+  if(RT){clearInterval(RT);RT=null}
+  if(!on){const m=$("#tmenu");if(m)m.classList.remove("show");return}
+  if(UI.refresh>0)RT=setInterval(()=>doRefresh(true),UI.refresh*1000);
+}
+function setRefresh(sec){
+  UI.refresh=Number(sec)||0;localStorage.setItem("kb_ui",JSON.stringify(UI));
+  const sel=$("#refreshSel");if(sel)sel.value=String(UI.refresh);
+  syncRefresh();
+}
+/* 时间范围 */
+const RANGES=[[3600,"近 1 小时"],[21600,"近 6 小时"],[86400,"近 24 小时"],[604800,"近 7 天"]];
+const fmtT=t=>new Date(t*1000).toLocaleString("zh-CN",{month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hour12:false});
+function rangeLabel(){
+  if(UI.rf&&UI.rt)return fmtT(UI.rf)+" → "+fmtT(UI.rt);
+  const r=RANGES.find(x=>x[0]===(UI.range||3600));
+  return r?r[1]:"近 1 小时";
+}
+function syncRangeUI(){
+  const b=$("#rangeBtn");if(b)b.textContent=rangeLabel()+" ▾";
+  document.querySelectorAll("#tmenu .it").forEach(el=>{
+    el.classList.toggle("on",!UI.rf&&!UI.rt&&Number(el.dataset.r)===(UI.range||3600))});
+}
+function histUrl(){
+  const now=Math.floor(Date.now()/1000);
+  let q="/api/history?max=600";
+  if(UI.rf&&UI.rt)q+="&from="+UI.rf+"&to="+UI.rt;
+  else q+="&from="+(now-(UI.range||3600));
+  return q;
+}
+$("#rangeBtn").onclick=e=>{e.stopPropagation();$("#tmenu").classList.toggle("show")};
+document.addEventListener("click",e=>{
+  if(!e.target.closest("#tmenu")&&!e.target.closest("#rangeBtn")){const m=$("#tmenu");if(m)m.classList.remove("show")}});
+$("#tmenu").onclick=e=>{
+  const it=e.target.closest(".it");if(!it)return;
+  UI.range=Number(it.dataset.r);UI.rf=0;UI.rt=0;saveUI();syncRangeUI();
+  $("#tmenu").classList.remove("show");
+  if(TAB==="overview")vOverview();
+};
+$("#tApply").onclick=()=>{
+  const f=$("#tFrom").value,t=$("#tTo").value;
+  if(!f||!t)return toast("请先选开始和结束时间");
+  const fs=Math.floor(new Date(f).getTime()/1000),ts=Math.floor(new Date(t).getTime()/1000);
+  if(!fs||!ts)return toast("时间格式不对");
+  if(ts<=fs)return toast("结束时间要晚于开始时间");
+  UI.rf=fs;UI.rt=ts;saveUI();syncRangeUI();
+  $("#tmenu").classList.remove("show");
+  if(TAB==="overview")vOverview();
+};
+syncRangeUI();
+/* ---------------- 设置弹窗 ---------------- */
+const RANGE_OPTS=[[3600,"近 1 小时"],[21600,"近 6 小时"],[86400,"近 24 小时"],[604800,"近 7 天"]];
+const REFRESH_OPTS=[[0,"手动刷新"],[5,"5 秒"],[30,"30 秒"],[60,"1 分钟"]];
+function lrowHtml(l){
+  l=l||{};
+  return `<div class="lrow"><input class="lbn" value="${esc(l.label||"")}" placeholder="名称" maxlength="24"><input class="lurl" value="${esc(l.url||"")}" placeholder="https://…"><button class="btn danger ldel" title="删除这个入口">✕</button></div>`;
+}
+/* 自定义指标：数据源 + 单位换算 + 小数位 */
+const CUSTOM_SRC=[["b","文档整体占用（字节）"],["i","引用图片占用（字节）"],["x","正文占用（字节）"],
+ ["d","文档篇数"],["s","在线服务数"],["u","磁盘使用率 %"],["c","CPU 使用率 %"],["m","内存使用率 %"]];
+const CUSTOM_DIV=[[1,"不换算"],[1048576,"÷1 MB"],[1073741824,"÷1 GB"]];
+function crowHtml(c){
+  c=c||{};const key=c.key||"b";
+  return `<div class="crow">
+   <input class="clb" value="${esc(c.label||"")}" placeholder="指标名称" maxlength="16">
+   <select class="ckey">${CUSTOM_SRC.map(([v,n])=>`<option value="${v}"${v===key?" selected":""}>${n}</option>`).join("")}</select>
+   <input class="cunit" value="${esc(c.unit||"")}" placeholder="单位" maxlength="8">
+   <select class="cdiv">${CUSTOM_DIV.map(([v,n])=>`<option value="${v}"${v===Number(c.div||1)?" selected":""}>${n}</option>`).join("")}</select>
+   <input class="cdec" type="number" min="0" max="3" value="${c.dec==null?1:c.dec}">
+   <button class="btn danger cdel" title="删除这个指标">✕</button></div>`;
+}
+function openSettings(cfg){
+  cfg=cfg||CFG;
+  const m=$("#modal");
+  m.innerHTML=`<div class="mbox">
+   <div class="spread"><h3 style="margin:0">设置</h3><button class="btn" id="mX" title="关闭">✕</button></div>
+   <div class="form">
+    <label>面板标题<input id="sTitle" value="${esc(cfg.title||"")}" maxlength="40"></label>
+    <label>线上站点根地址（「线上预览」跳转用，需以 / 结尾）<input id="sBase" value="${esc(cfg.site_base||"")}" placeholder="https://xxx.github.io/"></label>
+    <div class="row" style="margin-top:4px"><b style="font-size:12.5px">入口按钮</b><span class="muted">显示在概览页顶部，最多 6 个</span></div>
+    <div id="sLinks">${(cfg.links||[]).map(lrowHtml).join("")}</div>
+    <div class="row"><button class="btn" id="sAdd">＋ 添加入口</button></div>
+    <div class="grid2">
+     <label>默认时间范围<select id="sRange">${RANGE_OPTS.map(([v,n])=>`<option value="${v}"${v===cfg.range?" selected":""}>${n}</option>`).join("")}</select></label>
+     <label>默认自动刷新<select id="sRefresh">${REFRESH_OPTS.map(([v,n])=>`<option value="${v}"${v===cfg.refresh?" selected":""}>${n}</option>`).join("")}</select></label>
+    </div>
+    ${(()=>{const g=cfg.github||{};return `
+    <div class="row" style="margin-top:10px;padding-top:10px;border-top:1px solid var(--line)">
+     <b style="font-size:12.5px">GitHub 发布</b><span class="muted">推送到自己的仓库，换仓库只改这里</span>
+     <button class="btn mini" id="sGhWiz" type="button">打开发布向导 →</button>
+     <a class="muted" href="${MURL("github","step1")}" target="_blank" rel="noopener" style="font-size:12px">手册</a></div>
+    <div class="grid2">
+     <label>仓库 owner/repo<input id="sGr" value="${esc(g.owner_repo||"")}" placeholder="用户名/仓库名"></label>
+     <label>发布分支<input id="sGb" value="${esc(g.branch||"gh-pages")}" placeholder="gh-pages"></label>
+    </div>
+    <div class="grid2">
+     <label>认证方式<select id="sGa"><option value="ssh"${g.auth!=="token"?" selected":""}>SSH 私钥</option><option value="token"${g.auth==="token"?" selected":""}>Personal Access Token</option></select></label>
+     <label>Pages 访问地址<input id="sGp" value="${esc(g.pages_url||"")}" placeholder="https://用户名.github.io/"></label>
+    </div>
+    <label>SSH 私钥路径<input id="sGk" value="${esc(g.ssh_key||"")}" placeholder="/var/lib/mkdocs/.ssh/github_deploy2"></label>
+    <label>GitHub Token（只写不读，留空表示不修改）<input id="sGt" type="password" placeholder="已配置则这里显示为空"></label>`})()}
+    <div class="row" style="margin-top:10px;padding-top:10px;border-top:1px solid var(--line)">
+     <b style="font-size:12.5px">自定义指标</b><span class="muted">画在概览的「自定义指标」卡里</span></div>
+    <div class="fh">「单位」只是显示文字；<b>÷1 MB</b> 把字节换算成 MB 再画；小数位同时作用于纵轴刻度与悬停读数。</div>
+    <div id="sCus">${((cfg.custom)||[]).map(crowHtml).join("")}</div>
+    <div class="row"><button class="btn" id="sCusAdd" type="button">＋ 添加指标</button><span class="muted">最多 4 条</span></div>
+    <div class="hint">保存后写入服务器 settings.json；Token 单独存 <code>backup/admin/gh_token</code>（600 权限），页面上永远不会回显。</div>
+   </div>
+   <div class="row" style="margin-top:14px;justify-content:flex-end">
+    <button class="btn" id="sReset">恢复默认</button><button class="btn pri" id="sSave">保存设置</button></div>
+  </div>`;
+  m.classList.add("show");
+  $("#mX").onclick=closeSettings;
+  const wiz=$("#sGhWiz");if(wiz)wiz.onclick=()=>openGh();
+  $("#sAdd").onclick=()=>{const box=$("#sLinks");if(box.children.length>=6)return toast("最多 6 个入口");box.insertAdjacentHTML("beforeend",lrowHtml({}));};
+  $("#sLinks").onclick=e=>{if(e.target.classList.contains("ldel")){if($("#sLinks").children.length<=1)return toast("至少保留一个入口");e.target.closest(".lrow").remove();}};
+  const cusAdd=$("#sCusAdd");
+  if(cusAdd)cusAdd.onclick=()=>{const box=$("#sCus");if(box.children.length>=4)return toast("最多 4 条自定义指标");box.insertAdjacentHTML("beforeend",crowHtml({}));};
+  const cusBox=$("#sCus");
+  if(cusBox)cusBox.onclick=e=>{if(e.target.classList.contains("cdel"))e.target.closest(".crow").remove();};
+  $("#sReset").onclick=async()=>{try{const d=await api("/api/settings?default=1");openSettings(d);toast("已填入默认值，确认后点保存")}catch(e){toast(e.message)}};
+  $("#sSave").onclick=async()=>{
+    const links=[...$("#sLinks").querySelectorAll(".lrow")].map(r=>({
+      label:r.querySelector(".lbn").value.trim(),url:r.querySelector(".lurl").value.trim()})).filter(l=>l.url);
+    const custom=[...$("#sCus").querySelectorAll(".crow")].map(r=>({
+      label:r.querySelector(".clb").value.trim(),
+      key:r.querySelector(".ckey").value,
+      unit:r.querySelector(".cunit").value.trim(),
+      div:Number(r.querySelector(".cdiv").value)||1,
+      dec:Math.max(0,Math.min(3,Number(r.querySelector(".cdec").value)||0))})).filter(c=>c.label);
+    try{
+      const r=await api("/api/settings",{method:"POST",body:JSON.stringify({
+        title:$("#sTitle").value,site_base:$("#sBase").value,links,custom,
+        range:Number($("#sRange").value),refresh:Number($("#sRefresh").value)})});
+      CFG=r.settings;UI.range=CFG.range;UI.refresh=CFG.refresh;
+      /* GitHub 段单独走 /api/gh/config（token 要写文件、校验更严） */
+      const ghBody={owner_repo:$("#sGr").value,branch:$("#sGb").value,auth:$("#sGa").value,
+        pages_url:$("#sGp").value,ssh_key:$("#sGk").value};
+      const tk=$("#sGt").value.trim();if(tk)ghBody.token=tk;
+      try{const g=await api("/api/gh/config",{method:"POST",body:JSON.stringify(ghBody)});
+        CFG.github=g.config;}catch(e){banner("bad","GitHub 参数没保存："+e.message);return}
+      saveUI();applyCfg();syncRangeUI();syncRefresh();
+      closeSettings();banner("ok","设置已保存并生效");
+      if(TAB==="overview")vOverview();else render();
+    }catch(e){banner("bad","保存失败："+e.message)}
+  };
+}
+function closeSettings(){const m=$("#modal");m.classList.remove("show");m.innerHTML="";}
+$("#setBtn").onclick=()=>openSettings();
+$("#modal").addEventListener("click",e=>{if(e.target.id==="modal")closeSettings()});
+/* ---------------- 账号：头像 / 改密码 / 用户管理 ---------------- */
+document.body.classList.toggle("ro",!IS_ADMIN);
+(function initMe(){
+  const av=$("#avBtn");
+  av.textContent=(ME.user||"?").slice(0,1).toUpperCase();
+  av.title=ME.user+"（"+(IS_ADMIN?"管理员":"只读账号")+"）";
+  $("#uName").textContent=ME.user;
+  $("#uRole").textContent=IS_ADMIN?"管理员 · 可读写":"只读账号 · 仅查看";
+  av.onclick=e=>{e.stopPropagation();$("#umenu").classList.toggle("show")};
+  document.addEventListener("click",e=>{
+    if(!e.target.closest("#umenu")&&!e.target.closest("#avBtn"))$("#umenu").classList.remove("show")});
+  $("#uMe").onclick=()=>{$("#umenu").classList.remove("show");
+    banner("ok",`当前账号 ${ME.user} · ${IS_ADMIN?"管理员":"只读"} · 认证方式 HTTP Basic`);};
+  $("#uOut").onclick=()=>{$("#umenu").classList.remove("show");location.href="/logout"};
+  $("#uPwd").onclick=()=>{$("#umenu").classList.remove("show");openPwd()};
+  $("#uUsers").onclick=()=>{$("#umenu").classList.remove("show");openUsers()};
+})();
+function openPwd(){
+  const m=$("#modal");
+  m.innerHTML=`<div class="mbox" style="width:min(430px,96vw)">
+   <div class="spread"><h3 style="margin:0">修改密码 · ${esc(ME.user)}</h3><button class="btn" id="mX" title="关闭">✕</button></div>
+   <div class="form">
+    <label>原密码<input type="password" id="po" autocomplete="current-password"></label>
+    <label>新密码（至少 6 位）<input type="password" id="pn" autocomplete="new-password"></label>
+    <label>再输一次<input type="password" id="pn2" autocomplete="new-password"></label>
+    <div class="hint">改完立即生效。浏览器缓存的旧密码不会自动更新，重新打开页面并输入新密码即可。<a href="${MURL("users","pwd")}" target="_blank" rel="noopener">看说明 ↗</a></div>
+   </div>
+   <div class="row" style="margin-top:12px;justify-content:flex-end">
+    <button class="btn" id="pc">取消</button><button class="btn pri" id="ps">确认修改</button></div>
+  </div>`;
+  m.classList.add("show");
+  $("#mX").onclick=$("#pc").onclick=closeSettings;
+  $("#ps").onclick=async()=>{
+    const o=$("#po").value,n=$("#pn").value,n2=$("#pn2").value;
+    if(!o||!n)return toast("原密码和新密码都要填");
+    if(n!==n2)return toast("两次输入的新密码不一致");
+    if(n.length<6)return toast("新密码至少 6 位");
+    try{const r=await api("/api/me/password",{method:"POST",body:JSON.stringify({old:o,new:n})});
+      closeSettings();banner("ok",r.msg||"密码已更新");
+    }catch(e){banner("bad","修改失败："+e.message)}
+  };
+}
+function roleTag(r){return r==="admin"?'<span class="roTag" style="border-color:rgba(79,140,255,.6);color:var(--acc)">管理员</span>':'<span class="roTag">只读</span>'}
+function userRows(list){
+  return list.map(u=>`<tr>
+   <td><b>${esc(u.user)}</b>${u.user===ME.user?' <span class="muted">（我）</span>':""}</td>
+   <td>${roleTag(u.role)}</td>
+   <td>${u.disabled?'<span style="color:#ff9b9b">已禁止登录</span>':'<span style="color:#37b26e">正常</span>'}</td>
+   <td class="muted">${esc(u.created||"-")}</td>
+   <td style="text-align:right;white-space:nowrap">
+    <button class="btn mini ureset" data-u="${esc(u.user)}">重置密码</button>
+    <button class="btn mini utog" data-u="${esc(u.user)}" ${u.user===ME.user?"disabled":""}>${u.disabled?"允许登录":"禁止登录"}</button>
+    <button class="btn danger mini udel" data-u="${esc(u.user)}" ${u.user===ME.user?"disabled":""}>删除</button>
+   </td></tr>`).join("");
+}
+async function openUsers(){
+  const m=$("#modal");
+  m.innerHTML=`<div class="mbox" style="width:min(760px,96vw)">
+   <div class="spread"><h3 style="margin:0">用户管理</h3><button class="btn" id="mX" title="关闭">✕</button></div>
+   <div class="hint" style="margin-top:10px">只读账号能看概览、文档、标签、知识库和备份列表，但不能改任何东西。删除用户不影响已登录的浏览器会话缓存，必要时让对方刷新。<a href="${MURL("users","users")}" target="_blank" rel="noopener">权限说明 ↗</a></div>
+   <div id="uList" style="margin-top:10px" class="muted">加载中…</div>
+   <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--line)">
+    <b style="font-size:12.5px">添加用户</b>
+    <div class="form" style="margin-top:8px">
+     <div class="grid2">
+      <label>用户名<input id="nu" placeholder="字母数字_-. 2-24 位"></label>
+      <label>初始密码<input id="np" type="password" placeholder="至少 6 位"></label>
+     </div>
+     <label>角色<select id="nr"><option value="viewer">只读（仅查看）</option><option value="admin">管理员（可读写）</option></select></label>
+    </div>
+    <div class="row" style="margin-top:10px;justify-content:flex-end"><button class="btn pri" id="nuAdd">添加用户</button></div>
+   </div>
+  </div>`;
+  m.classList.add("show");
+  $("#mX").onclick=closeSettings;
+  const load=async()=>{
+    try{const list=await api("/api/users");
+      $("#uList").innerHTML=`<table style="width:100%;border-collapse:collapse;font-size:12.5px">
+       <thead><tr class="muted" style="text-align:left"><th style="padding:6px 4px">用户</th><th>角色</th><th>状态</th><th>创建时间</th><th></th></tr></thead>
+       <tbody>${userRows(list)}</tbody></table>`;
+    }catch(e){$("#uList").innerHTML='<span style="color:#ff9b9b">'+esc(e.message)+'</span>'}
+  };
+  load();
+  $("#nuAdd").onclick=async()=>{
+    try{await api("/api/users/add",{method:"POST",body:JSON.stringify({
+        user:$("#nu").value.trim(),pwd:$("#np").value,role:$("#nr").value})});
+      $("#nu").value="";$("#np").value="";banner("ok","用户已添加");load();
+    }catch(e){banner("bad","添加失败："+e.message)}
+  };
+  $("#uList").onclick=async e=>{
+    const b=e.target.closest("button");if(!b)return;
+    const u=b.dataset.u;
+    try{
+      if(b.classList.contains("utog")){const r=await api("/api/users/toggle",{method:"POST",body:JSON.stringify({user:u})});
+        banner("ok",u+(r.disabled?" 已禁止登录":" 已恢复登录"));load();}
+      else if(b.classList.contains("udel")){
+        if(!confirm(`确认删除用户 ${u}？此操作不可恢复。`))return;
+        await api("/api/users/delete",{method:"POST",body:JSON.stringify({user:u})});
+        banner("ok",u+" 已删除");load();}
+      else if(b.classList.contains("ureset")){
+        const pw=prompt(`给 ${u} 设置新密码（至少 6 位）`);
+        if(!pw)return;
+        await api("/api/users/reset",{method:"POST",body:JSON.stringify({user:u,pwd:pw})});
+        banner("ok",u+" 密码已重置");}
+    }catch(err){banner("bad",err.message)}
+  };
+}
+/* ---------------- 历史推送日志 ---------------- */
+function plRows(rows,filter){
+  const list=rows.filter(r=>filter==="all"||(filter==="ok"&&r.ok)||(filter==="bad"&&r.bad));
+  if(!list.length)return '<div class="muted" style="padding:14px">这个时间范围内没有符合条件的记录</div>';
+  return list.map(r=>`<div class="plrow">
+   <div class="spread"><b>${esc(r.time)}</b>
+    <span class="roTag" style="${r.ok?"border-color:rgba(31,157,85,.6);color:#37b26e":(r.bad?"border-color:rgba(214,69,69,.6);color:#ff9b9b":"")}">${r.ok?"成功":(r.bad?"失败":"跳过/无改动")}</span></div>
+   <pre class="plog">${esc(r.text)}</pre></div>`).join("");
+}
+function openPushLog(){
+  const m=$("#modal");
+  m.innerHTML=`<div class="mbox" style="width:min(880px,96vw)">
+   <div class="spread"><h3 style="margin:0">历史推送日志</h3><button class="btn" id="mX" title="关闭">✕</button></div>
+   <div class="hint" style="margin-top:10px">来自 <code>journalctl -u mkdocs-autopush -u mkdocs-autopush-hourly</code>，每次发布聚合成一条：起止时间、是否推送、失败原因。最近的十几条同时显示在概览页底部。</div>
+   <div class="row" style="margin-top:10px">
+    <select id="plDays"><option value="1">近 1 天</option><option value="7" selected>近 7 天</option><option value="30">近 30 天</option></select>
+    <select id="plF"><option value="all">全部</option><option value="ok">只看成功</option><option value="bad">只看失败</option></select>
+    <button class="btn" id="plRe">刷新</button><span class="muted" id="plCnt"></span>
+   </div>
+   <div id="plList" style="margin-top:10px;max-height:56vh;overflow:auto">加载中…</div></div>`;
+  m.classList.add("show");
+  $("#mX").onclick=closeSettings;
+  let rows=[];
+  const paint=()=>{$("#plList").innerHTML=plRows(rows,$("#plF").value);
+    $("#plCnt").textContent=`共 ${rows.length} 条`};
+  const load=async()=>{
+    $("#plList").innerHTML='<div class="muted" style="padding:14px">读日志中…</div>';
+    try{const d=await api("/api/pushlog?days="+$("#plDays").value);rows=d.entries||[];paint()}
+    catch(e){$("#plList").innerHTML='<div style="color:#ff9b9b;padding:14px">'+esc(e.message)+'</div>'}
+  };
+  $("#plDays").onchange=load;$("#plF").onchange=paint;$("#plRe").onclick=load;
+  load();
+}
+/* ---------------- 推送到 GitHub：分步向导 ---------------- */
+let GH=null,GHSTEP=1,GHRES=null;
+async function openGh(){
+  try{GH=await api("/api/gh")}catch(e){return banner("bad","读取发布配置失败："+e.message)}
+  GHSTEP=1;GHRES=null;drawGh();
+}
+function ghSteps(){
+  const names=["1 仓库","2 认证","3 Pages","4 Release"];
+  return `<div class="steps">${names.map((n,i)=>`<div class="st ${i+1===GHSTEP?"on":""} ${i+1<GHSTEP?"done":""}" data-s="${i+1}">${n}</div>`).join("")}</div>`;
+}
+function drawGh(){
+  const g=(GH&&GH.config)||{},m=$("#modal");
+  let body="";
+  if(GHSTEP===1)body=`
+   <h4>仓库与分支</h4>
+   <p class="tip">换成自己的仓库时只改这里：仓库写成 <code>用户名/仓库名</code>，发布分支默认 <code>gh-pages</code>（mike 把站点推到这个分支）。</p>
+   <div class="form">
+    <div class="grid2">
+     <label>仓库 owner/repo<input id="gR" value="${esc(g.owner_repo||"")}" placeholder="rainayom/RainAYOM.github.io"></label>
+     <label>发布分支<input id="gB" value="${esc(g.branch||"gh-pages")}"></label>
+    </div>
+    <div class="fh">仓库填 <code>用户名/仓库名</code>，不带 <code>https://github.com/</code>；分支是 mike 的部署分支，通常 <code>gh-pages</code>。<a href="${MURL("github","step1")}" target="_blank" rel="noopener">看不懂？看第 1 步图解 ↗</a></div>
+    <label>Git 远端地址（SSH 方式用）<input id="gRem" value="${esc(g.remote||"")}" placeholder="git@github.com:用户名/仓库.git"></label>
+    <div class="fh">以 <code>.git</code> 结尾；SSH 填 <code>git@github.com:用户名/仓库.git</code>，HTTPS 填完整地址即可。</div>
+    <label>Pages 访问地址<input id="gP" value="${esc(g.pages_url||"")}" placeholder="https://用户名.github.io/"></label>
+    <div class="fh">仓库名是 <code>用户名.github.io</code> 时就是站点根；普通仓库要带 <code>/仓库名/</code>。<a href="${MURL("github","step3")}" target="_blank" rel="noopener">Pages 怎么配 ↗</a></div>
+   </div>`;
+  else if(GHSTEP===2)body=`
+   <h4>认证：让服务器能推得动</h4>
+   <p class="tip">两种方式二选一。SSH 私钥最稳（仓库已配好 deploy key）；Token 适合换机器或不想管密钥，需要 <code>repo</code> 权限，配好后同样能调 API 建 Release。</p>
+   <div class="form">
+    <label>认证方式<select id="gA"><option value="ssh"${g.auth!=="token"?" selected":""}>SSH 私钥（推荐）</option><option value="token"${g.auth==="token"?" selected":""}>Personal Access Token</option></select></label>
+    <div class="fh">SSH：公钥贴到仓库 <code>Settings → Deploy keys</code> 并勾 <b>Allow write access</b>；Token：classic token 勾 <code>repo</code>。<a href="${MURL("github","step2")}" target="_blank" rel="noopener">两种方式的操作步骤 ↗</a></div>
+    <label>SSH 私钥路径<input id="gK" value="${esc(g.ssh_key||"")}" placeholder="/var/lib/mkdocs/.ssh/github_deploy2"></label>
+    <div class="fh">服务器上的绝对路径，权限必须 <code>600</code>、属主 <code>mkdocs</code>，否则 ssh 直接拒绝。</div>
+    <label>GitHub Token（只写不读，留空表示不修改）<input id="gT" type="password" placeholder="${GH&&GH.token_set?"已保存，需要换才填":"未配置"}"></label>
+    <div class="fh">只有换 token 时才填；保存后写入 <code>backup/admin/gh_token</code>（600），页面永远不回显。</div>
+    <div class="hint">服务器上私钥权限必须 600、属主 mkdocs；deploy key 要勾选允许写入（Allow write access）。</div>
+   </div>`;
+  else if(GHSTEP===3)body=`
+   <h4>GitHub Pages</h4>
+   <p class="tip">站点地址：<code>${esc(g.pages_url||"-")}</code>，发布分支 <code>${esc(g.branch||"gh-pages")}</code>。点下面的按钮会调 GitHub API 把 Pages 源指到这个分支；已经开过会提示无需重复。</p>
+   <div class="form">
+    <div class="hint">如果仓库是 <code>用户名.github.io</code>，Pages 根路径即站点根；普通仓库会挂在 <code>/仓库名/</code> 下，记得把上面的访问地址一起改。</div>
+    <div class="fh">按钮走 GitHub API，需要第 2 步的 Token；不想给 token 就点右边链接去网页手动开。<a href="${MURL("github","step3")}" target="_blank" rel="noopener">Pages 配置说明 ↗</a></div>
+   </div>
+   <div class="row" style="margin-top:10px"><button class="btn" id="gPg">检查并启用 Pages</button>
+    <a class="btn" href="https://github.com/${esc(g.owner_repo||"")}/settings/pages" target="_blank" rel="noopener">打开仓库 Pages 设置 ↗</a></div>`;
+  else body=`
+   <h4>创建 Release</h4>
+   <p class="tip">发布前先把版本号写进 <code>mkdocs.yml</code>，再在这里打 tag。可勾选服务器上的打包产物一并上传（离线安装包）。</p>
+   <div class="form">
+    <div class="grid2">
+     <label>版本号<input id="gTag" value="${esc(GH&&GH.last_tag&&GH.last_tag[0]==="v"?GH.last_tag:"v1.4.0")}" placeholder="v1.4.0"></label>
+     <label>标题<input id="gName" placeholder="留空则与版本号一致"></label>
+    </div>
+    <div class="fh">版本号形如 <code>v1.4.0</code>，可带 <code>-rc.1</code> 后缀；当前仓库最新 tag：<code>${esc((GH&&GH.last_tag)||"无")}</code>。<a href="${MURL("github","step4")}" target="_blank" rel="noopener">Release 说明 ↗</a></div>
+    <label>更新说明<textarea id="gBody" rows="6" style="background:var(--code);border:1px solid var(--line);border-radius:6px;padding:8px;color:var(--fg);font-size:12.5px;font-family:inherit" placeholder="## 变更&#10;- 管理面板新增发布向导"></textarea></label>
+    <label style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="gPre" style="width:auto"> 标记为预发布（prerelease）</label>
+    ${(GH&&GH.assets&&GH.assets.length)?`<label>随版本上传的离线包（packaging/out/）
+      <div style="display:flex;flex-direction:column;gap:5px;margin-top:2px">
+      ${GH.assets.map(a=>`<label style="flex-direction:row;align-items:center;gap:7px;font-size:12px;color:var(--fg)"><input type="checkbox" class="gAsset" value="${esc(a)}" checked style="width:auto">${esc(a)}</label>`).join("")}
+      </div></label>`:`<div class="muted">服务器上暂无打包产物（packaging/out/*.tar.gz），只建 Release 不上传附件。</div>`}
+    <div class="hint">创建后到 Releases 页面即可看到；附件文件名保持 <code>.tar.gz</code> 结尾。</div>
+   </div>
+   ${GHRES?`<div class="hint" style="margin-top:10px;${GHRES.ok?"":"border-left-color:#d64545"}">${esc(GHRES.msg||"")}${GHRES.html_url?` · <a href="${esc(GHRES.html_url)}" target="_blank" rel="noopener">查看 Release ↗</a>`:""}${(GHRES.assets||[]).map(a=>`<div>${esc(a)}</div>`).join("")}</div>`:""}`;
+  m.innerHTML=`<div class="mbox" style="width:min(700px,96vw)">
+   <div class="spread"><h3 style="margin:0">🚀 推送到 GitHub</h3><button class="btn" id="mX" title="关闭">✕</button></div>
+   ${ghSteps()}
+   <div class="wiz">${body}</div>
+   <div class="row" style="margin-top:14px;justify-content:space-between">
+    <div class="row">
+     <button class="btn" id="gPrev" ${GHSTEP===1?"disabled":""}>← 上一步</button>
+     <button class="btn" id="gNext" ${GHSTEP===4?"disabled":""}>下一步 →</button>
+    </div>
+    <div class="row">
+     <button class="btn" id="gTest">测试连接</button>
+     <button class="btn pri" id="gSave">${GHSTEP===4?"创建 Release":(GHSTEP===3?"保存":"保存本步")}</button>
+    </div>
+   </div>
+  </div>`;
+  m.classList.add("show");
+  $("#mX").onclick=closeSettings;
+  document.querySelectorAll(".steps .st").forEach(el=>el.onclick=()=>{GHSTEP=Number(el.dataset.s);drawGh()});
+  $("#gPrev").onclick=()=>{if(GHSTEP>1){GHSTEP--;drawGh()}};
+  $("#gNext").onclick=()=>{if(GHSTEP<4){GHSTEP++;drawGh()}};
+  $("#gTest").onclick=async()=>{
+    const b=$("#gTest");b.disabled=true;b.innerHTML='<span class="spin"></span>';
+    try{const r=await api("/api/gh/test",{method:"POST",body:"{}"});
+      banner(r.ok?"ok":"bad",r.msg);
+    }catch(e){banner("bad","测试失败："+e.message)}
+    b.disabled=false;b.textContent="测试连接";
+  };
+  const pg=$("#gPg");
+  if(pg)pg.onclick=async()=>{
+    pg.disabled=true;
+    try{const r=await api("/api/gh/pages",{method:"POST",body:"{}"});banner(r.ok?"ok":"bad",r.msg)}
+    catch(e){banner("bad",e.message)}
+    pg.disabled=false;
+  };
+  $("#gSave").onclick=async()=>{
+    try{
+      if(GHSTEP===1){
+        const r=await api("/api/gh/config",{method:"POST",body:JSON.stringify({
+          owner_repo:$("#gR").value,branch:$("#gB").value,remote:$("#gRem").value,
+          pages_url:$("#gP").value,ssh_key:g.ssh_key||"",auth:g.auth||"ssh"})});
+        GH.config=r.config;CFG.github=r.config;banner("ok","仓库参数已保存");GHSTEP=2;drawGh();return;
+      }
+      if(GHSTEP===2){
+        const body={owner_repo:g.owner_repo,branch:g.branch,remote:g.remote,pages_url:g.pages_url,
+          auth:$("#gA").value,ssh_key:$("#gK").value};
+        const t=$("#gT").value.trim();if(t)body.token=t;
+        const r=await api("/api/gh/config",{method:"POST",body:JSON.stringify(body)});
+        GH.config=r.config;GH.token_set=r.token_set;CFG.github=r.config;banner("ok","认证参数已保存");GHSTEP=3;drawGh();return;
+      }
+      if(GHSTEP===3){banner("ok","Pages 参数已就绪，可以进入第 4 步创建 Release");GHSTEP=4;drawGh();return;}
+      const r=await api("/api/gh/release",{method:"POST",body:JSON.stringify({
+        tag:$("#gTag").value.trim(),name:$("#gName").value.trim(),body:$("#gBody").value,
+        prerelease:$("#gPre").checked,
+        assets:[...document.querySelectorAll(".gAsset:checked")].map(x=>x.value)})});
+      GHRES=r;banner(r.ok?"ok":"bad",r.msg||"已提交");drawGh();
+      if(r.ok&&TAB==="overview")vOverview();
+    }catch(e){banner("bad","操作失败："+e.message)}
+  };
+}
+$("#ghBtn").onclick=()=>openGh();
+function editDirty(){const ed=$("#ed");return TAB==="docs"&&ed&&!ed.disabled&&ed.value!==(window._saved||"")}
+async function doRefresh(auto){
+  if(TAB!=="overview"||window._pushing)return;
+  const b=$("#refreshBtn");if(b)b.classList.add("sp");
+  window.SILENT=auto;
+  try{ await vOverview(); }
+  catch(e){if(!auto)toast(e.message)}
+  finally{
+    window.SILENT=false;
+    setTimeout(()=>{const x=$("#refreshBtn");if(x)x.classList.remove("sp")},420);
+    syncRefresh();
+  }
+}
+$("#refreshBtn").onclick=()=>doRefresh(false);
+$("#refreshSel").onchange=e=>setRefresh(e.target.value);
+$("#refreshSel").value=String(UI.refresh||0);
+setRefresh(UI.refresh||0);
+/* 二次确认：两次都点确定才执行 */
+function confirm2(a,b){return confirm(a)&&confirm(b||a)}
+
+/* ---------------- 文档路径 -> 线上 URL ---------------- */
+function siteUrl(p){
+  let s=p.replace(/\.md$/,"");
+  if(s.endsWith("/index"))s=s.slice(0,-6); else if(s==="index")s="";
+  const parts=s.split("/").filter(Boolean).map(encodeURIComponent).join("/");
+  const base=CFG.site_base||"https://rainayom.github.io/";
+  return base+"latest/"+(parts?parts+"/":"");
+}
+async function api(p,opt){const r=await fetch(p,{headers:{"Content-Type":"application/json"},...opt});
+ if(!r.ok){let e={};try{e=await r.json()}catch{};throw new Error(e.error||r.status+" "+r.statusText)}
+ return r.headers.get("content-type").includes("json")?r.json():r.text();}
+function nav(){$("#nav").innerHTML=TABS.map(([k,t])=>`<button data-k="${k}" class="${k===TAB?"on":""}">${t}</button>`).join("");
+ $("#nav").onclick=e=>{const k=e.target.dataset.k;if(k&&k!==TAB){TAB=k;nav();render();}};}
+function render(){nav();syncRefresh();({overview:vOverview,docs:vDocs,tags:vTags,kb:vKb,backup:vBackup})[TAB]();}
+setInterval(()=>{$("#clock").textContent=new Date().toLocaleString("zh-CN",{hour12:false})},1000);
+
+/* ---------------- 概览（唯一带刷新/自动刷新的页面） ---------------- */
+function fmtB(b){b=Number(b)||0;return b>=1048576?(b/1048576).toFixed(1)+" MB":b>=1024?(b/1024).toFixed(0)+" KB":b+" B"}
+/* 服务单元 → 中文标识（面板里不再直接暴露 unit 名） */
+const SVC_CN={
+ "mkdocs-serve.service":"文档站点",
+ "mkdocs-versions.service":"版本服务",
+ "mkdocs-editor.service":"网页编辑器",
+ "mkdocs-autopush.timer":"自动发布（5 分钟）",
+ "mkdocs-autopush-hourly.timer":"全量发布（每小时）",
+ "smb.service":"文件共享 SMB",
+ "nginx.service":"Nginx 网关"};
+const svcName=n=>SVC_CN[n]||n.replace(/\.(service|timer)$/,"");
+/* 手册链接：面板里凡是需要解释的地方都指到线上指南对应小节 */
+function MURL(page,anchor){
+  const base=(CFG.site_base||"https://rainayom.github.io/").replace(/\/?$/,"/");
+  return base+"latest/admin-guide/"+page+(anchor?"#"+anchor:"");
+}
+function drawChart(host,series,opt){
+ if(!host)return;opt=opt||{};
+ const acc=getComputedStyle(document.body).getPropertyValue("--acc").trim()||"#4f8cff";
+ series=(series||[]).filter(s=>s&&s.pts&&s.pts.length);
+ const pts=series.flatMap(s=>s.pts||[]);
+ if(pts.length<2){host.innerHTML='<div class="muted" style="padding:34px 0;text-align:center">采样中：每 1 分钟 1 点，满 2 点后出曲线</div>';return}
+ const W=Math.max(240,host.clientWidth||520),H=opt.h||150,P={l:46,r:14,t:14,b:20};
+ const iw=Math.max(40,W-P.l-P.r),ih=H-P.t-P.b;
+ const vals=pts.map(p=>p.v);let min=Math.min(...vals),max=Math.max(...vals);
+ if(opt.zero)min=0;
+ if(max<=min)max=min+Math.max(1,Math.abs(min)*0.1);
+ const ts=pts.map(p=>p.t),t0=Math.min(...ts),t1=Math.max(...ts);
+ const X=t=>P.l+(t-t0)/((t1-t0)||1)*iw,Y=v=>P.t+ih-(v-min)/(max-min)*ih;
+ const hhmm=t=>new Date(t*1000).toLocaleTimeString("zh-CN",{hour:"2-digit",minute:"2-digit",hour12:false});
+ const spanH=(t1-t0)/3600;
+ const tickTxt=t=>spanH>6
+   ?`${String(new Date(t*1000).getMonth()+1).padStart(2,"0")}-${String(new Date(t*1000).getDate()).padStart(2,"0")} ${hhmm(t)}`
+   :hhmm(t);
+ const fullTime=t=>new Date(t*1000).toLocaleString("zh-CN",{month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:false});
+ let s=`<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}">`;
+ for(let i=0;i<=3;i++){const y=P.t+ih*i/3,v=max-(max-min)*i/3;
+  s+=`<line x1="${P.l}" y1="${y.toFixed(1)}" x2="${W-P.r}" y2="${y.toFixed(1)}" stroke="currentColor" stroke-opacity=".10"/>`;
+  s+=`<text x="${P.l-8}" y="${(y+3.5).toFixed(1)}" text-anchor="end" font-size="10" fill="currentColor" fill-opacity=".5">${opt.fmt?opt.fmt(v):v.toFixed(0)}</text>`}
+ [[t0,0,"start"],[(t0+t1)/2,.5,"middle"],[t1,1,"end"]].forEach(([t,f,an])=>{
+  s+=`<text x="${(P.l+f*iw).toFixed(1)}" y="${H-4}" text-anchor="${an}" font-size="10" fill="currentColor" fill-opacity=".5">${tickTxt(t)}</text>`});
+ series.forEach(se=>{
+  const col=se.color||acc;
+  const d=se.pts.map((p,i)=>(i?"L":"M")+X(p.t).toFixed(1)+" "+Y(p.v).toFixed(1)).join(" ");
+  s+=`<path d="${d} L${X(se.pts[se.pts.length-1].t).toFixed(1)} ${P.t+ih} L${X(se.pts[0].t).toFixed(1)} ${P.t+ih} Z" fill="${col}" fill-opacity=".10"/>`;
+  s+=`<path d="${d}" fill="none" stroke="${col}" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>`;
+  const last=se.pts[se.pts.length-1];
+  s+=`<circle cx="${X(last.t).toFixed(1)}" cy="${Y(last.v).toFixed(1)}" r="3" fill="${col}"/>`});
+ s+=`<g class="hxg" style="display:none"><line class="hxl" y1="${P.t}" y2="${P.t+ih}" stroke="currentColor" stroke-opacity=".35" stroke-dasharray="3 3"/>`;
+ series.forEach(se=>{s+=`<circle class="hxc" r="3.4" fill="${se.color||acc}" stroke="#fff" stroke-width="1" stroke-opacity=".8"/>`});
+ s+=`</g><rect class="hxr" x="${P.l}" y="${P.t}" width="${iw}" height="${ih}" fill="transparent" style="cursor:crosshair"/>`;
+ s+="</svg>";
+ if(series.length>1){
+  s+='<div class="legend">'+series.map(se=>`<span><i style="background:${se.color||acc}"></i>${esc(se.name||"")}</span>`).join("")+"</div>";
+ }
+ host.innerHTML=s;
+ host._series=series;host._opt=opt;   /* 放大/缩小时按这份数据重画 */
+ if(host._h0==null)host._h0=opt.h||150;
+ /* 悬停读数：竖线 + 每条曲线最近点 + 浮层（时间与具体数值） */
+ const svg=host.querySelector("svg"),g=host.querySelector(".hxg"),rect=host.querySelector(".hxr");
+ if(!svg||!g||!rect)return;
+ const tip=document.createElement("div");tip.className="ctip";host.appendChild(tip);
+ const fmtOf=se=>se.fmt||opt.fmt||(v=>String(Math.round(v*100)/100));
+ const svgNS="http://www.w3.org/2000/svg";
+ const line=g.querySelector(".hxl"),dots=[...g.querySelectorAll(".hxc")];
+ const scaleX=()=>{const r=svg.getBoundingClientRect();return r.width?W/r.width:1};
+ const move=e=>{
+  const box=svg.getBoundingClientRect(),k=box.width?W/box.width:1;
+  let px=(e.clientX-box.left)*k;
+  if(px<P.l||px>P.l+iw){g.style.display="none";tip.style.display="none";return}
+  const t=t0+(px-P.l)/iw*((t1-t0)||1);
+  let rows=[],anchorT=t,anchorX=px;
+  series.forEach((se,i)=>{
+   let best=null,bd=Infinity;
+   for(const p of se.pts){const d=Math.abs(p.t-t);if(d<bd){bd=d;best=p}}
+   if(!best)return;
+   if(i===0){anchorT=best.t;anchorX=X(best.t)}
+   const dot=dots[i];
+   if(dot){dot.setAttribute("cx",X(best.t).toFixed(1));dot.setAttribute("cy",Y(best.v).toFixed(1))}
+   rows.push(`<div><i style="background:${se.color||acc}"></i>${esc(se.name||"")} <b style="display:inline;color:var(--fg);font-size:11.5px">${fmtOf(se)(best.v)}</b></div>`);
+  });
+  line.setAttribute("x1",anchorX.toFixed(1));line.setAttribute("x2",anchorX.toFixed(1));
+  g.style.display="";
+  tip.innerHTML=`<b>${fullTime(anchorT)}</b>${rows.join("")}`;
+  tip.style.display="block";
+  const hostW=host.clientWidth||W;
+  const left=(anchorX/k)+12;
+  tip.style.left=Math.min(left,hostW-tip.offsetWidth-4)+"px";
+  tip.style.top="6px";
+ };
+ rect.addEventListener("mousemove",move);
+ rect.addEventListener("mouseleave",()=>{g.style.display="none";tip.style.display="none"});
+}
+let RZ=null;
+/* 折叠 / 放大：统一事件代理，重渲染后依然有效 */
+function redrawCharts(root,big){
+  (root||document).querySelectorAll(".chart").forEach(h=>{
+    if(!h._series)return;
+    const opt={...(h._opt||{})};
+    opt.h=big?Math.max(280,Math.min(560,Math.round(window.innerHeight*0.55))):(h._h0||150);
+    drawChart(h,h._series,opt);
+  });
+}
+function closeZoom(){
+  document.querySelectorAll(".card.zoomed").forEach(c=>{
+    c.classList.remove("zoomed");
+    const b=c.querySelector(".zoomBtn");if(b)b.textContent="⛶";
+    redrawCharts(c,false);
+  });
+  const bg=$("#zoombg");if(bg)bg.classList.remove("show");
+}
+document.addEventListener("click",e=>{
+  const fb=e.target.closest(".foldb");
+  if(fb){
+    const sec=fb.closest(".sect"),k=sec.dataset.k,col=sec.classList.toggle("collapsed");
+    UI.folds=UI.folds||{};UI.folds[k]=col?1:0;saveUI();
+    fb.textContent=col?"展开":"收起";
+    if(!col)requestAnimationFrame(()=>redrawCharts(sec));
+    return;
+  }
+  const zb=e.target.closest(".zoomBtn");
+  if(zb){
+    const card=zb.closest(".card"),was=card.classList.contains("zoomed");
+    closeZoom();
+    if(!was){
+      card.classList.add("zoomed");
+      const bg=$("#zoombg");if(bg)bg.classList.add("show");
+      zb.textContent="✕";
+      requestAnimationFrame(()=>redrawCharts(card,true));
+    }
+    return;
+  }
+  if(e.target.id==="zoombg")closeZoom();
+});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")closeZoom()});
+window.addEventListener("resize",()=>{clearTimeout(RZ);RZ=setTimeout(()=>{
+ if(TAB==="overview"&&window._ovData){const o=window._ovData;
+  drawChart($("#cSvc"),o.svc,{zero:true,h:150,fmt:v=>v.toFixed(0)});
+  drawChart($("#cRes"),o.res,{zero:true,h:150,fmt:v=>v.toFixed(0)});
+  drawChart($("#cDoc"),o.doc,{zero:true,h:150,fmt:v=>v.toFixed(0)});
+  if($("#cCus")&&o.cus&&o.cus.length)drawChart($("#cCus"),o.cus,{zero:true,h:150,fmt:v=>v.toFixed(0)})}},200)});
+
+async function vOverview(){
+ if(!window.SILENT)$("#view").innerHTML='<div class="muted">加载中…</div>';
+ let d,h;
+ try{[d,h]=await Promise.all([api("/api/status"),api(histUrl()).catch(()=>null)])}
+ catch(e){$("#view").innerHTML=`<div class="card">加载失败：${esc(e.message)}</div>`;return}
+ const P=(h&&h.points)||[];
+ const GAP=(h&&h.gap)||60;
+ const H0=d.host||{};
+ const push=d.git.ahead==="0"&&d.git.changed===0;
+ const okCnt=d.services.filter(s=>s.ok).length;
+ const cpu=H0.cpu==null?"-":H0.cpu.toFixed(0)+"%";
+ const memp=(H0.mem_pct||0).toFixed(0);
+ const chips=d.services.map(s=>`<span class="chip" title="${esc(s.name)}"><span class="dot ${s.ok?"ok":"bad"}"></span>${esc(svcName(s.name))}<span class="muted" style="margin-left:5px">${esc(s.name)}</span><span style="margin-left:5px">${esc(s.active)}</span></span>`).join("");
+ const bar=v=>`<i style="width:${Math.max(0,Math.min(100,v))}%"></i>`;
+ const linkHtml=(CFG.links||[]).map(l=>`<a class="btn" href="${esc(l.url)}" target="_blank" rel="noopener">${linkIcon(l.url,l.label)}${esc(l.label)}</a>`).join("");
+ const folded=k=>!!(UI.folds&&UI.folds[k]);
+ const foldS=(k,title,body,extra="")=>`<section class="sect ${folded(k)?"collapsed":""}" data-k="${k}">
+   <div class="secthead"><b>${title}</b>${extra}<span class="line"></span>
+    <button class="btn mini foldb" data-k="${k}">${folded(k)?"展开":"收起"}</button></div>
+   <div class="sectbody">${body}</div></section>`;
+ const zoomBtn=`<button class="btn zoomBtn" title="放大查看（Esc 退出）">⛶</button>`;
+ $("#view").innerHTML=`
+ <div class="row" style="margin-bottom:10px">
+  ${linkHtml}
+  <span style="flex:1"></span>
+  <span class="muted">时间范围：${esc(rangeLabel())} · ${P.length} 个采样点</span>
+ </div>
+ ${foldS("kpi","关键指标",`<div class="grid">
+  <div class="card"><h3>文档总数</h3><div class="kpi">${d.docs.files}</div><div class="muted">约 ${(d.docs.words/10000).toFixed(1)} 万字 · 最近更新 ${esc(d.docs.newest)}</div></div>
+  <div class="card"><h3>推送状态</h3><div class="kpi" style="color:${push?"var(--ok)":"var(--warn)"}">${push?"已同步":"待推送"}</div>
+    <div class="muted">本地改动 ${d.git.changed} 个 · 领先 ${esc(d.git.ahead)} / 落后 ${esc(d.git.behind)}</div></div>
+  <div class="card"><h3>自动发布</h3><div class="kpi">${esc(d.autopush.last_run||"-")}</div>
+    <div class="muted">下次 ${esc(d.autopush.timer_next)}</div></div>
+  <div class="card"><h3>当前版本</h3><div class="kpi">${esc(d.git.tag||"-")}</div>
+    <div class="muted">mike：${esc((d.mike||[]).join(" · ")||"-")}</div></div>
+ </div>`)}
+ ${foldS("host","服务器状态",`<div class="card">
+  <div class="spread"><h3 style="margin:0">${esc(H0.ip||"-")}${H0.host?" · "+esc(H0.host):""}</h3>
+   <span class="muted">已运行 ${esc(H0.uptime||"-")} · 负载 ${esc(H0.load1??"-")} / ${esc(H0.load5??"-")} / ${esc(H0.load15??"-")}</span></div>
+  <div class="metrics">
+   <div class="m"><b>CPU 使用率</b><span>${cpu}</span><i class="bar">${bar(H0.cpu||0)}</i></div>
+   <div class="m"><b>内存</b><span>${memp}%</span><em>${fmtB(H0.mem_used||0)} / ${fmtB(H0.mem_total||0)}</em><i class="bar">${bar(H0.mem_pct||0)}</i></div>
+   <div class="m"><b>磁盘 ${esc(d.disk.mount||"")}</b><span>${esc(d.disk.pct||"-")}</span><em>剩 ${esc(d.disk.avail||"-")}</em><i class="bar">${bar(parseFloat(d.disk.pct)||0)}</i></div>
+   <div class="m"><b>服务</b><span>${okCnt}/${d.services.length}</span><em>在线单元</em><i class="bar">${bar(okCnt/d.services.length*100)}</i></div>
+  </div>
+ </div>`)}
+ ${foldS("charts","趋势图",`<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(320px,1fr))">
+  <div class="card">${zoomBtn}
+   <div class="spread" style="padding-right:34px"><h3 style="margin:0">服务可用趋势</h3>
+    <span class="muted">${okCnt}/${d.services.length} 在线</span></div>
+   <div class="chart" id="cSvc"></div>
+   <div class="chips">${chips}</div>
+   ${d.failed_units.length?`<div class="muted" style="margin-top:8px;color:#d14343">失败单元：${esc(d.failed_units.join(", "))}</div>`:""}
+  </div>
+  <div class="card">${zoomBtn}
+   <div class="spread" style="padding-right:34px"><h3 style="margin:0">资源占用趋势</h3>
+    <span class="muted">${esc(H0.ip||"-")} · CPU ${cpu} · 内存 ${memp}%</span></div>
+   <div class="chart" id="cRes"></div>
+  </div>
+  <div class="card">${zoomBtn}
+   <div class="spread" style="padding-right:34px"><h3 style="margin:0">文档占用趋势</h3>
+    <span class="muted">${d.docs.files} 篇 · 图 ${d.docs.images||0} 张 · 共 ${fmtB(d.docs.bytes||0)}</span></div>
+   <div class="chart" id="cDoc"></div>
+   <div class="muted" style="margin-top:6px">整体 ${fmtB(d.docs.bytes||0)} = 正文 ${fmtB(d.docs.md_bytes||0)} + 引用图片 ${fmtB(d.docs.img_bytes||0)}；${GAP} 秒一点，滚动保留 7 天</div>
+  </div>
+  ${(CFG.custom&&CFG.custom.length)?`<div class="card">${zoomBtn}
+   <div class="spread" style="padding-right:34px"><h3 style="margin:0">自定义指标</h3>
+    <span class="muted">${CFG.custom.length} 条 · 在设置里改</span></div>
+   <div class="chart" id="cCus"></div>
+   <div class="muted" style="margin-top:6px">数据源与单位换算在「⚙ 设置 → 自定义指标」里配</div>
+  </div>`:""}
+ </div>`)}
+ ${foldS("log","推送与日志",`<div class="card">${zoomBtn}
+  <div class="spread" style="padding-right:34px"><h3 style="margin:0">最近提交与自动发布日志</h3>
+   <span class="row" style="gap:8px"><span class="muted">HEAD ${esc(d.git.head)}</span>
+    <button class="btn mini" id="btnPLog">历史推送日志</button></span></div>
+  ${d.git.changed_files.length?`<div class="muted" style="margin-top:6px">改动：${esc(d.git.changed_files.slice(0,8).join("、"))}${d.git.changed>8?" …":""}</div>`:""}
+  <pre class="log" style="margin-top:8px">${esc((d.autopush.log||[]).join("\n"))}</pre>
+  <div class="row" style="margin-top:10px"><button class="btn pri" id="btnPush">立即推送发布</button>
+   <span class="spin" id="pushSpin" style="display:none"></span>
+   <span class="hint inline" id="pushTip">全量提交（含 server/）并构建发布，约 30 秒</span></div>
+ </div>`)}`;
+ const svcS=[{name:"在线服务",pts:P.map(p=>({t:p.t,v:p.s})),fmt:v=>v.toFixed(0)+" 个"}];
+ const cpuPts=P.filter(p=>p.c!=null).map(p=>({t:p.t,v:p.c}));
+ const memPts=P.filter(p=>p.m!=null).map(p=>({t:p.t,v:p.m}));
+ const diskPts=P.filter(p=>p.u!=null).map(p=>({t:p.t,v:p.u}));
+ const resS=[{name:"CPU %",color:"#4f8cff",pts:cpuPts,fmt:v=>v.toFixed(1)+" %"},
+             {name:"内存 %",color:"#f0a33a",pts:memPts,fmt:v=>v.toFixed(1)+" %"},
+             {name:"磁盘 %",color:"#9b6cf0",pts:diskPts,fmt:v=>v.toFixed(1)+" %"}].filter(s=>s.pts.length);
+ const mb=v=>(v||0)/1048576;
+ const docS=[
+   {name:"整体占用",color:"#4f8cff",pts:P.filter(p=>p.b!=null).map(p=>({t:p.t,v:mb(p.b)})),fmt:v=>v.toFixed(2)+" MB"},
+   {name:"引用图片",color:"#f0a33a",pts:P.filter(p=>p.i!=null).map(p=>({t:p.t,v:mb(p.i)})),fmt:v=>v.toFixed(2)+" MB"},
+   {name:"正文文档",color:"#37b26e",pts:P.filter(p=>p.x!=null).map(p=>({t:p.t,v:mb(p.x)})),fmt:v=>v.toFixed(2)+" MB"}
+ ].filter(s=>s.pts.length);
+ const CUS_COLORS=["#4f8cff","#f0a33a","#37b26e","#9b6cf0"];
+ const cusS=(CFG.custom||[]).map((c,i)=>{
+   const pts=P.filter(p=>p[c.key]!=null).map(p=>({t:p.t,v:p[c.key]/(c.div||1)}));
+   return {name:c.label+(c.unit?" ("+c.unit+")":""),color:CUS_COLORS[i%4],pts,
+           fmt:v=>v.toFixed(c.dec||0)+(c.unit?" "+c.unit:"")};
+ }).filter(s=>s.pts.length);
+ drawChart($("#cSvc"),svcS,{zero:true,h:150,fmt:v=>v.toFixed(0)});
+ drawChart($("#cRes"),resS,{zero:true,h:150,fmt:v=>v.toFixed(0)});
+ drawChart($("#cDoc"),docS,{zero:true,h:150,fmt:v=>v.toFixed(0)});
+ if($("#cCus")&&cusS.length)drawChart($("#cCus"),cusS,{zero:true,h:150,fmt:v=>v.toFixed(0)});
+ window._ovData={svc:svcS,res:resS,doc:docS,cus:cusS};
+ const plb=$("#btnPLog");if(plb)plb.onclick=openPushLog;
+ $("#btnPush").onclick=async()=>{
+  const b=$("#btnPush"),sp=$("#pushSpin"),tip=$("#pushTip");
+  if(b.disabled)return;
+  window._pushing=true;
+  b.disabled=true;b.textContent="推送中…";
+  if(sp)sp.style.display="inline-block";
+  if(tip)tip.textContent="正在构建并推送，完成前按钮不可用…";
+  try{
+   const r=await api("/api/autopush",{method:"POST",body:"{}"});
+   if(r.ok)banner("ok","推送成功，gh-pages 已更新，约 1 分钟后线上生效");
+   else banner("bad","推送失败："+String(r.msg||"未知错误").split("\n").filter(Boolean).pop());
+  }catch(e){
+   banner("bad","推送失败："+e.message);
+  }finally{
+   window._pushing=false;
+   b.disabled=false;b.textContent="立即推送发布";
+   if(sp)sp.style.display="none";
+   if(tip)tip.textContent="全量提交（含 server/）并构建发布，约 30 秒";
+   setTimeout(()=>{if(TAB==="overview")vOverview()},1200);
+  }
+ };
+}
+
+/* ---------------- 文档 ---------------- */
+async function vDocs(){
+ $("#view").innerHTML=`<div class="card"><div class="row"><input type="search" id="q" placeholder="搜索路径，如 kylin 或 05-mall">
+ <button class="btn" id="bn">新建</button><span class="muted" id="cnt"></span></div></div>
+ <div class="split" style="margin-top:12px"><div class="card list" id="list"></div>
+ <div class="card"><div class="spread"><div class="muted" id="dp">未选择文件</div>
+ <div class="row"><button class="btn" id="open">线上预览</button><button class="btn" id="save">保存</button><button class="btn danger" id="del">删除</button></div></div>
+ <textarea id="ed" placeholder="从左侧选择文件…" style="margin-top:8px"></textarea>
+ <div class="muted" id="meta" style="margin-top:6px"></div></div></div>`;
+ const load=async()=>{if(!$("#list"))return;const q=$("#q").value.trim();const rows=await api("/api/docs?q="+encodeURIComponent(q));
+  $("#cnt").textContent=`${rows.length} 篇`;
+  $("#list").innerHTML=rows.map(r=>`<div data-p="${esc(r.path)}" title="${esc(r.path)}">${esc(r.path)}<span class="muted"> · ${r.words}字</span></div>`).join("")||'<div class="muted">无匹配</div>';
+  $("#list").querySelectorAll("div[data-p]").forEach(el=>el.onclick=()=>open(el.dataset.p));
+  $("#list").querySelectorAll("div[data-p]").forEach(el=>el.classList.toggle("on",el.dataset.p===CUR));};
+ window._reloadDocs=load;
+ const open=async p=>{CUR=p;const d=await api("/api/doc?path="+encodeURIComponent(p));
+  $("#dp").textContent=p;$("#ed").value=d.content;$("#ed").disabled=false;window._saved=d.content;
+  $("#meta").textContent=`${d.words} 字 · 标签：${(d.tags||[]).join(" / ")||"无"}`;
+  $("#list").querySelectorAll("div").forEach(x=>x.classList.toggle("on",x.dataset.p===p));};
+ $("#q").oninput=()=>{clearTimeout(window._t);window._t=setTimeout(load,220)};
+ $("#bn").onclick=async()=>{const p=prompt("新文件路径（相对 docs，需 .md）","新目录/新文档.md");if(!p)return;
+  try{await api("/api/doc/new",{method:"POST",body:JSON.stringify({path:p})});toast("已创建");await load();open(p)}catch(e){toast(e.message)}};
+ $("#save").onclick=async()=>{if(!CUR)return;try{const r=await api("/api/doc",{method:"POST",
+  body:JSON.stringify({path:CUR,content:$("#ed").value})});toast(`已保存（${r.words} 字）`);window._saved=$("#ed").value;load()}catch(e){toast(e.message)}};
+ $("#del").onclick=async()=>{if(!CUR)return;
+  if(!confirm2("删除文档？\n\n"+CUR, "再次确认：文件将移入回收站 backup/admin/_deleted/。"))return;
+  try{await api("/api/doc/delete",{method:"POST",body:JSON.stringify({path:CUR})});toast("已移入回收站");CUR=null;$("#ed").value="";window._saved="";$("#dp").textContent="未选择文件";load()}catch(e){toast(e.message)}};
+ $("#open").onclick=()=>{if(!CUR)return toast("先选一个文件");window.open(siteUrl(CUR),"_blank")};
+ load();
+}
+
+/* ---------------- 标签 ---------------- */
+async function vTags(){
+ if(!window.SILENT)$("#view").innerHTML='<div class="muted">加载中…</div>';
+ const rows=await api("/api/tags");
+ localStorage.setItem("kb_tags",JSON.stringify(rows));
+ $("#view").innerHTML=`<div class="card"><div class="spread"><h3>标签统计（${rows.length} 个）</h3>
+  <span class="hint inline">点击标签名可重命名（全局替换 front-matter）</span></div>
+  <table><thead><tr><th style="width:38%">标签</th><th style="width:12%">篇数</th><th>文件</th></tr></thead><tbody>
+  ${rows.map(r=>`<tr><td><a href="#" data-tag="${esc(r.tag)}" style="color:#a9c4ff">${esc(r.tag)}</a></td>
+   <td>${r.count}</td><td class="muted">${esc(r.files.slice(0,4).join("、"))}${r.count>4?" …":""}</td></tr>`).join("")}
+  </tbody></table></div>`;
+ $("#view").querySelectorAll("a[data-tag]").forEach(a=>a.onclick=async e=>{e.preventDefault();
+  const old=a.dataset.tag;const nv=prompt(`把标签「${old}」重命名为：`,old);if(!nv||nv===old)return;
+  try{const r=await api("/api/tags/rename",{method:"POST",body:JSON.stringify({old,new:nv})});
+   toast(`已更新 ${r.changed} 篇`);vTags()}catch(err){toast(err.message)}});
+}
+
+/* ---------------- 知识库管理 ---------------- */
+async function vKb(){
+ const rows=await api("/api/kb");
+ const tot=rows.reduce((a,b)=>({f:a.f+b.files,w:a.w+b.words}),{f:0,w:0});
+ $("#view").innerHTML=`<div class="card"><div class="spread"><h3>知识库（${rows.length} 个 · ${tot.f} 篇 · ${tot.w.toLocaleString()} 字）</h3>
+  <div class="row"><button class="btn pri" id="kbNew">新建知识库</button>
+  <button class="btn" id="kbRef">刷新</button></div></div>
+ <table><thead><tr><th>知识库</th><th>篇数</th><th>字数</th><th>导航</th><th>最近更新</th><th style="width:270px">操作</th></tr></thead><tbody>
+ ${rows.map(r=>`<tr><td>${esc(r.name)}</td><td>${r.files}</td><td>${r.words.toLocaleString()}</td>
+  <td class="muted">${r.index?"索引页":"<span style='color:var(--warn)'>无索引</span>"} · ${r.pages?".pages":"自动"}</td>
+  <td class="muted">${esc(r.mtime)}</td>
+  <td class="row"><button class="btn" data-add="${esc(r.name)}">加文档</button>
+   <button class="btn" data-rn="${esc(r.name)}">重命名</button>
+   <button class="btn danger" data-dl="${esc(r.name)}">删除</button></td></tr>`).join("")||'<tr><td colspan="6" class="muted">还没有知识库</td></tr>'}
+ </tbody></table>
+ <div class="hint" style="margin-top:10px">知识库 = <code>docs/</code> 下的一级目录；导航顺序由目录里的 <code>.pages</code> 决定。<br>
+ 重命名会自动改父级 <code>.pages</code> 里的引用；删除会移入回收站并从导航中摘掉（否则 <code>build --strict</code> 会报缺失）。</div></div>`;
+
+ $("#kbRef").onclick=vKb;
+ $("#kbNew").onclick=async()=>{
+  const n=prompt("新知识库名称（目录名，如 中间件运维）");if(!n)return;
+  const t=prompt("导航显示标题（留空同目录名）",n)||n;
+  try{await api("/api/kb/new",{method:"POST",body:JSON.stringify({name:n.trim(),title:t.trim()})});
+   toast("已创建："+n);vKb()}catch(e){toast(e.message)}};
+
+ $("#view").querySelectorAll("button[data-add]").forEach(b=>b.onclick=()=>{
+  TAB="docs";nav();render();
+  setTimeout(()=>{const q=$("#q");if(q){q.value=b.dataset.add;q.dispatchEvent(new Event("input"))}},60);});
+
+ $("#view").querySelectorAll("button[data-rn]").forEach(b=>b.onclick=async()=>{
+  const old=b.dataset.rn;const nv=prompt(`把知识库「${old}」重命名为：`,old);
+  if(!nv||nv.trim()===old)return;
+  if(!confirm(`确认重命名？\n\n${old} → ${nv}\n目录会整体移动，父级 .pages 引用同步更新。\n文档里的站内链接不会自动改写。`))return;
+  try{const r=await api("/api/kb/rename",{method:"POST",body:JSON.stringify({old,new:nv.trim()})});
+   toast(`已重命名，更新导航 ${r.pages_refs} 处`);vKb()}catch(e){toast(e.message)}});
+
+ $("#view").querySelectorAll("button[data-dl]").forEach(b=>b.onclick=async()=>{
+  const n=b.dataset.dl;
+  if(!confirm2(`删除知识库「${n}」？\n\n将移入回收站 backup/admin/_deleted/，并从导航摘除。`,
+               `再次确认：确定删除「${n}」？此操作会影响线上，需重新发布才生效。`))return;
+  try{const r=await api("/api/kb/delete",{method:"POST",body:JSON.stringify({name:n})});
+   toast(`已移入回收站（${r.pages_refs} 处导航引用已清理）`);vKb()}catch(e){toast(e.message)}});
+}
+
+/* ---------------- 备份 / 恢复 ---------------- */
+async function vBackup(){
+ const rows=await api("/api/backups");
+ const tot=rows.reduce((a,b)=>a+b.size,0);
+ const kindTxt={kb:"常规",pre:"恢复前快照",up:"上传"};
+ $("#view").innerHTML=`<div class="card"><div class="spread"><h3>整库备份（${rows.length} 份，共 ${tot.toFixed(1)} MB）</h3>
+  <div class="row"><button class="btn pri" id="mk">立即备份</button>
+   <label class="btn" style="cursor:pointer">上传备份包<input type="file" id="up" accept=".gz,.tgz" class="hide"></label>
+   <span class="muted">常规保留 15 份 · 快照保留 5 份</span></div></div>
+  <table><thead><tr><th>文件</th><th>类型</th><th>大小</th><th>时间</th><th style="width:230px"></th></tr></thead><tbody>
+  ${rows.map(r=>`<tr><td>${esc(r.name)}</td><td class="muted">${kindTxt[r.kind]||r.kind}</td><td>${r.size} MB</td><td class="muted">${esc(r.mtime)}</td>
+   <td class="row"><button class="btn" data-rs="${esc(r.name)}">恢复</button>
+   <a class="btn" href="/api/backup/download?name=${encodeURIComponent(r.name)}">下载</a>
+   <button class="btn danger" data-x="${esc(r.name)}">删</button></td></tr>`).join("")||'<tr><td colspan="5" class="muted">还没有备份</td></tr>'}
+  </tbody></table>
+  <div class="muted" style="margin-top:8px">备份内容：docs/ + mkdocs.yml + hooks/ + overrides/ + requirements*.txt（不含 site、.git）。<br>
+  恢复会先把当前状态快照为 <code>pre-restore-*</code>，再整体覆盖；恢复完点「立即推送发布」重建站点。</div></div>`;
+
+ $("#mk").onclick=async()=>{const b=$("#mk");b.disabled=true;b.textContent="打包中…";
+  try{const r=await api("/api/backup",{method:"POST",body:"{}"});toast(`已生成 ${r.name}（${r.size} MB）`);vBackup()}catch(e){toast(e.message);b.disabled=false;b.textContent="立即备份"}};
+
+ $("#up").onchange=async e=>{const f=e.target.files[0];if(!f)return;
+  if(!confirm(`上传「${f.name}」并准备恢复？\n当前状态会先自动快照。`))return;
+  toast("上传中…");
+  try{
+    const r=await fetch("/api/restore/upload",{method:"POST",headers:{"Content-Type":"application/gzip"},body:f});
+    const j=await r.json(); if(!r.ok) throw new Error(j.error||r.status);
+    toast(`已上传：${j.name}（${j.md} 篇 md）`);
+    if(confirm(`包内 ${j.md} 篇文档、${j.entries} 个条目。\n确认恢复到当前仓库？`)) await doRestore(j.name);
+  }catch(err){toast(err.message)}};
+
+ $("#view").querySelectorAll("button[data-x]").forEach(x=>x.onclick=async()=>{const n=x.dataset.x;
+  if(!confirm2("删除备份 "+n+" ？","再次确认：备份包将被永久删除，无法恢复。"))return;
+  try{await api("/api/backup/delete",{method:"POST",body:JSON.stringify({name:n})});toast("已删除");vBackup()}catch(e){toast(e.message)}});
+
+ $("#view").querySelectorAll("button[data-rs]").forEach(x=>x.onclick=async()=>{const n=x.dataset.rs;
+  try{
+    const i=await api("/api/restore/inspect?name="+encodeURIComponent(n));
+    if(i.bad&&i.bad.length)return toast("包内含非预期路径："+i.bad.join(","));
+    if(!confirm(`恢复 ${n} ？\n\n• 含 ${i.md} 篇 md、${i.entries} 个条目\n• 会先快照当前状态（pre-restore-*）\n• docs/ 将被整体覆盖，包里没有的新文件会消失\n\n确认继续？`))return;
+    await doRestore(n);
+  }catch(e){toast(e.message)}});
+}
+async function doRestore(name){
+ toast("恢复中，请稍候…");
+ const mode = confirm("是否同时恢复 mkdocs.yml / hooks / overrides 等配置？\n\n确定 = 全部恢复\n取消 = 只恢复 docs/（推荐）") ? "all" : "docs";
+ try{
+  const r=await api("/api/restore",{method:"POST",body:JSON.stringify({name,mode})});
+  toast(`已恢复 ${r.restored.join("、")}（快照：${r.snapshot}）`);
+  if(confirm("恢复完成。现在立即推送发布？")){
+   toast("正在推送…");
+   try{const p=await api("/api/autopush",{method:"POST",body:"{}"});
+    if(p.ok)banner("ok","推送成功，约 1 分钟后线上生效");
+    else banner("bad","推送失败："+String(p.msg||"").split("\n").filter(Boolean).pop());
+   }catch(e){banner("bad","推送失败："+e.message)}
+  }
+  vBackup();
+ }catch(e){toast("恢复失败："+e.message)}
+}
+render();
