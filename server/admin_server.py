@@ -187,8 +187,9 @@ def _timer_next():
 
 # ---------------------------------------------------------------- 历史采样（折线图）
 HIST_FILE = BACKUP / "history.json"
-HIST_KEEP = 1440          # 最多保留 1440 点（每 60 秒一点 ≈ 24 小时）
-HIST_GAP = 55             # 相邻采样最小间隔（秒）
+HIST_KEEP = 1440          # 最多 1440 点
+HIST_GAP = 25             # 相邻采样最小间隔（秒）
+SAMPLE_EVERY = 30         # 后台采样周期（秒）→ 约 12 小时曲线
 _hist_lock = threading.Lock()
 
 
@@ -229,6 +230,16 @@ def api_history():
 
 
 _last_sample = ()
+
+
+def _hist_sampler():
+    """后台定时采样，页面没开也能攒出曲线。"""
+    while True:
+        time.sleep(SAMPLE_EVERY)
+        try:
+            api_status()
+        except Exception:  # noqa: BLE001
+            pass
 
 
 def api_docs(q=""):
@@ -879,6 +890,7 @@ async function vOverview(){
  try{[d,h]=await Promise.all([api("/api/status"),api("/api/history").catch(()=>null)])}
  catch(e){$("#view").innerHTML=`<div class="card">加载失败：${esc(e.message)}</div>`;return}
  const P=(h&&h.points)||[];
+ const GAP=(h&&h.gap)||30,KEEP=(h&&h.keep)||1440;
  const push=d.git.ahead==="0"&&d.git.changed===0;
  const okCnt=d.services.filter(s=>s.ok).length;
  const chips=d.services.map(s=>`<span class="chip"><span class="dot ${s.ok?"ok":"bad"}"></span>${esc(s.name.replace(/\.(service|timer)$/,""))}<span style="margin-left:5px">${esc(s.active)}</span></span>`).join("");
@@ -894,7 +906,7 @@ async function vOverview(){
  </div>
  <div class="split" style="grid-template-columns:1fr 1fr;margin-top:12px">
   <div class="card">
-   <div class="spread"><h3 style="margin:0">服务可用（近 24 小时）</h3>
+   <div class="spread"><h3 style="margin:0">服务可用趋势</h3>
     <span class="muted">${okCnt}/${d.services.length} 在线</span></div>
    <div class="chart" id="cSvc"></div>
    <div class="chips">${chips}</div>
@@ -902,10 +914,10 @@ async function vOverview(){
    <div class="muted" style="margin-top:8px">磁盘 ${esc(d.disk.mount)}：${esc(d.disk.used)} / ${esc(d.disk.size)}（剩 ${esc(d.disk.avail)}）</div>
   </div>
   <div class="card">
-   <div class="spread"><h3 style="margin:0">文档占用（近 24 小时）</h3>
+   <div class="spread"><h3 style="margin:0">文档占用趋势</h3>
     <span class="muted">${d.docs.files} 篇 · ${fmtB(d.docs.bytes||0)}</span></div>
    <div class="chart" id="cDoc"></div>
-   <div class="muted" style="margin-top:8px">统计范围 docs/ 下全部 .md，采样间隔 ${(h&&h.gap)||60} 秒，保留约 24 小时</div>
+   <div class="muted" style="margin-top:8px">统计 docs/ 下全部 .md：${GAP} 秒一点，保留约 ${(KEEP*GAP/3600).toFixed(1)} 小时</div>
   </div>
  </div>
  <div class="card" style="margin-top:12px">
@@ -1078,6 +1090,7 @@ def main():
     srv = ThreadingHTTPServer(("0.0.0.0", PORT), Handler)
     srv.daemon_threads = True
     print(f"[kbadmin] http://0.0.0.0:{PORT}  repo={REPO}  backup={BACKUP}", flush=True)
+    threading.Thread(target=_hist_sampler, daemon=True).start()
     try:
         srv.serve_forever()
     except KeyboardInterrupt:
