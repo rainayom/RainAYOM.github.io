@@ -132,3 +132,14 @@ sudo bash install.sh --prefix /opt/kb  # 换安装目录（单元文件会跟着
 | 公网 Pages 上登录了却没有「编辑本页」 | 旧版脚本只在内网地址渲染，或 `edit-page.js` 被缓存 | 确认 `mkdocs.yml` 里是 `edit-page.js?v=` 新版本后强刷 |
 | 发布后线上还是旧版 | Pages 缓存或 autopush 未跑 | 看 `git log gh-pages`，等 1 分钟或硬刷 |
 | 离线装报缺依赖 | wheels 版本与目标 Python 不匹配 | 在同版本 Python 上重跑 `packaging/build-bundles.sh` |
+## 7. 管理面板（:8090）
+
+站点之外还有一个单文件的管理面板：`http://192.168.7.130:8090`（`server/admin_server.py`，零依赖，systemd `mkdocs-admin.service`）。它负责日常运维：看服务与服务器状态、改文档、管标签和知识库、做备份恢复、一键推送发布、发布到 GitHub、管账号。
+
+- **[管理面板手册](admin-guide/index.md)**：能干什么、权限模型、三分钟上手。
+- **[面板功能逐项说明](admin-guide/panel.md)**：概览指标怎么来的、时间范围与刷新策略、文档/标签/知识库/备份/设置。
+- **[推送到自己的 GitHub](admin-guide/github.md)**：四步发布向导（仓库、认证、Pages、Release）、两条自动发布定时线的分工、常见故障。
+- **[账号、密码与用户管理](admin-guide/users.md)**：管理员与只读账号的边界、改密码、增删禁用用户、Basic 认证的注意事项。
+
+!!! tip "先看手册再改配置"
+    面板里所有设置都存在服务器端（`backup/admin/settings.json`、`users.json`、`gh_token`），换电脑和换浏览器都跟着走；改之前建议先点一次「备份」。
