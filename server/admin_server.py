@@ -1,0 +1,639 @@
+#!/usr/bin/env python3
+"""运维知识库 · 管理面板（零依赖，只用标准库）
+
+功能：
+  - 服务状态：mkdocs-serve / versions / editor / autopush.timer，失败单元提示
+  - 推送状态：工作区改动、ahead/behind、最近提交、autopush 最近日志、mike 版本、一键手动推送
+  - 文档管理：树形列表、查看/编辑/新建/删除（删除进回收站）、字数
+  - 标签管理：front-matter 标签统计、全局重命名
+  - 知识库管理：按一级目录统计篇数/字数/更新时间
+  - 备份：整库 tar.gz（docs + mkdocs.yml + hooks + requirements）、列表、下载、删除、保留最近 15 份
+
+鉴权：HTTP Basic，凭据在 /srv/mkdocs/admin.token（首行 user:pass）。
+启动：ADMIN_PORT=8090 python3 server/admin_server.py
+"""
+from __future__ import annotations
+
+import base64
+import hmac
+import json
+import os
+import re
+import shutil
+import subprocess
+import tarfile
+import threading
+import time
+import urllib.parse
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+HOME = os.environ.get("MK_HOME", "/srv/mkdocs")
+REPO = Path(os.environ.get("REPO_DIR", f"{HOME}/repo")).resolve()
+DOCS = REPO / "docs"
+VENV = Path(os.environ.get("VENV_DIR", f"{HOME}/.venv"))
+BACKUP = Path(os.environ.get("BACKUP_DIR", f"{HOME}/backup/admin")).resolve()
+TRASH = BACKUP / "_deleted"
+TOKEN_FILE = Path(os.environ.get("TOKEN_FILE", f"{HOME}/admin.token"))
+PORT = int(os.environ.get("ADMIN_PORT", "8090"))
+KEEP_BACKUPS = int(os.environ.get("KEEP_BACKUPS", "15"))
+GIT_ENV = {**os.environ,
+           "GIT_SSH_COMMAND": "ssh -i /var/lib/mkdocs/.ssh/github_deploy2 -o IdentitiesOnly=yes -o StrictHostKeyChecking=no"}
+LOCK = threading.Lock()
+FM = re.compile(r"\A---\s*\n(.*?)\n---\s*\n", re.S)
+
+
+# ---------------------------------------------------------------- 工具
+def run(cmd, timeout=25, env=None):
+    try:
+        p = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout,
+                           cwd=str(REPO), env=env or GIT_ENV)
+        return p.returncode, (p.stdout or "").strip(), (p.stderr or "").strip()
+    except subprocess.TimeoutExpired:
+        return 124, "", "timeout"
+    except FileNotFoundError as e:
+        return 127, "", str(e)
+
+
+def safe_path(rel: str) -> Path:
+    rel = (rel or "").strip().lstrip("/")
+    p = (DOCS / rel).resolve()
+    if DOCS not in p.parents and p != DOCS:
+        raise ValueError("路径越界")
+    if p.suffix.lower() != ".md":
+        raise ValueError("只允许 .md")
+    return p
+
+
+def parse_tags(text: str) -> list[str]:
+    m = FM.match(text)
+    if not m:
+        return []
+    tags: list[str] = []
+    mode = False
+    for line in m.group(1).splitlines():
+        s = line.strip()
+        if re.match(r"^tags\s*:", s):
+            mode = True
+            inline = s.split(":", 1)[1].strip().strip("[]")
+            if inline:
+                tags += [t.strip().strip("'\"") for t in inline.split(",") if t.strip()]
+            continue
+        if mode:
+            if s.startswith("- "):
+                tags.append(s[2:].strip().strip("'\""))
+            elif s and not s.startswith("#"):
+                mode = False
+    return [t for t in dict.fromkeys(tags) if t]
+
+
+def words_of(text: str) -> int:
+    body = FM.sub("", text)
+    return len(re.sub(r"\s+", "", body))
+
+
+def iter_md():
+    for p in sorted(DOCS.rglob("*.md")):
+        if any(part.startswith(".") for part in p.relative_to(DOCS).parts):
+            continue
+        yield p
+
+
+def svc(name: str):
+    rc1, out1, _ = run(["systemctl", "is-active", name], 6, dict(os.environ))
+    rc2, out2, _ = run(["systemctl", "is-enabled", name], 6, dict(os.environ))
+    return {"name": name, "active": out1 or "unknown", "enabled": out2 or "-",
+            "ok": out1 == "active"}
+
+
+# ---------------------------------------------------------------- 数据接口
+def api_status():
+    services = [svc(s) for s in ("mkdocs-serve.service", "mkdocs-versions.service",
+                                 "mkdocs-editor.service", "mkdocs-autopush.timer",
+                                 "smb.service", "nginx.service")]
+    rc, failed, _ = run(["systemctl", "list-units", "--state=failed", "--no-legend",
+                         "--no-pager", "--plain"], 8, dict(os.environ))
+    failed_units = [l.split()[0] for l in failed.splitlines() if l.strip()]
+
+    rc, log, _ = run(["journalctl", "-u", "mkdocs-autopush.service", "-n", "12",
+                      "--no-pager", "-o", "cat"], 12, dict(os.environ))
+    last_lines = [l for l in log.splitlines() if l.strip()][-6:]
+    last_run = ""
+    for l in reversed(last_lines):
+        m = re.search(r"\[(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2})\]", l)
+        if m:
+            last_run = m.group(1)
+            break
+
+    rc, dirty, _ = run(["git", "status", "--porcelain"])
+    changed = [l for l in dirty.splitlines() if l.strip()]
+    rc, ahead, _ = run(["git", "rev-list", "--count", "origin/main..main"])
+    rc2, behind, _ = run(["git", "rev-list", "--count", "main..origin/main"])
+    rc, head, _ = run(["git", "log", "-1", "--format=%h|%ad|%s", "--date=format:%m-%d %H:%M"])
+    rc, tag, _ = run(["git", "describe", "--tags", "--abbrev=0"])
+    rc, mike, _ = run([str(VENV / "bin/mike"), "list"], 20)
+    rc, df, _ = run(["df", "-h", str(HOME)], 8, dict(os.environ))
+    df_line = df.splitlines()[-1].split() if df else []
+
+    md_files = list(iter_md())
+    total_words = 0
+    newest = 0.0
+    for p in md_files:
+        try:
+            t = p.read_text(encoding="utf-8", errors="ignore")
+            total_words += words_of(t)
+            newest = max(newest, p.stat().st_mtime)
+        except OSError:
+            pass
+
+    return {
+        "services": services,
+        "failed_units": failed_units,
+        "autopush": {"last_run": last_run, "log": last_lines,
+                     "timer_next": _timer_next()},
+        "git": {"changed": len(changed), "changed_files": changed[:20],
+                "ahead": ahead or "0", "behind": behind or "0",
+                "head": head, "tag": tag},
+        "mike": [l for l in mike.splitlines() if l.strip()],
+        "disk": {"mount": df_line[5] if len(df_line) > 5 else "",
+                 "size": df_line[1] if len(df_line) > 1 else "",
+                 "used": df_line[2] if len(df_line) > 2 else "",
+                 "avail": df_line[3] if len(df_line) > 3 else "",
+                 "pct": df_line[4] if len(df_line) > 4 else ""},
+        "docs": {"files": len(md_files), "words": total_words,
+                 "newest": time.strftime("%Y-%m-%d %H:%M", time.localtime(newest)) if newest else "-"},
+    }
+
+
+def _timer_next():
+    rc, out, _ = run(["systemctl", "list-timers", "mkdocs-autopush.timer",
+                      "--no-pager", "--no-legend"], 8, dict(os.environ))
+    for l in out.splitlines():
+        m = re.search(r"(\w{3} \d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} \S+)", l)
+        if m:
+            return m.group(1)
+    return "-"
+
+
+def api_docs(q=""):
+    q = (q or "").lower()
+    out = []
+    for p in iter_md():
+        rel = p.relative_to(DOCS).as_posix()
+        if q and q not in rel.lower():
+            continue
+        st = p.stat()
+        try:
+            text = p.read_text(encoding="utf-8", errors="ignore")
+        except OSError:
+            text = ""
+        out.append({"path": rel, "size": st.st_size,
+                    "mtime": time.strftime("%Y-%m-%d %H:%M", time.localtime(st.st_mtime)),
+                    "words": words_of(text), "tags": parse_tags(text)})
+    return out
+
+
+def api_doc(path):
+    p = safe_path(path)
+    if not p.exists():
+        raise FileNotFoundError(path)
+    text = p.read_text(encoding="utf-8")
+    return {"path": p.relative_to(DOCS).as_posix(), "content": text,
+            "words": words_of(text), "tags": parse_tags(text)}
+
+
+def save_doc(path, content):
+    p = safe_path(path)
+    p.parent.mkdir(parents=True, exist_ok=True)
+    with LOCK:
+        p.write_text(content, encoding="utf-8")
+    # 服务以 mkdocs 身份运行，目录是 setgid docs，新建文件天然 mkdocs:docs
+    try:
+        os.chmod(p, 0o664)
+    except OSError:
+        pass
+    return {"ok": True, "path": p.relative_to(DOCS).as_posix(), "words": words_of(content)}
+
+
+def new_doc(path, title=""):
+    p = safe_path(path)
+    if p.exists():
+        raise ValueError("文件已存在")
+    name = title or p.stem
+    body = f"---\ntags:\n  - 未分类\n---\n\n# {name}\n\n"
+    return save_doc(path, body)
+
+
+def del_doc(path):
+    p = safe_path(path)
+    if not p.exists():
+        raise FileNotFoundError(path)
+    TRASH.mkdir(parents=True, exist_ok=True)
+    dest = TRASH / f"{time.strftime('%Y%m%d-%H%M%S')}_{p.name}"
+    shutil.move(str(p), str(dest))
+    return {"ok": True, "moved_to": str(dest)}
+
+
+def api_tags():
+    counter: dict[str, list[str]] = {}
+    for p in iter_md():
+        rel = p.relative_to(DOCS).as_posix()
+        try:
+            for t in parse_tags(p.read_text(encoding="utf-8", errors="ignore")):
+                counter.setdefault(t, []).append(rel)
+        except OSError:
+            pass
+    return sorted(({"tag": k, "count": len(v), "files": v[:50]} for k, v in counter.items()),
+                  key=lambda x: (-x["count"], x["tag"]))
+
+
+def rename_tag(old, new):
+    new = (new or "").strip()
+    if not new or re.search(r"[\s,#\[\]]", new):
+        raise ValueError("标签名不能为空且不含空格/#/[]")
+    touched = []
+    for p in iter_md():
+        text = p.read_text(encoding="utf-8", errors="ignore")
+        m = FM.match(text)
+        if not m or old not in parse_tags(text):
+            continue
+        block = m.group(1)
+        nb = re.sub(r"(?m)^(\s*-\s*)%s\s*$" % re.escape(old), r"\g<1>" + new, block)
+        nb = re.sub(r"(tags\s*:\s*\[[^\]]*?)%s([,\]])" % re.escape(old), r"\1" + new + r"\2", nb)
+        if nb == block:
+            continue
+        with LOCK:
+            p.write_text(text[:m.start(1)] + nb + text[m.end(1):], encoding="utf-8")
+        touched.append(p.relative_to(DOCS).as_posix())
+    return {"ok": True, "changed": len(touched), "files": touched}
+
+
+def api_kb():
+    rows = []
+    for d in sorted([x for x in DOCS.iterdir() if x.is_dir() and not x.name.startswith(("images", "javascripts", "stylesheets", "."))]):
+        files = [p for p in d.rglob("*.md")]
+        w = 0
+        newest = 0.0
+        for p in files:
+            try:
+                w += words_of(p.read_text(encoding="utf-8", errors="ignore"))
+                newest = max(newest, p.stat().st_mtime)
+            except OSError:
+                pass
+        rows.append({"name": d.name, "files": len(files), "words": w,
+                     "mtime": time.strftime("%Y-%m-%d", time.localtime(newest)) if newest else "-"})
+    return rows
+
+
+def api_backups():
+    if not BACKUP.exists():
+        return []
+    rows = []
+    for p in sorted(BACKUP.glob("kb-*.tar.gz"), reverse=True):
+        st = p.stat()
+        rows.append({"name": p.name, "size": round(st.st_size / 1048576, 2),
+                     "mtime": time.strftime("%Y-%m-%d %H:%M", time.localtime(st.st_mtime))})
+    return rows
+
+
+def make_backup():
+    BACKUP.mkdir(parents=True, exist_ok=True)
+    name = f"kb-{time.strftime('%Y%m%d-%H%M%S')}.tar.gz"
+    dest = BACKUP / name
+    targets = []
+    for rel in ("docs", "mkdocs.yml", "hooks", "overrides", "requirements.txt", "requirements.lock.txt"):
+        p = REPO / rel
+        if p.exists():
+            targets.append(rel)
+    with tarfile.open(dest, "w:gz") as tar:
+        for rel in targets:
+            tar.add(str(REPO / rel), arcname=rel,
+                    filter=lambda ti: None if ("/site/" in ti.name or "/.git/" in ti.name) else ti)
+    size = round(dest.stat().st_size / 1048576, 2)
+    olds = sorted(BACKUP.glob("kb-*.tar.gz"), reverse=True)
+    for p in olds[KEEP_BACKUPS:]:
+        try:
+            p.unlink()
+        except OSError:
+            pass
+    return {"ok": True, "name": name, "size": size, "kept": min(len(olds), KEEP_BACKUPS)}
+
+
+def trigger_autopush():
+    rc, out, err = run(["sudo", "-n", "/usr/bin/systemctl", "start",
+                        "mkdocs-autopush.service"], 30, dict(os.environ))
+    return {"ok": rc == 0, "rc": rc, "msg": (out or err or "已触发")[:300]}
+
+
+# ---------------------------------------------------------------- HTTP
+class Handler(BaseHTTPRequestHandler):
+    server_version = "kbadmin/1.0"
+    sys_version = ""
+    protocol_version = "HTTP/1.1"
+
+    def log_message(self, fmt, *args):
+        pass
+
+    # --- 鉴权
+    def _auth(self):
+        try:
+            user, pwd = TOKEN_FILE.read_text().strip().splitlines()[0].split(":", 1)
+        except Exception:
+            return False
+        got = self.headers.get("Authorization", "")
+        if not got.startswith("Basic "):
+            return False
+        try:
+            u, p = base64.b64decode(got[6:]).decode().split(":", 1)
+        except Exception:
+            return False
+        return hmac.compare_digest(u, user) and hmac.compare_digest(p, pwd)
+
+    def _send(self, code, body=b"", ctype="application/json; charset=utf-8", extra=None):
+        if isinstance(body, str):
+            body = body.encode("utf-8")
+        self.send_response(code)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        for k, v in (extra or {}).items():
+            self.send_header(k, v)
+        self.end_headers()
+        if self.command != "HEAD":
+            self.wfile.write(body)
+
+    def _json(self, obj, code=200):
+        self._send(code, json.dumps(obj, ensure_ascii=False))
+
+    def _body(self):
+        n = int(self.headers.get("Content-Length") or 0)
+        if not n:
+            return {}
+        return json.loads(self.rfile.read(n).decode("utf-8") or "{}")
+
+    def do_HEAD(self):
+        self.do_GET()
+
+    def do_GET(self):
+        if not self._auth():
+            return self._send(401, "need auth", "text/plain; charset=utf-8",
+                              {"WWW-Authenticate": 'Basic realm="kb-admin"'})
+        u = urllib.parse.urlparse(self.path)
+        q = urllib.parse.parse_qs(u.query)
+        path = u.path
+        try:
+            if path in ("/", "/index.html"):
+                return self._send(200, ADMIN_HTML, "text/html; charset=utf-8")
+            if path == "/api/status":
+                return self._json(api_status())
+            if path == "/api/docs":
+                return self._json(api_docs(q.get("q", [""])[0]))
+            if path == "/api/doc":
+                return self._json(api_doc(q.get("path", [""])[0]))
+            if path == "/api/tags":
+                return self._json(api_tags())
+            if path == "/api/kb":
+                return self._json(api_kb())
+            if path == "/api/backups":
+                return self._json(api_backups())
+            if path == "/api/backup/download":
+                return self._download(q.get("name", [""])[0])
+            return self._json({"error": "not found"}, 404)
+        except FileNotFoundError:
+            return self._json({"error": "文件不存在"}, 404)
+        except ValueError as e:
+            return self._json({"error": str(e)}, 400)
+        except Exception as e:  # noqa: BLE001
+            return self._json({"error": f"{type(e).__name__}: {e}"}, 500)
+
+    def _download(self, name):
+        if not re.fullmatch(r"kb-[\d-]+\.tar\.gz", name or ""):
+            raise ValueError("非法文件名")
+        p = BACKUP / name
+        if not p.exists():
+            raise FileNotFoundError(name)
+        data = p.read_bytes()
+        self._send(200, data, "application/gzip",
+                   {"Content-Disposition": f'attachment; filename="{name}"'})
+
+    def do_POST(self):
+        if not self._auth():
+            return self._send(401, "need auth", "text/plain; charset=utf-8",
+                              {"WWW-Authenticate": 'Basic realm="kb-admin"'})
+        u = urllib.parse.urlparse(self.path)
+        try:
+            b = self._body()
+            if u.path == "/api/doc":
+                return self._json(save_doc(b.get("path", ""), b.get("content", "")))
+            if u.path == "/api/doc/new":
+                return self._json(new_doc(b.get("path", ""), b.get("title", "")))
+            if u.path == "/api/doc/delete":
+                return self._json(del_doc(b.get("path", "")))
+            if u.path == "/api/tags/rename":
+                return self._json(rename_tag(b.get("old", ""), b.get("new", "")))
+            if u.path == "/api/backup":
+                return self._json(make_backup())
+            if u.path == "/api/autopush":
+                return self._json(trigger_autopush())
+            if u.path == "/api/backup/delete":
+                name = b.get("name", "")
+                if not re.fullmatch(r"kb-[\d-]+\.tar\.gz", name):
+                    raise ValueError("非法文件名")
+                (BACKUP / name).unlink(missing_ok=True)
+                return self._json({"ok": True})
+            return self._json({"error": "not found"}, 404)
+        except FileNotFoundError as e:
+            return self._json({"error": f"不存在：{e}"}, 404)
+        except ValueError as e:
+            return self._json({"error": str(e)}, 400)
+        except Exception as e:  # noqa: BLE001
+            return self._json({"error": f"{type(e).__name__}: {e}"}, 500)
+
+
+ADMIN_HTML = r"""<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>知识库管理面板</title>
+<style>
+:root{--bg:#0f1115;--panel:#171a21;--line:#262b36;--fg:#d7dce5;--dim:#8b93a3;--acc:#4f8cff;--ok:#2ec27e;--warn:#e5a50a;--bad:#e01b24}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.55 -apple-system,"Segoe UI","Microsoft YaHei",sans-serif}
+header{display:flex;align-items:center;gap:14px;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--panel);position:sticky;top:0;z-index:5}
+h1{font-size:15px;margin:0;font-weight:600}
+nav{display:flex;gap:4px;flex-wrap:wrap}
+nav button{background:transparent;border:1px solid transparent;color:var(--dim);padding:5px 11px;border-radius:6px;cursor:pointer;font-size:13px}
+nav button.on{color:#fff;background:#222836;border-color:var(--line)}
+main{padding:16px;max-width:1280px;margin:0 auto}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px}
+.card h3{margin:0 0 8px;font-size:12px;color:var(--dim);font-weight:500;letter-spacing:.4px;text-transform:uppercase}
+.kpi{font-size:22px;font-weight:600}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:6px;vertical-align:1px}
+.ok{background:var(--ok)}.bad{background:var(--bad)}.warn{background:var(--warn)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
+th{color:var(--dim);font-weight:500;font-size:12px}
+tr:hover td{background:#1c2029}
+code,pre{font-family:ui-monospace,Consolas,monospace}
+pre{background:#0b0d12;border:1px solid var(--line);border-radius:6px;padding:10px;overflow:auto;font-size:12px;max-height:260px;margin:0}
+input,textarea,button{font:inherit;color:var(--fg)}
+input[type=text],input[type=search],textarea{background:#0b0d12;border:1px solid var(--line);border-radius:6px;padding:6px 8px;width:100%}
+textarea{min-height:340px;resize:vertical;line-height:1.6;font-family:ui-monospace,Consolas,monospace;font-size:13px}
+.btn{background:#222836;border:1px solid var(--line);border-radius:6px;padding:6px 12px;cursor:pointer}
+.btn:hover{border-color:var(--acc)}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.danger{color:#ff9b9b}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.spread{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.muted{color:var(--dim);font-size:12px}
+.split{display:grid;grid-template-columns:minmax(220px,320px) 1fr;gap:12px}
+.list{max-height:calc(100vh - 240px);overflow:auto}
+.list div{padding:5px 8px;border-radius:5px;cursor:pointer;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.list div:hover{background:#1c2029}
+.list div.on{background:#233;color:#fff}
+.tag{display:inline-block;background:#243044;color:#a9c4ff;border-radius:10px;padding:1px 8px;font-size:11.5px;margin:2px 3px 2px 0}
+.toast{position:fixed;right:16px;bottom:16px;background:#222836;border:1px solid var(--line);border-radius:8px;padding:9px 14px;opacity:0;transition:.25s;font-size:13px}
+.toast.show{opacity:1}
+.hide{display:none}
+</style></head><body>
+<header><h1>知识库管理面板</h1>
+<nav id="nav"></nav>
+<div style="flex:1"></div><span class="muted" id="clock"></span></header>
+<main id="view"></main>
+<div class="toast" id="toast"></div>
+<script>
+const TABS=[["overview","概览"],["docs","文档"],["tags","标签"],["kb","知识库"],["backup","备份"]];
+let TAB="overview", CUR=null;
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("show");clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove("show"),2600);}
+async function api(p,opt){const r=await fetch(p,{headers:{"Content-Type":"application/json"},...opt});
+ if(!r.ok){let e={};try{e=await r.json()}catch{};throw new Error(e.error||r.status+" "+r.statusText)}
+ return r.headers.get("content-type").includes("json")?r.json():r.text();}
+function nav(){$("#nav").innerHTML=TABS.map(([k,t])=>`<button data-k="${k}" class="${k===TAB?"on":""}">${t}</button>`).join("");
+ $("#nav").onclick=e=>{const k=e.target.dataset.k;if(k&&k!==TAB){TAB=k;nav();render();}};}
+function render(){nav();({overview:vOverview,docs:vDocs,tags:vTags,kb:vKb,backup:vBackup})[TAB]();}
+setInterval(()=>{$("#clock").textContent=new Date().toLocaleString("zh-CN",{hour12:false})},1000);
+
+/* ---------------- 概览 ---------------- */
+async function vOverview(){
+ $("#view").innerHTML='<div class="muted">加载中…</div>';
+ let d; try{d=await api("/api/status")}catch(e){$("#view").innerHTML=`<div class="card">加载失败：${esc(e.message)}</div>`;return}
+ const svcRows=d.services.map(s=>`<tr><td><span class="dot ${s.ok?"ok":"bad"}"></span>${esc(s.name)}</td>
+  <td>${esc(s.active)}</td><td class="muted">${esc(s.enabled)}</td></tr>`).join("");
+ const push=d.git.ahead==="0"&&d.git.changed===0;
+ $("#view").innerHTML=`
+ <div class="grid">
+  <div class="card"><h3>文档总数</h3><div class="kpi">${d.docs.files}</div><div class="muted">约 ${(d.docs.words/10000).toFixed(1)} 万字 · 最近更新 ${esc(d.docs.newest)}</div></div>
+  <div class="card"><h3>推送状态</h3><div class="kpi" style="color:${push?"var(--ok)":"var(--warn)"}">${push?"已同步":"待推送"}</div>
+    <div class="muted">本地改动 ${d.git.changed} 个 · 领先 ${esc(d.git.ahead)} / 落后 ${esc(d.git.behind)}</div></div>
+  <div class="card"><h3>自动发布</h3><div class="kpi">${esc(d.autopush.last_run||"-")}</div>
+    <div class="muted">下次 ${esc(d.autopush.timer_next)}</div></div>
+  <div class="card"><h3>当前版本</h3><div class="kpi">${esc(d.git.tag||"-")}</div>
+    <div class="muted">mike：${esc((d.mike||[]).join(" · ")||"-")}</div></div>
+ </div>
+ <div class="split" style="margin-top:12px">
+  <div class="card"><h3>服务</h3><table>${svcRows}</table>
+   ${d.failed_units.length?`<div class="muted" style="margin-top:8px;color:#ffb4b4">失败单元：${esc(d.failed_units.join(", "))}</div>`:""}
+   <div class="muted" style="margin-top:8px">磁盘 ${esc(d.disk.mount)}：${esc(d.disk.used)} / ${esc(d.disk.size)}（剩 ${esc(d.disk.avail)}）</div>
+  </div>
+  <div class="card"><h3>最近提交与自动发布日志</h3>
+   <div class="muted" style="margin-bottom:6px">HEAD ${esc(d.git.head)}</div>
+   ${d.git.changed_files.length?`<div class="muted" style="margin-bottom:6px">改动：${esc(d.git.changed_files.slice(0,6).join("、" ))}${d.git.changed>6?" …":""}</div>`:""}
+   <pre>${esc((d.autopush.log||[]).join("\n"))}</pre>
+   <div class="row" style="margin-top:10px"><button class="btn pri" id="btnPush">立即推送发布</button>
+   <span class="muted">等价于 systemctl start mkdocs-autopush.service</span></div>
+  </div>
+ </div>`;
+ $("#btnPush").onclick=async()=>{try{const r=await api("/api/autopush",{method:"POST",body:"{}"});
+  toast(r.ok?"已触发，约 30 秒后完成":"触发失败："+r.msg);setTimeout(vOverview,4000);}catch(e){toast(e.message)}};
+}
+
+/* ---------------- 文档 ---------------- */
+async function vDocs(){
+ $("#view").innerHTML=`<div class="card"><div class="row"><input type="search" id="q" placeholder="搜索路径，如 kylin 或 05-mall">
+ <button class="btn" id="bn">新建</button><span class="muted" id="cnt"></span></div></div>
+ <div class="split" style="margin-top:12px"><div class="card list" id="list"></div>
+ <div class="card"><div class="spread"><div class="muted" id="dp">未选择文件</div>
+ <div class="row"><button class="btn" id="save">保存</button><button class="btn danger" id="del">删除</button></div></div>
+ <textarea id="ed" placeholder="从左侧选择文件…" style="margin-top:8px"></textarea>
+ <div class="muted" id="meta" style="margin-top:6px"></div></div></div>`;
+ const load=async()=>{const q=$("#q").value.trim();const rows=await api("/api/docs?q="+encodeURIComponent(q));
+  $("#cnt").textContent=`${rows.length} 篇`;
+  $("#list").innerHTML=rows.map(r=>`<div data-p="${esc(r.path)}" title="${esc(r.path)}">${esc(r.path)}<span class="muted"> · ${r.words}字</span></div>`).join("")||'<div class="muted">无匹配</div>';
+  $("#list").querySelectorAll("div[data-p]").forEach(el=>el.onclick=()=>open(el.dataset.p));};
+ const open=async p=>{CUR=p;const d=await api("/api/doc?path="+encodeURIComponent(p));
+  $("#dp").textContent=p;$("#ed").value=d.content;$("#ed").disabled=false;
+  $("#meta").textContent=`${d.words} 字 · 标签：${(d.tags||[]).join(" / ")||"无"}`;
+  $("#list").querySelectorAll("div").forEach(x=>x.classList.toggle("on",x.dataset.p===p));};
+ $("#q").oninput=()=>{clearTimeout(window._t);window._t=setTimeout(load,220)};
+ $("#bn").onclick=async()=>{const p=prompt("新文件路径（相对 docs，需 .md）","新目录/新文档.md");if(!p)return;
+  try{await api("/api/doc/new",{method:"POST",body:JSON.stringify({path:p})});toast("已创建");await load();open(p)}catch(e){toast(e.message)}};
+ $("#save").onclick=async()=>{if(!CUR)return;try{const r=await api("/api/doc",{method:"POST",
+  body:JSON.stringify({path:CUR,content:$("#ed").value})});toast(`已保存（${r.words} 字）`);load()}catch(e){toast(e.message)}};
+ $("#del").onclick=async()=>{if(!CUR||!confirm("移入回收站？\n"+CUR))return;
+  try{await api("/api/doc/delete",{method:"POST",body:JSON.stringify({path:CUR})});toast("已移入回收站");CUR=null;$("#ed").value="";$("#dp").textContent="未选择文件";load()}catch(e){toast(e.message)}};
+ load();
+}
+
+/* ---------------- 标签 ---------------- */
+async function vTags(){
+ $("#view").innerHTML='<div class="muted">加载中…</div>';
+ const rows=await api("/api/tags");
+ localStorage.setItem("kb_tags",JSON.stringify(rows));
+ $("#view").innerHTML=`<div class="card"><div class="spread"><h3>标签统计（${rows.length} 个）</h3>
+  <span class="muted">点击标签名可重命名（全局替换 front-matter）</span></div>
+  <table><thead><tr><th style="width:38%">标签</th><th style="width:12%">篇数</th><th>文件</th></tr></thead><tbody>
+  ${rows.map(r=>`<tr><td><a href="#" data-tag="${esc(r.tag)}" style="color:#a9c4ff">${esc(r.tag)}</a></td>
+   <td>${r.count}</td><td class="muted">${esc(r.files.slice(0,4).join("、"))}${r.count>4?" …":""}</td></tr>`).join("")}
+  </tbody></table></div>`;
+ $("#view").querySelectorAll("a[data-tag]").forEach(a=>a.onclick=async e=>{e.preventDefault();
+  const old=a.dataset.tag;const nv=prompt(`把标签「${old}」重命名为：`,old);if(!nv||nv===old)return;
+  try{const r=await api("/api/tags/rename",{method:"POST",body:JSON.stringify({old,new:nv})});
+   toast(`已更新 ${r.changed} 篇`);vTags()}catch(err){toast(err.message)}});
+}
+
+/* ---------------- 知识库 ---------------- */
+async function vKb(){
+ const rows=await api("/api/kb");const tot=rows.reduce((a,b)=>({f:a.f+b.files,w:a.w+b.words}),{f:0,w:0});
+ $("#view").innerHTML=`<div class="card"><h3>知识库分布</h3>
+ <table><thead><tr><th>知识库 / 目录</th><th>篇数</th><th>字数</th><th>最近更新</th></tr></thead><tbody>
+ ${rows.map(r=>`<tr><td>${esc(r.name)}</td><td>${r.files}</td><td>${r.words.toLocaleString()}</td><td class="muted">${esc(r.mtime)}</td></tr>`).join("")}
+ <tr><td><b>合计</b></td><td><b>${tot.f}</b></td><td><b>${tot.w.toLocaleString()}</b></td><td></td></tr>
+ </tbody></table></div>`;
+}
+
+/* ---------------- 备份 ---------------- */
+async function vBackup(){
+ const rows=await api("/api/backups");
+ const tot=rows.reduce((a,b)=>a+b.size,0);
+ $("#view").innerHTML=`<div class="card"><div class="spread"><h3>整库备份（${rows.length} 份，共 ${tot.toFixed(1)} MB）</h3>
+  <div class="row"><button class="btn pri" id="mk">立即备份</button><span class="muted">保留最近 15 份，超出自删</span></div></div>
+  <table><thead><tr><th>文件</th><th>大小</th><th>时间</th><th style="width:130px"></th></tr></thead><tbody>
+  ${rows.map(r=>`<tr><td>${esc(r.name)}</td><td>${r.size} MB</td><td class="muted">${esc(r.mtime)}</td>
+   <td class="row"><a class="btn" href="/api/backup/download?name=${encodeURIComponent(r.name)}">下载</a>
+   <button class="btn danger" data-x="${esc(r.name)}">删</button></td></tr>`).join("")||'<tr><td colspan="4" class="muted">还没有备份</td></tr>'}
+  </tbody></table><div class="muted" style="margin-top:8px">内容：docs/ + mkdocs.yml + hooks/ + overrides/ + requirements*.txt（不含 site、.git）</div></div>`;
+ $("#mk").onclick=async()=>{const b=$("#mk");b.disabled=true;b.textContent="打包中…";
+  try{const r=await api("/api/backup",{method:"POST",body:"{}"});toast(`已生成 ${r.name}（${r.size} MB）`);vBackup()}catch(e){toast(e.message);b.disabled=false;b.textContent="立即备份"}};
+ $("#view").querySelectorAll("button[data-x]").forEach(x=>x.onclick=async()=>{const n=x.dataset.x;
+  if(!confirm("删除备份 "+n+" ?"))return;try{await api("/api/backup/delete",{method:"POST",body:JSON.stringify({name:n})});toast("已删除");vBackup()}catch(e){toast(e.message)}});
+}
+render();
+</script></body></html>
+"""
+
+
+def main():
+    BACKUP.mkdir(parents=True, exist_ok=True)
+    srv = ThreadingHTTPServer(("0.0.0.0", PORT), Handler)
+    srv.daemon_threads = True
+    print(f"[kbadmin] http://0.0.0.0:{PORT}  repo={REPO}  backup={BACKUP}", flush=True)
+    try:
+        srv.serve_forever()
+    except KeyboardInterrupt:
+        pass
+
+
+if __name__ == "__main__":
+    main()
