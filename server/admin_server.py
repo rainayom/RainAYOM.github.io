@@ -363,6 +363,83 @@ def api_history(qs=None):
 _last_sample = ()
 
 
+# ---------------------------------------------------------------- 站点设置
+SETTINGS_FILE = BACKUP / "settings.json"
+DEFAULT_SETTINGS = {
+    "title": "知识库管理面板",
+    "site_base": "https://rainayom.github.io/",
+    "links": [
+        {"label": "服务器站点 :8000", "url": "http://192.168.7.130:8000/"},
+        {"label": "GitHub 仓库", "url": "https://github.com/rainayom/RainAYOM.github.io"},
+        {"label": "线上 Pages", "url": "https://rainayom.github.io/"},
+    ],
+    "range": 3600,
+    "refresh": 0,
+}
+
+
+def load_settings() -> dict:
+    d = json.loads(json.dumps(DEFAULT_SETTINGS))
+    try:
+        raw = json.loads(SETTINGS_FILE.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return d
+    if not isinstance(raw, dict):
+        return d
+    for k in ("title", "site_base"):
+        if isinstance(raw.get(k), str) and raw[k].strip():
+            d[k] = raw[k].strip()
+    if isinstance(raw.get("links"), list) and raw["links"]:
+        links = []
+        for it in raw["links"][:6]:
+            if isinstance(it, dict) and str(it.get("url", "")).startswith(("http://", "https://")):
+                links.append({"label": str(it.get("label") or it["url"])[:24], "url": str(it["url"])})
+        if links:
+            d["links"] = links
+    for k, allowed in (("range", (3600, 21600, 86400, 604800)), ("refresh", (0, 5, 30, 60))):
+        try:
+            v = int(raw.get(k, d[k]))
+        except (TypeError, ValueError):
+            v = d[k]
+        if v in allowed:
+            d[k] = v
+    return d
+
+
+def save_settings(data: dict) -> dict:
+    cur = load_settings()
+    title = str(data.get("title") or cur["title"]).strip()[:40] or cur["title"]
+    base = str(data.get("site_base") or cur["site_base"]).strip()
+    if not re.match(r"^https?://", base):
+        raise ValueError("站点根地址要以 http:// 或 https:// 开头")
+    if not base.endswith("/"):
+        base += "/"
+    links = []
+    for it in (data.get("links") or [])[:6]:
+        url = str((it or {}).get("url", "")).strip()
+        if not url:
+            continue
+        if not re.match(r"^https?://", url):
+            raise ValueError("入口地址要以 http:// 或 https:// 开头")
+        links.append({"label": (str(it.get("label") or url).strip())[:24], "url": url})
+    if not links:
+        raise ValueError("至少保留一个入口")
+    rng = int(data.get("range") or cur["range"])
+    if rng not in (3600, 21600, 86400, 604800):
+        rng = cur["range"]
+    ref = int(data.get("refresh") or 0)
+    if ref not in (0, 5, 30, 60):
+        ref = 0
+    cur.update({"title": title, "site_base": base, "links": links, "range": rng, "refresh": ref})
+    try:
+        tmp = SETTINGS_FILE.with_suffix(".tmp")
+        tmp.write_text(json.dumps(cur, ensure_ascii=False, indent=1), encoding="utf-8")
+        tmp.replace(SETTINGS_FILE)
+    except OSError as e:
+        raise ValueError(f"写入设置失败：{e}")
+    return {"ok": True, "settings": cur}
+
+
 def _hist_sampler():
     """后台定时采样，页面没开也能攒出曲线。"""
     while True:
@@ -755,7 +832,12 @@ class Handler(BaseHTTPRequestHandler):
         path = u.path
         try:
             if path in ("/", "/index.html"):
-                return self._send(200, ADMIN_HTML, "text/html; charset=utf-8")
+                html = ADMIN_HTML.replace(
+                    "__CFG_JSON__",
+                    json.dumps(load_settings(), ensure_ascii=True).replace("</", "<\\/"))
+                return self._send(200, html, "text/html; charset=utf-8")
+            if path == "/api/settings":
+                return self._json(json.loads(json.dumps(DEFAULT_SETTINGS)) if q.get("default") else load_settings())
             if path == "/api/status":
                 return self._json(api_status())
             if path == "/api/history":
@@ -816,6 +898,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(rename_tag(b.get("old", ""), b.get("new", "")))
             if u.path == "/api/backup":
                 return self._json(make_backup())
+            if u.path == "/api/settings":
+                return self._json(save_settings(b))
             if u.path == "/api/kb/new":
                 return self._json(kb_new(b.get("name", ""), b.get("title", "")))
             if u.path == "/api/kb/rename":
@@ -860,7 +944,7 @@ body[data-theme=light] .btn:hover{border-color:var(--acc)}
 body[data-theme=light] .toast{background:#fff}
 body[data-theme=light] select{background:#fff}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.55 -apple-system,"Segoe UI","Microsoft YaHei",sans-serif;zoom:1.3}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.55 -apple-system,"Segoe UI","Microsoft YaHei",sans-serif;zoom:.9}
 header{display:flex;align-items:center;gap:14px;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--panel);position:sticky;top:0;z-index:5}
 h1{font-size:15px;margin:0;font-weight:600}
 nav{display:flex;gap:4px;flex-wrap:wrap}
@@ -902,7 +986,21 @@ select{padding:5px 6px;border:1px solid var(--line);border-radius:6px;background
 select:hover,select:focus{border-color:var(--acc)}
 @keyframes sp{to{transform:rotate(360deg)}}
 .btn.icon.sp{animation:sp .7s linear infinite}
-#rtip{font-size:11.5px;color:var(--dim);min-width:58px;text-align:right}
+.btn.set{border-color:var(--acc);color:var(--acc);background:transparent}
+.btn.set:hover{background:rgba(79,140,255,.14);color:var(--acc)}
+body[data-theme=light] .btn.set{background:#fff}
+body[data-theme=light] .btn.set:hover{background:#eaf2ff}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:center;justify-content:center;z-index:70;padding:18px}
+.modal.show{display:flex}
+.mbox{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 18px;width:min(660px,96vw);max-height:88vh;overflow:auto;box-shadow:0 24px 60px rgba(0,0,0,.5)}
+.form{display:flex;flex-direction:column;gap:10px;margin-top:12px}
+.form label{font-size:12px;color:var(--dim);display:flex;flex-direction:column;gap:5px}
+.form input,.form select{background:var(--code);border:1px solid var(--line);border-radius:6px;padding:6px 8px;color:var(--fg);font-size:12.5px;width:100%}
+.form input:focus,.form select:focus{border-color:var(--acc);outline:none}
+body[data-theme=light] .form input,body[data-theme=light] .form select{background:#fff}
+.lrow{display:grid;grid-template-columns:150px 1fr 52px;gap:6px;align-items:center;margin-bottom:6px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media (max-width:620px){.lrow{grid-template-columns:1fr}.grid2{grid-template-columns:1fr}}
 .chart{color:var(--fg);margin-top:2px}
 .chart svg{display:block}
 .chips{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:10px}
@@ -946,7 +1044,7 @@ body[data-theme=light] .tmenu .it:hover{background:#eef2fa}
 .tmenu .cust input{background:var(--code);border:1px solid var(--line);border-radius:6px;padding:4px 6px;color:var(--fg);font-size:12px;width:100%}
 body[data-theme=light] .tmenu .cust input{background:#fff}
 .split{display:grid;grid-template-columns:minmax(220px,320px) 1fr;gap:12px}
-.list{max-height:calc(100vh / 1.3 - 210px);overflow:auto}
+.list{max-height:calc(100vh / .9 - 230px);overflow:auto}
 .list div{padding:5px 8px;border-radius:5px;cursor:pointer;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .list div:hover{background:#1c2029}
 .list div.on{background:#233;color:#fff}
@@ -955,7 +1053,7 @@ body[data-theme=light] .tmenu .cust input{background:#fff}
 .toast.show{opacity:1}
 .hide{display:none}
 </style></head><body>
-<header><h1>知识库管理面板</h1>
+<header><h1 id="ptitle">知识库管理面板</h1>
 <nav id="nav"></nav>
 <div style="flex:1"></div>
 <div class="tbox">
@@ -977,12 +1075,15 @@ body[data-theme=light] .tmenu .cust input{background:#fff}
 <select id="refreshSel" title="自动刷新间隔">
 <option value="0">手动刷新</option><option value="5">5 秒</option><option value="30">30 秒</option><option value="60">1 分钟</option>
 </select>
+<button class="btn set" id="setBtn" title="设置入口地址等">⚙ 设置</button>
 <button class="btn" id="themeBtn" title="切换明暗">🌙</button>
 <span class="muted" id="clock" style="margin-left:8px"></span></header>
 <main id="view"></main>
 <div class="toast" id="toast"></div>
 <div class="banner" id="banner"><span class="ico" id="bIco">✓</span><span class="txt" id="bMsg"></span></div>
+<div class="modal" id="modal"></div>
 <script>
+const CFG=__CFG_JSON__;
 const TABS=[["overview","概览"],["docs","文档"],["tags","标签"],["kb","知识库"],["backup","备份"]];
 let TAB="overview", CUR=null;
 const $=s=>document.querySelector(s);
@@ -1009,6 +1110,16 @@ function applyUI(){
 function saveUI(){localStorage.setItem("kb_ui",JSON.stringify(UI));applyUI();}
 $("#themeBtn").onclick=()=>{UI.theme=(UI.theme==="light")?"dark":"light";saveUI();render();};
 applyUI();
+/* ---------------- 站点设置（存服务器，换浏览器/新部署都跟着走） ---------------- */
+function applyCfg(){
+  const t=CFG.title||"知识库管理面板";
+  const el=$("#ptitle");if(el)el.textContent=t;
+  document.title=t;
+  if(UI.range==null)UI.range=CFG.range||3600;
+  if(UI.refresh==null)UI.refresh=CFG.refresh||0;
+  const sel=$("#refreshSel");if(sel)sel.value=String(UI.refresh);
+}
+applyCfg();
 /* ---------------- 刷新 + 时间范围（Grafana 风格） ---------------- */
 let RT=null;
 function refreshLabel(){return UI.refresh>=60?"1 分钟":(UI.refresh||0)+" 秒"}
@@ -1065,7 +1176,55 @@ $("#tApply").onclick=()=>{
   if(TAB==="overview")vOverview();
 };
 syncRangeUI();
-function editDirty(){const ed=$("#ed");return TAB==="docs"&&ed&&!ed.disabled&&ed.value!==(window._saved||"")}
+/* ---------------- 设置弹窗 ---------------- */
+const RANGE_OPTS=[[3600,"近 1 小时"],[21600,"近 6 小时"],[86400,"近 24 小时"],[604800,"近 7 天"]];
+const REFRESH_OPTS=[[0,"手动刷新"],[5,"5 秒"],[30,"30 秒"],[60,"1 分钟"]];
+function lrowHtml(l){
+  l=l||{};
+  return `<div class="lrow"><input class="lbn" value="${esc(l.label||"")}" placeholder="名称" maxlength="24"><input class="lurl" value="${esc(l.url||"")}" placeholder="https://…"><button class="btn danger ldel" title="删除这个入口">✕</button></div>`;
+}
+function openSettings(cfg){
+  cfg=cfg||CFG;
+  const m=$("#modal");
+  m.innerHTML=`<div class="mbox">
+   <div class="spread"><h3 style="margin:0">设置</h3><button class="btn" id="mX" title="关闭">✕</button></div>
+   <div class="form">
+    <label>面板标题<input id="sTitle" value="${esc(cfg.title||"")}" maxlength="40"></label>
+    <label>线上站点根地址（「线上预览」跳转用，需以 / 结尾）<input id="sBase" value="${esc(cfg.site_base||"")}" placeholder="https://xxx.github.io/"></label>
+    <div class="row" style="margin-top:4px"><b style="font-size:12.5px">入口按钮</b><span class="muted">显示在概览页顶部，最多 6 个</span></div>
+    <div id="sLinks">${(cfg.links||[]).map(lrowHtml).join("")}</div>
+    <div class="row"><button class="btn" id="sAdd">＋ 添加入口</button></div>
+    <div class="grid2">
+     <label>默认时间范围<select id="sRange">${RANGE_OPTS.map(([v,n])=>`<option value="${v}"${v===cfg.range?" selected":""}>${n}</option>`).join("")}</select></label>
+     <label>默认自动刷新<select id="sRefresh">${REFRESH_OPTS.map(([v,n])=>`<option value="${v}"${v===cfg.refresh?" selected":""}>${n}</option>`).join("")}</select></label>
+    </div>
+    <div class="hint">保存后写入服务器 <code>backup/admin/settings.json</code>，换电脑或重新部署都沿用这套配置。</div>
+   </div>
+   <div class="row" style="margin-top:14px;justify-content:flex-end">
+    <button class="btn" id="sReset">恢复默认</button><button class="btn pri" id="sSave">保存设置</button></div>
+  </div>`;
+  m.classList.add("show");
+  $("#mX").onclick=closeSettings;
+  $("#sAdd").onclick=()=>{const box=$("#sLinks");if(box.children.length>=6)return toast("最多 6 个入口");box.insertAdjacentHTML("beforeend",lrowHtml({}));};
+  $("#sLinks").onclick=e=>{if(e.target.classList.contains("ldel")){if($("#sLinks").children.length<=1)return toast("至少保留一个入口");e.target.closest(".lrow").remove();}};
+  $("#sReset").onclick=async()=>{try{const d=await api("/api/settings?default=1");openSettings(d);toast("已填入默认值，确认后点保存")}catch(e){toast(e.message)}};
+  $("#sSave").onclick=async()=>{
+    const links=[...$("#sLinks").querySelectorAll(".lrow")].map(r=>({
+      label:r.querySelector(".lbn").value.trim(),url:r.querySelector(".lurl").value.trim()})).filter(l=>l.url);
+    try{
+      const r=await api("/api/settings",{method:"POST",body:JSON.stringify({
+        title:$("#sTitle").value,site_base:$("#sBase").value,links,
+        range:Number($("#sRange").value),refresh:Number($("#sRefresh").value)})});
+      CFG=r.settings;UI.range=CFG.range;UI.refresh=CFG.refresh;
+      saveUI();applyCfg();syncRangeUI();syncRefresh();
+      closeSettings();banner("ok","设置已保存并生效");
+      if(TAB==="overview")vOverview();else render();
+    }catch(e){banner("bad","保存失败："+e.message)}
+  };
+}
+function closeSettings(){const m=$("#modal");m.classList.remove("show");m.innerHTML="";}
+$("#setBtn").onclick=()=>openSettings();
+$("#modal").addEventListener("click",e=>{if(e.target.id==="modal")closeSettings()});const ed=$("#ed");return TAB==="docs"&&ed&&!ed.disabled&&ed.value!==(window._saved||"")}
 async function doRefresh(auto){
   if(TAB!=="overview"||window._pushing)return;
   const b=$("#refreshBtn");if(b)b.classList.add("sp");
@@ -1090,7 +1249,8 @@ function siteUrl(p){
   let s=p.replace(/\.md$/,"");
   if(s.endsWith("/index"))s=s.slice(0,-6); else if(s==="index")s="";
   const parts=s.split("/").filter(Boolean).map(encodeURIComponent).join("/");
-  return "https://rainayom.github.io/latest/"+(parts?parts+"/":"");
+  const base=CFG.site_base||"https://rainayom.github.io/";
+  return base+"latest/"+(parts?parts+"/":"");
 }
 async function api(p,opt){const r=await fetch(p,{headers:{"Content-Type":"application/json"},...opt});
  if(!r.ok){let e={};try{e=await r.json()}catch{};throw new Error(e.error||r.status+" "+r.statusText)}
@@ -1155,11 +1315,10 @@ async function vOverview(){
  const memp=(H0.mem_pct||0).toFixed(0);
  const chips=d.services.map(s=>`<span class="chip"><span class="dot ${s.ok?"ok":"bad"}"></span>${esc(s.name.replace(/\.(service|timer)$/,""))}<span style="margin-left:5px">${esc(s.active)}</span></span>`).join("");
  const bar=v=>`<i style="width:${Math.max(0,Math.min(100,v))}%"></i>`;
+ const linkHtml=(CFG.links||[]).map(l=>`<a class="btn" href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.label)}</a>`).join("");
  $("#view").innerHTML=`
  <div class="row" style="margin-bottom:10px">
-  <a class="btn" href="http://192.168.7.130:8000/" target="_blank" rel="noopener">🖥 服务器站点 :8000</a>
-  <a class="btn" href="https://github.com/rainayom/RainAYOM.github.io" target="_blank" rel="noopener">🐙 GitHub 仓库</a>
-  <a class="btn" href="https://rainayom.github.io/" target="_blank" rel="noopener">🌐 线上 Pages</a>
+  ${linkHtml}
   <span style="flex:1"></span>
   <span class="muted">时间范围：${esc(rangeLabel())} · ${P.length} 个采样点</span>
  </div>
