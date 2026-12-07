@@ -623,6 +623,7 @@ def gh_status() -> dict:
         "branch": head if rc2 == 0 else "",
         "last_tag": tag if rc3 == 0 else "",
         "site_url": g.get("pages_url", ""),
+        "assets": gh_assets(),
     }
 
 
@@ -1823,7 +1824,11 @@ function drawGh(){
     </div>
     <label>更新说明<textarea id="gBody" rows="6" style="background:var(--code);border:1px solid var(--line);border-radius:6px;padding:8px;color:var(--fg);font-size:12.5px;font-family:inherit" placeholder="## 变更&#10;- 管理面板新增发布向导"></textarea></label>
     <label style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="gPre" style="width:auto"> 标记为预发布（prerelease）</label>
-    <div class="hint">创建后到 Releases 页面即可看到；附件的文件名保持 <code>.tar.gz</code> 结尾。</div>
+    ${(GH&&GH.assets&&GH.assets.length)?`<label>随版本上传的离线包（packaging/out/）
+      <div style="display:flex;flex-direction:column;gap:5px;margin-top:2px">
+      ${GH.assets.map(a=>`<label style="flex-direction:row;align-items:center;gap:7px;font-size:12px;color:var(--fg)"><input type="checkbox" class="gAsset" value="${esc(a)}" checked style="width:auto">${esc(a)}</label>`).join("")}
+      </div></label>`:`<div class="muted">服务器上暂无打包产物（packaging/out/*.tar.gz），只建 Release 不上传附件。</div>`}
+    <div class="hint">创建后到 Releases 页面即可看到；附件文件名保持 <code>.tar.gz</code> 结尾。</div>
    </div>
    ${GHRES?`<div class="hint" style="margin-top:10px;${GHRES.ok?"":"border-left-color:#d64545"}">${esc(GHRES.msg||"")}${GHRES.html_url?` · <a href="${esc(GHRES.html_url)}" target="_blank" rel="noopener">查看 Release ↗</a>`:""}${(GHRES.assets||[]).map(a=>`<div>${esc(a)}</div>`).join("")}</div>`:""}`;
   m.innerHTML=`<div class="mbox" style="width:min(700px,96vw)">
@@ -1878,7 +1883,8 @@ function drawGh(){
       if(GHSTEP===3){banner("ok","Pages 参数已就绪，可以进入第 4 步创建 Release");GHSTEP=4;drawGh();return;}
       const r=await api("/api/gh/release",{method:"POST",body:JSON.stringify({
         tag:$("#gTag").value.trim(),name:$("#gName").value.trim(),body:$("#gBody").value,
-        prerelease:$("#gPre").checked})});
+        prerelease:$("#gPre").checked,
+        assets:[...document.querySelectorAll(".gAsset:checked")].map(x=>x.value)})});
       GHRES=r;banner(r.ok?"ok":"bad",r.msg||"已提交");drawGh();
       if(r.ok&&TAB==="overview")vOverview();
     }catch(e){banner("bad","操作失败："+e.message)}
