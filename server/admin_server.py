@@ -509,9 +509,21 @@ DEFAULT_SETTINGS = {
         {"label": "GitHub 仓库", "url": "https://github.com/rainayom/RainAYOM.github.io"},
         {"label": "线上 Pages", "url": "https://rainayom.github.io/"},
     ],
-    "range": 3600,
+    "range": 21600,
     "refresh": 0,
     "github": json.loads(json.dumps(DEFAULT_GITHUB)),
+    "custom": [],
+}
+# 自定义指标允许的数据源：历史点字段 → 含义
+CUSTOM_KEYS = {
+    "b": "文档整体占用（字节）",
+    "i": "引用图片占用（字节）",
+    "x": "正文占用（字节）",
+    "d": "文档篇数",
+    "s": "在线服务数",
+    "u": "磁盘使用率（%）",
+    "c": "CPU 使用率（%）",
+    "m": "内存使用率（%）",
 }
 
 
@@ -549,7 +561,32 @@ def load_settings() -> dict:
             if isinstance(raw["github"].get(k), str) and raw["github"][k].strip():
                 g[k] = raw["github"][k].strip()[:200]
         d["github"] = g
+    if isinstance(raw.get("custom"), list):
+        d["custom"] = _clean_custom(raw["custom"])
     return d
+
+
+def _clean_custom(items) -> list:
+    out = []
+    for it in (items or [])[:4]:
+        if not isinstance(it, dict):
+            continue
+        key = str(it.get("key", "")).strip()
+        if key not in CUSTOM_KEYS:
+            continue
+        try:
+            div = int(it.get("div", 1))
+            dec = int(it.get("dec", 1))
+        except (TypeError, ValueError):
+            div, dec = 1, 1
+        if div not in (1, 1048576, 1073741824):
+            div = 1
+        out.append({"label": str(it.get("label") or CUSTOM_KEYS[key])[:16],
+                    "key": key,
+                    "unit": str(it.get("unit") or "")[:8],
+                    "div": div,
+                    "dec": max(0, min(3, dec))})
+    return out
 
 
 def save_settings(data: dict) -> dict:
@@ -576,7 +613,9 @@ def save_settings(data: dict) -> dict:
     ref = int(data.get("refresh") or 0)
     if ref not in (0, 5, 30, 60):
         ref = 0
-    cur.update({"title": title, "site_base": base, "links": links, "range": rng, "refresh": ref})
+    custom = _clean_custom(data.get("custom", cur.get("custom", [])))
+    cur.update({"title": title, "site_base": base, "links": links, "range": rng,
+                "refresh": ref, "custom": custom})
     try:
         tmp = SETTINGS_FILE.with_suffix(".tmp")
         tmp.write_text(json.dumps(cur, ensure_ascii=False, indent=1), encoding="utf-8")
@@ -1437,12 +1476,18 @@ body[data-theme=light] .btn.set:hover{background:#eaf2ff}
 body[data-theme=light] .form input,body[data-theme=light] .form select{background:#fff}
 .lrow{display:grid;grid-template-columns:150px 1fr 52px;gap:6px;align-items:center;margin-bottom:6px}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.crow{display:grid;grid-template-columns:1fr 1.35fr 68px 92px 62px 34px;gap:6px;align-items:center;margin-bottom:6px}
+.crow input,.crow select{background:var(--code);border:1px solid var(--line);border-radius:6px;padding:6px 7px;color:var(--fg);font-size:12px;min-width:0}
+body[data-theme=light] .crow input,body[data-theme=light] .crow select{background:#fff}
+@media (max-width:760px){.crow{grid-template-columns:1fr 1fr}}
 @media (max-width:620px){.lrow{grid-template-columns:1fr}.grid2{grid-template-columns:1fr}}
 .chart{color:var(--fg);margin-top:2px;position:relative}
 .chart svg{display:block}
 .ctip{position:absolute;pointer-events:none;display:none;z-index:4;padding:6px 9px;border-radius:7px;
- background:var(--panel);border:1px solid var(--line);box-shadow:0 8px 24px rgba(0,0,0,.45);
- font-size:11.5px;line-height:1.6;white-space:nowrap;color:var(--fg)}
+ background:rgba(24,28,36,.62);border:1px solid rgba(255,255,255,.18);box-shadow:0 8px 24px rgba(0,0,0,.28);
+ backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);
+ font-size:11.5px;line-height:1.6;white-space:nowrap;color:#fff}
+body[data-theme=light] .ctip{background:rgba(255,255,255,.68);color:#1a1a1a;border-color:rgba(0,0,0,.14)}
 .ctip b{display:block;font-size:11px;color:var(--dim);font-weight:500;margin-bottom:2px}
 .ctip i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px;vertical-align:0}
 .fh{font-size:11.5px;color:var(--dim);line-height:1.6;margin:-2px 0 4px}
@@ -1451,6 +1496,25 @@ body[data-theme=light] .form input,body[data-theme=light] .form select{backgroun
 .plrow{border-bottom:1px solid var(--line);padding:9px 2px}
 .plrow b{font-size:12.5px}
 .plog{margin:5px 0 0;font-size:11.5px;line-height:1.6;color:var(--dim);white-space:pre-wrap;max-height:104px;overflow:hidden}
+/* 可折叠分区 */
+.sect{margin-top:12px}
+.sect .secthead{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.sect .secthead b{font-size:13px;letter-spacing:.2px}
+.sect .secthead .line{flex:1;height:1px;background:var(--line)}
+.sect.collapsed .sectbody{display:none}
+.foldb{font-size:11.5px;padding:2px 9px;line-height:1.7}
+/* 卡片放大 */
+.card{position:relative}
+.zoomBtn{position:absolute;right:8px;top:8px;font-size:12px;line-height:1;padding:4px 7px;opacity:.65}
+.zoomBtn:hover{opacity:1}
+.card.zoomed{position:fixed;inset:14px;z-index:85;margin:0;max-height:none;overflow:auto;
+ box-shadow:0 30px 80px rgba(0,0,0,.6);border-color:var(--acc)}
+.card.zoomed .zoomBtn{opacity:1}
+.card.zoomed pre.log{max-height:none}
+.card.zoomed .chart{margin-top:10px}
+.card.zoomed .chips{font-size:13px;gap:8px 22px}
+.zoombg{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:84;display:none}
+.zoombg.show{display:block}
 .chips{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:10px}
 .chip{font-size:12px;color:var(--dim);display:flex;align-items:center}
 pre.log{max-height:360px;font-size:13px;line-height:1.7}
@@ -1567,6 +1631,7 @@ body[data-theme=light] .tmenu .cust input{background:#fff}
 <span class="muted" id="clock" style="margin-left:8px"></span></header>
 <main id="view"></main>
 <div class="toast" id="toast"></div>
+<div class="zoombg" id="zoombg"></div>
 <div class="banner" id="banner"><span class="ico" id="bIco">✓</span><span class="txt" id="bMsg"></span></div>
 <div class="modal" id="modal"></div>
 <script>
@@ -1613,6 +1678,8 @@ function applyCfg(){
   const el=$("#ptitle");if(el)el.textContent=t;
   document.title=t;
   if(UI.range==null)UI.range=CFG.range||3600;
+  /* 管理员改了默认时间范围，所有人跟着切一次；之后各自的临时选择仍然保留 */
+  if(CFG.range&&UI.defRange!==CFG.range){UI.range=CFG.range;UI.defRange=CFG.range;UI.rf=0;UI.rt=0;}
   if(UI.refresh==null)UI.refresh=CFG.refresh||0;
   const sel=$("#refreshSel");if(sel)sel.value=String(UI.refresh);
 }
@@ -1680,6 +1747,20 @@ function lrowHtml(l){
   l=l||{};
   return `<div class="lrow"><input class="lbn" value="${esc(l.label||"")}" placeholder="名称" maxlength="24"><input class="lurl" value="${esc(l.url||"")}" placeholder="https://…"><button class="btn danger ldel" title="删除这个入口">✕</button></div>`;
 }
+/* 自定义指标：数据源 + 单位换算 + 小数位 */
+const CUSTOM_SRC=[["b","文档整体占用（字节）"],["i","引用图片占用（字节）"],["x","正文占用（字节）"],
+ ["d","文档篇数"],["s","在线服务数"],["u","磁盘使用率 %"],["c","CPU 使用率 %"],["m","内存使用率 %"]];
+const CUSTOM_DIV=[[1,"不换算"],[1048576,"÷1 MB"],[1073741824,"÷1 GB"]];
+function crowHtml(c){
+  c=c||{};const key=c.key||"b";
+  return `<div class="crow">
+   <input class="clb" value="${esc(c.label||"")}" placeholder="指标名称" maxlength="16">
+   <select class="ckey">${CUSTOM_SRC.map(([v,n])=>`<option value="${v}"${v===key?" selected":""}>${n}</option>`).join("")}</select>
+   <input class="cunit" value="${esc(c.unit||"")}" placeholder="单位" maxlength="8">
+   <select class="cdiv">${CUSTOM_DIV.map(([v,n])=>`<option value="${v}"${v===Number(c.div||1)?" selected":""}>${n}</option>`).join("")}</select>
+   <input class="cdec" type="number" min="0" max="3" value="${c.dec==null?1:c.dec}">
+   <button class="btn danger cdel" title="删除这个指标">✕</button></div>`;
+}
 function openSettings(cfg){
   cfg=cfg||CFG;
   const m=$("#modal");
@@ -1710,6 +1791,11 @@ function openSettings(cfg){
     </div>
     <label>SSH 私钥路径<input id="sGk" value="${esc(g.ssh_key||"")}" placeholder="/var/lib/mkdocs/.ssh/github_deploy2"></label>
     <label>GitHub Token（只写不读，留空表示不修改）<input id="sGt" type="password" placeholder="已配置则这里显示为空"></label>`})()}
+    <div class="row" style="margin-top:10px;padding-top:10px;border-top:1px solid var(--line)">
+     <b style="font-size:12.5px">自定义指标</b><span class="muted">画在概览的「自定义指标」卡里</span></div>
+    <div class="fh">「单位」只是显示文字；<b>÷1 MB</b> 把字节换算成 MB 再画；小数位同时作用于纵轴刻度与悬停读数。</div>
+    <div id="sCus">${((cfg.custom)||[]).map(crowHtml).join("")}</div>
+    <div class="row"><button class="btn" id="sCusAdd" type="button">＋ 添加指标</button><span class="muted">最多 4 条</span></div>
     <div class="hint">保存后写入服务器 settings.json；Token 单独存 <code>backup/admin/gh_token</code>（600 权限），页面上永远不会回显。</div>
    </div>
    <div class="row" style="margin-top:14px;justify-content:flex-end">
@@ -1720,13 +1806,23 @@ function openSettings(cfg){
   const wiz=$("#sGhWiz");if(wiz)wiz.onclick=()=>openGh();
   $("#sAdd").onclick=()=>{const box=$("#sLinks");if(box.children.length>=6)return toast("最多 6 个入口");box.insertAdjacentHTML("beforeend",lrowHtml({}));};
   $("#sLinks").onclick=e=>{if(e.target.classList.contains("ldel")){if($("#sLinks").children.length<=1)return toast("至少保留一个入口");e.target.closest(".lrow").remove();}};
+  const cusAdd=$("#sCusAdd");
+  if(cusAdd)cusAdd.onclick=()=>{const box=$("#sCus");if(box.children.length>=4)return toast("最多 4 条自定义指标");box.insertAdjacentHTML("beforeend",crowHtml({}));};
+  const cusBox=$("#sCus");
+  if(cusBox)cusBox.onclick=e=>{if(e.target.classList.contains("cdel"))e.target.closest(".crow").remove();};
   $("#sReset").onclick=async()=>{try{const d=await api("/api/settings?default=1");openSettings(d);toast("已填入默认值，确认后点保存")}catch(e){toast(e.message)}};
   $("#sSave").onclick=async()=>{
     const links=[...$("#sLinks").querySelectorAll(".lrow")].map(r=>({
       label:r.querySelector(".lbn").value.trim(),url:r.querySelector(".lurl").value.trim()})).filter(l=>l.url);
+    const custom=[...$("#sCus").querySelectorAll(".crow")].map(r=>({
+      label:r.querySelector(".clb").value.trim(),
+      key:r.querySelector(".ckey").value,
+      unit:r.querySelector(".cunit").value.trim(),
+      div:Number(r.querySelector(".cdiv").value)||1,
+      dec:Math.max(0,Math.min(3,Number(r.querySelector(".cdec").value)||0))})).filter(c=>c.label);
     try{
       const r=await api("/api/settings",{method:"POST",body:JSON.stringify({
-        title:$("#sTitle").value,site_base:$("#sBase").value,links,
+        title:$("#sTitle").value,site_base:$("#sBase").value,links,custom,
         range:Number($("#sRange").value),refresh:Number($("#sRefresh").value)})});
       CFG=r.settings;UI.range=CFG.range;UI.refresh=CFG.refresh;
       /* GitHub 段单独走 /api/gh/config（token 要写文件、校验更严） */
@@ -2077,13 +2173,17 @@ function drawChart(host,series,opt){
  const ts=pts.map(p=>p.t),t0=Math.min(...ts),t1=Math.max(...ts);
  const X=t=>P.l+(t-t0)/((t1-t0)||1)*iw,Y=v=>P.t+ih-(v-min)/(max-min)*ih;
  const hhmm=t=>new Date(t*1000).toLocaleTimeString("zh-CN",{hour:"2-digit",minute:"2-digit",hour12:false});
+ const spanH=(t1-t0)/3600;
+ const tickTxt=t=>spanH>6
+   ?`${String(new Date(t*1000).getMonth()+1).padStart(2,"0")}-${String(new Date(t*1000).getDate()).padStart(2,"0")} ${hhmm(t)}`
+   :hhmm(t);
  const fullTime=t=>new Date(t*1000).toLocaleString("zh-CN",{month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:false});
  let s=`<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}">`;
  for(let i=0;i<=3;i++){const y=P.t+ih*i/3,v=max-(max-min)*i/3;
   s+=`<line x1="${P.l}" y1="${y.toFixed(1)}" x2="${W-P.r}" y2="${y.toFixed(1)}" stroke="currentColor" stroke-opacity=".10"/>`;
   s+=`<text x="${P.l-8}" y="${(y+3.5).toFixed(1)}" text-anchor="end" font-size="10" fill="currentColor" fill-opacity=".5">${opt.fmt?opt.fmt(v):v.toFixed(0)}</text>`}
  [[t0,0,"start"],[(t0+t1)/2,.5,"middle"],[t1,1,"end"]].forEach(([t,f,an])=>{
-  s+=`<text x="${(P.l+f*iw).toFixed(1)}" y="${H-4}" text-anchor="${an}" font-size="10" fill="currentColor" fill-opacity=".5">${hhmm(t)}</text>`});
+  s+=`<text x="${(P.l+f*iw).toFixed(1)}" y="${H-4}" text-anchor="${an}" font-size="10" fill="currentColor" fill-opacity=".5">${tickTxt(t)}</text>`});
  series.forEach(se=>{
   const col=se.color||acc;
   const d=se.pts.map((p,i)=>(i?"L":"M")+X(p.t).toFixed(1)+" "+Y(p.v).toFixed(1)).join(" ");
@@ -2099,6 +2199,8 @@ function drawChart(host,series,opt){
   s+='<div class="legend">'+series.map(se=>`<span><i style="background:${se.color||acc}"></i>${esc(se.name||"")}</span>`).join("")+"</div>";
  }
  host.innerHTML=s;
+ host._series=series;host._opt=opt;   /* 放大/缩小时按这份数据重画 */
+ if(host._h0==null)host._h0=opt.h||150;
  /* 悬停读数：竖线 + 每条曲线最近点 + 浮层（时间与具体数值） */
  const svg=host.querySelector("svg"),g=host.querySelector(".hxg"),rect=host.querySelector(".hxr");
  if(!svg||!g||!rect)return;
@@ -2135,11 +2237,53 @@ function drawChart(host,series,opt){
  rect.addEventListener("mouseleave",()=>{g.style.display="none";tip.style.display="none"});
 }
 let RZ=null;
+/* 折叠 / 放大：统一事件代理，重渲染后依然有效 */
+function redrawCharts(root,big){
+  (root||document).querySelectorAll(".chart").forEach(h=>{
+    if(!h._series)return;
+    const opt={...(h._opt||{})};
+    opt.h=big?Math.max(280,Math.min(560,Math.round(window.innerHeight*0.55))):(h._h0||150);
+    drawChart(h,h._series,opt);
+  });
+}
+function closeZoom(){
+  document.querySelectorAll(".card.zoomed").forEach(c=>{
+    c.classList.remove("zoomed");
+    const b=c.querySelector(".zoomBtn");if(b)b.textContent="⛶";
+    redrawCharts(c,false);
+  });
+  const bg=$("#zoombg");if(bg)bg.classList.remove("show");
+}
+document.addEventListener("click",e=>{
+  const fb=e.target.closest(".foldb");
+  if(fb){
+    const sec=fb.closest(".sect"),k=sec.dataset.k,col=sec.classList.toggle("collapsed");
+    UI.folds=UI.folds||{};UI.folds[k]=col?1:0;saveUI();
+    fb.textContent=col?"展开":"收起";
+    if(!col)requestAnimationFrame(()=>redrawCharts(sec));
+    return;
+  }
+  const zb=e.target.closest(".zoomBtn");
+  if(zb){
+    const card=zb.closest(".card"),was=card.classList.contains("zoomed");
+    closeZoom();
+    if(!was){
+      card.classList.add("zoomed");
+      const bg=$("#zoombg");if(bg)bg.classList.add("show");
+      zb.textContent="✕";
+      requestAnimationFrame(()=>redrawCharts(card,true));
+    }
+    return;
+  }
+  if(e.target.id==="zoombg")closeZoom();
+});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")closeZoom()});
 window.addEventListener("resize",()=>{clearTimeout(RZ);RZ=setTimeout(()=>{
  if(TAB==="overview"&&window._ovData){const o=window._ovData;
   drawChart($("#cSvc"),o.svc,{zero:true,h:150,fmt:v=>v.toFixed(0)});
   drawChart($("#cRes"),o.res,{zero:true,h:150,fmt:v=>v.toFixed(0)});
-  drawChart($("#cDoc"),o.doc,{zero:true,h:150,fmt:v=>v.toFixed(0)})}},200)});
+  drawChart($("#cDoc"),o.doc,{zero:true,h:150,fmt:v=>v.toFixed(0)});
+  if($("#cCus")&&o.cus&&o.cus.length)drawChart($("#cCus"),o.cus,{zero:true,h:150,fmt:v=>v.toFixed(0)})}},200)});
 
 async function vOverview(){
  if(!window.SILENT)$("#view").innerHTML='<div class="muted">加载中…</div>';
@@ -2153,16 +2297,22 @@ async function vOverview(){
  const okCnt=d.services.filter(s=>s.ok).length;
  const cpu=H0.cpu==null?"-":H0.cpu.toFixed(0)+"%";
  const memp=(H0.mem_pct||0).toFixed(0);
- const chips=d.services.map(s=>`<span class="chip" title="${esc(s.name)}"><span class="dot ${s.ok?"ok":"bad"}"></span>${esc(svcName(s.name))}<span style="margin-left:5px">${esc(s.active)}</span></span>`).join("");
+ const chips=d.services.map(s=>`<span class="chip" title="${esc(s.name)}"><span class="dot ${s.ok?"ok":"bad"}"></span>${esc(svcName(s.name))}<span class="muted" style="margin-left:5px">${esc(s.name)}</span><span style="margin-left:5px">${esc(s.active)}</span></span>`).join("");
  const bar=v=>`<i style="width:${Math.max(0,Math.min(100,v))}%"></i>`;
  const linkHtml=(CFG.links||[]).map(l=>`<a class="btn" href="${esc(l.url)}" target="_blank" rel="noopener">${linkIcon(l.url,l.label)}${esc(l.label)}</a>`).join("");
+ const folded=k=>!!(UI.folds&&UI.folds[k]);
+ const foldS=(k,title,body,extra="")=>`<section class="sect ${folded(k)?"collapsed":""}" data-k="${k}">
+   <div class="secthead"><b>${title}</b>${extra}<span class="line"></span>
+    <button class="btn mini foldb" data-k="${k}">${folded(k)?"展开":"收起"}</button></div>
+   <div class="sectbody">${body}</div></section>`;
+ const zoomBtn=`<button class="btn zoomBtn" title="放大查看（Esc 退出）">⛶</button>`;
  $("#view").innerHTML=`
  <div class="row" style="margin-bottom:10px">
   ${linkHtml}
   <span style="flex:1"></span>
   <span class="muted">时间范围：${esc(rangeLabel())} · ${P.length} 个采样点</span>
  </div>
- <div class="grid">
+ ${foldS("kpi","关键指标",`<div class="grid">
   <div class="card"><h3>文档总数</h3><div class="kpi">${d.docs.files}</div><div class="muted">约 ${(d.docs.words/10000).toFixed(1)} 万字 · 最近更新 ${esc(d.docs.newest)}</div></div>
   <div class="card"><h3>推送状态</h3><div class="kpi" style="color:${push?"var(--ok)":"var(--warn)"}">${push?"已同步":"待推送"}</div>
     <div class="muted">本地改动 ${d.git.changed} 个 · 领先 ${esc(d.git.ahead)} / 落后 ${esc(d.git.behind)}</div></div>
@@ -2170,39 +2320,45 @@ async function vOverview(){
     <div class="muted">下次 ${esc(d.autopush.timer_next)}</div></div>
   <div class="card"><h3>当前版本</h3><div class="kpi">${esc(d.git.tag||"-")}</div>
     <div class="muted">mike：${esc((d.mike||[]).join(" · ")||"-")}</div></div>
- </div>
- <div class="card" style="margin-top:12px">
-  <div class="spread"><h3 style="margin:0">服务器状态</h3>
-   <span class="muted">${esc(H0.ip||"-")}${H0.host?" · "+esc(H0.host):""} · 已运行 ${esc(H0.uptime||"-")} · 负载 ${esc(H0.load1??"-")} / ${esc(H0.load5??"-")} / ${esc(H0.load15??"-")}</span></div>
+ </div>`)}
+ ${foldS("host","服务器状态",`<div class="card">
+  <div class="spread"><h3 style="margin:0">${esc(H0.ip||"-")}${H0.host?" · "+esc(H0.host):""}</h3>
+   <span class="muted">已运行 ${esc(H0.uptime||"-")} · 负载 ${esc(H0.load1??"-")} / ${esc(H0.load5??"-")} / ${esc(H0.load15??"-")}</span></div>
   <div class="metrics">
    <div class="m"><b>CPU 使用率</b><span>${cpu}</span><i class="bar">${bar(H0.cpu||0)}</i></div>
    <div class="m"><b>内存</b><span>${memp}%</span><em>${fmtB(H0.mem_used||0)} / ${fmtB(H0.mem_total||0)}</em><i class="bar">${bar(H0.mem_pct||0)}</i></div>
    <div class="m"><b>磁盘 ${esc(d.disk.mount||"")}</b><span>${esc(d.disk.pct||"-")}</span><em>剩 ${esc(d.disk.avail||"-")}</em><i class="bar">${bar(parseFloat(d.disk.pct)||0)}</i></div>
    <div class="m"><b>服务</b><span>${okCnt}/${d.services.length}</span><em>在线单元</em><i class="bar">${bar(okCnt/d.services.length*100)}</i></div>
   </div>
- </div>
- <div class="grid" style="margin-top:12px;grid-template-columns:repeat(auto-fit,minmax(320px,1fr))">
-  <div class="card">
-   <div class="spread"><h3 style="margin:0">服务可用趋势</h3>
+ </div>`)}
+ ${foldS("charts","趋势图",`<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(320px,1fr))">
+  <div class="card">${zoomBtn}
+   <div class="spread" style="padding-right:34px"><h3 style="margin:0">服务可用趋势</h3>
     <span class="muted">${okCnt}/${d.services.length} 在线</span></div>
    <div class="chart" id="cSvc"></div>
    <div class="chips">${chips}</div>
    ${d.failed_units.length?`<div class="muted" style="margin-top:8px;color:#d14343">失败单元：${esc(d.failed_units.join(", "))}</div>`:""}
   </div>
-  <div class="card">
-   <div class="spread"><h3 style="margin:0">资源占用趋势</h3>
+  <div class="card">${zoomBtn}
+   <div class="spread" style="padding-right:34px"><h3 style="margin:0">资源占用趋势</h3>
     <span class="muted">${esc(H0.ip||"-")} · CPU ${cpu} · 内存 ${memp}%</span></div>
    <div class="chart" id="cRes"></div>
   </div>
-  <div class="card">
-   <div class="spread"><h3 style="margin:0">文档占用趋势</h3>
+  <div class="card">${zoomBtn}
+   <div class="spread" style="padding-right:34px"><h3 style="margin:0">文档占用趋势</h3>
     <span class="muted">${d.docs.files} 篇 · 图 ${d.docs.images||0} 张 · 共 ${fmtB(d.docs.bytes||0)}</span></div>
    <div class="chart" id="cDoc"></div>
    <div class="muted" style="margin-top:6px">整体 ${fmtB(d.docs.bytes||0)} = 正文 ${fmtB(d.docs.md_bytes||0)} + 引用图片 ${fmtB(d.docs.img_bytes||0)}；${GAP} 秒一点，滚动保留 7 天</div>
   </div>
- </div>
- <div class="card" style="margin-top:12px">
-  <div class="spread"><h3 style="margin:0">最近提交与自动发布日志</h3>
+  ${(CFG.custom&&CFG.custom.length)?`<div class="card">${zoomBtn}
+   <div class="spread" style="padding-right:34px"><h3 style="margin:0">自定义指标</h3>
+    <span class="muted">${CFG.custom.length} 条 · 在设置里改</span></div>
+   <div class="chart" id="cCus"></div>
+   <div class="muted" style="margin-top:6px">数据源与单位换算在「⚙ 设置 → 自定义指标」里配</div>
+  </div>`:""}
+ </div>`)}
+ ${foldS("log","推送与日志",`<div class="card">${zoomBtn}
+  <div class="spread" style="padding-right:34px"><h3 style="margin:0">最近提交与自动发布日志</h3>
    <span class="row" style="gap:8px"><span class="muted">HEAD ${esc(d.git.head)}</span>
     <button class="btn mini" id="btnPLog">历史推送日志</button></span></div>
   ${d.git.changed_files.length?`<div class="muted" style="margin-top:6px">改动：${esc(d.git.changed_files.slice(0,8).join("、"))}${d.git.changed>8?" …":""}</div>`:""}
@@ -2210,7 +2366,7 @@ async function vOverview(){
   <div class="row" style="margin-top:10px"><button class="btn pri" id="btnPush">立即推送发布</button>
    <span class="spin" id="pushSpin" style="display:none"></span>
    <span class="hint inline" id="pushTip">全量提交（含 server/）并构建发布，约 30 秒</span></div>
- </div>`;
+ </div>`)}`;
  const svcS=[{name:"在线服务",pts:P.map(p=>({t:p.t,v:p.s})),fmt:v=>v.toFixed(0)+" 个"}];
  const cpuPts=P.filter(p=>p.c!=null).map(p=>({t:p.t,v:p.c}));
  const memPts=P.filter(p=>p.m!=null).map(p=>({t:p.t,v:p.m}));
@@ -2224,11 +2380,17 @@ async function vOverview(){
    {name:"引用图片",color:"#f0a33a",pts:P.filter(p=>p.i!=null).map(p=>({t:p.t,v:mb(p.i)})),fmt:v=>v.toFixed(2)+" MB"},
    {name:"正文文档",color:"#37b26e",pts:P.filter(p=>p.x!=null).map(p=>({t:p.t,v:mb(p.x)})),fmt:v=>v.toFixed(2)+" MB"}
  ].filter(s=>s.pts.length);
- window._ovData={svc:svcS,res:resS,doc:docS};
+ const CUS_COLORS=["#4f8cff","#f0a33a","#37b26e","#9b6cf0"];
+ const cusS=(CFG.custom||[]).map((c,i)=>{
+   const pts=P.filter(p=>p[c.key]!=null).map(p=>({t:p.t,v:p[c.key]/(c.div||1)}));
+   return {name:c.label+(c.unit?" ("+c.unit+")":""),color:CUS_COLORS[i%4],pts,
+           fmt:v=>v.toFixed(c.dec||0)+(c.unit?" "+c.unit:"")};
+ }).filter(s=>s.pts.length);
  drawChart($("#cSvc"),svcS,{zero:true,h:150,fmt:v=>v.toFixed(0)});
  drawChart($("#cRes"),resS,{zero:true,h:150,fmt:v=>v.toFixed(0)});
  drawChart($("#cDoc"),docS,{zero:true,h:150,fmt:v=>v.toFixed(0)});
- window._ovData={svc:svcS,res:resS,doc:docS};
+ if($("#cCus")&&cusS.length)drawChart($("#cCus"),cusS,{zero:true,h:150,fmt:v=>v.toFixed(0)});
+ window._ovData={svc:svcS,res:resS,doc:docS,cus:cusS};
  const plb=$("#btnPLog");if(plb)plb.onclick=openPushLog;
  $("#btnPush").onclick=async()=>{
   const b=$("#btnPush"),sp=$("#pushSpin"),tip=$("#pushTip");
