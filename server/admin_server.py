@@ -139,14 +139,22 @@ def api_status():
 
     md_files = list(iter_md())
     total_words = 0
+    total_bytes = 0
     newest = 0.0
     for p in md_files:
         try:
-            t = p.read_text(encoding="utf-8", errors="ignore")
-            total_words += words_of(t)
-            newest = max(newest, p.stat().st_mtime)
+            st = p.stat()
+            total_bytes += st.st_size
+            newest = max(newest, st.st_mtime)
+            total_words += words_of(p.read_text(encoding="utf-8", errors="ignore"))
         except OSError:
             pass
+
+    ok_cnt = sum(1 for s in services if s["ok"])
+    global _last_sample
+    _last_sample = (len(md_files), total_bytes, ok_cnt, len(services),
+                    df_line[4] if len(df_line) > 4 else "0%")
+    hist_add(*_last_sample)
 
     return {
         "services": services,
@@ -162,7 +170,7 @@ def api_status():
                  "used": df_line[2] if len(df_line) > 2 else "",
                  "avail": df_line[3] if len(df_line) > 3 else "",
                  "pct": df_line[4] if len(df_line) > 4 else ""},
-        "docs": {"files": len(md_files), "words": total_words,
+        "docs": {"files": len(md_files), "words": total_words, "bytes": total_bytes,
                  "newest": time.strftime("%Y-%m-%d %H:%M", time.localtime(newest)) if newest else "-"},
     }
 
@@ -175,6 +183,52 @@ def _timer_next():
         if m:
             return m.group(1)
     return "-"
+
+
+# ---------------------------------------------------------------- 历史采样（折线图）
+HIST_FILE = BACKUP / "history.json"
+HIST_KEEP = 1440          # 最多保留 1440 点（每 60 秒一点 ≈ 24 小时）
+HIST_GAP = 55             # 相邻采样最小间隔（秒）
+_hist_lock = threading.Lock()
+
+
+def _hist_load() -> list[dict]:
+    try:
+        data = json.loads(HIST_FILE.read_text(encoding="utf-8"))
+        return [p for p in data if isinstance(p, dict) and "t" in p]
+    except (OSError, ValueError):
+        return []
+
+
+def hist_add(docs_files: int, docs_bytes: int, svc_ok: int, svc_total: int, disk_pct):
+    """按最小间隔追加一个采样点，返回全部点。"""
+    with _hist_lock:
+        pts = _hist_load()
+        now = int(time.time())
+        if pts and now - int(pts[-1].get("t", 0)) < HIST_GAP:
+            return pts
+        try:
+            pct = float(str(disk_pct).rstrip("%") or 0)
+        except ValueError:
+            pct = 0.0
+        pts.append({"t": now, "d": docs_files, "b": docs_bytes,
+                    "s": svc_ok, "n": svc_total, "u": round(pct, 1)})
+        pts = pts[-HIST_KEEP:]
+        try:
+            BASE_TMP = HIST_FILE.with_suffix(".tmp")
+            BASE_TMP.write_text(json.dumps(pts, separators=(",", ":")), encoding="utf-8")
+            BASE_TMP.replace(HIST_FILE)
+        except OSError:
+            pass
+        return pts
+
+
+def api_history():
+    return {"points": hist_add(*_last_sample) if _last_sample else _hist_load(),
+            "gap": HIST_GAP, "keep": HIST_KEEP}
+
+
+_last_sample = ()
 
 
 def api_docs(q=""):
@@ -550,6 +604,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(200, ADMIN_HTML, "text/html; charset=utf-8")
             if path == "/api/status":
                 return self._json(api_status())
+            if path == "/api/history":
+                return self._json(api_history())
             if path == "/api/docs":
                 return self._json(api_docs(q.get("q", [""])[0]))
             if path == "/api/doc":
@@ -650,7 +706,7 @@ body[data-theme=light] .btn:hover{border-color:var(--acc)}
 body[data-theme=light] .toast{background:#fff}
 body[data-theme=light] select{background:#fff}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.55 -apple-system,"Segoe UI","Microsoft YaHei",sans-serif}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.55 -apple-system,"Segoe UI","Microsoft YaHei",sans-serif;zoom:1.3}
 header{display:flex;align-items:center;gap:14px;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--panel);position:sticky;top:0;z-index:5}
 h1{font-size:15px;margin:0;font-weight:600}
 nav{display:flex;gap:4px;flex-wrap:wrap}
@@ -684,11 +740,16 @@ select:hover,select:focus{border-color:var(--acc)}
 @keyframes sp{to{transform:rotate(360deg)}}
 .btn.icon.sp{animation:sp .7s linear infinite}
 #rtip{font-size:11.5px;color:var(--dim);min-width:58px;text-align:right}
+.chart{color:var(--fg);margin-top:2px}
+.chart svg{display:block}
+.chips{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:10px}
+.chip{font-size:12px;color:var(--dim);display:flex;align-items:center}
+pre.log{max-height:360px;font-size:13px;line-height:1.7}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .spread{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .muted{color:var(--dim);font-size:12px}
 .split{display:grid;grid-template-columns:minmax(220px,320px) 1fr;gap:12px}
-.list{max-height:calc(100vh - 240px);overflow:auto}
+.list{max-height:calc(100vh / 1.3 - 210px);overflow:auto}
 .list div{padding:5px 8px;border-radius:5px;cursor:pointer;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .list div:hover{background:#1c2029}
 .list div.on{background:#233;color:#fff}
@@ -729,22 +790,27 @@ applyUI();
 let RT=null;
 function rtip(t){const e=$("#rtip");if(e)e.textContent=t||""}
 function refreshLabel(){return UI.refresh>=60?"1 分钟":(UI.refresh||0)+" 秒"}
-function setRefresh(sec){
-  UI.refresh=Number(sec)||0;localStorage.setItem("kb_ui",JSON.stringify(UI));
-  const sel=$("#refreshSel");if(sel)sel.value=String(UI.refresh);
+/* 刷新只服务概览页：其他页签隐藏控件并停掉定时器 */
+function syncRefresh(){
+  const on=TAB==="overview";
+  ["refreshBtn","refreshSel","rtip"].forEach(id=>{const e=$("#"+id);if(e)e.style.display=on?"":"none"});
   if(RT){clearInterval(RT);RT=null}
+  if(!on)return;
   if(UI.refresh>0){RT=setInterval(()=>doRefresh(true),UI.refresh*1000);rtip("自动 "+refreshLabel())}
   else rtip("手动");
 }
+function setRefresh(sec){
+  UI.refresh=Number(sec)||0;localStorage.setItem("kb_ui",JSON.stringify(UI));
+  const sel=$("#refreshSel");if(sel)sel.value=String(UI.refresh);
+  syncRefresh();
+}
 function editDirty(){const ed=$("#ed");return TAB==="docs"&&ed&&!ed.disabled&&ed.value!==(window._saved||"")}
 async function doRefresh(auto){
-  if(auto&&editDirty()){rtip("编辑中，已暂停");return}
+  if(TAB!=="overview")return;
   const b=$("#refreshBtn");if(b)b.classList.add("sp");
   window.SILENT=auto;
-  try{
-    if(TAB==="docs"&&typeof window._reloadDocs==="function")await window._reloadDocs();
-    else await render();
-  }catch(e){if(!auto)toast(e.message)}
+  try{ await vOverview(); }
+  catch(e){if(!auto)toast(e.message)}
   finally{
     window.SILENT=false;
     setTimeout(()=>{const x=$("#refreshBtn");if(x)x.classList.remove("sp")},420);
@@ -770,16 +836,52 @@ async function api(p,opt){const r=await fetch(p,{headers:{"Content-Type":"applic
  return r.headers.get("content-type").includes("json")?r.json():r.text();}
 function nav(){$("#nav").innerHTML=TABS.map(([k,t])=>`<button data-k="${k}" class="${k===TAB?"on":""}">${t}</button>`).join("");
  $("#nav").onclick=e=>{const k=e.target.dataset.k;if(k&&k!==TAB){TAB=k;nav();render();}};}
-function render(){nav();({overview:vOverview,docs:vDocs,tags:vTags,kb:vKb,backup:vBackup})[TAB]();}
+function render(){nav();syncRefresh();({overview:vOverview,docs:vDocs,tags:vTags,kb:vKb,backup:vBackup})[TAB]();}
 setInterval(()=>{$("#clock").textContent=new Date().toLocaleString("zh-CN",{hour12:false})},1000);
 
-/* ---------------- 概览 ---------------- */
+/* ---------------- 概览（唯一带刷新/自动刷新的页面） ---------------- */
+function fmtB(b){b=Number(b)||0;return b>=1048576?(b/1048576).toFixed(1)+" MB":b>=1024?(b/1024).toFixed(0)+" KB":b+" B"}
+function drawChart(host,series,opt){
+ if(!host)return;opt=opt||{};
+ const acc=getComputedStyle(document.body).getPropertyValue("--acc").trim()||"#4f8cff";
+ const pts=series.flatMap(s=>s.pts||[]);
+ if(pts.length<2){host.innerHTML='<div class="muted" style="padding:34px 0;text-align:center">采样中：每 1 分钟 1 点，满 2 点后出曲线</div>';return}
+ const W=Math.max(240,host.clientWidth||520),H=opt.h||150,P={l:46,r:14,t:14,b:20};
+ const iw=Math.max(40,W-P.l-P.r),ih=H-P.t-P.b;
+ const vals=pts.map(p=>p.v);let min=Math.min(...vals),max=Math.max(...vals);
+ if(opt.zero)min=0;
+ if(max<=min)max=min+Math.max(1,Math.abs(min)*0.1);
+ const ts=pts.map(p=>p.t),t0=Math.min(...ts),t1=Math.max(...ts);
+ const X=t=>P.l+(t-t0)/((t1-t0)||1)*iw,Y=v=>P.t+ih-(v-min)/(max-min)*ih;
+ const hhmm=t=>new Date(t*1000).toLocaleTimeString("zh-CN",{hour:"2-digit",minute:"2-digit",hour12:false});
+ let s=`<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}">`;
+ for(let i=0;i<=3;i++){const y=P.t+ih*i/3,v=max-(max-min)*i/3;
+  s+=`<line x1="${P.l}" y1="${y.toFixed(1)}" x2="${W-P.r}" y2="${y.toFixed(1)}" stroke="currentColor" stroke-opacity=".10"/>`;
+  s+=`<text x="${P.l-8}" y="${(y+3.5).toFixed(1)}" text-anchor="end" font-size="10" fill="currentColor" fill-opacity=".5">${opt.fmt?opt.fmt(v):v.toFixed(0)}</text>`}
+ [[t0,0,"start"],[(t0+t1)/2,.5,"middle"],[t1,1,"end"]].forEach(([t,f,an])=>{
+  s+=`<text x="${(P.l+f*iw).toFixed(1)}" y="${H-4}" text-anchor="${an}" font-size="10" fill="currentColor" fill-opacity=".5">${hhmm(t)}</text>`});
+ series.forEach(se=>{
+  const d=se.pts.map((p,i)=>(i?"L":"M")+X(p.t).toFixed(1)+" "+Y(p.v).toFixed(1)).join(" ");
+  s+=`<path d="${d} L${X(se.pts[se.pts.length-1].t).toFixed(1)} ${P.t+ih} L${X(se.pts[0].t).toFixed(1)} ${P.t+ih} Z" fill="${acc}" fill-opacity=".10"/>`;
+  s+=`<path d="${d}" fill="none" stroke="${acc}" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>`;
+  const last=se.pts[se.pts.length-1];
+  s+=`<circle cx="${X(last.t).toFixed(1)}" cy="${Y(last.v).toFixed(1)}" r="3" fill="${acc}"/>`});
+ host.innerHTML=s+"</svg>";
+}
+let RZ=null;
+window.addEventListener("resize",()=>{clearTimeout(RZ);RZ=setTimeout(()=>{
+ if(TAB==="overview"&&window._ovData){drawChart($("#cSvc"),window._ovData.svc,{zero:true,h:150,fmt:v=>v.toFixed(0)});
+  drawChart($("#cDoc"),window._ovData.doc,{zero:true,h:150,fmt:v=>v.toFixed(1)+"M"})}},200)});
+
 async function vOverview(){
  if(!window.SILENT)$("#view").innerHTML='<div class="muted">加载中…</div>';
- let d; try{d=await api("/api/status")}catch(e){$("#view").innerHTML=`<div class="card">加载失败：${esc(e.message)}</div>`;return}
- const svcRows=d.services.map(s=>`<tr><td><span class="dot ${s.ok?"ok":"bad"}"></span>${esc(s.name)}</td>
-  <td>${esc(s.active)}</td><td class="muted">${esc(s.enabled)}</td></tr>`).join("");
+ let d,h;
+ try{[d,h]=await Promise.all([api("/api/status"),api("/api/history").catch(()=>null)])}
+ catch(e){$("#view").innerHTML=`<div class="card">加载失败：${esc(e.message)}</div>`;return}
+ const P=(h&&h.points)||[];
  const push=d.git.ahead==="0"&&d.git.changed===0;
+ const okCnt=d.services.filter(s=>s.ok).length;
+ const chips=d.services.map(s=>`<span class="chip"><span class="dot ${s.ok?"ok":"bad"}"></span>${esc(s.name.replace(/\.(service|timer)$/,""))}<span style="margin-left:5px">${esc(s.active)}</span></span>`).join("");
  $("#view").innerHTML=`
  <div class="grid">
   <div class="card"><h3>文档总数</h3><div class="kpi">${d.docs.files}</div><div class="muted">约 ${(d.docs.words/10000).toFixed(1)} 万字 · 最近更新 ${esc(d.docs.newest)}</div></div>
@@ -790,19 +892,33 @@ async function vOverview(){
   <div class="card"><h3>当前版本</h3><div class="kpi">${esc(d.git.tag||"-")}</div>
     <div class="muted">mike：${esc((d.mike||[]).join(" · ")||"-")}</div></div>
  </div>
- <div class="split" style="margin-top:12px">
-  <div class="card"><h3>服务</h3><table>${svcRows}</table>
-   ${d.failed_units.length?`<div class="muted" style="margin-top:8px;color:#ffb4b4">失败单元：${esc(d.failed_units.join(", "))}</div>`:""}
+ <div class="split" style="grid-template-columns:1fr 1fr;margin-top:12px">
+  <div class="card">
+   <div class="spread"><h3 style="margin:0">服务可用（近 24 小时）</h3>
+    <span class="muted">${okCnt}/${d.services.length} 在线</span></div>
+   <div class="chart" id="cSvc"></div>
+   <div class="chips">${chips}</div>
+   ${d.failed_units.length?`<div class="muted" style="margin-top:8px;color:#d14343">失败单元：${esc(d.failed_units.join(", "))}</div>`:""}
    <div class="muted" style="margin-top:8px">磁盘 ${esc(d.disk.mount)}：${esc(d.disk.used)} / ${esc(d.disk.size)}（剩 ${esc(d.disk.avail)}）</div>
   </div>
-  <div class="card"><h3>最近提交与自动发布日志</h3>
-   <div class="muted" style="margin-bottom:6px">HEAD ${esc(d.git.head)}</div>
-   ${d.git.changed_files.length?`<div class="muted" style="margin-bottom:6px">改动：${esc(d.git.changed_files.slice(0,6).join("、" ))}${d.git.changed>6?" …":""}</div>`:""}
-   <pre>${esc((d.autopush.log||[]).join("\n"))}</pre>
-   <div class="row" style="margin-top:10px"><button class="btn pri" id="btnPush">立即推送发布</button>
-   <span class="muted">等价于 systemctl start mkdocs-autopush.service</span></div>
+  <div class="card">
+   <div class="spread"><h3 style="margin:0">文档占用（近 24 小时）</h3>
+    <span class="muted">${d.docs.files} 篇 · ${fmtB(d.docs.bytes||0)}</span></div>
+   <div class="chart" id="cDoc"></div>
+   <div class="muted" style="margin-top:8px">统计范围 docs/ 下全部 .md，采样间隔 ${(h&&h.gap)||60} 秒，保留约 24 小时</div>
   </div>
+ </div>
+ <div class="card" style="margin-top:12px">
+  <div class="spread"><h3 style="margin:0">最近提交与自动发布日志</h3>
+   <span class="muted">HEAD ${esc(d.git.head)}</span></div>
+  ${d.git.changed_files.length?`<div class="muted" style="margin-top:6px">改动：${esc(d.git.changed_files.slice(0,8).join("、"))}${d.git.changed>8?" …":""}</div>`:""}
+  <pre class="log" style="margin-top:8px">${esc((d.autopush.log||[]).join("\n"))}</pre>
+  <div class="row" style="margin-top:10px"><button class="btn pri" id="btnPush">立即推送发布</button>
+   <span class="muted">等价于 systemctl start mkdocs-autopush.service</span></div>
  </div>`;
+ window._ovData={svc:[{pts:P.map(p=>({t:p.t,v:p.s}))}],doc:[{pts:P.map(p=>({t:p.t,v:p.b/1048576}))}]};
+ drawChart($("#cSvc"),window._ovData.svc,{zero:true,h:150,fmt:v=>v.toFixed(0)});
+ drawChart($("#cDoc"),window._ovData.doc,{zero:true,h:150,fmt:v=>v.toFixed(1)+"M"});
  $("#btnPush").onclick=async()=>{try{const r=await api("/api/autopush",{method:"POST",body:"{}"});
   toast(r.ok?"已触发，约 30 秒后完成":"触发失败："+r.msg);setTimeout(vOverview,4000);}catch(e){toast(e.message)}};
 }
