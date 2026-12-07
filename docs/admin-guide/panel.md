@@ -33,6 +33,10 @@ tags:
 | 文件共享 SMB | `smb.service` |
 | Nginx 网关 | `nginx.service` |
 
+**服务是自动发现的**：面板每次取状态时问一次 systemd，凡是以 `mkdocs` 开头的 `.service` / `.timer` 都自动列进「服务可用趋势」，不需要改代码或配置。新加一个 `mkdocs-xxx.service`，`daemon-reload` 之后刷新页面就能看到它，中文名没登记的会显示成去掉前缀的名字（定时器会标「定时器」），运行状态照样判断。
+
+`smb.service`、`nginx.service` 不是 mkdocs 开头，作为固定项始终列在最后。总数会跟着变，所以「服务可用趋势」的纵轴和 `N/N 在线` 都是动态的，历史曲线在新增单元那一刻会跳一下——那是总数变了，不是服务掉了。
+
 曲线数据不是前端攒的，服务端每 60 秒采一个点写进 `backup/admin/history.json`，保留 7 天，所以关掉页面也照样有曲线。文档占用的三个体积字段从新版开始采样，老数据点没有图片/正文拆分，曲线会从升级那一刻开始分叉——这是数据缺失，不是统计错误。
 
 时间范围在右上角，Grafana 那套：
@@ -139,3 +143,29 @@ tags:
 - **为什么不用前端 localStorage**：换机就丢配置，新部署还得挨个重填，所以放服务端。
 - **为什么刷新默认关**：7×24 开着标签页定时拉状态，日志和 IO 都是白白消耗；需要盯的时候再开。
 - **为什么删除都进回收站**：文档是手写的，一次误操作可能丢半天活，tar 包比后悔药便宜。
+
+## 代码结构与服务管理
+
+面板代码在服务器上分成了前后端两半，改界面不用碰 Python：
+
+| 文件 | 管什么 |
+| --- | --- |
+| `server/admin_server.py` | HTTP 服务、登录鉴权、路由、各接口逻辑 |
+| `server/web/index.html` | 页面骨架：导航与各页 DOM |
+| `server/web/panel.css` | 全部样式（明暗主题、卡片、图表、弹窗） |
+| `server/web/panel.js` | 全部交互：页签、图表、编辑、设置 |
+
+打开页面时浏览器依次取 `/`（骨架）、`/static/*`（样式与脚本，免认证）、`/api/boot.js`（注入设置与当前账号，需要登录）、`/api/*`（业务数据）。以前这些内容都塞在一个 Python 字符串里，改一行 CSS 也要动后端文件，容易误删函数头导致白屏；拆开之后前端刷新即生效，后端只在改接口时才重启。
+
+服务由 systemd 管理，单元文件在 `server/mkdocs-admin.service`：
+
+```bash
+sudo bash /srv/mkdocs/repo/server/install-service.sh   # 装单元并重启
+systemctl status mkdocs-admin
+journalctl -u mkdocs-admin -f
+```
+
+- 以 `mkdocs:docs` 身份运行，`Restart=always`，崩了 3 秒自起。
+- 开了 `PrivateTmp`、`ProtectSystem=full`、`ProtectHome=read-only`，只放行 `/srv/mkdocs` 写入。
+- **不能加 `NoNewPrivileges`**：面板要用 sudo 触发发布单元，加了之后 sudo 会拒绝，表现为「触发失败：sudo 已设置 no new privileges 标志」。
+- 日志统一进 journald，不再单独落文件。

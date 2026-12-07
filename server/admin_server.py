@@ -235,6 +235,46 @@ def svc(name: str):
             "ok": out1 == "active"}
 
 
+# 固定列出的周边服务；mkdocs 开头的单元由 systemd 自动发现
+FIXED_SERVICES = ("smb.service", "nginx.service")
+_svc_cache = {"t": 0.0, "v": []}
+
+
+def discover_services() -> list[str]:
+    """systemd 里所有 mkdocs* 的 service/timer，加上固定的 smb/nginx。
+
+    新装一个 mkdocs-xxx.service 不用改代码，刷新面板就出现在「服务可用趋势」里。
+    """
+    now = time.time()
+    if _svc_cache["v"] and now - _svc_cache["t"] < 5:
+        return list(_svc_cache["v"])
+
+    names: list[str] = []
+    rc, out, _ = run(["systemctl", "list-units", "--type=service", "--type=timer",
+                      "--all", "--full", "--no-legend", "--no-pager", "--plain"],
+                     8, dict(os.environ))
+    for line in out.splitlines():
+        parts = line.split()
+        if not parts:
+            continue
+        unit = parts[0].lstrip("●*× ")
+        if unit.startswith("mkdocs") and unit.endswith((".service", ".timer")):
+            names.append(unit)
+
+    # 有 unit 文件但当前没被加载（disabled / 刚写完还没 daemon-reload）的也列上
+    rc, out2, _ = run(["systemctl", "list-unit-files", "mkdocs*",
+                       "--no-legend", "--no-pager"], 8, dict(os.environ))
+    for line in out2.splitlines():
+        parts = line.split()
+        if parts and parts[0].startswith("mkdocs") and parts[0] not in names:
+            names.append(parts[0])
+
+    ordered = sorted(set(names))
+    ordered += [s for s in FIXED_SERVICES if s not in ordered]
+    _svc_cache.update(t=now, v=ordered)
+    return list(ordered)
+
+
 # ---------------------------------------------------------------- 主机资源
 _cpu_prev = {"total": 0, "idle": 0}
 
@@ -300,10 +340,7 @@ def uptime_str(sec: float) -> str:
 
 # ---------------------------------------------------------------- 数据接口
 def api_status():
-    services = [svc(s) for s in ("mkdocs-serve.service", "mkdocs-versions.service",
-                                 "mkdocs-editor.service", "mkdocs-autopush.timer",
-                                 "mkdocs-autopush-hourly.timer",
-                                 "smb.service", "nginx.service")]
+    services = [svc(s) for s in discover_services()]
     rc, failed, _ = run(["systemctl", "list-units", "--state=failed", "--no-legend",
                          "--no-pager", "--plain"], 8, dict(os.environ))
     failed_units = [l.split()[0] for l in failed.splitlines() if l.strip()]

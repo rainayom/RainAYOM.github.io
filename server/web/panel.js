@@ -512,11 +512,14 @@ const SVC_CN={
  "mkdocs-serve.service":"文档站点",
  "mkdocs-versions.service":"版本服务",
  "mkdocs-editor.service":"网页编辑器",
+ "mkdocs-admin.service":"管理面板",
  "mkdocs-autopush.timer":"自动发布（5 分钟）",
  "mkdocs-autopush-hourly.timer":"全量发布（每小时）",
  "smb.service":"文件共享 SMB",
  "nginx.service":"Nginx 网关"};
-const svcName=n=>SVC_CN[n]||n.replace(/\.(service|timer)$/,"");
+/* 未登记的单元也能显示：去掉 mkdocs- 前缀与后缀，定时器补个「定时器」 */
+const svcName=n=>SVC_CN[n]||(n.replace(/^mkdocs-/,"").replace(/\.(service|timer)$/,"")
+ +(n.endsWith(".timer")?" 定时器":""));
 /* 手册链接：面板里凡是需要解释的地方都指到线上指南对应小节 */
 function MURL(page,anchor){
   const base=(CFG.site_base||"https://rainayom.github.io/").replace(/\/?$/,"/");
