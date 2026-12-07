@@ -756,8 +756,10 @@ textarea{min-height:340px;resize:vertical;line-height:1.6;font-family:ui-monospa
 .btn:active{transform:translateY(0);box-shadow:0 1px 4px rgba(0,0,0,.2)}
 .btn.pri:hover{box-shadow:0 4px 16px rgba(79,140,255,.45)}
 .btn:disabled{cursor:not-allowed;opacity:.55;transform:none;box-shadow:none;border-color:var(--line)}
+.btn.pri:disabled{background:#2b303b;border-color:var(--line);color:var(--dim)}
 body[data-theme=light] .btn:hover{box-shadow:0 3px 12px rgba(20,40,90,.16)}
 body[data-theme=light] .btn:disabled{background:#eef1f6;color:#98a2b3;box-shadow:none}
+body[data-theme=light] .btn.pri:disabled{background:#eef1f6;border-color:#dde3ee;color:#98a2b3}
 a.btn{display:inline-block;color:var(--fg);text-decoration:none;line-height:1.4}
 a.btn:hover{color:var(--fg)}
 .btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
@@ -820,9 +822,11 @@ function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("show");cl
 let BT=null;
 function banner(kind,msg){
   const b=$("#banner");if(!b)return;
-  b.className="banner "+(kind==="ok"?"ok":"bad")+" show";
+  b.className="banner "+(kind==="ok"?"ok":"bad");
   $("#bIco").textContent=kind==="ok"?"✓":"✕";
   $("#bMsg").textContent=msg;
+  void b.offsetWidth;
+  requestAnimationFrame(()=>b.classList.add("show"));
   clearTimeout(BT);BT=setTimeout(()=>b.classList.remove("show"),4200);
 }
 
