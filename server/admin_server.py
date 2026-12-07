@@ -17,16 +17,20 @@
 from __future__ import annotations
 
 import base64
+import hashlib
 import hmac
 import json
 import os
 import re
+import secrets
 import shutil
 import subprocess
 import tarfile
 import threading
 import time
+import urllib.error
 import urllib.parse
+import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -43,6 +47,117 @@ GIT_ENV = {**os.environ,
            "GIT_SSH_COMMAND": "ssh -i /var/lib/mkdocs/.ssh/github_deploy2 -o IdentitiesOnly=yes -o StrictHostKeyChecking=no"}
 LOCK = threading.Lock()
 FM = re.compile(r"\A---\s*\n(.*?)\n---\s*\n", re.S)
+USERS_FILE = BACKUP / "users.json"
+_token_lock = threading.Lock()
+
+
+# ---------------------------------------------------------------- 账号
+def _pw_hash(pw: str, salt: str) -> str:
+    return hashlib.sha256((salt + pw).encode("utf-8")).hexdigest()
+
+
+def load_users() -> dict:
+    """users.json 不存在时用 admin.token 里的账号初始化一次。"""
+    with _token_lock:
+        try:
+            d = json.loads(USERS_FILE.read_text(encoding="utf-8"))
+            if isinstance(d, dict) and d:
+                return d
+        except (OSError, ValueError):
+            pass
+        user, pwd = "admin", ""
+        try:
+            user, pwd = TOKEN_FILE.read_text().strip().splitlines()[0].split(":", 1)
+        except Exception:
+            pass
+        d = {user: {"salt": secrets.token_hex(8), "hash": _pw_hash(pwd, ""), "role": "admin",
+                    "disabled": False, "created": time.strftime("%Y-%m-%d %H:%M")}}
+        d[user]["hash"] = _pw_hash(pwd, d[user]["salt"])
+        save_users(d)
+        return d
+
+
+def save_users(d: dict):
+    BACKUP.mkdir(parents=True, exist_ok=True)
+    tmp = USERS_FILE.with_suffix(".tmp")
+    tmp.write_text(json.dumps(d, ensure_ascii=False, indent=1), encoding="utf-8")
+    try:
+        os.chmod(tmp, 0o600)
+    except OSError:
+        pass
+    tmp.replace(USERS_FILE)
+
+
+def check_login(user: str, pwd: str):
+    it = load_users().get(user or "")
+    if not it or it.get("disabled"):
+        return None
+    if not hmac.compare_digest(_pw_hash(pwd, it["salt"]), it["hash"]):
+        return None
+    return {"user": user, "role": it.get("role", "viewer")}
+
+
+def set_password(user: str, pwd: str):
+    d = load_users()
+    if user not in d:
+        raise ValueError("用户不存在")
+    if len(pwd) < 6:
+        raise ValueError("密码至少 6 位")
+    d[user]["salt"] = secrets.token_hex(8)
+    d[user]["hash"] = _pw_hash(pwd, d[user]["salt"])
+    save_users(d)
+
+
+def add_user(user: str, pwd: str, role: str):
+    user = (user or "").strip()
+    if not re.fullmatch(r"[A-Za-z0-9._-]{2,24}", user):
+        raise ValueError("用户名 2-24 位字母、数字、下划线、点或横线")
+    if len(pwd or "") < 6:
+        raise ValueError("密码至少 6 位")
+    if role not in ("admin", "viewer"):
+        raise ValueError("角色只能是 admin 或 viewer")
+    d = load_users()
+    if user in d:
+        raise ValueError("用户已存在")
+    salt = secrets.token_hex(8)
+    d[user] = {"salt": salt, "hash": _pw_hash(pwd, salt), "role": role,
+               "disabled": False, "created": time.strftime("%Y-%m-%d %H:%M")}
+    save_users(d)
+    return {"ok": True}
+
+
+def del_user(user: str, me: str):
+    if user == me:
+        raise ValueError("不能删除当前登录的自己")
+    d = load_users()
+    if user not in d:
+        raise ValueError("用户不存在")
+    admins = [u for u, v in d.items() if v.get("role") == "admin" and not v.get("disabled")]
+    if d[user].get("role") == "admin" and len(admins) <= 1:
+        raise ValueError("至少保留一个可登录的管理员")
+    d.pop(user)
+    save_users(d)
+    return {"ok": True}
+
+
+def toggle_user(user: str, me: str):
+    d = load_users()
+    if user not in d:
+        raise ValueError("用户不存在")
+    if user == me:
+        raise ValueError("不能禁用自己")
+    admins = [u for u, v in d.items() if v.get("role") == "admin" and not v.get("disabled")]
+    if d[user].get("role") == "admin" and not d[user].get("disabled") and len(admins) <= 1:
+        raise ValueError("至少保留一个可登录的管理员")
+    d[user]["disabled"] = not d[user].get("disabled", False)
+    save_users(d)
+    return {"ok": True, "disabled": d[user]["disabled"]}
+
+
+def api_users():
+    d = load_users()
+    return [{"user": u, "role": v.get("role", "viewer"), "disabled": bool(v.get("disabled")),
+             "created": v.get("created", "")} for u, v in sorted(d.items())]
 
 
 # ---------------------------------------------------------------- 工具
@@ -365,6 +480,15 @@ _last_sample = ()
 
 # ---------------------------------------------------------------- 站点设置
 SETTINGS_FILE = BACKUP / "settings.json"
+GH_TOKEN_FILE = BACKUP / "gh_token"
+DEFAULT_GITHUB = {
+    "owner_repo": "rainayom/RainAYOM.github.io",
+    "branch": "gh-pages",
+    "remote": "git@github.com:rainayom/RainAYOM.github.io.git",
+    "auth": "ssh",
+    "pages_url": "https://rainayom.github.io/",
+    "ssh_key": "/var/lib/mkdocs/.ssh/github_deploy2",
+}
 DEFAULT_SETTINGS = {
     "title": "知识库管理面板",
     "site_base": "https://rainayom.github.io/",
@@ -375,6 +499,7 @@ DEFAULT_SETTINGS = {
     ],
     "range": 3600,
     "refresh": 0,
+    "github": json.loads(json.dumps(DEFAULT_GITHUB)),
 }
 
 
@@ -383,7 +508,7 @@ def load_settings() -> dict:
     try:
         raw = json.loads(SETTINGS_FILE.read_text(encoding="utf-8"))
     except (OSError, ValueError):
-        return d
+        raw = {}
     if not isinstance(raw, dict):
         return d
     for k in ("title", "site_base"):
@@ -403,6 +528,15 @@ def load_settings() -> dict:
             v = d[k]
         if v in allowed:
             d[k] = v
+    if isinstance(raw.get("github"), dict):
+        g = json.loads(json.dumps(DEFAULT_GITHUB))
+        for k in ("owner_repo", "branch", "remote"):
+            if isinstance(raw["github"].get(k), str) and raw["github"][k].strip():
+                g[k] = raw["github"][k].strip()[:200]
+        for k in ("auth", "pages_url", "ssh_key"):
+            if isinstance(raw["github"].get(k), str) and raw["github"][k].strip():
+                g[k] = raw["github"][k].strip()[:200]
+        d["github"] = g
     return d
 
 
@@ -440,8 +574,195 @@ def save_settings(data: dict) -> dict:
     return {"ok": True, "settings": cur}
 
 
+# ---------------------------------------------------------------- GitHub 发布
+def gh_token() -> str:
+    try:
+        return GH_TOKEN_FILE.read_text(encoding="utf-8").strip()
+    except OSError:
+        return ""
+
+
+def _gh_cfg() -> dict:
+    return load_settings()["github"]
+
+
+def _remote_url(g=None) -> str:
+    g = g or _gh_cfg()
+    if g.get("auth") == "token" and gh_token():
+        return f"https://x-access-token:{gh_token()}@github.com/{g['owner_repo']}.git"
+    return g["remote"]
+
+
+def _git_env_for(g=None) -> dict:
+    g = g or _gh_cfg()
+    env = dict(os.environ)
+    if g.get("auth") == "ssh" and g.get("ssh_key"):
+        env["GIT_SSH_COMMAND"] = (f"ssh -i {g['ssh_key']} -o IdentitiesOnly=yes "
+                                  f"-o StrictHostKeyChecking=no -o BatchMode=yes")
+    env["GIT_TERMINAL_PROMPT"] = "0"
+    return env
+
+
+def _mask(s: str) -> str:
+    t = gh_token()
+    if t and t in s:
+        s = s.replace(t, "***")
+    return s
+
+
+def gh_status() -> dict:
+    g = _gh_cfg()
+    rc, out, err = run(["git", "remote", "-v"], 10)
+    remote_line = next((l for l in out.splitlines() if l.startswith("origin")), "")
+    rc2, head, _ = run(["git", "rev-parse", "--abbrev-ref", "HEAD"], 10)
+    rc3, tag, _ = run(["git", "describe", "--tags", "--abbrev=0"], 10)
+    return {
+        "config": {**g, "ssh_key": g.get("ssh_key", "")},
+        "token_set": bool(gh_token()),
+        "remote": _mask(remote_line),
+        "branch": head if rc2 == 0 else "",
+        "last_tag": tag if rc3 == 0 else "",
+        "site_url": g.get("pages_url", ""),
+    }
+
+
+def save_gh_config(b: dict) -> dict:
+    cur = load_settings()
+    g = cur["github"]
+    repo = str(b.get("owner_repo") or g["owner_repo"]).strip()
+    if not re.fullmatch(r"[A-Za-z0-9_.-]{1,60}/[A-Za-z0-9_.-]{1,100}", repo):
+        raise ValueError("仓库要写成 owner/repo，例如 rainayom/RainAYOM.github.io")
+    branch = str(b.get("branch") or g["branch"]).strip() or "gh-pages"
+    remote = str(b.get("remote") or g["remote"]).strip()
+    if remote and not re.match(r"^(https?://|git@|ssh://)", remote):
+        raise ValueError("远端地址要以 https:// 、git@ 或 ssh:// 开头")
+    auth = str(b.get("auth") or g["auth"]).strip()
+    if auth not in ("ssh", "token"):
+        raise ValueError("认证方式只能是 ssh 或 token")
+    pages_url = str(b.get("pages_url") or g["pages_url"]).strip()
+    if pages_url and not re.match(r"^https?://", pages_url):
+        raise ValueError("Pages 地址要以 http:// 或 https:// 开头")
+    ssh_key = str(b.get("ssh_key") or g.get("ssh_key", "")).strip()
+    if ssh_key and not os.path.exists(ssh_key):
+        raise ValueError(f"私钥文件不存在：{ssh_key}")
+    token = str(b.get("token") or "").strip()
+    if token:
+        if not re.fullmatch(r"[A-Za-z0-9_\-]{20,200}", token):
+            raise ValueError("Token 格式不对（应为一串字母数字）")
+        GH_TOKEN_FILE.parent.mkdir(parents=True, exist_ok=True)
+        GH_TOKEN_FILE.write_text(token, encoding="utf-8")
+        os.chmod(GH_TOKEN_FILE, 0o600)
+    g.update({"owner_repo": repo, "branch": branch, "remote": remote,
+              "auth": auth, "pages_url": pages_url, "ssh_key": ssh_key})
+    cur["github"] = g
+    tmp = SETTINGS_FILE.with_suffix(".tmp")
+    tmp.write_text(json.dumps(cur, ensure_ascii=False, indent=1), encoding="utf-8")
+    tmp.replace(SETTINGS_FILE)
+    return {"ok": True, "config": g, "token_set": bool(gh_token())}
+
+
+def gh_test() -> dict:
+    """真连一次远端，验证私钥 / token 是否可用。"""
+    g = _gh_cfg()
+    url = _remote_url(g)
+    rc, out, err = run(["git", "ls-remote", "--heads", url], 35, _git_env_for(g))
+    if rc != 0:
+        msg = _mask((err or out).strip())[:400] or f"git ls-remote 返回 {rc}"
+        return {"ok": False, "msg": msg}
+    heads = [l.split("refs/heads/")[-1] for l in out.splitlines() if "refs/heads/" in l]
+    has_branch = g["branch"] in heads
+    return {"ok": True, "msg": f"连接成功，远端 {len(heads)} 个分支"
+            + (f"，{g['branch']} 已存在" if has_branch else f"，还没有 {g['branch']}（首次发布会创建）"),
+            "branches": heads[:12], "has_branch": has_branch}
+
+
+def _gh_api(method: str, path: str, payload=None, timeout=40):
+    token = gh_token()
+    if not token:
+        raise ValueError("还没配置 GitHub Token，请先在发布向导第 2 步填入")
+    url = path if path.startswith("http") else "https://api.github.com" + path
+    data = json.dumps(payload).encode() if payload is not None else None
+    req = urllib.request.Request(url, data=data, method=method)
+    req.add_header("Authorization", f"Bearer {token}")
+    req.add_header("Accept", "application/vnd.github+json")
+    req.add_header("X-GitHub-Api-Version", "2022-11-28")
+    req.add_header("User-Agent", "kb-admin-panel")
+    if data:
+        req.add_header("Content-Type", "application/json")
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            body = r.read().decode("utf-8", "replace")
+            return r.status, (json.loads(body) if body.strip() else {})
+    except urllib.error.HTTPError as e:
+        raw = e.read().decode("utf-8", "replace")
+        try:
+            j = json.loads(raw)
+        except ValueError:
+            j = {"message": raw}
+        return e.code, j
+    except urllib.error.URLError as e:
+        raise ValueError(f"连不上 GitHub API：{e.reason}")
+
+
+def gh_pages() -> dict:
+    g = _gh_cfg()
+    code, j = _gh_api("POST", f"/repos/{g['owner_repo']}/pages",
+                      {"source": {"branch": g["branch"], "path": "/"}})
+    if code in (201, 204):
+        return {"ok": True, "msg": f"已为 {g['branch']} 分支启用 GitHub Pages：{g['pages_url']}"}
+    if code == 409:
+        return {"ok": True, "msg": "GitHub Pages 已经启用过，无需重复开启"}
+    if code == 404:
+        return {"ok": False, "msg": "仓库或分支不存在，或 Token 没有 repo 权限"}
+    return {"ok": False, "msg": f"GitHub 返回 {code}：{j.get('message', '')}"[:300]}
+
+
+def _pgp_out() -> Path:
+    return Path(f"{HOME}/packaging/out")
+
+
+def gh_assets() -> list:
+    d = _pgp_out()
+    try:
+        return sorted([p.name for p in d.glob("*.tar.gz")], reverse=True)[:20]
+    except OSError:
+        return []
+
+
+def gh_release(b: dict) -> dict:
+    g = _gh_cfg()
+    tag = str(b.get("tag") or "").strip()
+    if not re.fullmatch(r"v?\d+\.\d+(\.\d+)?([-.][A-Za-z0-9.]+)?", tag):
+        raise ValueError("版本号形如 v1.4.0")
+    name = str(b.get("name") or tag).strip()[:120]
+    body = str(b.get("body") or "")[:60000]
+    pre = bool(b.get("prerelease"))
+    code, j = _gh_api("POST", f"/repos/{g['owner_repo']}/releases", {
+        "tag_name": tag, "name": name, "body": body,
+        "draft": False, "prerelease": pre,
+    })
+    if code not in (200, 201):
+        return {"ok": False, "msg": f"GitHub 返回 {code}：{j.get('message', '')}"[:300]}
+    rel = {"ok": True, "msg": f"Release {tag} 已创建", "html_url": j.get("html_url", ""), "assets": []}
+    want = [a for a in (b.get("assets") or []) if re.fullmatch(r"[A-Za-z0-9._-]+\.tar\.gz", a)]
+    if want and j.get("upload_url"):
+        up = j["upload_url"].split("{")[0]
+        for fname in want[:4]:
+            f = _pgp_out() / fname
+            if not f.exists():
+                rel["assets"].append(f"{fname}：文件不存在")
+                continue
+            rc, out, err = run(["curl", "-sS", "-X", "POST", f"{up}?name={fname}",
+                                "-H", f"Authorization: Bearer {gh_token()}",
+                                "-H", "Content-Type: application/gzip",
+                                "-H", "User-Agent: kb-admin-panel",
+                                "--data-binary", f"@{f}"], 180, dict(os.environ))
+            ok = rc == 0 and '"state"' in out
+            rel["assets"].append(f"{fname}：{'已上传' if ok else '上传失败'}")
+    return rel
+
+
 def _hist_sampler():
-    """后台定时采样，页面没开也能攒出曲线。"""
     while True:
         time.sleep(SAMPLE_EVERY)
         try:
@@ -783,12 +1104,8 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self, fmt, *args):
         pass
 
-    # --- 鉴权
+    # --- 鉴权（多用户 + 角色）
     def _auth(self):
-        try:
-            user, pwd = TOKEN_FILE.read_text().strip().splitlines()[0].split(":", 1)
-        except Exception:
-            return False
         got = self.headers.get("Authorization", "")
         if not got.startswith("Basic "):
             return False
@@ -796,7 +1113,20 @@ class Handler(BaseHTTPRequestHandler):
             u, p = base64.b64decode(got[6:]).decode().split(":", 1)
         except Exception:
             return False
-        return hmac.compare_digest(u, user) and hmac.compare_digest(p, pwd)
+        who = check_login(u, p)
+        if not who:
+            self.me = None
+            return False
+        self.me = who
+        return True
+
+    def _deny_ro(self):
+        """只读账号不允许写操作。"""
+        if not getattr(self, "me", None):
+            return None
+        if self.me.get("role") == "admin":
+            return None
+        return {"error": "只读账号没有修改权限，请联系管理员"}
 
     def _send(self, code, body=b"", ctype="application/json; charset=utf-8", extra=None):
         if isinstance(body, str):
@@ -832,10 +1162,24 @@ class Handler(BaseHTTPRequestHandler):
         path = u.path
         try:
             if path in ("/", "/index.html"):
+                cfg = load_settings()
+                cfg["me"] = self.me
                 html = ADMIN_HTML.replace(
                     "__CFG_JSON__",
-                    json.dumps(load_settings(), ensure_ascii=True).replace("</", "<\\/"))
+                    json.dumps(cfg, ensure_ascii=True).replace("</", "<\\/"))
                 return self._send(200, html, "text/html; charset=utf-8")
+            if path == "/logout":
+                return self._send(401, "<meta charset=utf-8><p>已退出，关闭提示框后刷新页面重新登录。</p>",
+                                  "text/html; charset=utf-8",
+                                  {"WWW-Authenticate": 'Basic realm="kb-admin"'})
+            if path == "/api/me":
+                return self._json(self.me)
+            if path == "/api/users":
+                if self.me.get("role") != "admin":
+                    return self._json({"error": "只读账号无权查看用户列表"}, 403)
+                return self._json(api_users())
+            if path == "/api/gh":
+                return self._json(gh_status())
             if path == "/api/settings":
                 return self._json(json.loads(json.dumps(DEFAULT_SETTINGS)) if q.get("default") else load_settings())
             if path == "/api/status":
@@ -881,6 +1225,8 @@ class Handler(BaseHTTPRequestHandler):
         u = urllib.parse.urlparse(self.path)
         try:
             if u.path == "/api/restore/upload":
+                if self._deny_ro():
+                    return self._json(self._deny_ro(), 403)
                 n = int(self.headers.get("Content-Length") or 0)
                 if n > 300 * 1048576:
                     return self._json({"error": "文件超过 300MB"}, 413)
@@ -888,6 +1234,32 @@ class Handler(BaseHTTPRequestHandler):
                 name = save_upload(raw)
                 return self._json({"ok": True, "name": name, **_inspect(name)})
             b = self._body()
+            # 只读账号放行自己的密码修改，其余写操作一律拒绝
+            if self.me.get("role") != "admin" and u.path != "/api/me/password":
+                return self._json({"error": "只读账号没有修改权限，请联系管理员"}, 403)
+            if u.path == "/api/me/password":
+                old = b.get("old", "")
+                if not check_login(self.me["user"], old):
+                    raise ValueError("原密码不正确")
+                set_password(self.me["user"], b.get("new", ""))
+                return self._json({"ok": True, "msg": "密码已更新，下次登录用新密码"})
+            if u.path == "/api/users/add":
+                return self._json(add_user(b.get("user", ""), b.get("pwd", ""), b.get("role", "viewer")))
+            if u.path == "/api/users/delete":
+                return self._json(del_user(b.get("user", ""), self.me["user"]))
+            if u.path == "/api/users/toggle":
+                return self._json(toggle_user(b.get("user", ""), self.me["user"]))
+            if u.path == "/api/users/reset":
+                set_password(b.get("user", ""), b.get("pwd", ""))
+                return self._json({"ok": True, "msg": "密码已重置"})
+            if u.path == "/api/gh/config":
+                return self._json(save_gh_config(b))
+            if u.path == "/api/gh/test":
+                return self._json(gh_test())
+            if u.path == "/api/gh/release":
+                return self._json(gh_release(b))
+            if u.path == "/api/gh/pages":
+                return self._json(gh_pages())
             if u.path == "/api/doc":
                 return self._json(save_doc(b.get("path", ""), b.get("content", "")))
             if u.path == "/api/doc/new":
@@ -1025,6 +1397,34 @@ pre.log{max-height:360px;font-size:13px;line-height:1.7}
 body[data-theme=light] .hint{background:#eaf2ff}
 .metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-top:10px}
 .metrics .m{border:1px solid var(--line);border-radius:8px;padding:8px 11px}
+/* 用户头像 + 下拉菜单 */
+.usr{position:relative}
+.avatar{width:32px;height:32px;border-radius:50%;border:1px solid var(--acc);background:rgba(79,140,255,.16);
+ color:var(--acc);font-size:13px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}
+.avatar:hover{background:rgba(79,140,255,.28)}
+.umenu{position:absolute;right:0;top:40px;min-width:196px;background:var(--panel);border:1px solid var(--line);
+ border-radius:9px;box-shadow:0 14px 36px rgba(0,0,0,.45);padding:6px;display:none;z-index:40}
+.umenu.show{display:block}
+.umenu .who{padding:8px 10px 9px;border-bottom:1px solid var(--line);margin-bottom:5px;line-height:1.5}
+.umenu .who b{display:block;font-size:13px}
+.umenu .who span{font-size:11.5px;color:var(--dim)}
+.umenu .mi{padding:8px 10px;border-radius:6px;font-size:12.5px;cursor:pointer}
+.umenu .mi:hover{background:rgba(127,127,127,.14)}
+.umenu .mi.danger{color:#ff9b9b}
+/* 只读账号隐藏写操作 */
+body.ro .needAdmin{display:none!important}
+.roTag{font-size:11px;padding:2px 7px;border-radius:99px;border:1px solid rgba(214,160,50,.6);color:#d6a032}
+/* 发布向导 */
+.steps{display:flex;gap:6px;margin:12px 0 4px;flex-wrap:wrap}
+.steps .st{font-size:11.5px;padding:5px 10px;border-radius:99px;border:1px solid var(--line);color:var(--dim);cursor:pointer;white-space:nowrap}
+.steps .st.on{border-color:var(--acc);color:var(--acc);background:rgba(79,140,255,.12)}
+.steps .st.done{border-color:rgba(31,157,85,.6);color:#37b26e}
+.wiz{min-height:196px}
+.wiz h4{margin:6px 0 2px;font-size:13px}
+.wiz p.tip{font-size:12px;color:var(--dim);line-height:1.7;margin:2px 0 8px}
+.wiz code{background:var(--code);padding:1px 5px;border-radius:4px;font-size:11.5px}
+tbody tr:hover{background:rgba(127,127,127,.08)}
+.mini{font-size:11.5px;padding:3px 8px}
 .metrics .m b{display:block;font-size:11.5px;color:var(--dim);font-weight:500;letter-spacing:.3px}
 .metrics .m span{font-size:19px;font-weight:600}
 .metrics .m em{font-style:normal;font-size:11.5px;color:var(--dim);margin-left:4px}
@@ -1075,8 +1475,19 @@ body[data-theme=light] .tmenu .cust input{background:#fff}
 <select id="refreshSel" title="自动刷新间隔">
 <option value="0">手动刷新</option><option value="5">5 秒</option><option value="30">30 秒</option><option value="60">1 分钟</option>
 </select>
-<button class="btn set" id="setBtn" title="设置入口地址等">⚙ 设置</button>
+<button class="btn set" id="setBtn" title="设置入口地址、发布参数、账号等">⚙ 设置</button>
+<button class="btn set needAdmin" id="ghBtn" title="发布到自己的 GitHub 仓库：仓库参数、认证、Pages、Release">🚀 推送到 GitHub</button>
 <button class="btn" id="themeBtn" title="切换明暗">🌙</button>
+<div class="usr">
+<button class="avatar" id="avBtn" title="用户设置">A</button>
+<div class="umenu" id="umenu">
+ <div class="who"><b id="uName">-</b><span id="uRole">-</span></div>
+ <div class="mi" id="uPwd">修改密码</div>
+ <div class="mi needAdmin" id="uUsers">用户管理</div>
+ <div class="mi" id="uMe">当前账号信息</div>
+ <div class="mi danger" id="uOut">退出登录</div>
+</div>
+</div>
 <span class="muted" id="clock" style="margin-left:8px"></span></header>
 <main id="view"></main>
 <div class="toast" id="toast"></div>
@@ -1084,11 +1495,21 @@ body[data-theme=light] .tmenu .cust input{background:#fff}
 <div class="modal" id="modal"></div>
 <script>
 const CFG=__CFG_JSON__;
+const ME=CFG.me||{user:"admin",role:"admin"};
+const IS_ADMIN=ME.role==="admin";
 const TABS=[["overview","概览"],["docs","文档"],["tags","标签"],["kb","知识库"],["backup","备份"]];
 let TAB="overview", CUR=null;
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("show");clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove("show"),2600);}
+/* 入口按钮图标：名称里已带 emoji 就用名称的，否则按地址补 */
+const EMOJI_RE=/^(?:[\u2600-\u27BF\uFE0F\u{1F000}-\u{1FAFF}]|\uD83C|\uD83D|\uD83E)/u;
+function linkIcon(url,label){
+  if(EMOJI_RE.test(String(label||"").trim()))return "";
+  if(/github\.com/i.test(url))return "🐙 ";
+  if(/github\.io/i.test(url))return "🌐 ";
+  return "🖥 ";
+}
 /* 顶部居中结果条：成功绿勾，失败红叉 */
 let BT=null;
 function banner(kind,msg){
@@ -1198,13 +1619,28 @@ function openSettings(cfg){
      <label>默认时间范围<select id="sRange">${RANGE_OPTS.map(([v,n])=>`<option value="${v}"${v===cfg.range?" selected":""}>${n}</option>`).join("")}</select></label>
      <label>默认自动刷新<select id="sRefresh">${REFRESH_OPTS.map(([v,n])=>`<option value="${v}"${v===cfg.refresh?" selected":""}>${n}</option>`).join("")}</select></label>
     </div>
-    <div class="hint">保存后写入服务器 <code>backup/admin/settings.json</code>，换电脑或重新部署都沿用这套配置。</div>
+    ${(()=>{const g=cfg.github||{};return `
+    <div class="row" style="margin-top:10px;padding-top:10px;border-top:1px solid var(--line)">
+     <b style="font-size:12.5px">GitHub 发布</b><span class="muted">推送到自己的仓库，换仓库只改这里</span>
+     <button class="btn mini" id="sGhWiz" type="button">打开发布向导 →</button></div>
+    <div class="grid2">
+     <label>仓库 owner/repo<input id="sGr" value="${esc(g.owner_repo||"")}" placeholder="用户名/仓库名"></label>
+     <label>发布分支<input id="sGb" value="${esc(g.branch||"gh-pages")}" placeholder="gh-pages"></label>
+    </div>
+    <div class="grid2">
+     <label>认证方式<select id="sGa"><option value="ssh"${g.auth!=="token"?" selected":""}>SSH 私钥</option><option value="token"${g.auth==="token"?" selected":""}>Personal Access Token</option></select></label>
+     <label>Pages 访问地址<input id="sGp" value="${esc(g.pages_url||"")}" placeholder="https://用户名.github.io/"></label>
+    </div>
+    <label>SSH 私钥路径<input id="sGk" value="${esc(g.ssh_key||"")}" placeholder="/var/lib/mkdocs/.ssh/github_deploy2"></label>
+    <label>GitHub Token（只写不读，留空表示不修改）<input id="sGt" type="password" placeholder="已配置则这里显示为空"></label>`})()}
+    <div class="hint">保存后写入服务器 settings.json；Token 单独存 <code>backup/admin/gh_token</code>（600 权限），页面上永远不会回显。</div>
    </div>
    <div class="row" style="margin-top:14px;justify-content:flex-end">
     <button class="btn" id="sReset">恢复默认</button><button class="btn pri" id="sSave">保存设置</button></div>
   </div>`;
   m.classList.add("show");
   $("#mX").onclick=closeSettings;
+  const wiz=$("#sGhWiz");if(wiz)wiz.onclick=()=>openGh();
   $("#sAdd").onclick=()=>{const box=$("#sLinks");if(box.children.length>=6)return toast("最多 6 个入口");box.insertAdjacentHTML("beforeend",lrowHtml({}));};
   $("#sLinks").onclick=e=>{if(e.target.classList.contains("ldel")){if($("#sLinks").children.length<=1)return toast("至少保留一个入口");e.target.closest(".lrow").remove();}};
   $("#sReset").onclick=async()=>{try{const d=await api("/api/settings?default=1");openSettings(d);toast("已填入默认值，确认后点保存")}catch(e){toast(e.message)}};
@@ -1216,6 +1652,12 @@ function openSettings(cfg){
         title:$("#sTitle").value,site_base:$("#sBase").value,links,
         range:Number($("#sRange").value),refresh:Number($("#sRefresh").value)})});
       CFG=r.settings;UI.range=CFG.range;UI.refresh=CFG.refresh;
+      /* GitHub 段单独走 /api/gh/config（token 要写文件、校验更严） */
+      const ghBody={owner_repo:$("#sGr").value,branch:$("#sGb").value,auth:$("#sGa").value,
+        pages_url:$("#sGp").value,ssh_key:$("#sGk").value};
+      const tk=$("#sGt").value.trim();if(tk)ghBody.token=tk;
+      try{const g=await api("/api/gh/config",{method:"POST",body:JSON.stringify(ghBody)});
+        CFG.github=g.config;}catch(e){banner("bad","GitHub 参数没保存："+e.message);return}
       saveUI();applyCfg();syncRangeUI();syncRefresh();
       closeSettings();banner("ok","设置已保存并生效");
       if(TAB==="overview")vOverview();else render();
@@ -1225,6 +1667,224 @@ function openSettings(cfg){
 function closeSettings(){const m=$("#modal");m.classList.remove("show");m.innerHTML="";}
 $("#setBtn").onclick=()=>openSettings();
 $("#modal").addEventListener("click",e=>{if(e.target.id==="modal")closeSettings()});
+/* ---------------- 账号：头像 / 改密码 / 用户管理 ---------------- */
+document.body.classList.toggle("ro",!IS_ADMIN);
+(function initMe(){
+  const av=$("#avBtn");
+  av.textContent=(ME.user||"?").slice(0,1).toUpperCase();
+  av.title=ME.user+"（"+(IS_ADMIN?"管理员":"只读账号")+"）";
+  $("#uName").textContent=ME.user;
+  $("#uRole").textContent=IS_ADMIN?"管理员 · 可读写":"只读账号 · 仅查看";
+  av.onclick=e=>{e.stopPropagation();$("#umenu").classList.toggle("show")};
+  document.addEventListener("click",e=>{
+    if(!e.target.closest("#umenu")&&!e.target.closest("#avBtn"))$("#umenu").classList.remove("show")});
+  $("#uMe").onclick=()=>{$("#umenu").classList.remove("show");
+    banner("ok",`当前账号 ${ME.user} · ${IS_ADMIN?"管理员":"只读"} · 认证方式 HTTP Basic`);};
+  $("#uOut").onclick=()=>{$("#umenu").classList.remove("show");location.href="/logout"};
+  $("#uPwd").onclick=()=>{$("#umenu").classList.remove("show");openPwd()};
+  $("#uUsers").onclick=()=>{$("#umenu").classList.remove("show");openUsers()};
+})();
+function openPwd(){
+  const m=$("#modal");
+  m.innerHTML=`<div class="mbox" style="width:min(430px,96vw)">
+   <div class="spread"><h3 style="margin:0">修改密码 · ${esc(ME.user)}</h3><button class="btn" id="mX" title="关闭">✕</button></div>
+   <div class="form">
+    <label>原密码<input type="password" id="po" autocomplete="current-password"></label>
+    <label>新密码（至少 6 位）<input type="password" id="pn" autocomplete="new-password"></label>
+    <label>再输一次<input type="password" id="pn2" autocomplete="new-password"></label>
+    <div class="hint">改完立即生效。浏览器缓存的旧密码不会自动更新，重新打开页面并输入新密码即可。</div>
+   </div>
+   <div class="row" style="margin-top:12px;justify-content:flex-end">
+    <button class="btn" id="pc">取消</button><button class="btn pri" id="ps">确认修改</button></div>
+  </div>`;
+  m.classList.add("show");
+  $("#mX").onclick=$("#pc").onclick=closeSettings;
+  $("#ps").onclick=async()=>{
+    const o=$("#po").value,n=$("#pn").value,n2=$("#pn2").value;
+    if(!o||!n)return toast("原密码和新密码都要填");
+    if(n!==n2)return toast("两次输入的新密码不一致");
+    if(n.length<6)return toast("新密码至少 6 位");
+    try{const r=await api("/api/me/password",{method:"POST",body:JSON.stringify({old:o,new:n})});
+      closeSettings();banner("ok",r.msg||"密码已更新");
+    }catch(e){banner("bad","修改失败："+e.message)}
+  };
+}
+function roleTag(r){return r==="admin"?'<span class="roTag" style="border-color:rgba(79,140,255,.6);color:var(--acc)">管理员</span>':'<span class="roTag">只读</span>'}
+function userRows(list){
+  return list.map(u=>`<tr>
+   <td><b>${esc(u.user)}</b>${u.user===ME.user?' <span class="muted">（我）</span>':""}</td>
+   <td>${roleTag(u.role)}</td>
+   <td>${u.disabled?'<span style="color:#ff9b9b">已禁止登录</span>':'<span style="color:#37b26e">正常</span>'}</td>
+   <td class="muted">${esc(u.created||"-")}</td>
+   <td style="text-align:right;white-space:nowrap">
+    <button class="btn mini ureset" data-u="${esc(u.user)}">重置密码</button>
+    <button class="btn mini utog" data-u="${esc(u.user)}" ${u.user===ME.user?"disabled":""}>${u.disabled?"允许登录":"禁止登录"}</button>
+    <button class="btn danger mini udel" data-u="${esc(u.user)}" ${u.user===ME.user?"disabled":""}>删除</button>
+   </td></tr>`).join("");
+}
+async function openUsers(){
+  const m=$("#modal");
+  m.innerHTML=`<div class="mbox" style="width:min(760px,96vw)">
+   <div class="spread"><h3 style="margin:0">用户管理</h3><button class="btn" id="mX" title="关闭">✕</button></div>
+   <div class="hint" style="margin-top:10px">只读账号能看概览、文档、标签、知识库和备份列表，但不能改任何东西、也不能下载恢复；删除用户不影响已登录的浏览器会话缓存，必要时让对方刷新。</div>
+   <div id="uList" style="margin-top:10px" class="muted">加载中…</div>
+   <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--line)">
+    <b style="font-size:12.5px">添加用户</b>
+    <div class="form" style="margin-top:8px">
+     <div class="grid2">
+      <label>用户名<input id="nu" placeholder="字母数字_-. 2-24 位"></label>
+      <label>初始密码<input id="np" type="password" placeholder="至少 6 位"></label>
+     </div>
+     <label>角色<select id="nr"><option value="viewer">只读（仅查看）</option><option value="admin">管理员（可读写）</option></select></label>
+    </div>
+    <div class="row" style="margin-top:10px;justify-content:flex-end"><button class="btn pri" id="nuAdd">添加用户</button></div>
+   </div>
+  </div>`;
+  m.classList.add("show");
+  $("#mX").onclick=closeSettings;
+  const load=async()=>{
+    try{const list=await api("/api/users");
+      $("#uList").innerHTML=`<table style="width:100%;border-collapse:collapse;font-size:12.5px">
+       <thead><tr class="muted" style="text-align:left"><th style="padding:6px 4px">用户</th><th>角色</th><th>状态</th><th>创建时间</th><th></th></tr></thead>
+       <tbody>${userRows(list)}</tbody></table>`;
+    }catch(e){$("#uList").innerHTML='<span style="color:#ff9b9b">'+esc(e.message)+'</span>'}
+  };
+  load();
+  $("#nuAdd").onclick=async()=>{
+    try{await api("/api/users/add",{method:"POST",body:JSON.stringify({
+        user:$("#nu").value.trim(),pwd:$("#np").value,role:$("#nr").value})});
+      $("#nu").value="";$("#np").value="";banner("ok","用户已添加");load();
+    }catch(e){banner("bad","添加失败："+e.message)}
+  };
+  $("#uList").onclick=async e=>{
+    const b=e.target.closest("button");if(!b)return;
+    const u=b.dataset.u;
+    try{
+      if(b.classList.contains("utog")){const r=await api("/api/users/toggle",{method:"POST",body:JSON.stringify({user:u})});
+        banner("ok",u+(r.disabled?" 已禁止登录":" 已恢复登录"));load();}
+      else if(b.classList.contains("udel")){
+        if(!confirm(`确认删除用户 ${u}？此操作不可恢复。`))return;
+        await api("/api/users/delete",{method:"POST",body:JSON.stringify({user:u})});
+        banner("ok",u+" 已删除");load();}
+      else if(b.classList.contains("ureset")){
+        const pw=prompt(`给 ${u} 设置新密码（至少 6 位）`);
+        if(!pw)return;
+        await api("/api/users/reset",{method:"POST",body:JSON.stringify({user:u,pwd:pw})});
+        banner("ok",u+" 密码已重置");}
+    }catch(err){banner("bad",err.message)}
+  };
+}
+/* ---------------- 推送到 GitHub：分步向导 ---------------- */
+let GH=null,GHSTEP=1,GHRES=null;
+async function openGh(){
+  try{GH=await api("/api/gh")}catch(e){return banner("bad","读取发布配置失败："+e.message)}
+  GHSTEP=1;GHRES=null;drawGh();
+}
+function ghSteps(){
+  const names=["1 仓库","2 认证","3 Pages","4 Release"];
+  return `<div class="steps">${names.map((n,i)=>`<div class="st ${i+1===GHSTEP?"on":""} ${i+1<GHSTEP?"done":""}" data-s="${i+1}">${n}</div>`).join("")}</div>`;
+}
+function drawGh(){
+  const g=(GH&&GH.config)||{},m=$("#modal");
+  let body="";
+  if(GHSTEP===1)body=`
+   <h4>仓库与分支</h4>
+   <p class="tip">换成自己的仓库时只改这里：仓库写成 <code>用户名/仓库名</code>，发布分支默认 <code>gh-pages</code>（mike 把站点推到这个分支）。</p>
+   <div class="form">
+    <div class="grid2">
+     <label>仓库 owner/repo<input id="gR" value="${esc(g.owner_repo||"")}" placeholder="rainayom/RainAYOM.github.io"></label>
+     <label>发布分支<input id="gB" value="${esc(g.branch||"gh-pages")}"></label>
+    </div>
+    <label>Git 远端地址（SSH 方式用）<input id="gRem" value="${esc(g.remote||"")}" placeholder="git@github.com:用户名/仓库.git"></label>
+    <label>Pages 访问地址<input id="gP" value="${esc(g.pages_url||"")}" placeholder="https://用户名.github.io/"></label>
+   </div>`;
+  else if(GHSTEP===2)body=`
+   <h4>认证：让服务器能推得动</h4>
+   <p class="tip">两种方式二选一。SSH 私钥最稳（仓库已配好 deploy key）；Token 适合换机器或不想管密钥，需要 <code>repo</code> 权限，配好后同样能调 API 建 Release。</p>
+   <div class="form">
+    <label>认证方式<select id="gA"><option value="ssh"${g.auth!=="token"?" selected":""}>SSH 私钥（推荐）</option><option value="token"${g.auth==="token"?" selected":""}>Personal Access Token</option></select></label>
+    <label>SSH 私钥路径<input id="gK" value="${esc(g.ssh_key||"")}" placeholder="/var/lib/mkdocs/.ssh/github_deploy2"></label>
+    <label>GitHub Token（只写不读，留空表示不修改）<input id="gT" type="password" placeholder="${GH&&GH.token_set?"已保存，需要换才填":"未配置"}"></label>
+    <div class="hint">服务器上私钥权限必须 600、属主 mkdocs；deploy key 要勾选允许写入（Allow write access）。</div>
+   </div>`;
+  else if(GHSTEP===3)body=`
+   <h4>GitHub Pages</h4>
+   <p class="tip">站点地址：<code>${esc(g.pages_url||"-")}</code>，发布分支 <code>${esc(g.branch||"gh-pages")}</code>。点下面的按钮会调 GitHub API 把 Pages 源指到这个分支；已经开过会提示无需重复。</p>
+   <div class="form"><div class="hint">如果仓库是 <code>用户名.github.io</code>，Pages 根路径即站点根；普通仓库会挂在 <code>/仓库名/</code> 下，记得把上面的访问地址一起改。</div></div>
+   <div class="row" style="margin-top:10px"><button class="btn" id="gPg">检查并启用 Pages</button>
+    <a class="btn" href="https://github.com/${esc(g.owner_repo||"")}/settings/pages" target="_blank" rel="noopener">打开仓库 Pages 设置 ↗</a></div>`;
+  else body=`
+   <h4>创建 Release</h4>
+   <p class="tip">发布前先把版本号写进 <code>mkdocs.yml</code>，再在这里打 tag。可勾选服务器上的打包产物一并上传（离线安装包）。</p>
+   <div class="form">
+    <div class="grid2">
+     <label>版本号<input id="gTag" value="${esc(GH&&GH.last_tag&&GH.last_tag[0]==="v"?GH.last_tag:"v1.4.0")}" placeholder="v1.4.0"></label>
+     <label>标题<input id="gName" placeholder="留空则与版本号一致"></label>
+    </div>
+    <label>更新说明<textarea id="gBody" rows="6" style="background:var(--code);border:1px solid var(--line);border-radius:6px;padding:8px;color:var(--fg);font-size:12.5px;font-family:inherit" placeholder="## 变更&#10;- 管理面板新增发布向导"></textarea></label>
+    <label style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="gPre" style="width:auto"> 标记为预发布（prerelease）</label>
+    <div class="hint">创建后到 Releases 页面即可看到；附件的文件名保持 <code>.tar.gz</code> 结尾。</div>
+   </div>
+   ${GHRES?`<div class="hint" style="margin-top:10px;${GHRES.ok?"":"border-left-color:#d64545"}">${esc(GHRES.msg||"")}${GHRES.html_url?` · <a href="${esc(GHRES.html_url)}" target="_blank" rel="noopener">查看 Release ↗</a>`:""}${(GHRES.assets||[]).map(a=>`<div>${esc(a)}</div>`).join("")}</div>`:""}`;
+  m.innerHTML=`<div class="mbox" style="width:min(700px,96vw)">
+   <div class="spread"><h3 style="margin:0">🚀 推送到 GitHub</h3><button class="btn" id="mX" title="关闭">✕</button></div>
+   ${ghSteps()}
+   <div class="wiz">${body}</div>
+   <div class="row" style="margin-top:14px;justify-content:space-between">
+    <div class="row">
+     <button class="btn" id="gPrev" ${GHSTEP===1?"disabled":""}>← 上一步</button>
+     <button class="btn" id="gNext" ${GHSTEP===4?"disabled":""}>下一步 →</button>
+    </div>
+    <div class="row">
+     <button class="btn" id="gTest">测试连接</button>
+     <button class="btn pri" id="gSave">${GHSTEP===4?"创建 Release":(GHSTEP===3?"保存":"保存本步")}</button>
+    </div>
+   </div>
+  </div>`;
+  m.classList.add("show");
+  $("#mX").onclick=closeSettings;
+  document.querySelectorAll(".steps .st").forEach(el=>el.onclick=()=>{GHSTEP=Number(el.dataset.s);drawGh()});
+  $("#gPrev").onclick=()=>{if(GHSTEP>1){GHSTEP--;drawGh()}};
+  $("#gNext").onclick=()=>{if(GHSTEP<4){GHSTEP++;drawGh()}};
+  $("#gTest").onclick=async()=>{
+    const b=$("#gTest");b.disabled=true;b.innerHTML='<span class="spin"></span>';
+    try{const r=await api("/api/gh/test",{method:"POST",body:"{}"});
+      banner(r.ok?"ok":"bad",r.msg);
+    }catch(e){banner("bad","测试失败："+e.message)}
+    b.disabled=false;b.textContent="测试连接";
+  };
+  const pg=$("#gPg");
+  if(pg)pg.onclick=async()=>{
+    pg.disabled=true;
+    try{const r=await api("/api/gh/pages",{method:"POST",body:"{}"});banner(r.ok?"ok":"bad",r.msg)}
+    catch(e){banner("bad",e.message)}
+    pg.disabled=false;
+  };
+  $("#gSave").onclick=async()=>{
+    try{
+      if(GHSTEP===1){
+        const r=await api("/api/gh/config",{method:"POST",body:JSON.stringify({
+          owner_repo:$("#gR").value,branch:$("#gB").value,remote:$("#gRem").value,
+          pages_url:$("#gP").value,ssh_key:g.ssh_key||"",auth:g.auth||"ssh"})});
+        GH.config=r.config;CFG.github=r.config;banner("ok","仓库参数已保存");GHSTEP=2;drawGh();return;
+      }
+      if(GHSTEP===2){
+        const body={owner_repo:g.owner_repo,branch:g.branch,remote:g.remote,pages_url:g.pages_url,
+          auth:$("#gA").value,ssh_key:$("#gK").value};
+        const t=$("#gT").value.trim();if(t)body.token=t;
+        const r=await api("/api/gh/config",{method:"POST",body:JSON.stringify(body)});
+        GH.config=r.config;GH.token_set=r.token_set;CFG.github=r.config;banner("ok","认证参数已保存");GHSTEP=3;drawGh();return;
+      }
+      if(GHSTEP===3){banner("ok","Pages 参数已就绪，可以进入第 4 步创建 Release");GHSTEP=4;drawGh();return;}
+      const r=await api("/api/gh/release",{method:"POST",body:JSON.stringify({
+        tag:$("#gTag").value.trim(),name:$("#gName").value.trim(),body:$("#gBody").value,
+        prerelease:$("#gPre").checked})});
+      GHRES=r;banner(r.ok?"ok":"bad",r.msg||"已提交");drawGh();
+      if(r.ok&&TAB==="overview")vOverview();
+    }catch(e){banner("bad","操作失败："+e.message)}
+  };
+}
+$("#ghBtn").onclick=()=>openGh();
 function editDirty(){const ed=$("#ed");return TAB==="docs"&&ed&&!ed.disabled&&ed.value!==(window._saved||"")}
 async function doRefresh(auto){
   if(TAB!=="overview"||window._pushing)return;
@@ -1316,7 +1976,7 @@ async function vOverview(){
  const memp=(H0.mem_pct||0).toFixed(0);
  const chips=d.services.map(s=>`<span class="chip"><span class="dot ${s.ok?"ok":"bad"}"></span>${esc(s.name.replace(/\.(service|timer)$/,""))}<span style="margin-left:5px">${esc(s.active)}</span></span>`).join("");
  const bar=v=>`<i style="width:${Math.max(0,Math.min(100,v))}%"></i>`;
- const linkHtml=(CFG.links||[]).map(l=>`<a class="btn" href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.label)}</a>`).join("");
+ const linkHtml=(CFG.links||[]).map(l=>`<a class="btn" href="${esc(l.url)}" target="_blank" rel="noopener">${linkIcon(l.url,l.label)}${esc(l.label)}</a>`).join("");
  $("#view").innerHTML=`
  <div class="row" style="margin-bottom:10px">
   ${linkHtml}
