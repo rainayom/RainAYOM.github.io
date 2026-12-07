@@ -644,6 +644,9 @@ body[data-theme=light] .list div:hover,body[data-theme=light] .list div.on{backg
 body[data-theme=light] .tag{background:#e7efff;color:#2a54a8}
 body[data-theme=light] input[type=text],body[data-theme=light] input[type=search],body[data-theme=light] textarea{background:#fff}
 body[data-theme=light] .btn{background:#fff}
+body[data-theme=light] .btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+body[data-theme=light] .btn.danger{color:#c01c28}
+body[data-theme=light] .btn:hover{border-color:var(--acc)}
 body[data-theme=light] .toast{background:#fff}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.55 -apple-system,"Segoe UI","Microsoft YaHei",sans-serif}
