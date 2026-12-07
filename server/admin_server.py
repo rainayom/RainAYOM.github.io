@@ -673,6 +673,8 @@ input[type=text],input[type=search],textarea{background:var(--code);border:1px s
 textarea{min-height:340px;resize:vertical;line-height:1.6;font-family:ui-monospace,Consolas,monospace;font-size:13px}
 .btn{background:#222836;border:1px solid var(--line);border-radius:6px;padding:6px 12px;cursor:pointer}
 .btn:hover{border-color:var(--acc)}
+a.btn{display:inline-block;color:var(--fg);text-decoration:none;line-height:1.4}
+a.btn:hover{color:var(--fg)}
 .btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
 .btn.danger{color:#ff9b9b}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
