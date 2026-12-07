@@ -515,6 +515,8 @@ const SVC_CN={
  "mkdocs-admin.service":"管理面板",
  "mkdocs-autopush.timer":"自动发布（5 分钟）",
  "mkdocs-autopush-hourly.timer":"全量发布（每小时）",
+ "mkdocs-autopush.service":"自动发布任务",
+ "mkdocs-autopush-hourly.service":"全量发布任务",
  "smb.service":"文件共享 SMB",
  "nginx.service":"Nginx 网关"};
 /* 未登记的单元也能显示：去掉 mkdocs- 前缀与后缀，定时器补个「定时器」 */
@@ -536,6 +538,7 @@ function drawChart(host,series,opt){
  const vals=pts.map(p=>p.v);let min=Math.min(...vals),max=Math.max(...vals);
  if(opt.zero)min=0;
  if(max<=min)max=min+Math.max(1,Math.abs(min)*0.1);
+ if(opt.snap)max=Math.ceil(max/opt.snap)*opt.snap;   /* 服务数这类整数指标：轴顶取整，刻度不出现 7.5 */
  const ts=pts.map(p=>p.t),t0=Math.min(...ts),t1=Math.max(...ts);
  const X=t=>P.l+(t-t0)/((t1-t0)||1)*iw,Y=v=>P.t+ih-(v-min)/(max-min)*ih;
  const hhmm=t=>new Date(t*1000).toLocaleTimeString("zh-CN",{hour:"2-digit",minute:"2-digit",hour12:false});
@@ -752,7 +755,7 @@ async function vOverview(){
    return {name:c.label+(c.unit?" ("+c.unit+")":""),color:CUS_COLORS[i%4],pts,
            fmt:v=>v.toFixed(c.dec||0)+(c.unit?" "+c.unit:"")};
  }).filter(s=>s.pts.length);
- drawChart($("#cSvc"),svcS,{zero:true,h:150,fmt:v=>v.toFixed(0)});
+ drawChart($("#cSvc"),svcS,{zero:true,h:150,snap:4,fmt:v=>v.toFixed(0)});
  drawChart($("#cRes"),resS,{zero:true,h:150,fmt:v=>v.toFixed(0)});
  drawChart($("#cDoc"),docS,{zero:true,h:150,fmt:v=>v.toFixed(0)});
  if($("#cCus")&&cusS.length)drawChart($("#cCus"),cusS,{zero:true,h:150,fmt:v=>v.toFixed(0)});

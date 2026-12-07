@@ -229,10 +229,18 @@ def _img_refs(text: str) -> list[str]:
 
 
 def svc(name: str):
-    rc1, out1, _ = run(["systemctl", "is-active", name], 6, dict(os.environ))
-    rc2, out2, _ = run(["systemctl", "is-enabled", name], 6, dict(os.environ))
-    return {"name": name, "active": out1 or "unknown", "enabled": out2 or "-",
-            "ok": out1 == "active"}
+    """一次 systemctl show 拿全状态；oneshot 跑完是 inactive，算「待触发」不算故障。"""
+    rc, out, _ = run(["systemctl", "show", name, "-p", "ActiveState",
+                      "-p", "UnitFileState", "-p", "Type"], 6, dict(os.environ))
+    kv = dict(l.split("=", 1) for l in out.splitlines() if "=" in l)
+    active = kv.get("ActiveState") or "unknown"
+    enabled = kv.get("UnitFileState") or "-"
+    typ = kv.get("Type") or ""
+    ok = active in ("active", "activating")
+    label = active
+    if not ok and typ == "oneshot" and active == "inactive":
+        ok, label = True, "待触发"
+    return {"name": name, "active": label, "enabled": enabled, "ok": ok}
 
 
 # 固定列出的周边服务；mkdocs 开头的单元由 systemd 自动发现
