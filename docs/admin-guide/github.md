@@ -19,14 +19,23 @@ tags:
 
 两个 unit 都写死了 `Environment=VERSION=1.3`。这一步不能省：脚本默认版本是 `1.0`，一旦 unit 里没有 `VERSION`，定时任务就会把 `latest` 别名抢到 `1.0`，线上访问直接掉到旧版本。
 
+<a id="step1"></a>
+
 ## 第 1 步：仓库与分支
 
-- **仓库**：`用户名/仓库名`，例如 `rainayom/RainAYOM.github.io`。
-- **发布分支**：mike 把构建产物推到 `gh-pages`，所以这里填 `gh-pages`，不是 `main`。
-- **Git 远端**：SSH 方式用 `git@github.com:用户名/仓库.git`。
-- **Pages 地址**：`用户名.github.io` 仓库是站点根，普通仓库会挂在 `/仓库名/` 下。
+字段怎么填，一句话版：
 
-换仓库时这四个字段一起改，再点「测试连接」看远端分支列表。测试跑的是 `git ls-remote --heads`，连不上会直接把 ssh 的报错原文返回（token 会被打码）。
+| 字段 | 填什么 | 例子 |
+| --- | --- | --- |
+| 仓库 | `用户名/仓库名`，不要带 `https://github.com/` | `rainayom/RainAYOM.github.io` |
+| 发布分支 | mike 的部署分支 | `gh-pages` |
+| Git 远端 | 以 `.git` 结尾 | `git@github.com:用户名/仓库.git` |
+| Pages 地址 | 站点对外地址，结尾带 `/` | `https://rainayom.github.io/` |
+
+- 换仓库时这四个字段一起改，再点「测试连接」看远端分支列表。测试跑的是 `git ls-remote --heads`，连不上会直接把 ssh 的报错原文返回（token 会被打码）。
+- 分支千万不要填 `main`：mike 的构建产物推的是 `gh-pages`，填错会变成往源码分支里塞 HTML。
+
+<a id="step2"></a>
 
 ## 第 2 步：认证
 
@@ -47,11 +56,15 @@ tags:
 
 Token 的作用不只是推送：第 3 步的 Pages 和第 4 步的 Release 都走 GitHub API，没有 token 这两步做不了。
 
+<a id="step3"></a>
+
 ## 第 3 步：Pages
 
 点「检查并启用 Pages」，等价于 `POST /repos/{owner}/{repo}/pages`，把源指到 `gh-pages` 根目录。返回 409 说明早就开过了，不算失败。
 
 也可以点旁边的链接去网页里手动配：`Settings → Pages → Source: Deploy from a branch → gh-pages / (root)`。首次开启后要等一两分钟才有内容，期间 404 是正常的。
+
+<a id="step4"></a>
 
 ## 第 4 步：创建 Release
 
@@ -73,6 +86,8 @@ git describe --tags --abbrev=0   # 当前 tag
 ```
 
 线上验证：`https://rainayom.github.io/` 打开，右下角版本选择器应显示 `1.3 (latest)`。
+
+<a id="trouble"></a>
 
 ## 常见故障
 
