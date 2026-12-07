@@ -2063,7 +2063,7 @@
   <a href="#_3" class="md-nav__link">
     <span class="md-ellipsis">
       
-        推送日志
+        折叠与放大
       
     </span>
   </a>
@@ -2074,7 +2074,7 @@
   <a href="#_4" class="md-nav__link">
     <span class="md-ellipsis">
       
-        文档
+        自定义指标
       
     </span>
   </a>
@@ -2085,7 +2085,7 @@
   <a href="#_5" class="md-nav__link">
     <span class="md-ellipsis">
       
-        标签
+        推送日志
       
     </span>
   </a>
@@ -2096,7 +2096,7 @@
   <a href="#_6" class="md-nav__link">
     <span class="md-ellipsis">
       
-        知识库
+        文档
       
     </span>
   </a>
@@ -2107,7 +2107,7 @@
   <a href="#_7" class="md-nav__link">
     <span class="md-ellipsis">
       
-        备份
+        标签
       
     </span>
   </a>
@@ -2118,7 +2118,7 @@
   <a href="#_8" class="md-nav__link">
     <span class="md-ellipsis">
       
-        设置
+        知识库
       
     </span>
   </a>
@@ -2127,6 +2127,28 @@
       
         <li class="md-nav__item">
   <a href="#_9" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        备份
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_10" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        设置
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_11" class="md-nav__link">
     <span class="md-ellipsis">
       
         几个设计取舍
@@ -4475,7 +4497,7 @@
   <a href="#_3" class="md-nav__link">
     <span class="md-ellipsis">
       
-        推送日志
+        折叠与放大
       
     </span>
   </a>
@@ -4486,7 +4508,7 @@
   <a href="#_4" class="md-nav__link">
     <span class="md-ellipsis">
       
-        文档
+        自定义指标
       
     </span>
   </a>
@@ -4497,7 +4519,7 @@
   <a href="#_5" class="md-nav__link">
     <span class="md-ellipsis">
       
-        标签
+        推送日志
       
     </span>
   </a>
@@ -4508,7 +4530,7 @@
   <a href="#_6" class="md-nav__link">
     <span class="md-ellipsis">
       
-        知识库
+        文档
       
     </span>
   </a>
@@ -4519,7 +4541,7 @@
   <a href="#_7" class="md-nav__link">
     <span class="md-ellipsis">
       
-        备份
+        标签
       
     </span>
   </a>
@@ -4530,7 +4552,7 @@
   <a href="#_8" class="md-nav__link">
     <span class="md-ellipsis">
       
-        设置
+        知识库
       
     </span>
   </a>
@@ -4539,6 +4561,28 @@
       
         <li class="md-nav__item">
   <a href="#_9" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        备份
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_10" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        设置
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_11" class="md-nav__link">
     <span class="md-ellipsis">
       
         几个设计取舍
@@ -4579,7 +4623,9 @@
 <h1 id="_1">面板功能逐项说明<a class="headerlink" href="#_1" title="Permanent link">&para;</a></h1>
 <h2 id="_2">概览<a class="headerlink" href="#_2" title="Permanent link">&para;</a></h2>
 <p>顶部第一行是四个数：CPU、内存、磁盘、服务在线数。CPU 取 <code>/proc/stat</code> 两次采样的差值，内存按 MemTotal - MemAvailable 算使用率，所以和 <code>free -h</code> 的口径一致。</p>
-<p>三张趋势图，<strong>鼠标划到曲线上会出十字线和读数浮层</strong>，显示该时刻的精确时间和每条线的具体数值（不是只能看个大概形状）：</p>
+<p>三张趋势图，<strong>鼠标划到曲线上会出十字线和读数浮层</strong>，显示该时刻的精确时间和每条线的具体数值。浮层是半透明毛玻璃底，压住折线也能看清后面的走势，不是一块实心色块。</p>
+<p>每张图的右上角有 <code>⛶</code> 放大按钮：点了整张卡片铺满窗口，曲线跟着变高变宽（约 55% 屏高），再点 <code>✕</code> 或按 <code>Esc</code> 还原。放大只影响当前这一张，日志卡片也能这样放大来看长输出。</p>
+<p>三张图分工如下：</p>
 <table>
 <thead>
 <tr>
@@ -4602,7 +4648,7 @@
 </tr>
 </tbody>
 </table>
-<p>服务单元在页面上显示的是中文标识，鼠标悬停能看到真实的 unit 名：</p>
+<p>服务单元在页面上显示「中文标识 + 原始 unit + 运行状态」三段，中文在前便于扫，原 unit 名保留在后面（原来叫什么还叫什么，不因为翻译丢了可对照性）：</p>
 <table>
 <thead>
 <tr>
@@ -4644,13 +4690,60 @@
 <p>曲线数据不是前端攒的，服务端每 60 秒采一个点写进 <code>backup/admin/history.json</code>，保留 7 天，所以关掉页面也照样有曲线。文档占用的三个体积字段从新版开始采样，老数据点没有图片/正文拆分，曲线会从升级那一刻开始分叉——这是数据缺失，不是统计错误。</p>
 <p>时间范围在右上角，Grafana 那套：</p>
 <ul>
-<li>快捷档位：近 1 小时 / 6 小时 / 24 小时 / 7 天。</li>
+<li>快捷档位：近 1 小时 / 6 小时 / 24 小时 / 7 天，默认 <strong>近 6 小时</strong>（想常看更长的在设置里改默认值）。</li>
 <li>自定义：选两个 <code>datetime-local</code>，点「应用自定义区间」。</li>
 <li>请求走 <code>/api/history?from=&amp;to=&amp;max=600</code>，服务端按桶平均降采样，最多返回 600 点，7 天也不会卡。</li>
+<li>横轴刻度会跟着跨度变：超过 6 小时自动显示「月-日 时:分」，一小时以内只显示 <code>时:分</code>。</li>
 </ul>
+<div class="admonition tip">
+<p class="admonition-title">曲线看着没变，先看数据跨度</p>
+<p>采样从服务启动那一刻开始攒，刚部署的头几个小时只有一两个小时的数据，所以选「近 6 小时」和「近 24 小时」曲线形状会几乎一样——不是时间没生效，是左边界之外还没有点。状态栏会显示「N 个采样点」，点数不变就说明这段区间里确实没数据。</p>
+</div>
 <p>自动刷新默认是「手动刷新」，可选 5 秒 / 30 秒 / 1 分钟；它只在概览页生效，切到别的页签自动停掉定时器。旁边的 <code>↻</code> 是立刻刷一次，不改变刷新策略。</p>
-<p>服务器状态卡再往下是主机信息：服务器地址与主机名、负载（1/5/15 分钟）、运行时长、内存明细、磁盘挂载点与剩余空间。</p>
-<h2 id="_3">推送日志<a class="headerlink" href="#_3" title="Permanent link">&para;</a></h2>
+<p>服务器状态卡里是主机信息：服务器地址与主机名、负载（1/5/15 分钟）、运行时长、内存明细、磁盘挂载点与剩余空间。</p>
+<h2 id="_3">折叠与放大<a class="headerlink" href="#_3" title="Permanent link">&para;</a></h2>
+<p>概览按「关键指标 / 服务器状态 / 趋势图 / 推送与日志」分成四段，每段标题右侧有 收起 / 展开：</p>
+<ul>
+<li>折叠状态记在浏览器本地，下次打开还是你上次的样子。</li>
+<li>折叠「趋势图」这一段，四张卡片一起收，页面立刻变短，适合只看日志的时候。</li>
+<li>折叠不会停掉自动刷新，只是不渲染。</li>
+</ul>
+<p>每张卡片右上角的 <code>⛶</code> 是放大：卡片变成铺满窗口的浮层，曲线重画成更高的尺寸；再点 <code>✕</code>、点黑色遮罩或按 <code>Esc</code> 退出。日志卡放大后不再限高，长输出能一次看完。</p>
+<h2 id="_4">自定义指标<a class="headerlink" href="#_4" title="Permanent link">&para;</a></h2>
+<p>设置里可以加最多 4 条自定义指标，配好保存后概览会多一张「自定义指标」卡片，和内置图一样支持悬停读数与放大。</p>
+<p>每条要填四件事：</p>
+<table>
+<thead>
+<tr>
+<th>项</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>指标名称</td>
+<td>图例与返回值里显示的名字，≤16 字</td>
+</tr>
+<tr>
+<td>数据源</td>
+<td>整体占用 / 图片占用 / 正文占用 / 篇数 / 在线服务数 / 磁盘% / CPU% / 内存%</td>
+</tr>
+<tr>
+<td>单位</td>
+<td>纯显示文字，例如 <code>MB</code>、<code>%</code>、<code>篇</code></td>
+</tr>
+<tr>
+<td>换算</td>
+<td>不换算 / ÷1 MB / ÷1 GB（字节类指标用）</td>
+</tr>
+<tr>
+<td>小数位</td>
+<td>0–3，同时作用于纵轴刻度和悬停读数</td>
+</tr>
+</tbody>
+</table>
+<p>例子：想盯「图片体积涨到多少 MB」，就选数据源“引用图片占用”、换算 <code>÷1 MB</code>、单位 <code>MB</code>、小数位 2，读数会显示 <code>21.29 MB</code>。</p>
+<h2 id="_5">推送日志<a class="headerlink" href="#_5" title="Permanent link">&para;</a></h2>
 <p>概览底部显示最近几条发布输出，点右上角「历史推送日志」可以查更早的记录：</p>
 <ul>
 <li>数据来自 <code>journalctl -u mkdocs-autopush -u mkdocs-autopush-hourly</code>，按「一次发布」聚合成一条。</li>
@@ -4658,7 +4751,7 @@
 <li>支持近 1 天 / 7 天 / 30 天切换，以及「只看成功 / 只看失败」过滤。</li>
 <li>失败条目会把 <code>PermissionError</code>、<code>mike deploy 失败</code> 这类关键行一起带出来，不用再登服务器翻 journal。</li>
 </ul>
-<h2 id="_4">文档<a class="headerlink" href="#_4" title="Permanent link">&para;</a></h2>
+<h2 id="_6">文档<a class="headerlink" href="#_6" title="Permanent link">&para;</a></h2>
 <p>左侧是 <code>docs/</code> 的目录树，右侧是编辑区。保存写的是真实文件，不经过数据库；路径经过 <code>safe_path()</code> 校验，<code>..</code> 越界会被拒。</p>
 <ul>
 <li>新建：给相对路径（<code>Linux运维/nginx.md</code>），front matter 自动补 <code>title</code>。</li>
@@ -4667,13 +4760,13 @@
 <li>未保存离开会提示，<code>Ctrl+S</code> 直接存。</li>
 </ul>
 <p>「文档占用」把正文引用的图片也算进去：扫描 md 里的 <code>![](...)</code> 与 <code>&lt;img src&gt;</code>，去重后累加体积。所以这个数会比 <code>du -sh docs</code> 略小（未引用的散图不计），但比只算 md 更接近真实占用。</p>
-<h2 id="_5">标签<a class="headerlink" href="#_5" title="Permanent link">&para;</a></h2>
+<h2 id="_7">标签<a class="headerlink" href="#_7" title="Permanent link">&para;</a></h2>
 <p>扫全库 front matter 的 <code>tags</code>，按出现次数排序。点标签名可全局重命名，等价于对每篇文件做 front-matter 文本替换，会提示影响多少篇。</p>
 <p>标签只影响站点的标签页和过滤，不改变目录结构，改名不会动文件位置。</p>
-<h2 id="_6">知识库<a class="headerlink" href="#_6" title="Permanent link">&para;</a></h2>
+<h2 id="_8">知识库<a class="headerlink" href="#_8" title="Permanent link">&para;</a></h2>
 <p>按 <code>docs/</code> 一级目录聚合：篇数、字数、最近更新时间。支持新建目录（同时生成 <code>.pages</code>，否则 awesome-pages 不认）、重命名、删除（整目录进回收站）。</p>
 <p>导航顺序由各目录的 <code>.pages</code> 决定，没有 <code>.pages</code> 就按字母序。所以「新建知识库」这个动作的重点不是 <code>mkdir</code>，是那份 <code>.pages</code>。</p>
-<h2 id="_7">备份<a class="headerlink" href="#_7" title="Permanent link">&para;</a></h2>
+<h2 id="_9">备份<a class="headerlink" href="#_9" title="Permanent link">&para;</a></h2>
 <ul>
 <li>新建备份：整库打包 <code>docs/</code> + <code>mkdocs.yml</code> + <code>hooks/</code> + <code>requirements.txt</code>，tar.gz 落在 <code>backup/admin/</code>。</li>
 <li>保留最近 15 份，超出的自动清理。</li>
@@ -4682,7 +4775,7 @@
 <li>上传恢复：可以传外部包，同样先 inspect 再恢复，只还原 <code>docs/</code>，不会覆盖站点配置。</li>
 </ul>
 <p><a id="settings"></a></p>
-<h2 id="_8">设置<a class="headerlink" href="#_8" title="Permanent link">&para;</a></h2>
+<h2 id="_10">设置<a class="headerlink" href="#_10" title="Permanent link">&para;</a></h2>
 <p>页眉右侧的 <code>⚙ 设置</code> 是透明底、蓝描边的按钮，和动作按钮区分开。能改的东西：</p>
 <table>
 <thead>
@@ -4720,7 +4813,7 @@
 </table>
 <p>保存写 <code>backup/admin/settings.json</code>，是服务器端配置，换电脑、换浏览器都跟着走。接口校验：入口地址必须 <code>http://</code> 或 <code>https://</code>，标题 ≤40 字，名称 ≤24 字；<code>javascript:</code> 这类会被 400 拒掉。</p>
 <p>「恢复默认」只把表单填回出厂值，点保存才生效。</p>
-<h2 id="_9">几个设计取舍<a class="headerlink" href="#_9" title="Permanent link">&para;</a></h2>
+<h2 id="_11">几个设计取舍<a class="headerlink" href="#_11" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong>为什么不用前端 localStorage</strong>：换机就丢配置，新部署还得挨个重填，所以放服务端。</li>
 <li><strong>为什么刷新默认关</strong>：7×24 开着标签页定时拉状态，日志和 IO 都是白白消耗；需要盯的时候再开。</li>
