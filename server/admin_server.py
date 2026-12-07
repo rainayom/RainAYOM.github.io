@@ -191,6 +191,7 @@ HIST_KEEP = 1440          # 最多 1440 点
 HIST_GAP = 25             # 相邻采样最小间隔（秒）
 SAMPLE_EVERY = 30         # 后台采样周期（秒）→ 约 12 小时曲线
 _hist_lock = threading.Lock()
+_push_lock = threading.Lock()
 
 
 def _hist_load() -> list[dict]:
@@ -549,9 +550,20 @@ def save_upload(raw):
 
 
 def trigger_autopush():
-    rc, out, err = run(["sudo", "-n", "/usr/bin/systemctl", "start",
-                        "mkdocs-autopush.service"], 30, dict(os.environ))
-    return {"ok": rc == 0, "rc": rc, "msg": (out or err or "已触发")[:300]}
+    """真正跑完一次发布再返回结果（systemctl start 对 oneshot 会阻塞到结束）。"""
+    if not _push_lock.acquire(blocking=False):
+        return {"ok": False, "rc": -1, "msg": "上一次推送还在进行中，请稍候", "log": []}
+    try:
+        rc, out, err = run(["sudo", "-n", "/usr/bin/systemctl", "start",
+                            "mkdocs-autopush.service"], 240, dict(os.environ))
+        _rc, log, _ = run(["journalctl", "-u", "mkdocs-autopush.service", "-n", "8",
+                           "--no-pager", "-o", "cat"], 10, dict(os.environ))
+        tail = [l for l in log.splitlines() if l.strip()][-4:]
+        ok = rc == 0
+        msg = "已构建并推送到 gh-pages" if ok else ((out or err).strip() or "推送命令返回非 0")
+        return {"ok": ok, "rc": rc, "msg": msg[:400], "log": tail}
+    finally:
+        _push_lock.release()
 
 
 # ---------------------------------------------------------------- HTTP
@@ -739,8 +751,13 @@ pre{background:var(--code);border:1px solid var(--line);border-radius:6px;paddin
 input,textarea,button{font:inherit;color:var(--fg)}
 input[type=text],input[type=search],textarea{background:var(--code);border:1px solid var(--line);border-radius:6px;padding:6px 8px;width:100%;color:var(--fg)}
 textarea{min-height:340px;resize:vertical;line-height:1.6;font-family:ui-monospace,Consolas,monospace;font-size:13px}
-.btn{background:#222836;border:1px solid var(--line);border-radius:6px;padding:6px 12px;cursor:pointer}
-.btn:hover{border-color:var(--acc)}
+.btn{background:#222836;border:1px solid var(--line);border-radius:6px;padding:6px 12px;cursor:pointer;transition:box-shadow .18s,transform .18s,border-color .18s,background .18s,color .18s}
+.btn:hover{border-color:var(--acc);box-shadow:0 3px 12px rgba(0,0,0,.28);transform:translateY(-1px)}
+.btn:active{transform:translateY(0);box-shadow:0 1px 4px rgba(0,0,0,.2)}
+.btn.pri:hover{box-shadow:0 4px 16px rgba(79,140,255,.45)}
+.btn:disabled{cursor:not-allowed;opacity:.55;transform:none;box-shadow:none;border-color:var(--line)}
+body[data-theme=light] .btn:hover{box-shadow:0 3px 12px rgba(20,40,90,.16)}
+body[data-theme=light] .btn:disabled{background:#eef1f6;color:#98a2b3;box-shadow:none}
 a.btn{display:inline-block;color:var(--fg);text-decoration:none;line-height:1.4}
 a.btn:hover{color:var(--fg)}
 .btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
@@ -756,6 +773,17 @@ select:hover,select:focus{border-color:var(--acc)}
 .chips{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:10px}
 .chip{font-size:12px;color:var(--dim);display:flex;align-items:center}
 pre.log{max-height:360px;font-size:13px;line-height:1.7}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:sp .7s linear infinite;vertical-align:-2px;color:var(--acc)}
+.banner{position:fixed;top:16px;left:50%;transform:translate(-50%,-18px);opacity:0;pointer-events:none;z-index:60;
+ display:flex;align-items:center;gap:10px;padding:11px 18px;border-radius:10px;font-size:14px;
+ background:var(--panel);border:1px solid var(--line);box-shadow:0 10px 30px rgba(0,0,0,.28);transition:.28s cubic-bezier(.2,.8,.2,1);max-width:min(760px,86vw)}
+.banner.show{opacity:1;transform:translate(-50%,0)}
+.banner .ico{width:22px;height:22px;border-radius:50%;flex:0 0 22px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:14px;font-weight:700;line-height:1}
+.banner.ok{border-color:rgba(31,157,85,.55)}
+.banner.ok .ico{background:#1f9d55}
+.banner.bad{border-color:rgba(214,69,69,.55)}
+.banner.bad .ico{background:#d64545}
+.banner .txt{overflow:hidden;text-overflow:ellipsis}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .spread{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .muted{color:var(--dim);font-size:12px}
@@ -781,12 +809,22 @@ pre.log{max-height:360px;font-size:13px;line-height:1.7}
 <span class="muted" id="clock" style="margin-left:8px"></span></header>
 <main id="view"></main>
 <div class="toast" id="toast"></div>
+<div class="banner" id="banner"><span class="ico" id="bIco">✓</span><span class="txt" id="bMsg"></span></div>
 <script>
 const TABS=[["overview","概览"],["docs","文档"],["tags","标签"],["kb","知识库"],["backup","备份"]];
 let TAB="overview", CUR=null;
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("show");clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove("show"),2600);}
+/* 顶部居中结果条：成功绿勾，失败红叉 */
+let BT=null;
+function banner(kind,msg){
+  const b=$("#banner");if(!b)return;
+  b.className="banner "+(kind==="ok"?"ok":"bad")+" show";
+  $("#bIco").textContent=kind==="ok"?"✓":"✕";
+  $("#bMsg").textContent=msg;
+  clearTimeout(BT);BT=setTimeout(()=>b.classList.remove("show"),4200);
+}
 
 /* ---------------- 外观（仅明暗，配色用默认） ---------------- */
 let UI=JSON.parse(localStorage.getItem("kb_ui")||"{}");
@@ -817,7 +855,7 @@ function setRefresh(sec){
 }
 function editDirty(){const ed=$("#ed");return TAB==="docs"&&ed&&!ed.disabled&&ed.value!==(window._saved||"")}
 async function doRefresh(auto){
-  if(TAB!=="overview")return;
+  if(TAB!=="overview"||window._pushing)return;
   const b=$("#refreshBtn");if(b)b.classList.add("sp");
   window.SILENT=auto;
   try{ await vOverview(); }
@@ -926,13 +964,33 @@ async function vOverview(){
   ${d.git.changed_files.length?`<div class="muted" style="margin-top:6px">改动：${esc(d.git.changed_files.slice(0,8).join("、"))}${d.git.changed>8?" …":""}</div>`:""}
   <pre class="log" style="margin-top:8px">${esc((d.autopush.log||[]).join("\n"))}</pre>
   <div class="row" style="margin-top:10px"><button class="btn pri" id="btnPush">立即推送发布</button>
-   <span class="muted">等价于 systemctl start mkdocs-autopush.service</span></div>
+   <span class="spin" id="pushSpin" style="display:none"></span>
+   <span class="muted" id="pushTip">等价于 systemctl start mkdocs-autopush.service</span></div>
  </div>`;
  window._ovData={svc:[{pts:P.map(p=>({t:p.t,v:p.s}))}],doc:[{pts:P.map(p=>({t:p.t,v:p.b/1048576}))}]};
  drawChart($("#cSvc"),window._ovData.svc,{zero:true,h:150,fmt:v=>v.toFixed(0)});
  drawChart($("#cDoc"),window._ovData.doc,{zero:true,h:150,fmt:v=>v.toFixed(1)+"M"});
- $("#btnPush").onclick=async()=>{try{const r=await api("/api/autopush",{method:"POST",body:"{}"});
-  toast(r.ok?"已触发，约 30 秒后完成":"触发失败："+r.msg);setTimeout(vOverview,4000);}catch(e){toast(e.message)}};
+ $("#btnPush").onclick=async()=>{
+  const b=$("#btnPush"),sp=$("#pushSpin"),tip=$("#pushTip");
+  if(b.disabled)return;
+  window._pushing=true;
+  b.disabled=true;b.textContent="推送中…";
+  if(sp)sp.style.display="inline-block";
+  if(tip)tip.textContent="正在构建并推送，完成前按钮不可用…";
+  try{
+   const r=await api("/api/autopush",{method:"POST",body:"{}"});
+   if(r.ok)banner("ok","推送成功，gh-pages 已更新，约 1 分钟后线上生效");
+   else banner("bad","推送失败："+String(r.msg||"未知错误").split("\n").filter(Boolean).pop());
+  }catch(e){
+   banner("bad","推送失败："+e.message);
+  }finally{
+   window._pushing=false;
+   b.disabled=false;b.textContent="立即推送发布";
+   if(sp)sp.style.display="none";
+   if(tip)tip.textContent="等价于 systemctl start mkdocs-autopush.service";
+   setTimeout(()=>{if(TAB==="overview")vOverview()},1200);
+  }
+ };
 }
 
 /* ---------------- 文档 ---------------- */
@@ -1076,7 +1134,13 @@ async function doRestore(name){
  try{
   const r=await api("/api/restore",{method:"POST",body:JSON.stringify({name,mode})});
   toast(`已恢复 ${r.restored.join("、")}（快照：${r.snapshot}）`);
-  if(confirm("恢复完成。现在立即推送发布？")){await api("/api/autopush",{method:"POST",body:"{}"});toast("已触发发布，约 1 分钟后生效")}
+  if(confirm("恢复完成。现在立即推送发布？")){
+   toast("正在推送…");
+   try{const p=await api("/api/autopush",{method:"POST",body:"{}"});
+    if(p.ok)banner("ok","推送成功，约 1 分钟后线上生效");
+    else banner("bad","推送失败："+String(p.msg||"").split("\n").filter(Boolean).pop());
+   }catch(e){banner("bad","推送失败："+e.message)}
+  }
   vBackup();
  }catch(e){toast("恢复失败："+e.message)}
 }
