@@ -4,9 +4,11 @@
 
 **一条链路**：`docs/*.md` → MkDocs Material 构建 → `mike` 多版本 → `gh-pages` → Cloudflare/Pages 对外。
 
+当前版本 **v1.3.0**（站点版本 `1.3`，`latest` 指向它）。
+
 | 入口 | 地址 | 说明 |
 | --- | --- | --- |
-| 线上站点 | <https://rainayom.github.io/> | `latest` → `1.2`（历史版本 `/1.0/`） |
+| 线上站点 | <https://rainayom.github.io/> | `latest` → `1.3`（历史版本 `/1.2/`、`/1.0/`） |
 | 本机站点 | `http://<服务器IP>:8000` | `mkdocs-serve` 实时预览，改完刷新即见 |
 | 多版本视图 | `http://<服务器IP>:8001` | `mike serve`，可切历史版本 |
 | 网页编辑器 | `http://<服务器IP>:8080` | md-editor-v3，保存即写仓库 |
@@ -52,10 +54,13 @@ autopush.sh              自动提交并发布（timer 调用，也可手工执�
 CHANGELOG.md             版本变更
 deploy/                  systemd 单元 + 离线安装脚本
 hooks/                   首页目录、标签、代码语言
+tools/                   autotag（补标签）、fix_headings（标题修正）
 overrides/               模板覆盖
 editor/                  网页编辑器前端（Vue3 + md-editor-v3）
 server/editor_server.py  编辑器后端（零依赖标准库）
-packaging/               打源码包 / 离线包
+packaging/               打源码包 / 离线包（build-bundles.sh）
+requirements.txt         依赖区间（mkdocs-material / awesome-pages / mike）
+requirements.lock.txt    依赖精确版本（37 个包，离线包与服务器 venv 按它装）
 docs/                    正文、样式、脚本、图片
   ops/                   运维专题（服务与账号总览等）
   guide.md               使用指南
@@ -82,19 +87,35 @@ cd editor && npm ci && npm run build
 
 ## 部署（离线）
 
-Releases 里有两种包：
+两种包，按需要选：
 
-- `ops-kb-<版本>-offline.tar.gz`：**完全离线可装**，自带全部 Python wheels + 编辑器构建产物 + systemd 单元；
+**A. 整机部署包（Releases 里下载）** —— 全新机器从零装一套完整站点。
+
+- `ops-kb-<版本>-offline.tar.gz`：**完全离线可装**，自带全部 Python wheels + 编辑器构建产物 + systemd 单元，当前为 `1.3.0`；
 - `ops-kb-<版本>-source.tar.gz`：纯源码，自行打包或二次开发。
 
 ```bash
-tar xzf ops-kb-<版本>-offline.tar.gz
-cd ops-kb-<版本>-offline
+tar xzf ops-kb-1.3.0-offline.tar.gz
+cd ops-kb-1.3.0-offline
 sudo bash install.sh              # 默认装到 /srv/mkdocs，用户 mkdocs
 sudo bash install.sh --help       # 其它参数（--prefix / --with-versions）
 ```
 
 装完访问 `http://<IP>:8000`（站点）与 `http://<IP>:8080`（编辑器），全程不需要联网。
+
+**B. 只补依赖的轻包** —— 机器上已有仓库，只是装不上 Python 依赖（内网 / 无 pip 源）。
+
+`mkdocs-offline-wheels-<版本>.tar.gz`（约 26MB）只含 37 个 whl + 安装脚本，不含站点内容：
+
+```bash
+tar xzf mkdocs-offline-wheels-1.3.0.tar.gz
+cd mkdocs-offline-wheels-v1.3.0
+./install-offline.sh /srv/mkdocs/.venv     # 目录不存在会自动建 venv
+```
+
+装完 `mkdocs`、`mike` 版本与线上一致（1.6.1 / 2.2.0），可直接 `mkdocs build --strict`。
+
+> **前置条件**：Python **3.11**、x86_64。openEuler 24.03 LTS 自带 3.11，直接可用；麒麟 V10 默认 3.7，这套 cp311 轮子装不上，需按 `--platform manylinux2014_x86_64 --python-version 37` 另出一套。全套 whl 是二进制轮子（PyYAML、watchdog 为预编译版），目标机不需要 gcc，也不需要联网。
 
 ## 文件共享（SMB）
 
@@ -115,7 +136,7 @@ Windows 映射：资源管理器 → 右键「此电脑」→ 映射网络驱动
 ```bash
 ./deploy.sh deploy                # 版本号自动取最近 tag，别名 latest
 ./autopush.sh                     # 立即同步一次（等价于定时器跑一轮）
-packaging/build-bundles.sh 1.2.0  # 打源码包与离线包到 packaging/out/
+packaging/build-bundles.sh 1.3.0  # 打源码包与离线包到 packaging/out/
 ```
 
 打 tag 后在 Releases 挂资产，命名固定为 `ops-kb-<版本>-{source,offline}.tar.gz`。
@@ -126,6 +147,9 @@ packaging/build-bundles.sh 1.2.0  # 打源码包与离线包到 packaging/out/
 ```bash
 git tag -a v1.3.0 -m "..." && git push origin v1.3.0   # 打完 tag，下一轮 timer 自动发 1.3
 ```
+
+> **顺序很重要**：`autopush.sh` 在启动时读一次 `git describe`，所以 **tag 必须先打好再触发发布**。若先跑 autopush、后打 tag，日志里会是 `mike deploy 1.2 -> latest`（旧版本号），站点不会新增 `/1.3/`。补发一次即可：
+> `VERSION=1.3 ALIAS=latest ./autopush.sh`，发完用 `mike list` 核对（应为 `1.3 [latest]`）。
 
 ## 账号与凭据
 
@@ -145,6 +169,10 @@ git tag -a v1.3.0 -m "..." && git push origin v1.3.0   # 打完 tag，下一轮 
 | 新插件不生效 | 装完依赖必须重启 `mkdocs-serve`，热重载不会加载新插件 |
 | 图片 404 | 图片不在 `docs_dir` 内，或用了软链 |
 | 首页文档数不对 | awesome-pages 与手写 `nav` 互斥，启用后不要写 `nav` |
+| `mike deploy` 发成了旧版本号 | tag 打得比 autopush 晚，`git describe` 取到上一个 tag；补跑 `VERSION=1.3 ./autopush.sh`，`mike list` 核对 |
+| `/1.3/` 报 404、`/1.2/` 正常 | mike 尚未部署该版本，或 gh-pages 推送后 Pages 还在构建（约 1 分钟） |
+| 离线装依赖报 `not a supported wheel` | 目标机不是 Python 3.11 / x86_64；cp311 轮子不能跨版本用，需另出对应版本套件 |
+| 站点上出现 `xxx.md.bak` | `docs/` 里有备份文件被当静态资源打包，备份应放 `/srv/mkdocs/backup/` 而不是 `docs/` |
 
 ## License
 

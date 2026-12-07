@@ -29,7 +29,9 @@ fi
 # 1) 依赖 wheel（离线安装的原料）
 rm -rf "$WHEELS" && mkdir -p "$WHEELS"
 log "下载依赖 wheel（$("$PIP" --version 2>/dev/null | awk '{print $1,$2}')）"
-"${PIP[@]}" download -q --prefer-binary -d "$WHEELS" -r "$ROOT/requirements.txt"
+REQ="$ROOT/requirements.txt"
+[[ -f "$ROOT/requirements.lock.txt" ]] && REQ="$ROOT/requirements.lock.txt"
+"${PIP[@]}" download -q --prefer-binary -d "$WHEELS" -r "$REQ"
 ls "$WHEELS" | wc -l | xargs -I{} echo "  wheels 共 {} 个"
 
 # 2) 编辑器构建产物（仓库内 editor/dist，或线上 /srv/mkdocs/editor-app/dist）
