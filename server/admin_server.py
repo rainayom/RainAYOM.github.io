@@ -108,6 +108,62 @@ def svc(name: str):
             "ok": out1 == "active"}
 
 
+# ---------------------------------------------------------------- 主机资源
+_cpu_prev = {"total": 0, "idle": 0}
+
+
+def host_metrics():
+    """CPU%（两次采样间隔内的平均）、内存、负载、运行时长。"""
+    cpu = None
+    try:
+        first = Path("/proc/stat").read_text().splitlines()[0].split()[1:]
+        vals = [int(x) for x in first]
+        total = sum(vals)
+        idle = vals[3] + (vals[4] if len(vals) > 4 else 0)   # idle + iowait
+        if _cpu_prev["total"] and total > _cpu_prev["total"]:
+            dt = total - _cpu_prev["total"]
+            di = idle - _cpu_prev["idle"]
+            cpu = round(max(0.0, min(100.0, (1 - di / dt) * 100)), 1)
+        _cpu_prev["total"], _cpu_prev["idle"] = total, idle
+    except (OSError, ValueError, IndexError):
+        pass
+
+    mem = {}
+    try:
+        for line in Path("/proc/meminfo").read_text().splitlines()[:5]:
+            k, v = line.split(":", 1)
+            mem[k] = int(v.strip().split()[0]) * 1024
+    except (OSError, ValueError):
+        pass
+
+    total_mem = mem.get("MemTotal", 0)
+    avail = mem.get("MemAvailable", mem.get("MemFree", 0))
+    used = max(0, total_mem - avail)
+    try:
+        load1, load5, load15 = os.getloadavg()
+    except OSError:
+        load1 = load5 = load15 = 0.0
+    try:
+        up = float(Path("/proc/uptime").read_text().split()[0])
+    except (OSError, ValueError):
+        up = 0
+    return {"cpu": cpu, "mem_total": total_mem, "mem_used": used,
+            "mem_pct": round(used / total_mem * 100, 1) if total_mem else 0,
+            "load1": round(load1, 2), "load5": round(load5, 2), "load15": round(load15, 2),
+            "uptime": uptime_str(up), "uptime_sec": int(up)}
+
+
+def uptime_str(sec: float) -> str:
+    m, s = divmod(int(sec), 60)
+    h, m = divmod(m, 60)
+    d, h = divmod(h, 24)
+    if d:
+        return f"{d}天{h}小时"
+    if h:
+        return f"{h}小时{m}分"
+    return f"{m}分"
+
+
 # ---------------------------------------------------------------- 数据接口
 def api_status():
     services = [svc(s) for s in ("mkdocs-serve.service", "mkdocs-versions.service",
@@ -152,14 +208,17 @@ def api_status():
         except OSError:
             pass
 
+    host = host_metrics()
     ok_cnt = sum(1 for s in services if s["ok"])
     global _last_sample
     _last_sample = (len(md_files), total_bytes, ok_cnt, len(services),
-                    df_line[4] if len(df_line) > 4 else "0%")
+                    df_line[4] if len(df_line) > 4 else "0%",
+                    host.get("cpu"), host.get("mem_pct"))
     hist_add(*_last_sample)
 
     return {
         "services": services,
+        "host": host,
         "failed_units": failed_units,
         "autopush": {"last_run": last_run, "log": last_lines,
                      "timer_next": _timer_next()},
@@ -189,9 +248,9 @@ def _timer_next():
 
 # ---------------------------------------------------------------- 历史采样（折线图）
 HIST_FILE = BACKUP / "history.json"
-HIST_KEEP = 1440          # 最多 1440 点
-HIST_GAP = 25             # 相邻采样最小间隔（秒）
-SAMPLE_EVERY = 30         # 后台采样周期（秒）→ 约 12 小时曲线
+HIST_KEEP = 10080        # 最多 10080 点 ≈ 7 天（1 分钟一点）
+HIST_GAP = 55            # 相邻采样最小间隔（秒）
+SAMPLE_EVERY = 60        # 后台采样周期（秒）
 _hist_lock = threading.Lock()
 _push_lock = threading.Lock()
 
@@ -204,7 +263,8 @@ def _hist_load() -> list[dict]:
         return []
 
 
-def hist_add(docs_files: int, docs_bytes: int, svc_ok: int, svc_total: int, disk_pct):
+def hist_add(docs_files: int, docs_bytes: int, svc_ok: int, svc_total: int,
+             disk_pct, cpu=None, mem_pct=None):
     """按最小间隔追加一个采样点，返回全部点。"""
     with _hist_lock:
         pts = _hist_load()
@@ -216,20 +276,57 @@ def hist_add(docs_files: int, docs_bytes: int, svc_ok: int, svc_total: int, disk
         except ValueError:
             pct = 0.0
         pts.append({"t": now, "d": docs_files, "b": docs_bytes,
-                    "s": svc_ok, "n": svc_total, "u": round(pct, 1)})
+                    "s": svc_ok, "n": svc_total, "u": round(pct, 1),
+                    "c": cpu, "m": mem_pct})
         pts = pts[-HIST_KEEP:]
         try:
-            BASE_TMP = HIST_FILE.with_suffix(".tmp")
-            BASE_TMP.write_text(json.dumps(pts, separators=(",", ":")), encoding="utf-8")
-            BASE_TMP.replace(HIST_FILE)
+            tmp = HIST_FILE.with_suffix(".tmp")
+            tmp.write_text(json.dumps(pts, separators=(",", ":")), encoding="utf-8")
+            tmp.replace(HIST_FILE)
         except OSError:
             pass
         return pts
 
 
-def api_history():
-    return {"points": hist_add(*_last_sample) if _last_sample else _hist_load(),
-            "gap": HIST_GAP, "keep": HIST_KEEP}
+def _downsample(pts: list[dict], limit: int) -> list[dict]:
+    """点太多时按桶取平均，避免前端画上万个点。"""
+    if limit <= 0 or len(pts) <= limit:
+        return pts
+    step = len(pts) / limit
+    out = []
+    for i in range(limit):
+        chunk = pts[int(i * step):max(int((i + 1) * step), int(i * step) + 1)]
+        if not chunk:
+            continue
+        row = {"t": chunk[len(chunk) // 2]["t"]}
+        for k in ("d", "b", "s", "n", "u", "c", "m"):
+            vals = [p[k] for p in chunk if isinstance(p.get(k), (int, float))]
+            row[k] = (sum(vals) / len(vals)) if vals else None
+        for k in ("b",):   # 体积取桶内最大值，涨了看得见
+            vals = [p[k] for p in chunk if isinstance(p.get(k), (int, float))]
+            row[k] = max(vals) if vals else None
+        out.append(row)
+    return out
+
+
+def api_history(qs=None):
+    qs = qs or {}
+    def num(key, default):
+        try:
+            return int(float(qs.get(key, [default])[0]))
+        except (TypeError, ValueError, IndexError):
+            return default
+    frm, to = num("from", 0), num("to", 0)
+    limit = max(50, min(2000, num("max", 600)))
+    pts = hist_add(*_last_sample) if _last_sample else _hist_load()
+    if frm:
+        pts = [p for p in pts if p["t"] >= frm]
+    if to:
+        pts = [p for p in pts if p["t"] <= to]
+    return {"points": _downsample(pts, limit), "gap": HIST_GAP,
+            "keep": HIST_KEEP, "total": len(pts),
+            "range": {"from": pts[0]["t"] if pts else 0,
+                      "to": pts[-1]["t"] if pts else 0}}
 
 
 _last_sample = ()
@@ -631,7 +728,7 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/api/status":
                 return self._json(api_status())
             if path == "/api/history":
-                return self._json(api_history())
+                return self._json(api_history(q))
             if path == "/api/docs":
                 return self._json(api_docs(q.get("q", [""])[0]))
             if path == "/api/doc":
@@ -736,8 +833,10 @@ body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.55 -apple-system,
 header{display:flex;align-items:center;gap:14px;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--panel);position:sticky;top:0;z-index:5}
 h1{font-size:15px;margin:0;font-weight:600}
 nav{display:flex;gap:4px;flex-wrap:wrap}
-nav button{background:transparent;border:1px solid transparent;color:var(--dim);padding:5px 11px;border-radius:6px;cursor:pointer;font-size:13px}
+nav button{background:transparent;border:1px solid transparent;color:var(--dim);padding:5px 11px;border-radius:6px;cursor:pointer;font-size:13px;transition:background .15s,color .15s}
+nav button:hover{background:#1c2029;color:var(--fg)}
 nav button.on{color:#fff;background:#222836;border-color:var(--line)}
+body[data-theme=light] nav button:hover{background:#eef2fa;color:#1b3a75}
 main{padding:16px;max-width:1280px;margin:0 auto}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px}
@@ -791,7 +890,30 @@ pre.log{max-height:360px;font-size:13px;line-height:1.7}
 .banner .txt{overflow:hidden;text-overflow:ellipsis}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .spread{display:flex;justify-content:space-between;align-items:center;gap:10px}
-.muted{color:var(--dim);font-size:12px}
+.muted{color:var(--dim);font-size:12.5px}
+.hint{background:rgba(79,140,255,.12);border-left:3px solid var(--acc);border-radius:6px;padding:9px 12px;font-size:12.5px;line-height:1.65;color:var(--fg)}
+.hint.inline{display:inline-block;padding:5px 10px;font-size:12px}
+body[data-theme=light] .hint{background:#eaf2ff}
+.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-top:10px}
+.metrics .m{border:1px solid var(--line);border-radius:8px;padding:8px 11px}
+.metrics .m b{display:block;font-size:11.5px;color:var(--dim);font-weight:500;letter-spacing:.3px}
+.metrics .m span{font-size:19px;font-weight:600}
+.metrics .m em{font-style:normal;font-size:11.5px;color:var(--dim);margin-left:4px}
+.bar{display:block;height:4px;background:var(--line);border-radius:3px;margin-top:7px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--acc);border-radius:3px;transition:width .4s}
+.legend{display:flex;gap:14px;margin-top:4px;font-size:11.5px;color:var(--dim)}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px;vertical-align:0}
+.tbox{position:relative}
+.tmenu{position:absolute;right:0;top:calc(100% + 6px);min-width:200px;background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:0 12px 30px rgba(0,0,0,.3);padding:6px;display:none;z-index:40}
+.tmenu.show{display:block}
+.tmenu .it{padding:7px 10px;border-radius:6px;cursor:pointer;font-size:12.5px;color:var(--fg);white-space:nowrap}
+.tmenu .it:hover{background:#1c2029}
+body[data-theme=light] .tmenu .it:hover{background:#eef2fa}
+.tmenu .it.on{color:var(--acc);font-weight:600}
+.tmenu .sep{height:1px;background:var(--line);margin:6px 4px}
+.tmenu .cust{display:flex;flex-direction:column;gap:6px;padding:4px 6px 6px}
+.tmenu .cust input{background:var(--code);border:1px solid var(--line);border-radius:6px;padding:4px 6px;color:var(--fg);font-size:12px;width:100%}
+body[data-theme=light] .tmenu .cust input{background:#fff}
 .split{display:grid;grid-template-columns:minmax(220px,320px) 1fr;gap:12px}
 .list{max-height:calc(100vh / 1.3 - 210px);overflow:auto}
 .list div{padding:5px 8px;border-radius:5px;cursor:pointer;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -805,11 +927,25 @@ pre.log{max-height:360px;font-size:13px;line-height:1.7}
 <header><h1>知识库管理面板</h1>
 <nav id="nav"></nav>
 <div style="flex:1"></div>
+<div class="tbox">
+ <button class="btn" id="rangeBtn" title="选择监控时间范围">近 1 小时 ▾</button>
+ <div class="tmenu" id="tmenu">
+  <div class="it" data-r="3600">近 1 小时</div>
+  <div class="it" data-r="21600">近 6 小时</div>
+  <div class="it" data-r="86400">近 24 小时</div>
+  <div class="it" data-r="604800">近 7 天</div>
+  <div class="sep"></div>
+  <div class="cust">
+   <input type="datetime-local" id="tFrom" title="开始时间">
+   <input type="datetime-local" id="tTo" title="结束时间">
+   <button class="btn" id="tApply" style="padding:4px 8px">应用自定义区间</button>
+  </div>
+ </div>
+</div>
 <button class="btn icon" id="refreshBtn" title="立即刷新（当前页）">↻</button>
 <select id="refreshSel" title="自动刷新间隔">
 <option value="0">手动刷新</option><option value="5">5 秒</option><option value="30">30 秒</option><option value="60">1 分钟</option>
 </select>
-<span id="rtip"></span>
 <button class="btn" id="themeBtn" title="切换明暗">🌙</button>
 <span class="muted" id="clock" style="margin-left:8px"></span></header>
 <main id="view"></main>
@@ -842,24 +978,62 @@ function applyUI(){
 function saveUI(){localStorage.setItem("kb_ui",JSON.stringify(UI));applyUI();}
 $("#themeBtn").onclick=()=>{UI.theme=(UI.theme==="light")?"dark":"light";saveUI();render();};
 applyUI();
-/* ---------------- 刷新：手动 + 可选自动（默认不自动） ---------------- */
+/* ---------------- 刷新 + 时间范围（Grafana 风格） ---------------- */
 let RT=null;
-function rtip(t){const e=$("#rtip");if(e)e.textContent=t||""}
 function refreshLabel(){return UI.refresh>=60?"1 分钟":(UI.refresh||0)+" 秒"}
 /* 刷新只服务概览页：其他页签隐藏控件并停掉定时器 */
 function syncRefresh(){
   const on=TAB==="overview";
-  ["refreshBtn","refreshSel","rtip"].forEach(id=>{const e=$("#"+id);if(e)e.style.display=on?"":"none"});
+  ["refreshBtn","refreshSel","rangeBtn"].forEach(id=>{const e=$("#"+id);if(e)e.style.display=on?"":"none"});
   if(RT){clearInterval(RT);RT=null}
-  if(!on)return;
-  if(UI.refresh>0){RT=setInterval(()=>doRefresh(true),UI.refresh*1000);rtip("自动 "+refreshLabel())}
-  else rtip("手动");
+  if(!on){const m=$("#tmenu");if(m)m.classList.remove("show");return}
+  if(UI.refresh>0)RT=setInterval(()=>doRefresh(true),UI.refresh*1000);
 }
 function setRefresh(sec){
   UI.refresh=Number(sec)||0;localStorage.setItem("kb_ui",JSON.stringify(UI));
   const sel=$("#refreshSel");if(sel)sel.value=String(UI.refresh);
   syncRefresh();
 }
+/* 时间范围 */
+const RANGES=[[3600,"近 1 小时"],[21600,"近 6 小时"],[86400,"近 24 小时"],[604800,"近 7 天"]];
+const fmtT=t=>new Date(t*1000).toLocaleString("zh-CN",{month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hour12:false});
+function rangeLabel(){
+  if(UI.rf&&UI.rt)return fmtT(UI.rf)+" → "+fmtT(UI.rt);
+  const r=RANGES.find(x=>x[0]===(UI.range||3600));
+  return r?r[1]:"近 1 小时";
+}
+function syncRangeUI(){
+  const b=$("#rangeBtn");if(b)b.textContent=rangeLabel()+" ▾";
+  document.querySelectorAll("#tmenu .it").forEach(el=>{
+    el.classList.toggle("on",!UI.rf&&!UI.rt&&Number(el.dataset.r)===(UI.range||3600))});
+}
+function histUrl(){
+  const now=Math.floor(Date.now()/1000);
+  let q="/api/history?max=600";
+  if(UI.rf&&UI.rt)q+="&from="+UI.rf+"&to="+UI.rt;
+  else q+="&from="+(now-(UI.range||3600));
+  return q;
+}
+$("#rangeBtn").onclick=e=>{e.stopPropagation();$("#tmenu").classList.toggle("show")};
+document.addEventListener("click",e=>{
+  if(!e.target.closest("#tmenu")&&!e.target.closest("#rangeBtn")){const m=$("#tmenu");if(m)m.classList.remove("show")}});
+$("#tmenu").onclick=e=>{
+  const it=e.target.closest(".it");if(!it)return;
+  UI.range=Number(it.dataset.r);UI.rf=0;UI.rt=0;saveUI();syncRangeUI();
+  $("#tmenu").classList.remove("show");
+  if(TAB==="overview")vOverview();
+};
+$("#tApply").onclick=()=>{
+  const f=$("#tFrom").value,t=$("#tTo").value;
+  if(!f||!t)return toast("请先选开始和结束时间");
+  const fs=Math.floor(new Date(f).getTime()/1000),ts=Math.floor(new Date(t).getTime()/1000);
+  if(!fs||!ts)return toast("时间格式不对");
+  if(ts<=fs)return toast("结束时间要晚于开始时间");
+  UI.rf=fs;UI.rt=ts;saveUI();syncRangeUI();
+  $("#tmenu").classList.remove("show");
+  if(TAB==="overview")vOverview();
+};
+syncRangeUI();
 function editDirty(){const ed=$("#ed");return TAB==="docs"&&ed&&!ed.disabled&&ed.value!==(window._saved||"")}
 async function doRefresh(auto){
   if(TAB!=="overview"||window._pushing)return;
@@ -870,7 +1044,7 @@ async function doRefresh(auto){
   finally{
     window.SILENT=false;
     setTimeout(()=>{const x=$("#refreshBtn");if(x)x.classList.remove("sp")},420);
-    rtip(UI.refresh>0?"自动 "+refreshLabel():"手动");
+    syncRefresh();
   }
 }
 $("#refreshBtn").onclick=()=>doRefresh(false);
@@ -917,29 +1091,47 @@ function drawChart(host,series,opt){
  [[t0,0,"start"],[(t0+t1)/2,.5,"middle"],[t1,1,"end"]].forEach(([t,f,an])=>{
   s+=`<text x="${(P.l+f*iw).toFixed(1)}" y="${H-4}" text-anchor="${an}" font-size="10" fill="currentColor" fill-opacity=".5">${hhmm(t)}</text>`});
  series.forEach(se=>{
+  const col=se.color||acc;
   const d=se.pts.map((p,i)=>(i?"L":"M")+X(p.t).toFixed(1)+" "+Y(p.v).toFixed(1)).join(" ");
-  s+=`<path d="${d} L${X(se.pts[se.pts.length-1].t).toFixed(1)} ${P.t+ih} L${X(se.pts[0].t).toFixed(1)} ${P.t+ih} Z" fill="${acc}" fill-opacity=".10"/>`;
-  s+=`<path d="${d}" fill="none" stroke="${acc}" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>`;
+  s+=`<path d="${d} L${X(se.pts[se.pts.length-1].t).toFixed(1)} ${P.t+ih} L${X(se.pts[0].t).toFixed(1)} ${P.t+ih} Z" fill="${col}" fill-opacity=".10"/>`;
+  s+=`<path d="${d}" fill="none" stroke="${col}" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>`;
   const last=se.pts[se.pts.length-1];
-  s+=`<circle cx="${X(last.t).toFixed(1)}" cy="${Y(last.v).toFixed(1)}" r="3" fill="${acc}"/>`});
- host.innerHTML=s+"</svg>";
+  s+=`<circle cx="${X(last.t).toFixed(1)}" cy="${Y(last.v).toFixed(1)}" r="3" fill="${col}"/>`});
+ s+="</svg>";
+ if(series.length>1){
+  s+='<div class="legend">'+series.map(se=>`<span><i style="background:${se.color||acc}"></i>${esc(se.name||"")}</span>`).join("")+"</div>";
+ }
+ host.innerHTML=s;
 }
 let RZ=null;
 window.addEventListener("resize",()=>{clearTimeout(RZ);RZ=setTimeout(()=>{
- if(TAB==="overview"&&window._ovData){drawChart($("#cSvc"),window._ovData.svc,{zero:true,h:150,fmt:v=>v.toFixed(0)});
-  drawChart($("#cDoc"),window._ovData.doc,{zero:true,h:150,fmt:v=>v.toFixed(1)+"M"})}},200)});
+ if(TAB==="overview"&&window._ovData){const o=window._ovData;
+  drawChart($("#cSvc"),o.svc,{zero:true,h:150,fmt:v=>v.toFixed(0)});
+  drawChart($("#cRes"),o.res,{zero:true,h:150,fmt:v=>v.toFixed(0)});
+  drawChart($("#cDoc"),o.doc,{zero:true,h:150,fmt:v=>v.toFixed(1)+"M"})}},200)});
 
 async function vOverview(){
  if(!window.SILENT)$("#view").innerHTML='<div class="muted">加载中…</div>';
  let d,h;
- try{[d,h]=await Promise.all([api("/api/status"),api("/api/history").catch(()=>null)])}
+ try{[d,h]=await Promise.all([api("/api/status"),api(histUrl()).catch(()=>null)])}
  catch(e){$("#view").innerHTML=`<div class="card">加载失败：${esc(e.message)}</div>`;return}
  const P=(h&&h.points)||[];
- const GAP=(h&&h.gap)||30,KEEP=(h&&h.keep)||1440;
+ const GAP=(h&&h.gap)||60;
+ const H0=d.host||{};
  const push=d.git.ahead==="0"&&d.git.changed===0;
  const okCnt=d.services.filter(s=>s.ok).length;
+ const cpu=H0.cpu==null?"-":H0.cpu.toFixed(0)+"%";
+ const memp=(H0.mem_pct||0).toFixed(0);
  const chips=d.services.map(s=>`<span class="chip"><span class="dot ${s.ok?"ok":"bad"}"></span>${esc(s.name.replace(/\.(service|timer)$/,""))}<span style="margin-left:5px">${esc(s.active)}</span></span>`).join("");
+ const bar=v=>`<i style="width:${Math.max(0,Math.min(100,v))}%"></i>`;
  $("#view").innerHTML=`
+ <div class="row" style="margin-bottom:10px">
+  <a class="btn" href="http://192.168.7.130:8000/" target="_blank" rel="noopener">🖥 服务器站点 :8000</a>
+  <a class="btn" href="https://github.com/rainayom/RainAYOM.github.io" target="_blank" rel="noopener">🐙 GitHub 仓库</a>
+  <a class="btn" href="https://rainayom.github.io/" target="_blank" rel="noopener">🌐 线上 Pages</a>
+  <span style="flex:1"></span>
+  <span class="muted">时间范围：${esc(rangeLabel())} · ${P.length} 个采样点</span>
+ </div>
  <div class="grid">
   <div class="card"><h3>文档总数</h3><div class="kpi">${d.docs.files}</div><div class="muted">约 ${(d.docs.words/10000).toFixed(1)} 万字 · 最近更新 ${esc(d.docs.newest)}</div></div>
   <div class="card"><h3>推送状态</h3><div class="kpi" style="color:${push?"var(--ok)":"var(--warn)"}">${push?"已同步":"待推送"}</div>
@@ -949,20 +1141,34 @@ async function vOverview(){
   <div class="card"><h3>当前版本</h3><div class="kpi">${esc(d.git.tag||"-")}</div>
     <div class="muted">mike：${esc((d.mike||[]).join(" · ")||"-")}</div></div>
  </div>
- <div class="split" style="grid-template-columns:1fr 1fr;margin-top:12px">
+ <div class="card" style="margin-top:12px">
+  <div class="spread"><h3 style="margin:0">服务器状态</h3>
+   <span class="muted">已运行 ${esc(H0.uptime||"-")} · 负载 ${esc(H0.load1??"-")} / ${esc(H0.load5??"-")} / ${esc(H0.load15??"-")}</span></div>
+  <div class="metrics">
+   <div class="m"><b>CPU 使用率</b><span>${cpu}</span><i class="bar">${bar(H0.cpu||0)}</i></div>
+   <div class="m"><b>内存</b><span>${memp}%</span><em>${fmtB(H0.mem_used||0)} / ${fmtB(H0.mem_total||0)}</em><i class="bar">${bar(H0.mem_pct||0)}</i></div>
+   <div class="m"><b>磁盘 ${esc(d.disk.mount||"")}</b><span>${esc(d.disk.pct||"-")}</span><em>剩 ${esc(d.disk.avail||"-")}</em><i class="bar">${bar(parseFloat(d.disk.pct)||0)}</i></div>
+   <div class="m"><b>服务</b><span>${okCnt}/${d.services.length}</span><em>在线单元</em><i class="bar">${bar(okCnt/d.services.length*100)}</i></div>
+  </div>
+ </div>
+ <div class="grid" style="margin-top:12px;grid-template-columns:repeat(auto-fit,minmax(320px,1fr))">
   <div class="card">
    <div class="spread"><h3 style="margin:0">服务可用趋势</h3>
     <span class="muted">${okCnt}/${d.services.length} 在线</span></div>
    <div class="chart" id="cSvc"></div>
    <div class="chips">${chips}</div>
    ${d.failed_units.length?`<div class="muted" style="margin-top:8px;color:#d14343">失败单元：${esc(d.failed_units.join(", "))}</div>`:""}
-   <div class="muted" style="margin-top:8px">磁盘 ${esc(d.disk.mount)}：${esc(d.disk.used)} / ${esc(d.disk.size)}（剩 ${esc(d.disk.avail)}）</div>
+  </div>
+  <div class="card">
+   <div class="spread"><h3 style="margin:0">资源占用趋势</h3>
+    <span class="muted">CPU ${cpu} · 内存 ${memp}%</span></div>
+   <div class="chart" id="cRes"></div>
   </div>
   <div class="card">
    <div class="spread"><h3 style="margin:0">文档占用趋势</h3>
     <span class="muted">${d.docs.files} 篇 · ${fmtB(d.docs.bytes||0)}</span></div>
    <div class="chart" id="cDoc"></div>
-   <div class="muted" style="margin-top:8px">统计 docs/ 下全部 .md：${GAP} 秒一点，保留约 ${(KEEP*GAP/3600).toFixed(1)} 小时</div>
+   <div class="muted" style="margin-top:6px">${GAP} 秒一点，滚动保留 7 天</div>
   </div>
  </div>
  <div class="card" style="margin-top:12px">
@@ -972,11 +1178,16 @@ async function vOverview(){
   <pre class="log" style="margin-top:8px">${esc((d.autopush.log||[]).join("\n"))}</pre>
   <div class="row" style="margin-top:10px"><button class="btn pri" id="btnPush">立即推送发布</button>
    <span class="spin" id="pushSpin" style="display:none"></span>
-   <span class="muted" id="pushTip">全量提交（含 server/）并构建发布，约 30 秒</span></div>
+   <span class="hint inline" id="pushTip">全量提交（含 server/）并构建发布，约 30 秒</span></div>
  </div>`;
- window._ovData={svc:[{pts:P.map(p=>({t:p.t,v:p.s}))}],doc:[{pts:P.map(p=>({t:p.t,v:p.b/1048576}))}]};
- drawChart($("#cSvc"),window._ovData.svc,{zero:true,h:150,fmt:v=>v.toFixed(0)});
- drawChart($("#cDoc"),window._ovData.doc,{zero:true,h:150,fmt:v=>v.toFixed(1)+"M"});
+ const svcS=[{name:"在线服务",pts:P.map(p=>({t:p.t,v:p.s}))}];
+ const resS=[{name:"CPU %",color:"#4f8cff",pts:P.filter(p=>p.c!=null).map(p=>({t:p.t,v:p.c}))},
+             {name:"内存 %",color:"#f0a33a",pts:P.filter(p=>p.m!=null).map(p=>({t:p.t,v:p.m}))}];
+ const docS=[{name:"体积 MB",pts:P.map(p=>({t:p.t,v:p.b/1048576}))}];
+ window._ovData={svc:svcS,res:resS,doc:docS};
+ drawChart($("#cSvc"),svcS,{zero:true,h:150,fmt:v=>v.toFixed(0)});
+ drawChart($("#cRes"),resS,{zero:true,h:150,fmt:v=>v.toFixed(0)});
+ drawChart($("#cDoc"),docS,{zero:true,h:150,fmt:v=>v.toFixed(1)+"M"});
  $("#btnPush").onclick=async()=>{
   const b=$("#btnPush"),sp=$("#pushSpin"),tip=$("#pushTip");
   if(b.disabled)return;
@@ -1037,7 +1248,7 @@ async function vTags(){
  const rows=await api("/api/tags");
  localStorage.setItem("kb_tags",JSON.stringify(rows));
  $("#view").innerHTML=`<div class="card"><div class="spread"><h3>标签统计（${rows.length} 个）</h3>
-  <span class="muted">点击标签名可重命名（全局替换 front-matter）</span></div>
+  <span class="hint inline">点击标签名可重命名（全局替换 front-matter）</span></div>
   <table><thead><tr><th style="width:38%">标签</th><th style="width:12%">篇数</th><th>文件</th></tr></thead><tbody>
   ${rows.map(r=>`<tr><td><a href="#" data-tag="${esc(r.tag)}" style="color:#a9c4ff">${esc(r.tag)}</a></td>
    <td>${r.count}</td><td class="muted">${esc(r.files.slice(0,4).join("、"))}${r.count>4?" …":""}</td></tr>`).join("")}
@@ -1063,7 +1274,7 @@ async function vKb(){
    <button class="btn" data-rn="${esc(r.name)}">重命名</button>
    <button class="btn danger" data-dl="${esc(r.name)}">删除</button></td></tr>`).join("")||'<tr><td colspan="6" class="muted">还没有知识库</td></tr>'}
  </tbody></table>
- <div class="muted" style="margin-top:8px">知识库 = <code>docs/</code> 下的一级目录；导航顺序由目录里的 <code>.pages</code> 决定。<br>
+ <div class="hint" style="margin-top:10px">知识库 = <code>docs/</code> 下的一级目录；导航顺序由目录里的 <code>.pages</code> 决定。<br>
  重命名会自动改父级 <code>.pages</code> 里的引用；删除会移入回收站并从导航中摘掉（否则 <code>build --strict</code> 会报缺失）。</div></div>`;
 
  $("#kbRef").onclick=vKb;
