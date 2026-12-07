@@ -272,8 +272,10 @@ def rename_tag(old, new):
 
 def api_kb():
     rows = []
-    for d in sorted([x for x in DOCS.iterdir() if x.is_dir() and not x.name.startswith(("images", "javascripts", "stylesheets", "."))]):
-        files = [p for p in d.rglob("*.md")]
+    skip = ("images", "javascripts", "stylesheets")
+    for d in sorted([x for x in DOCS.iterdir() if x.is_dir()
+                     and not x.name.startswith(".") and x.name not in skip]):
+        files = list(d.rglob("*.md"))
         w = 0
         newest = 0.0
         for p in files:
@@ -283,8 +285,89 @@ def api_kb():
             except OSError:
                 pass
         rows.append({"name": d.name, "files": len(files), "words": w,
+                     "index": (d / "index.md").exists(),
+                     "pages": (d / ".pages").exists(),
                      "mtime": time.strftime("%Y-%m-%d", time.localtime(newest)) if newest else "-"})
     return rows
+
+
+KB_NAME_RE = re.compile(r"^[^\s./\\][^/\\]{0,39}$")
+
+
+def _kb_dir(name: str) -> Path:
+    name = (name or "").strip()
+    if not KB_NAME_RE.match(name) or name in ("images", "javascripts", "stylesheets"):
+        raise ValueError("名称不合法：不含斜杠，1–40 字，不能以点开头")
+    return DOCS / name
+
+
+def _pages_update(old: str, new: str | None):
+    """把各 .pages 导航里对 old 目录的引用改成 new（None 表示删除该条）。"""
+    touched = 0
+    for pf in DOCS.rglob(".pages"):
+        lines = pf.read_text(encoding="utf-8", errors="ignore").splitlines()
+        out, hit = [], False
+        for ln in lines:
+            if re.fullmatch(r"\s*-\s*%s\s*" % re.escape(old), ln):
+                hit = True
+                if new:
+                    out.append(f"  - {new}")
+                continue
+            out.append(ln)
+        if hit:
+            with LOCK:
+                pf.write_text("\n".join(out) + "\n", encoding="utf-8")
+            touched += 1
+    return touched
+
+
+def kb_new(name, title=""):
+    d = _kb_dir(name)
+    if d.exists():
+        raise ValueError("同名知识库已存在")
+    d.mkdir(parents=True)
+    t = (title or name).strip()
+    (d / "index.md").write_text(
+        f"---\ntags:\n  - {t}\n---\n\n# {t}\n\n> 本知识库索引页，在此补充概述与阅读路线。\n", encoding="utf-8")
+    # 只写 title，不写 nav：让 awesome-pages 自动收录目录内全部文档，
+    # 否则后续新增的 md 不在 nav 里，build --strict 会报 "not included in the nav"
+    (d / ".pages").write_text(f"title: {t}\n", encoding="utf-8")
+    for p in d.iterdir():
+        try:
+            os.chmod(p, 0o664)
+        except OSError:
+            pass
+    return {"ok": True, "name": name, "title": t}
+
+
+def kb_rename(old, new):
+    src = _kb_dir(old)
+    dst = _kb_dir(new)
+    if not src.is_dir():
+        raise FileNotFoundError(old)
+    if dst.exists():
+        raise ValueError("目标名称已存在")
+    shutil.move(str(src), str(dst))
+    refs = _pages_update(old, new)
+    # 目录内 .pages 的 title 若是旧名，顺带更新
+    pf = dst / ".pages"
+    if pf.exists():
+        s = pf.read_text(encoding="utf-8", errors="ignore")
+        s2 = re.sub(r"(?m)^title:\s*%s\s*$" % re.escape(old), f"title: {new}", s)
+        if s2 != s:
+            pf.write_text(s2, encoding="utf-8")
+    return {"ok": True, "from": old, "to": new, "pages_refs": refs}
+
+
+def kb_delete(name):
+    d = _kb_dir(name)
+    if not d.is_dir():
+        raise FileNotFoundError(name)
+    TRASH.mkdir(parents=True, exist_ok=True)
+    dest = TRASH / f"kb-{time.strftime('%Y%m%d-%H%M%S')}-{name}"
+    shutil.move(str(d), str(dest))
+    refs = _pages_update(name, None)   # 移除导航引用，避免 build --strict 报缺失
+    return {"ok": True, "name": name, "moved_to": str(dest), "pages_refs": refs}
 
 
 def api_backups():
@@ -523,6 +606,12 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(rename_tag(b.get("old", ""), b.get("new", "")))
             if u.path == "/api/backup":
                 return self._json(make_backup())
+            if u.path == "/api/kb/new":
+                return self._json(kb_new(b.get("name", ""), b.get("title", "")))
+            if u.path == "/api/kb/rename":
+                return self._json(kb_rename(b.get("old", ""), b.get("new", "")))
+            if u.path == "/api/kb/delete":
+                return self._json(kb_delete(b.get("name", "")))
             if u.path == "/api/restore":
                 return self._json(restore_backup(b.get("name", ""), b.get("mode", "docs")))
             if u.path == "/api/autopush":
@@ -600,8 +689,7 @@ textarea{min-height:340px;resize:vertical;line-height:1.6;font-family:ui-monospa
 <nav id="nav"></nav>
 <div style="flex:1"></div>
 <button class="btn" id="themeBtn" title="切换明暗">🌙</button>
-<span id="dots" style="display:flex;gap:5px;align-items:center"></span>
-<span class="muted" id="clock" style="margin-left:6px"></span></header>
+<span class="muted" id="clock" style="margin-left:8px"></span></header>
 <main id="view"></main>
 <div class="toast" id="toast"></div>
 <script>
@@ -611,19 +699,17 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("show");clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove("show"),2600);}
 
-/* ---------------- 外观 ---------------- */
-const ACCENTS=[["蓝","#4f8cff"],["青","#20b8b0"],["绿","#2ec27e"],["紫","#a06bff"],["橙","#f0883e"]];
+/* ---------------- 外观（仅明暗，配色用默认） ---------------- */
 let UI=JSON.parse(localStorage.getItem("kb_ui")||"{}");
 function applyUI(){
   document.body.dataset.theme=UI.theme||"dark";
-  document.documentElement.style.setProperty("--acc",UI.acc||ACCENTS[0][1]);
   $("#themeBtn").textContent=(UI.theme==="light")?"☀️":"🌙";
-  $("#dots").innerHTML=ACCENTS.map(([n,c])=>`<span data-c="${c}" title="${n}" style="width:14px;height:14px;border-radius:50%;cursor:pointer;background:${c};display:inline-block;border:2px solid ${((UI.acc||ACCENTS[0][1])===c)?"#fff":"transparent"}"></span>`).join("");
 }
 function saveUI(){localStorage.setItem("kb_ui",JSON.stringify(UI));applyUI();}
 $("#themeBtn").onclick=()=>{UI.theme=(UI.theme==="light")?"dark":"light";saveUI();render();};
-$("#dots").onclick=e=>{const c=e.target.dataset.c;if(c){UI.acc=c;saveUI();}};
 applyUI();
+/* 二次确认：两次都点确定才执行 */
+function confirm2(a,b){return confirm(a)&&confirm(b||a)}
 
 /* ---------------- 文档路径 -> 线上 URL ---------------- */
 function siteUrl(p){
@@ -696,7 +782,8 @@ async function vDocs(){
   try{await api("/api/doc/new",{method:"POST",body:JSON.stringify({path:p})});toast("已创建");await load();open(p)}catch(e){toast(e.message)}};
  $("#save").onclick=async()=>{if(!CUR)return;try{const r=await api("/api/doc",{method:"POST",
   body:JSON.stringify({path:CUR,content:$("#ed").value})});toast(`已保存（${r.words} 字）`);load()}catch(e){toast(e.message)}};
- $("#del").onclick=async()=>{if(!CUR||!confirm("移入回收站？\n"+CUR))return;
+ $("#del").onclick=async()=>{if(!CUR)return;
+  if(!confirm2("删除文档？\n\n"+CUR, "再次确认：文件将移入回收站 backup/admin/_deleted/。"))return;
   try{await api("/api/doc/delete",{method:"POST",body:JSON.stringify({path:CUR})});toast("已移入回收站");CUR=null;$("#ed").value="";$("#dp").textContent="未选择文件";load()}catch(e){toast(e.message)}};
  $("#open").onclick=()=>{if(!CUR)return toast("先选一个文件");window.open(siteUrl(CUR),"_blank")};
  load();
@@ -719,14 +806,48 @@ async function vTags(){
    toast(`已更新 ${r.changed} 篇`);vTags()}catch(err){toast(err.message)}});
 }
 
-/* ---------------- 知识库 ---------------- */
+/* ---------------- 知识库管理 ---------------- */
 async function vKb(){
- const rows=await api("/api/kb");const tot=rows.reduce((a,b)=>({f:a.f+b.files,w:a.w+b.words}),{f:0,w:0});
- $("#view").innerHTML=`<div class="card"><h3>知识库分布</h3>
- <table><thead><tr><th>知识库 / 目录</th><th>篇数</th><th>字数</th><th>最近更新</th></tr></thead><tbody>
- ${rows.map(r=>`<tr><td>${esc(r.name)}</td><td>${r.files}</td><td>${r.words.toLocaleString()}</td><td class="muted">${esc(r.mtime)}</td></tr>`).join("")}
- <tr><td><b>合计</b></td><td><b>${tot.f}</b></td><td><b>${tot.w.toLocaleString()}</b></td><td></td></tr>
- </tbody></table></div>`;
+ const rows=await api("/api/kb");
+ const tot=rows.reduce((a,b)=>({f:a.f+b.files,w:a.w+b.words}),{f:0,w:0});
+ $("#view").innerHTML=`<div class="card"><div class="spread"><h3>知识库（${rows.length} 个 · ${tot.f} 篇 · ${tot.w.toLocaleString()} 字）</h3>
+  <div class="row"><button class="btn pri" id="kbNew">新建知识库</button>
+  <button class="btn" id="kbRef">刷新</button></div></div>
+ <table><thead><tr><th>知识库</th><th>篇数</th><th>字数</th><th>导航</th><th>最近更新</th><th style="width:270px">操作</th></tr></thead><tbody>
+ ${rows.map(r=>`<tr><td>${esc(r.name)}</td><td>${r.files}</td><td>${r.words.toLocaleString()}</td>
+  <td class="muted">${r.index?"索引页":"<span style='color:var(--warn)'>无索引</span>"} · ${r.pages?".pages":"自动"}</td>
+  <td class="muted">${esc(r.mtime)}</td>
+  <td class="row"><button class="btn" data-add="${esc(r.name)}">加文档</button>
+   <button class="btn" data-rn="${esc(r.name)}">重命名</button>
+   <button class="btn danger" data-dl="${esc(r.name)}">删除</button></td></tr>`).join("")||'<tr><td colspan="6" class="muted">还没有知识库</td></tr>'}
+ </tbody></table>
+ <div class="muted" style="margin-top:8px">知识库 = <code>docs/</code> 下的一级目录；导航顺序由目录里的 <code>.pages</code> 决定。<br>
+ 重命名会自动改父级 <code>.pages</code> 里的引用；删除会移入回收站并从导航中摘掉（否则 <code>build --strict</code> 会报缺失）。</div></div>`;
+
+ $("#kbRef").onclick=vKb;
+ $("#kbNew").onclick=async()=>{
+  const n=prompt("新知识库名称（目录名，如 中间件运维）");if(!n)return;
+  const t=prompt("导航显示标题（留空同目录名）",n)||n;
+  try{await api("/api/kb/new",{method:"POST",body:JSON.stringify({name:n.trim(),title:t.trim()})});
+   toast("已创建："+n);vKb()}catch(e){toast(e.message)}};
+
+ $("#view").querySelectorAll("button[data-add]").forEach(b=>b.onclick=()=>{
+  TAB="docs";nav();render();
+  setTimeout(()=>{const q=$("#q");if(q){q.value=b.dataset.add;q.dispatchEvent(new Event("input"))}},60);});
+
+ $("#view").querySelectorAll("button[data-rn]").forEach(b=>b.onclick=async()=>{
+  const old=b.dataset.rn;const nv=prompt(`把知识库「${old}」重命名为：`,old);
+  if(!nv||nv.trim()===old)return;
+  if(!confirm(`确认重命名？\n\n${old} → ${nv}\n目录会整体移动，父级 .pages 引用同步更新。\n文档里的站内链接不会自动改写。`))return;
+  try{const r=await api("/api/kb/rename",{method:"POST",body:JSON.stringify({old,new:nv.trim()})});
+   toast(`已重命名，更新导航 ${r.pages_refs} 处`);vKb()}catch(e){toast(e.message)}});
+
+ $("#view").querySelectorAll("button[data-dl]").forEach(b=>b.onclick=async()=>{
+  const n=b.dataset.dl;
+  if(!confirm2(`删除知识库「${n}」？\n\n将移入回收站 backup/admin/_deleted/，并从导航摘除。`,
+               `再次确认：确定删除「${n}」？此操作会影响线上，需重新发布才生效。`))return;
+  try{const r=await api("/api/kb/delete",{method:"POST",body:JSON.stringify({name:n})});
+   toast(`已移入回收站（${r.pages_refs} 处导航引用已清理）`);vKb()}catch(e){toast(e.message)}});
 }
 
 /* ---------------- 备份 / 恢复 ---------------- */
@@ -761,7 +882,8 @@ async function vBackup(){
   }catch(err){toast(err.message)}};
 
  $("#view").querySelectorAll("button[data-x]").forEach(x=>x.onclick=async()=>{const n=x.dataset.x;
-  if(!confirm("删除备份 "+n+" ?"))return;try{await api("/api/backup/delete",{method:"POST",body:JSON.stringify({name:n})});toast("已删除");vBackup()}catch(e){toast(e.message)}});
+  if(!confirm2("删除备份 "+n+" ？","再次确认：备份包将被永久删除，无法恢复。"))return;
+  try{await api("/api/backup/delete",{method:"POST",body:JSON.stringify({name:n})});toast("已删除");vBackup()}catch(e){toast(e.message)}});
 
  $("#view").querySelectorAll("button[data-rs]").forEach(x=>x.onclick=async()=>{const n=x.dataset.rs;
   try{
