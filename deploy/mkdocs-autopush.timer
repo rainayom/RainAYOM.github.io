@@ -1,10 +1,10 @@
 [Unit]
-Description=每 5 分钟检查 MkDocs 文档改动并推送 GitHub Pages
+Description=每小时检查 MkDocs 文档改动并推送 GitHub Pages
 
 [Timer]
-OnBootSec=2min
-OnUnitActiveSec=5min
-AccuracySec=30s
+OnBootSec=10min
+OnUnitActiveSec=1h
+AccuracySec=1min
 Persistent=false
 Unit=mkdocs-autopush.service
 
