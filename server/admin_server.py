@@ -648,6 +648,7 @@ body[data-theme=light] .btn.pri{background:var(--acc);border-color:var(--acc);co
 body[data-theme=light] .btn.danger{color:#c01c28}
 body[data-theme=light] .btn:hover{border-color:var(--acc)}
 body[data-theme=light] .toast{background:#fff}
+body[data-theme=light] select{background:#fff}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.55 -apple-system,"Segoe UI","Microsoft YaHei",sans-serif}
 header{display:flex;align-items:center;gap:14px;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--panel);position:sticky;top:0;z-index:5}
@@ -677,6 +678,12 @@ a.btn{display:inline-block;color:var(--fg);text-decoration:none;line-height:1.4}
 a.btn:hover{color:var(--fg)}
 .btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
 .btn.danger{color:#ff9b9b}
+.btn.icon{padding:5px 9px;font-size:15px;line-height:1;min-width:34px;text-align:center}
+select{padding:5px 6px;border:1px solid var(--line);border-radius:6px;background:#222836;color:var(--fg);font-size:12px;outline:none;cursor:pointer}
+select:hover,select:focus{border-color:var(--acc)}
+@keyframes sp{to{transform:rotate(360deg)}}
+.btn.icon.sp{animation:sp .7s linear infinite}
+#rtip{font-size:11.5px;color:var(--dim);min-width:58px;text-align:right}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .spread{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .muted{color:var(--dim);font-size:12px}
@@ -693,6 +700,11 @@ a.btn:hover{color:var(--fg)}
 <header><h1>知识库管理面板</h1>
 <nav id="nav"></nav>
 <div style="flex:1"></div>
+<button class="btn icon" id="refreshBtn" title="立即刷新（当前页）">↻</button>
+<select id="refreshSel" title="自动刷新间隔">
+<option value="0">手动刷新</option><option value="5">5 秒</option><option value="30">30 秒</option><option value="60">1 分钟</option>
+</select>
+<span id="rtip"></span>
 <button class="btn" id="themeBtn" title="切换明暗">🌙</button>
 <span class="muted" id="clock" style="margin-left:8px"></span></header>
 <main id="view"></main>
@@ -713,6 +725,36 @@ function applyUI(){
 function saveUI(){localStorage.setItem("kb_ui",JSON.stringify(UI));applyUI();}
 $("#themeBtn").onclick=()=>{UI.theme=(UI.theme==="light")?"dark":"light";saveUI();render();};
 applyUI();
+/* ---------------- 刷新：手动 + 可选自动（默认不自动） ---------------- */
+let RT=null;
+function rtip(t){const e=$("#rtip");if(e)e.textContent=t||""}
+function refreshLabel(){return UI.refresh>=60?"1 分钟":(UI.refresh||0)+" 秒"}
+function setRefresh(sec){
+  UI.refresh=Number(sec)||0;localStorage.setItem("kb_ui",JSON.stringify(UI));
+  const sel=$("#refreshSel");if(sel)sel.value=String(UI.refresh);
+  if(RT){clearInterval(RT);RT=null}
+  if(UI.refresh>0){RT=setInterval(()=>doRefresh(true),UI.refresh*1000);rtip("自动 "+refreshLabel())}
+  else rtip("手动");
+}
+function editDirty(){const ed=$("#ed");return TAB==="docs"&&ed&&!ed.disabled&&ed.value!==(window._saved||"")}
+async function doRefresh(auto){
+  if(auto&&editDirty()){rtip("编辑中，已暂停");return}
+  const b=$("#refreshBtn");if(b)b.classList.add("sp");
+  window.SILENT=auto;
+  try{
+    if(TAB==="docs"&&typeof window._reloadDocs==="function")await window._reloadDocs();
+    else await render();
+  }catch(e){if(!auto)toast(e.message)}
+  finally{
+    window.SILENT=false;
+    setTimeout(()=>{const x=$("#refreshBtn");if(x)x.classList.remove("sp")},420);
+    rtip(UI.refresh>0?"自动 "+refreshLabel():"手动");
+  }
+}
+$("#refreshBtn").onclick=()=>doRefresh(false);
+$("#refreshSel").onchange=e=>setRefresh(e.target.value);
+$("#refreshSel").value=String(UI.refresh||0);
+setRefresh(UI.refresh||0);
 /* 二次确认：两次都点确定才执行 */
 function confirm2(a,b){return confirm(a)&&confirm(b||a)}
 
@@ -733,7 +775,7 @@ setInterval(()=>{$("#clock").textContent=new Date().toLocaleString("zh-CN",{hour
 
 /* ---------------- 概览 ---------------- */
 async function vOverview(){
- $("#view").innerHTML='<div class="muted">加载中…</div>';
+ if(!window.SILENT)$("#view").innerHTML='<div class="muted">加载中…</div>';
  let d; try{d=await api("/api/status")}catch(e){$("#view").innerHTML=`<div class="card">加载失败：${esc(e.message)}</div>`;return}
  const svcRows=d.services.map(s=>`<tr><td><span class="dot ${s.ok?"ok":"bad"}"></span>${esc(s.name)}</td>
   <td>${esc(s.active)}</td><td class="muted">${esc(s.enabled)}</td></tr>`).join("");
@@ -774,29 +816,31 @@ async function vDocs(){
  <div class="row"><button class="btn" id="open">线上预览</button><button class="btn" id="save">保存</button><button class="btn danger" id="del">删除</button></div></div>
  <textarea id="ed" placeholder="从左侧选择文件…" style="margin-top:8px"></textarea>
  <div class="muted" id="meta" style="margin-top:6px"></div></div></div>`;
- const load=async()=>{const q=$("#q").value.trim();const rows=await api("/api/docs?q="+encodeURIComponent(q));
+ const load=async()=>{if(!$("#list"))return;const q=$("#q").value.trim();const rows=await api("/api/docs?q="+encodeURIComponent(q));
   $("#cnt").textContent=`${rows.length} 篇`;
   $("#list").innerHTML=rows.map(r=>`<div data-p="${esc(r.path)}" title="${esc(r.path)}">${esc(r.path)}<span class="muted"> · ${r.words}字</span></div>`).join("")||'<div class="muted">无匹配</div>';
-  $("#list").querySelectorAll("div[data-p]").forEach(el=>el.onclick=()=>open(el.dataset.p));};
+  $("#list").querySelectorAll("div[data-p]").forEach(el=>el.onclick=()=>open(el.dataset.p));
+  $("#list").querySelectorAll("div[data-p]").forEach(el=>el.classList.toggle("on",el.dataset.p===CUR));};
+ window._reloadDocs=load;
  const open=async p=>{CUR=p;const d=await api("/api/doc?path="+encodeURIComponent(p));
-  $("#dp").textContent=p;$("#ed").value=d.content;$("#ed").disabled=false;
+  $("#dp").textContent=p;$("#ed").value=d.content;$("#ed").disabled=false;window._saved=d.content;
   $("#meta").textContent=`${d.words} 字 · 标签：${(d.tags||[]).join(" / ")||"无"}`;
   $("#list").querySelectorAll("div").forEach(x=>x.classList.toggle("on",x.dataset.p===p));};
  $("#q").oninput=()=>{clearTimeout(window._t);window._t=setTimeout(load,220)};
  $("#bn").onclick=async()=>{const p=prompt("新文件路径（相对 docs，需 .md）","新目录/新文档.md");if(!p)return;
   try{await api("/api/doc/new",{method:"POST",body:JSON.stringify({path:p})});toast("已创建");await load();open(p)}catch(e){toast(e.message)}};
  $("#save").onclick=async()=>{if(!CUR)return;try{const r=await api("/api/doc",{method:"POST",
-  body:JSON.stringify({path:CUR,content:$("#ed").value})});toast(`已保存（${r.words} 字）`);load()}catch(e){toast(e.message)}};
+  body:JSON.stringify({path:CUR,content:$("#ed").value})});toast(`已保存（${r.words} 字）`);window._saved=$("#ed").value;load()}catch(e){toast(e.message)}};
  $("#del").onclick=async()=>{if(!CUR)return;
   if(!confirm2("删除文档？\n\n"+CUR, "再次确认：文件将移入回收站 backup/admin/_deleted/。"))return;
-  try{await api("/api/doc/delete",{method:"POST",body:JSON.stringify({path:CUR})});toast("已移入回收站");CUR=null;$("#ed").value="";$("#dp").textContent="未选择文件";load()}catch(e){toast(e.message)}};
+  try{await api("/api/doc/delete",{method:"POST",body:JSON.stringify({path:CUR})});toast("已移入回收站");CUR=null;$("#ed").value="";window._saved="";$("#dp").textContent="未选择文件";load()}catch(e){toast(e.message)}};
  $("#open").onclick=()=>{if(!CUR)return toast("先选一个文件");window.open(siteUrl(CUR),"_blank")};
  load();
 }
 
 /* ---------------- 标签 ---------------- */
 async function vTags(){
- $("#view").innerHTML='<div class="muted">加载中…</div>';
+ if(!window.SILENT)$("#view").innerHTML='<div class="muted">加载中…</div>';
  const rows=await api("/api/tags");
  localStorage.setItem("kb_tags",JSON.stringify(rows));
  $("#view").innerHTML=`<div class="card"><div class="spread"><h3>标签统计（${rows.length} 个）</h3>
