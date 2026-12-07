@@ -13,6 +13,7 @@ Environment=HOME=/var/lib/mkdocs
 Environment=PATH=/srv/mkdocs/.venv/bin:/usr/local/bin:/usr/bin:/bin
 Environment=ROOT=/srv/mkdocs/repo
 Environment=VENV=/srv/mkdocs/.venv
+Environment=VERSION=1.3
 Environment=ALIAS=latest
 Environment=AUTOPUSH_ALL=1
 ExecStart=/srv/mkdocs/repo/autopush.sh

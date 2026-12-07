@@ -112,13 +112,15 @@ def svc(name: str):
 def api_status():
     services = [svc(s) for s in ("mkdocs-serve.service", "mkdocs-versions.service",
                                  "mkdocs-editor.service", "mkdocs-autopush.timer",
+                                 "mkdocs-autopush-hourly.timer",
                                  "smb.service", "nginx.service")]
     rc, failed, _ = run(["systemctl", "list-units", "--state=failed", "--no-legend",
                          "--no-pager", "--plain"], 8, dict(os.environ))
     failed_units = [l.split()[0] for l in failed.splitlines() if l.strip()]
 
-    rc, log, _ = run(["journalctl", "-u", "mkdocs-autopush.service", "-n", "12",
-                      "--no-pager", "-o", "cat"], 12, dict(os.environ))
+    rc, log, _ = run(["journalctl", "-u", "mkdocs-autopush.service",
+                      "-u", "mkdocs-autopush-hourly.service",
+                      "-n", "12", "--no-pager", "-o", "cat"], 12, dict(os.environ))
     last_lines = [l for l in log.splitlines() if l.strip()][-6:]
     last_run = ""
     for l in reversed(last_lines):
@@ -555,8 +557,9 @@ def trigger_autopush():
         return {"ok": False, "rc": -1, "msg": "上一次推送还在进行中，请稍候", "log": []}
     try:
         rc, out, err = run(["sudo", "-n", "/usr/bin/systemctl", "start",
-                            "mkdocs-autopush.service"], 240, dict(os.environ))
-        _rc, log, _ = run(["journalctl", "-u", "mkdocs-autopush.service", "-n", "8",
+                            "mkdocs-autopush-hourly.service"], 240, dict(os.environ))
+        _rc, log, _ = run(["journalctl", "-u", "mkdocs-autopush.service",
+                           "-u", "mkdocs-autopush-hourly.service", "-n", "8",
                            "--no-pager", "-o", "cat"], 10, dict(os.environ))
         tail = [l for l in log.splitlines() if l.strip()][-4:]
         ok = rc == 0
@@ -969,7 +972,7 @@ async function vOverview(){
   <pre class="log" style="margin-top:8px">${esc((d.autopush.log||[]).join("\n"))}</pre>
   <div class="row" style="margin-top:10px"><button class="btn pri" id="btnPush">立即推送发布</button>
    <span class="spin" id="pushSpin" style="display:none"></span>
-   <span class="muted" id="pushTip">等价于 systemctl start mkdocs-autopush.service</span></div>
+   <span class="muted" id="pushTip">全量提交（含 server/）并构建发布，约 30 秒</span></div>
  </div>`;
  window._ovData={svc:[{pts:P.map(p=>({t:p.t,v:p.s}))}],doc:[{pts:P.map(p=>({t:p.t,v:p.b/1048576}))}]};
  drawChart($("#cSvc"),window._ovData.svc,{zero:true,h:150,fmt:v=>v.toFixed(0)});
@@ -991,7 +994,7 @@ async function vOverview(){
    window._pushing=false;
    b.disabled=false;b.textContent="立即推送发布";
    if(sp)sp.style.display="none";
-   if(tip)tip.textContent="等价于 systemctl start mkdocs-autopush.service";
+   if(tip)tip.textContent="全量提交（含 server/）并构建发布，约 30 秒";
    setTimeout(()=>{if(TAB==="overview")vOverview()},1200);
   }
  };
