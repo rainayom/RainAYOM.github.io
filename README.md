@@ -106,6 +106,8 @@ sudo systemctl enable --now mkdocs-serve mkdocs-versions mkdocs-editor mkdocs-au
 cd editor && npm ci && npm run build
 ```
 
+`deploy.sh` 会自动找虚拟环境：依次探测仓库内 `.venv`、`/srv/mkdocs/.venv`、`$HOME/.venv`，命中带 `bin/mkdocs` 的那个就用；想指定别的目录就 `VENV=/path/.venv ./deploy.sh deploy 1.5.4 latest`。
+
 ## 部署（离线）
 
 两种包，按需要选：
