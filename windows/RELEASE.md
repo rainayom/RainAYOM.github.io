@@ -1,5 +1,16 @@
 # 发布说明
 
+## v1.5.4 · 管理员运行 + 不再闪黑框 + 托盘退出修好
+
+### 修复
+
+- **隔一会儿桌面闪一个 PowerShell 黑框**：`smb_state`、`smb_apply`、`smb_shortcuts`、`git_publish`、`taskkill` 这些子进程调用都没带 `CREATE_NO_WINDOW`。控制台程序从 `pythonw` 里启动时自己会新建一个控制台窗口；面板在后台每 30 秒轮询一次 SMB 状态，就会周期性地闪一下。已统一补 `creationflags=CREATIONFLAGS`（`0x08000000`），`CREATIONFLAGS` 也提到常量区，避免定义在调用点之后。
+- **托盘「退出」点了没反应**：`pystray` 的 `icon.stop()` 在 Windows 上偶尔送不到消息循环，主线程永远等不到返回，进程挂着不退。现在退出时先挂一个 0.4 秒后 `os._exit(0)` 的兜底线程，再调 `icon.stop()`，无论 stop 是否卡住进程都会结束。
+
+### 变更
+
+- **快捷方式改为「以管理员身份运行」**：安装时给桌面、开始菜单、安装目录三个 `.lnk` 写 `HKCU\...\AppCompatFlags\Layers` = `~ RUNASADMIN`，双击弹 UAC 提权。这样 SMB 建共享、开 445 防火墙不用再单独「以管理员运行」一次。
+
 ## v1.5.3 · 修复：退出程序后再点快捷方式起不来
 
 ### 修复

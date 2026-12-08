@@ -34,7 +34,7 @@ from http.server import BaseHTTPRequestHandler, SimpleHTTPRequestHandler, Thread
 from pathlib import Path
 
 APP_NAME = "运维知识库控制台"
-APP_VER = "1.5.3"
+APP_VER = "1.5.4"
 ROOT = Path(os.environ.get("KB_ROOT") or Path(__file__).resolve().parent.parent)
 DATA = ROOT / "data"
 DOCS = ROOT / "docs"
@@ -46,6 +46,9 @@ LOG = DATA / "panel.log"
 SMB_JSON = DATA / "smb.json"
 SMB_HTA = ROOT / "连接知识库共享.hta"
 SMB_RESULT = DATA / "_smb_result.txt"
+
+# 子进程统一不弹控制台窗口；pythonw 下不加会每隔一会儿闪一个黑框
+CREATIONFLAGS = 0x08000000 if os.name == "nt" else 0
 
 DEFAULT_CFG = {
     "site_port": 8000,
@@ -269,7 +272,7 @@ def smb_share_exists(name: str) -> bool:
         ps = ("$s=Get-SmbShare -Name '%s' -ErrorAction SilentlyContinue;"
               "if($s){'yes'}else{'no'}" % name.replace("'", "''"))
         out = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", ps],
-                             capture_output=True, text=True, timeout=12)
+                             capture_output=True, text=True, timeout=12, creationflags=CREATIONFLAGS)
         return out.stdout.strip().lower().endswith("yes")
     except Exception:
         return False
@@ -598,7 +601,8 @@ class Panel:
         ]
         out = []
         for c in cmds:
-            r = subprocess.run(c, cwd=str(ROOT), capture_output=True, text=True, timeout=120)
+            r = subprocess.run(c, cwd=str(ROOT), capture_output=True, text=True, timeout=120,
+                               creationflags=CREATIONFLAGS)
             out.append((r.stdout + r.stderr).strip())
             if c[1] == "commit" and r.returncode != 0 and "nothing to commit" in (r.stdout + r.stderr):
                 self.autopush_last = "无改动"
@@ -607,7 +611,8 @@ class Panel:
         push = ["git", "push", self.cfg.get("autopush_remote", "origin")]
         if branch:
             push.append(branch)
-        r = subprocess.run(push, cwd=str(ROOT), capture_output=True, text=True, timeout=300)
+        r = subprocess.run(push, cwd=str(ROOT), capture_output=True, text=True, timeout=300,
+                           creationflags=CREATIONFLAGS)
         ok = r.returncode == 0
         self.autopush_last = time.strftime("%m-%d %H:%M") + (" 成功" if ok else " 失败")
         log("auto push %s: %s" % ("OK" if ok else "FAIL", (r.stdout + r.stderr).strip()[:300]))
@@ -622,7 +627,8 @@ class Panel:
             # 输出走文件而不是管道：无控制台的进程里管道缓冲容易卡死甚至带崩面板
             with open(blog, "w", encoding="utf-8", errors="ignore") as f:
                 r = subprocess.run(cmd, cwd=str(ROOT), stdout=f,
-                                   stderr=subprocess.STDOUT, timeout=600)
+                                   stderr=subprocess.STDOUT, timeout=600,
+                                   creationflags=CREATIONFLAGS)
             ok = r.returncode == 0
             txt = blog.read_text(encoding="utf-8", errors="ignore")
         except Exception as e:
@@ -673,7 +679,7 @@ class Panel:
             ps = ("if(Get-SmbShare -Name '%s' -ErrorAction SilentlyContinue){"
                   "Remove-SmbShare -Name '%s' -Force};'ok'" % (name, name))
             r = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", ps],
-                               capture_output=True, text=True, timeout=60)
+                               capture_output=True, text=True, timeout=60, creationflags=CREATIONFLAGS)
             self.smb_cache = (0.0, False)
             ok = "ok" in (r.stdout or "")
             if ok:
@@ -698,7 +704,8 @@ class Panel:
             pass
         try:
             subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass",
-                            "-Command", ps], capture_output=True, text=True, timeout=180)
+                            "-Command", ps], capture_output=True, text=True, timeout=180,
+                           creationflags=CREATIONFLAGS)
             out = SMB_RESULT.read_text(encoding="utf-8-sig").strip() if SMB_RESULT.exists() else ""
             if not out:
                 out = "PowerShell 没有返回结果（可能被杀毒拦截）"
@@ -763,7 +770,7 @@ class Panel:
             pass
         try:
             subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", ps],
-                           capture_output=True, text=True, timeout=60)
+                           capture_output=True, text=True, timeout=60, creationflags=CREATIONFLAGS)
             out = SMB_RESULT.read_text(encoding="utf-8-sig").strip() if SMB_RESULT.exists() else ""
         except Exception as e:
             return False, str(e)
@@ -790,7 +797,6 @@ YUQUE_LOG = DATA / "yuque.log"
 YUQUE_REPO = "rainayom/yuque-md"
 VENDOR = Path(__file__).resolve().parent / "vendor"
 YUQUE_PY = VENDOR / "yuque_md.py"
-CREATIONFLAGS = 0x08000000 if os.name == "nt" else 0
 
 
 class Yuque:
@@ -958,7 +964,7 @@ class Yuque:
         try:
             if os.name == "nt":
                 subprocess.run(["taskkill", "/PID", str(pid), "/T", "/F"],
-                               capture_output=True, timeout=20)
+                               capture_output=True, timeout=20, creationflags=CREATIONFLAGS)
             else:
                 self.proc.terminate()
         except Exception:
@@ -1905,8 +1911,23 @@ def run_tray(panel: Panel, stop: threading.Event):
             pass
 
     def quit_app(icon, item):
+        # pystray 在 Windows 上 icon.stop() 偶尔收不到消息循环的退出信号，托盘菜单会卡住；
+        # 先挂一个 0.4 秒后无条件强退的兜底线程，再调 stop()。
         stop.set()
-        icon.stop()
+
+        def _force_exit():
+            time.sleep(0.4)
+            try:
+                log("托盘退出")
+            except Exception:
+                pass
+            os._exit(0)
+
+        threading.Thread(target=_force_exit, daemon=True).start()
+        try:
+            icon.stop()
+        except Exception:
+            pass
 
     menu = Menu(
         Item("打开知识库站点", open_site, default=True),

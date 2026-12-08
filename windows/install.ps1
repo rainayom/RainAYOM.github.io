@@ -213,6 +213,19 @@ if (-not (Test-Path $SiteIndex)) {
 } else { Say "站点已存在，跳过构建" }
 
 # ---------------------------------------------------------------- 4. 快捷方式
+function Set-RunAsAdmin([string]$LnkPath) {
+    try {
+        $key = "HKCU:\Software\Microsoft\Windows NT\CurrentVersion\AppCompatFlags\Layers"
+        if (-not (Test-Path $key)) { New-Item -Path $key -Force | Out-Null }
+        $cur = (Get-ItemProperty -Path $key -Name $LnkPath -ErrorAction SilentlyContinue).$LnkPath
+        $val = "~ RUNASADMIN"
+        if ($cur -and $cur -notmatch "RUNASADMIN") { $val = "$cur RUNASADMIN" }
+        New-ItemProperty -Path $key -Name $LnkPath -Value $val -PropertyType String -Force | Out-Null
+        return $true
+    } catch {
+        return $false
+    }
+}
 Step "创建快捷方式"
 $StartMenu = Join-Path $env:APPDATA "Microsoft\Windows\Start Menu\Programs"
 $Lnk = Join-Path $StartMenu "运维知识库控制台.lnk"
@@ -222,11 +235,21 @@ if (-not $NoShortcut) {
     Say "开始菜单：$Lnk"
 
     $Desktop = [Environment]::GetFolderPath("Desktop")
+    $DeskLnk = ""
     if ($Desktop) {
-        New-Shortcut -Path (Join-Path $Desktop "运维知识库.lnk") -Target $IconTarget -ArgLine "`"$AppDir\kbpanel.py`"" -WorkDir $Dir -Icon $IconTarget
+        $DeskLnk = Join-Path $Desktop "运维知识库.lnk"
+        New-Shortcut -Path $DeskLnk -Target $IconTarget -ArgLine "`"$AppDir\kbpanel.py`"" -WorkDir $Dir -Icon $IconTarget
         Say "桌面快捷方式已创建"
     }
-    New-Shortcut -Path (Join-Path $Dir "运维知识库控制台.lnk") -Target $IconTarget -ArgLine "`"$AppDir\kbpanel.py`"" -WorkDir $Dir -Icon $IconTarget
+    $InnerLnk = Join-Path $Dir "运维知识库控制台.lnk"
+    New-Shortcut -Path $InnerLnk -Target $IconTarget -ArgLine "`"$AppDir\kbpanel.py`"" -WorkDir $Dir -Icon $IconTarget
+
+    # 三个入口都设为「以管理员身份运行」：SMB 建共享/改防火墙必须要管理员
+    $n = 0
+    foreach ($p in @($Lnk, $DeskLnk, $InnerLnk)) {
+        if ($p -and (Test-Path $p) -and (Set-RunAsAdmin $p)) { $n++ }
+    }
+    Say "已设置管理员运行：$n 个快捷方式（双击会弹 UAC）"
 } else {
     Say "已跳过快捷方式（-NoShortcut）"
 }

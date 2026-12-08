@@ -1,5 +1,11 @@
 # 变更日志
 
+## v1.5.4 — 2026-12-08
+
+- **不再周期性闪 PowerShell 黑框**：所有 `subprocess` 调用（powershell / git / taskkill / netstat）统一加 `CREATE_NO_WINDOW`；面板 30 秒一次的 SMB 状态探测不再建控制台窗口。
+- **托盘「退出」不再无响应**：退出时挂 0.4 秒强退线程再 `icon.stop()`，绕开 pystray 在 Windows 上偶发的消息循环卡死。
+- **快捷方式以管理员身份运行**：安装时给三个 `.lnk` 写 `AppCompatFlags\Layers = ~ RUNASADMIN`，SMB 相关操作不用再手动提权。
+
 ## v1.5.3 — 2026-12-08
 
 > Windows 控制台修复版：解决「退出程序后再点桌面快捷方式起不来」。
