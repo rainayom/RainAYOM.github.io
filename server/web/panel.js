@@ -1,7 +1,7 @@
 const CFG=window.CFG||{};
 const ME=CFG.me||{user:"admin",role:"admin"};
 const IS_ADMIN=ME.role==="admin";
-const TABS=[["overview","概览"],["docs","文档"],["tags","标签"],["yuque","语雀"],["kb","知识库"],["backup","备份"],["share","共享"]];
+const TABS=[["overview","概览"],["docs","文档"],["tags","标签"],["yuque","语雀"],["wechat","微信"],["kb","知识库"],["backup","备份"],["share","共享"]];
 let TAB="overview", CUR=null;
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -502,7 +502,7 @@ async function api(p,opt){const r=await fetch(p,{headers:{"Content-Type":"applic
  return r.headers.get("content-type").includes("json")?r.json():r.text();}
 function nav(){$("#nav").innerHTML=TABS.map(([k,t])=>`<button data-k="${k}" class="${k===TAB?"on":""}">${t}</button>`).join("");
  $("#nav").onclick=e=>{const k=e.target.dataset.k;if(k&&k!==TAB){TAB=k;nav();render();}};}
-function render(){nav();syncRefresh();({overview:vOverview,docs:vDocs,tags:vTags,yuque:vYuque,kb:vKb,backup:vBackup,share:vShare})[TAB]();}
+function render(){nav();syncRefresh();({overview:vOverview,docs:vDocs,tags:vTags,yuque:vYuque,wechat:vWechat,kb:vKb,backup:vBackup,share:vShare})[TAB]();}
 setInterval(()=>{$("#clock").textContent=new Date().toLocaleString("zh-CN",{hour12:false})},1000);
 
 /* ---------------- 概览（唯一带刷新/自动刷新的页面） ---------------- */
@@ -883,6 +883,47 @@ async function vYuque(){
   if(!/yuque\.com/.test(url))return toast("请填语雀链接");
   try{ $("#yqGo").disabled=true; await api("/api/yuque",{method:"POST",body:JSON.stringify({url,dest})});
    toast("已开始下载"); vYuque(); }catch(e){ toast(e.message); $("#yqGo").disabled=false; }
+ };
+}
+
+/* ---------------- 微信公众号文章 ---------------- */
+let WXT=0;
+async function vWechat(){
+ let st={lines:[],running:false,dest:"微信文章",url:"",done:0,total:0};
+ try{ st=await api("/api/wechat/status"); }catch(e){}
+ const state=st.running?`<span class="spin"></span> 正在导入 ${st.done||0}/${st.total||"?"} 篇 · ${st.elapsed||0}s`
+   :(st.ok===null||st.ok===undefined?`<span class="muted">空闲</span>`
+   :(st.ok?`<span class="dot ok"></span>上次成功，目录内共 ${st.count||0} 篇`:`<span class="dot bad"></span>上次有失败，看下面日志`));
+ $("#view").innerHTML=`<div class="card"><div class="spread"><h3>微信公众号文章</h3><span class="muted">${state}</span></div>
+  <div class="row" style="margin-top:10px;align-items:flex-start">
+   <textarea id="wxUrl" rows="4" placeholder="粘贴公众号文章链接，一行一个，最多 20 篇&#10;https://mp.weixin.qq.com/s/xxxxxxxx" style="flex:1;min-width:360px;font-family:ui-monospace,Consolas,monospace">${esc(st.running?(st.url||""):"")}</textarea>
+   <div style="display:flex;flex-direction:column;gap:8px;min-width:190px">
+    <input type="text" id="wxDest" value="${esc(st.dest||"微信文章")}" title="下载到 docs/ 下的子目录">
+    <button class="btn pri" id="wxGo" ${st.running?"disabled":""}>开始导入</button>
+    <button class="btn" id="wxRef">刷新</button>
+   </div>
+  </div>
+  <pre class="log" id="wxLog" style="max-height:420px;margin-top:10px">${esc((st.lines||[]).join("\n")||"（还没有日志）")}</pre>
+  <div class="hint" style="margin-top:10px">每篇存成 <code>docs/&lt;目录&gt;/文章标题/index.md</code> + 同级 <code>assets/</code>，图片自动下载本地化；
+  正文按原文结构还原标题、代码块（补被吞掉的空格）、表格、列表，并写入 <code>title/author/date/source</code> front-matter。
+  导入完点右上「🚀 推送到 GitHub」发布。</div></div>`;
+
+ function pollWx(){
+  if(TAB!=="wechat")return;
+  api("/api/wechat/status").then(s=>{
+   const l=$("#wxLog"); if(l){l.textContent=(s.lines||[]).join("\n")||"（还没有日志）";l.scrollTop=l.scrollHeight;}
+   if(s.running){clearTimeout(WXT);WXT=setTimeout(pollWx,2500);}
+   else vWechat();
+  }).catch(()=>{clearTimeout(WXT);WXT=setTimeout(pollWx,5000);});
+ }
+ if(st.running){clearTimeout(WXT);WXT=setTimeout(pollWx,2500);}
+ $("#wxRef").onclick=vWechat;
+ $("#wxGo").onclick=async()=>{
+  const urls=$("#wxUrl").value.trim(), dest=$("#wxDest").value.trim()||"微信文章";
+  if(!urls)return toast("请先粘贴公众号链接");
+  if(!/mp\.weixin\.qq\.com/.test(urls))return toast("链接要含 mp.weixin.qq.com");
+  try{ $("#wxGo").disabled=true; await api("/api/wechat",{method:"POST",body:JSON.stringify({urls,dest})});
+   toast("已开始导入"); vWechat(); }catch(e){ toast(e.message); $("#wxGo").disabled=false; }
  };
 }
 

@@ -1401,6 +1401,99 @@ def yuque_status() -> dict:
                 "lines": list(YQ["lines"][-300:])}
 
 
+# ---------------------------------------------------------------- 微信文章下载
+WX_LOG = BACKUP / "wechat.log"
+WX = {"running": False, "url": "", "dest": "", "lines": [], "ok": None,
+      "t0": 0.0, "count": 0, "done": 0, "total": 0}
+WX_LOCK = threading.Lock()
+
+
+def _wx_push(s: str):
+    with WX_LOCK:
+        WX["lines"].append((s or "").rstrip())
+        if len(WX["lines"]) > 600:
+            del WX["lines"][:-600]
+
+
+def wechat_run(urls: str, dest: str = "") -> dict:
+    raw = [x for x in re.split(r"[\s,，]+", urls or "") if x]
+    if not raw:
+        raise ValueError("请先粘贴公众号文章链接")
+    if len(raw) > 20:
+        raise ValueError("一次最多 20 篇")
+    bad = [u for u in raw if not re.match(r"^https?://mp\.weixin\.qq\.com/\S+", u)]
+    if bad:
+        raise ValueError("不是公众号文章链接：%s" % bad[0][:90])
+    d = (dest or "微信文章").strip().strip("/") or "微信文章"
+    target = (DOCS / d).resolve()
+    if DOCS not in target.parents and target != DOCS:
+        raise ValueError("目标目录越界")
+    script = Path(__file__).resolve().parent / "vendor" / "wechat_md.py"
+    if not script.is_file():
+        raise FileNotFoundError("缺少 server/vendor/wechat_md.py")
+    with WX_LOCK:
+        if WX["running"]:
+            raise ValueError("上一次导入还没结束")
+        WX.update({"running": True, "url": raw[0], "dest": d, "lines": [],
+                   "ok": None, "t0": time.time(), "count": 0,
+                   "done": 0, "total": len(raw)})
+    target.mkdir(parents=True, exist_ok=True)
+    py = str(VENV / "bin" / "python") if (VENV / "bin" / "python").exists() else "python3"
+
+    def worker():
+        ok_all = True
+        try:
+            for i, u in enumerate(raw, 1):
+                _wx_push("")
+                _wx_push("======== %d/%d  %s" % (i, len(raw), u))
+                try:
+                    cmd = [py, "-u", str(script), u, str(target)]
+                    p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                         text=True, encoding="utf-8", errors="replace",
+                                         cwd=str(REPO))
+                    for line in p.stdout:
+                        _wx_push(line)
+                    if p.wait() != 0:
+                        ok_all = False
+                except Exception as e:  # noqa: BLE001
+                    ok_all = False
+                    _wx_push("异常：%r" % (e,))
+                with WX_LOCK:
+                    WX["done"] = i
+            n = sum(1 for x in target.rglob("*.md"))
+            _wx_push("")
+            _wx_push("共 %d 篇，%s；%s 下现有 %d 篇" %
+                     (len(raw), "全部成功" if ok_all else "有失败，看上面对应段落",
+                      d, n))
+        except Exception as e:  # noqa: BLE001
+            ok_all = False
+            _wx_push("异常：%r" % (e,))
+        finally:
+            with WX_LOCK:
+                WX["running"] = False
+                WX["ok"] = ok_all
+                WX["count"] = sum(1 for x in target.rglob("*.md"))
+                lines = list(WX["lines"])[-200:]
+            try:
+                with open(WX_LOG, "a", encoding="utf-8") as f:
+                    f.write("\n[%s] %d 篇\n" % (time.strftime("%Y-%m-%d %H:%M:%S"), len(raw)))
+                    f.write("\n".join(lines) + "\n")
+            except OSError:
+                pass
+
+    threading.Thread(target=worker, daemon=True).start()
+    return {"ok": True, "started": True, "dest": d, "total": len(raw)}
+
+
+def wechat_status() -> dict:
+    with WX_LOCK:
+        return {"running": WX["running"], "url": WX["url"], "dest": WX["dest"],
+                "ok": WX["ok"], "count": WX["count"],
+                "done": WX["done"], "total": WX["total"],
+                "elapsed": round((time.time() - WX["t0"]) if WX["t0"] else 0, 1),
+                "lines": list(WX["lines"][-300:])}
+
+
 # ---------------------------------------------------------------- 备份到 GitHub
 BK_DIR = "backups"
 _exec_lock = threading.Lock()
@@ -1667,6 +1760,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(api_tag_docs())
             if path == "/api/yuque/status":
                 return self._json(yuque_status())
+            if path == "/api/wechat/status":
+                return self._json(wechat_status())
             if path == "/api/backup/remote":
                 return self._json(backup_remote_list())
             if path == "/api/smb":
@@ -1753,6 +1848,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(set_doc_tags(b.get("path", ""), b.get("tags") or []))
             if u.path == "/api/yuque":
                 return self._json(yuque_run(b.get("url", ""), b.get("dest", "")))
+            if u.path == "/api/wechat":
+                return self._json(wechat_run(b.get("urls", ""), b.get("dest", "")))
             if u.path == "/api/backup/push":
                 return self._json(backup_push(b.get("name", "")))
             if u.path == "/api/backup/pull":
