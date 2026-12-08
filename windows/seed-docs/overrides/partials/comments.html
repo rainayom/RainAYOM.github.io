@@ -1,0 +1,6 @@
+{% if page.meta.comments %}
+<h2 id="__comments">{{ lang.t("meta.comments") }}</h2>
+<div id="mdgh-comments" data-page="{{ page.url }}" data-title="{{ page.title | e }}">
+  <p class="mdc-empty">评论加载中…</p>
+</div>
+{% endif %}

@@ -1,0 +1,9 @@
+title: Linux运维
+nav:
+  - index.md
+  - linux基础
+  - Web服务
+  - 数据库与中间件
+  - 容器与云原生
+  - 自动化与监控
+  - 项目练习

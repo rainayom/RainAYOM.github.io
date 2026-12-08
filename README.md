@@ -4,19 +4,27 @@
 
 **一条链路**：`docs/*.md` → MkDocs Material 构建 → `mike` 多版本 → `gh-pages` → Cloudflare/Pages 对外。
 
-当前版本 **v1.3.0**（站点版本 `1.3`，`latest` 指向它）。
+当前版本 **v1.5.2**（站点版本 `1.5`，`latest` 指向它）。
+
+**两套部署形态，源码在本仓库分开存放**：
+
+| 平台 | 源码位置 | 形态 | 说明 |
+| --- | --- | --- | --- |
+| Linux | 仓库根目录（`server/ deploy/ docs/ …`） | MkDocs + systemd 常驻服务 | `/srv/mkdocs`，端口 8000/8001/8080/8090 |
+| Windows | [`windows/`](windows/) | 单文件 Python 面板 + 本地 MkDocs | `D:\KBConsole`，端口 8000/8090，无 systemd、无 sudo |
 
 | 入口 | 地址 | 说明 |
 | --- | --- | --- |
-| 线上站点 | <https://rainayom.github.io/> | `latest` → `1.3`（历史版本 `/1.2/`、`/1.0/`） |
+| 线上站点 | <https://rainayom.github.io/> | `latest` → `1.5`（历史版本 `/1.3/`、`/1.2/`、`/1.0/`） |
 | 本机站点 | `http://<服务器IP>:8000` | `mkdocs-serve` 实时预览，改完刷新即见 |
 | 多版本视图 | `http://<服务器IP>:8001` | `mike serve`，可切历史版本 |
 | 网页编辑器 | `http://<服务器IP>:8080` | md-editor-v3，保存即写仓库 |
-| 管理面板 | `http://<服务器IP>:8090` | 服务与推送状态、文档/标签/知识库管理、整库备份（Basic 认证） |
+| 管理面板 | `http://<服务器IP>:8090` | 服务与推送状态、文档/标签/知识库、语雀下载、共享向导、备份与 GitHub 远程备份（Basic 认证） |
 | SMB 共享 | `\\<服务器IP>\share` | 映射为网络驱动器，直接改 md 与图片 |
 | 使用指南 | [docs/guide.md](docs/guide.md) | 部署、日常、排障 |
+| Windows 手册 | [windows/README.md](windows/README.md) | Windows 版安装与使用 |
 | 变更记录 | [CHANGELOG.md](CHANGELOG.md) | 各版本差异 |
-| 发布包 | [Releases](https://github.com/rainayom/RainAYOM.github.io/releases) | 源码包 / 离线包 |
+| 发布包 | [Releases](https://github.com/rainayom/RainAYOM.github.io/releases) | Windows / Linux 分平台资产 |
 
 > 表中 `<服务器IP>` 指部署机的实际地址（内网 `192.168.x.x` 这类），端口固定 8000 站点、8001 多版本、8080 编辑器。
 
@@ -40,9 +48,11 @@
 | 评论 | 基于 GitHub Discussions 的自建评论区 |
 | 编辑入口 | 所有者直写仓库，其他人 fork → PR |
 | 网页编辑器 | 单预览、28 项工具栏、导出 PDF、未保存拦截 |
-| 管理面板 | `:8090` 单文件零依赖（标准库）：服务/推送状态、手动触发发布、文档编辑、标签重命名、整库备份 |
+| 管理面板 | `:8090` 单文件零依赖（标准库）：服务/推送状态、手动触发发布、文档编辑、标签、整库备份、语雀下载、SMB 共享向导、备份推到 GitHub |
+| 语雀导入 | 粘贴语雀公开链接（单篇 / 整本知识库）一键下载成 md，每篇一个目录 + `index.md` + `assets/`，图片路径自动修正 |
 | 多版本 | mike 管理版本与 `latest` 别名，版本号跟随 git tag |
-| 文件共享 | Samba `[share]` → `docs/`，`@docs` 组读写 |
+| 文件共享 | Samba 共享写到 `/etc/samba/kb-shares.conf`，面板里新建/删除，自动建目录与权限 |
+| 远程备份 | 备份包 commit 到仓库 `backups/` 并推送 GitHub，任意机器 clone 后可直接拉取恢复 |
 | 自动发布 | `mkdocs-autopush.timer` 每 5 分钟：autotag → commit → rebase → push → `mike deploy` |
 | 首页目录 | hook 扫描全部 md 生成分类索引，新增文件自动收录 |
 
@@ -50,23 +60,31 @@
 
 ```text
 mkdocs.yml               站点配置（主题 / 插件 / hooks / 资源）
-requirements.txt         mkdocs-material、awesome-pages、mike
+requirements.txt         依赖区间（mkdocs-material / awesome-pages / mike）
+requirements.lock.txt    依赖精确版本（37 个包，离线包与服务器 venv 按它装）
 deploy.sh                一键脚本：bootstrap / serve / build / deploy / release
 autopush.sh              自动提交并发布（timer 调用，也可手工执行）
 CHANGELOG.md             版本变更
-deploy/                  systemd 单元 + 离线安装脚本
-hooks/                   首页目录、标签、代码语言
+deploy/                  systemd 单元 + 安装脚本
+  kb-smb                 SMB 共享助手（root 执行，面板经 sudo 白名单调用）
+  install-smb-helper.sh  安装上面的助手并写 /etc/sudoers.d/kb-admin-smb
+hooks/                   首页目录、标签、代码语言、语雀图片路径
 tools/                   autotag（补标签）、fix_headings（标题修正）
 overrides/               模板覆盖
 editor/                  网页编辑器前端（Vue3 + md-editor-v3）
 server/editor_server.py  编辑器后端（零依赖标准库）
 server/admin_server.py   管理面板后端（零依赖标准库，:8090）
+server/vendor/yuque_md.py  语雀下载器（只依赖 bs4）
+server/web/              面板前端（index.html / panel.css / panel.js）
 packaging/               打源码包 / 离线包（build-bundles.sh）
-requirements.txt         依赖区间（mkdocs-material / awesome-pages / mike）
-requirements.lock.txt    依赖精确版本（37 个包，离线包与服务器 venv 按它装）
 docs/                    正文、样式、脚本、图片
   ops/                   运维专题（服务与账号总览等）
   guide.md               使用指南
+windows/                 Windows 版整套源码（app/ seed-docs/ manual/ tools/ 安装脚本）
+  app/kbpanel.py         Windows 面板主程序（站点 + 面板，单文件）
+  app/panel.html         面板前端
+  app/vendor/yuque_md.py 语雀下载器
+  tools/make-package.ps1 打 online / offline 包
 ```
 
 ## 部署（在线）
@@ -128,10 +146,16 @@ cd mkdocs-offline-wheels-v1.3.0
 | --- | --- |
 | 概览 | 文档总数/字数、推送状态（本地改动、ahead/behind）、autopush 上次运行与下次触发、mike 版本、各服务 active 状态、磁盘、失败单元提示 |
 | 文档 | 全库 md 列表（可搜索）、在线编辑保存、新建、删除（进回收站 `backup/admin/_deleted/`） |
-| 标签 | 扫描 front-matter 统计每个标签的篇数，点击标签名可全局重命名 |
+| 标签 | 扫描 front-matter 统计每个标签的篇数，点击标签名可全局重命名；下方「文档标签」表可逐篇增删标签并写回 front-matter |
 | 知识库 | 新建 / 重命名 / 删除知识库（自动建 `index.md` 与 `.pages`，改父级导航引用）、篇数与字数统计、一键跳到该库加文档 |
-| 备份/恢复 | 一键打包 `docs/ + mkdocs.yml + hooks/ + overrides/ + requirements*`（不含 site、.git），可下载/删除；任意备份可一键恢复，恢复前自动快照 `pre-restore-*`（可回滚），也支持上传外部 `.tar.gz` 备份包 |
+| 语雀 | 粘贴语雀公开链接（`yuque.com` 单篇或整本），下载到 `docs/<目标目录>`，实时日志、进度、篇数与耗时；完成后自动统一图片路径与文件名 |
+| 共享 | SMB 共享向导：列出当前共享、新建（自动建目录、`root:docs`、`2775`、`testparm`、`reload`）、删除；写入 `/etc/samba/kb-shares.conf` |
+| 备份/恢复 | 一键打包 `docs/ + mkdocs.yml + hooks/ + overrides/ + requirements*`（不含 site、.git），可下载/删除；任意备份可一键恢复，恢复前自动快照 `pre-restore-*`（可回滚），也支持上传外部 `.tar.gz`；另有「传到 GitHub」把备份推到仓库 `backups/`，并从远程列表一键拉取恢复 |
 | 外观 | 明/暗切换（配色沿用默认强调色），存在浏览器 `localStorage` |
+
+**远程备份怎么走**：`传入 GitHub` 会在仓库里生成 `backups/<包名>.tar.gz` 并 commit 推送（默认上游就是本仓库 main），新机器 `git clone` 后即可在「远程备份」卡里看到同一份列表，点「下载并恢复」= 从远端取包 → 本地落盘 → 自动 `pre-restore` 快照 → 覆盖 `docs/`。认证优先用面板「推送到 GitHub」里配的 token（走 https），没配 token 时用服务器上的 deploy key（ssh）。130 这台机器对外只有 443，token 方式是主路径。
+
+**语雀图片为什么以前是坏的**：三个叠加原因——静态服务器拿未 `unquote` 的 `self.path` 拼文件系统路径，中文目录永远判不存在、把请求改写成 `index.html`（表现是图返回 200 但内容是 HTML）；md 渲染到 `/X/` 而图片写 `X.assets/`，相对路径少一层；单篇下载未目录化。现在下载即「一篇一目录 + `index.md` + `assets/`」，`hooks/assets_path.py` 兜住历史文档的路径改写。
 
 ```bash
 systemctl status mkdocs-admin            # 服务单元 deploy/mkdocs-admin.service
@@ -142,14 +166,16 @@ ls -lh /srv/mkdocs/backup/admin/         # 备份产物
 - 鉴权是 HTTP Basic，账号在 `/srv/mkdocs/admin.token`（格式 `admin:密码`），**不要提交到仓库**。
 - 所有**删除**动作都是两次确认：文档删除、备份包删除、知识库删除（知识库还会移入回收站并从 `.pages` 摘下引用，避免 `build --strict` 报缺失）。
 - 知识库 = `docs/` 下的一级目录。新建时只写 `.pages` 的 `title`，不写死 `nav`，让 awesome-pages 自动收录新增文档；重命名会同步父级 `.pages` 的引用，但**文档内的站内链接不会自动改写**。
-- 面板以 `mkdocs` 身份运行，写文件天然是 `mkdocs:docs`；「立即推送发布」通过 sudo 白名单只放行 `systemctl start mkdocs-autopush.service` 这一条。
+- 面板以 `mkdocs` 身份运行，写文件天然是 `mkdocs:docs`；两条 sudo 白名单：`systemctl start mkdocs-autopush.service`（立即发布）与 `/usr/local/sbin/kb-smb`（共享向导）。
+- **共享向导的前置**：`sudo bash deploy/install-smb-helper.sh` 装 `kb-smb` 到 `/usr/local/sbin` 并写 `/etc/sudoers.d/kb-admin-smb`。共享段统一放 `/etc/samba/kb-shares.conf`，`smb.conf` 里用 `include` 引入；旧的 `[share]` 段已迁进去。
+- **服务单元必须放行配置文件**：`mkdocs-admin.service` 有 `ProtectSystem=full`，`/etc` 只读，必须 `ReadWritePaths=/srv/mkdocs/backup /srv/mkdocs/repo /etc/samba/kb-shares.conf`，否则新建共享会「提示成功但没落盘」（`kb-smb` 现在写入后会校验，失败直接报错）。
 - **恢复的安全设计**：恢复前一定先打一份 `pre-restore-<时间>.tar.gz` 快照（保留 5 份），恢复过程先解到 `/tmp` 并校验成员路径（禁 `..`、禁绝对路径）、校验顶层只允许 `docs/ mkdocs.yml hooks/ overrides/ requirements*`，两层确认后才覆盖；默认只恢复 `docs/`，选择「全部恢复」才会连配置一起覆盖。恢复完建议点「立即推送发布」重建站点。
-- 备份保留：常规 `kb-*` 留 15 份、快照 `pre-restore-*` 留 5 份、上传包 `up-*` 不自动清。
+- 备份保留：常规 `kb-*` 留 15 份、快照 `pre-restore-*` 留 5 份、上传包 `up-*` 不自动清；推到 GitHub 的包在仓库 `backups/` 下，不进 `.gitignore`，按需在面板里删本地即可。
 - 端口 8090 直接对外，内网使用；如需走 nginx 反代，加一个 `location /admin/ { proxy_pass http://127.0.0.1:8090/; }` 即可。
 
 ## 文件共享（SMB）
 
-FTP 已下线（v1.2.0 起），统一用 Samba：
+FTP 已下线（v1.2.0 起），统一用 Samba。共享定义都放在 `/etc/samba/kb-shares.conf`，由面板「共享」页维护，`smb.conf` 里只要一行 `include = /etc/samba/kb-shares.conf`：
 
 ```ini
 [share]
@@ -159,24 +185,57 @@ FTP 已下线（v1.2.0 起），统一用 Samba：
    force group = docs
 ```
 
-Windows 映射：资源管理器 → 右键「此电脑」→ 映射网络驱动器 → `\\<服务器IP>\share`，账号 `mdftp`。改完等下一个 timer 周期自动发布，急用就手工跑 `./autopush.sh`。
+新建一个共享（例如给某个知识库单独开一个盘）：面板「共享」→ 填名字（字母数字 `. _ -`，1~32 位）→ 选用户 → 新建。助手会自动做 `mkdir -p docs/<名字>`、`chown root:docs`、`chmod 2775`、`testparm`、`systemctl reload smb`，失败会直接报错而不是假装成功。
+
+命令行等价操作：
+
+```bash
+sudo /usr/local/sbin/kb-smb list
+sudo /usr/local/sbin/kb-smb add <名字> docs/<路径> 0 mdftp
+sudo /usr/local/sbin/kb-smb del <名字>
+```
+
+Windows 映射：资源管理器 → 右键「此电脑」→ 映射网络驱动器 → `\\<服务器IP>\<共享名>`，账号 `mdftp`。改完等下一个 timer 周期自动发布，急用就手工跑 `./autopush.sh`。
+
+## Windows 版（`windows/`）
+
+同一套知识库的 Windows 形态，不依赖 systemd、sudo、Samba，装完双击就能用：
+
+- **形态**：`app/kbpanel.py` 一个进程同时提供站点（`:8000`）与管理面板（`:8090`），内置 MkDocs 构建与 StaticServer，`runtime\pythonw.exe` 自带解释器，免装 Python。
+- **功能对齐**：文档编辑、标签（含逐篇改标签）、知识库管理、本地整库备份 / 恢复、语雀下载、备份推到 GitHub 指定仓库。
+- **安装**：`install.bat`（在线）或 `install-offline.ps1`（离线包，含 runtime）；装到 `D:\KBConsole`，配置在 `data\`，凭据在 `data\admin.token`。
+- **打包**：`tools/make-package.ps1` 出 `KBConsole-<版本>-online.zip`（不含 runtime，约 23MB）与 `-offline.zip`（含 runtime，约 102MB）。
+
+```powershell
+# 从源码直接跑（已装 MkDocs 的机器）
+.\runtime\python.exe app\kbpanel.py        # 站点 :8000，面板 :8090
+```
 
 ## 发布流程
 
 ```bash
 ./deploy.sh deploy                # 版本号自动取最近 tag，别名 latest
 ./autopush.sh                     # 立即同步一次（等价于定时器跑一轮）
-packaging/build-bundles.sh 1.3.0  # 打源码包与离线包到 packaging/out/
+packaging/build-bundles.sh 1.5.2  # 打源码包与离线包到 packaging/out/
 ```
 
-打 tag 后在 Releases 挂资产，命名固定为 `ops-kb-<版本>-{source,offline}.tar.gz`。
+打 tag 后在 Releases 挂资产，**按平台分开命名**：
+
+| 资产 | 平台 | 说明 |
+| --- | --- | --- |
+| `KBConsole-<版本>-windows-online.zip` | Windows | 源码 + 依赖，不含 Python 运行时 |
+| `KBConsole-<版本>-windows-offline.zip` | Windows | 含 `runtime`，完全离线 |
+| `ops-kb-<版本>-linux-source.tar.gz` | Linux | 纯源码（仓库根目录那套） |
+| `ops-kb-<版本>-linux-offline.tar.gz` | Linux | 含 wheels + 编辑器产物，全新机器可离线装 |
 
 **版本号规则**：tag `vX.Y.Z` → 站点版本 `X.Y`。`autopush.sh` 与 `deploy.sh` 都用
 `git describe --tags --abbrev=0` 推导，不再硬编码；显式传 `VERSION=2.0` 可临时覆盖。
 
 ```bash
-git tag -a v1.3.0 -m "..." && git push origin v1.3.0   # 打完 tag，下一轮 timer 自动发 1.3
+git tag -a v1.5.2 -m "..." && git push origin v1.5.2   # 打完 tag，下一轮 timer 自动发 1.5
 ```
+
+> 推 tag 会触发 `.github/workflows/release.yml`：自动创建 Release 并把 `windows/` 与 Linux 源码打成 zip 挂上去（用内置 `GITHUB_TOKEN`，不需要额外 PAT）。离线大包（含 runtime / wheels）本地手动传。
 
 > **顺序很重要**：`autopush.sh` 在启动时读一次 `git describe`，所以 **tag 必须先打好再触发发布**。若先跑 autopush、后打 tag，日志里会是 `mike deploy 1.2 -> latest`（旧版本号），站点不会新增 `/1.3/`。补发一次即可：
 > `VERSION=1.3 ALIAS=latest ./autopush.sh`，发完用 `mike list` 核对（应为 `1.3 [latest]`）。
@@ -205,6 +264,10 @@ git tag -a v1.3.0 -m "..." && git push origin v1.3.0   # 打完 tag，下一轮 
 | 站点上出现 `xxx.md.bak` | `docs/` 里有备份文件被当静态资源打包，备份应放 `/srv/mkdocs/backup/` 而不是 `docs/` |
 | 定时器每 5 分钟失败、日志 `status=203/EXEC` | 脚本可执行位被改掉（如 `chmod 664 autopush.sh`），`chmod 775 autopush.sh` 后 `systemctl reset-failed mkdocs-autopush.service` |
 | 管理面板打不开 / 401 | 服务没起：`systemctl restart mkdocs-admin`；401 是密码不对，看 `/srv/mkdocs/admin.token` |
+| 新建共享「成功」但没写进配置 | 面板服务被 `ProtectSystem=full` 限制 `/etc` 只读，确认 `ReadWritePaths` 里有 `/etc/samba/kb-shares.conf` |
+| 共享建好但 Windows 里看不到 | `testparm -s` 校验 → `systemctl reload smb`；`smbclient -L localhost -N` 能列出来才算生效 |
+| 语雀下载报 `缺少 bs4` | 面板用的 venv 里没有 beautifulsoup4：`/srv/mkdocs/.venv/bin/pip install beautifulsoup4` |
+| 语雀图片 `/xxx/` 返回 200 却是 HTML | 旧静态服务器的路径未 unquote，中文目录命中不了就回退 `index.html`；升级到 1.5.2 并重启 `mkdocs-serve` |
 | 管理面板看不到 autopush 日志 | `mkdocs` 不在 `systemd-journal` 组，`usermod -aG systemd-journal mkdocs` 后重启面板 |
 
 ## License

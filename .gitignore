@@ -8,3 +8,5 @@ editor/node_modules/
 editor/dist/
 packaging/wheels/
 packaging/out/
+windows/dist/
+windows/offline/

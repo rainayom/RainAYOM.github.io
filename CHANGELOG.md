@@ -1,5 +1,29 @@
 # 变更日志
 
+## v1.5.2 — 2026-12-08
+
+> 主题是「面板补齐 + 平台分家」：语雀下载、SMB 共享向导、GitHub 远程备份三块功能进面板，Windows 与 Linux 源码分目录存放。
+
+### 新增
+
+- **面板「语雀」页**：粘贴语雀公开链接（`yuque.com` 单篇或整本知识库）一键下载为 Markdown，落到 `docs/<目标目录>`，每篇一个目录 + `index.md` + `assets/`；下载完自动统一图片路径与文件名，日志实时滚动，可看篇数、耗时、历史。
+- **面板「共享」页（SMB 向导）**：列出 / 新建 / 删除共享，写入 `/etc/samba/kb-shares.conf`，自动 `mkdir` + `chown root:docs` + `chmod 2775` + `testparm` + `reload`。配套新增 `deploy/kb-smb`（助手）与 `deploy/install-smb-helper.sh`（装到 `/usr/local/sbin` 并写 sudo 白名单，只放行这一个命令）。
+- **备份页「传到 GitHub」**：备份包 copy 进仓库 `backups/` → commit → 推送上游 main；「远程备份」卡列出远端已有备份并支持一键拉取恢复（拉下来 → 本地落盘 → `pre-restore` 快照 → 覆盖 `docs/`）。认证优先面板配置的 token 走 https，其次 deploy key 走 ssh。
+- **标签页「文档标签」逐篇编辑**：原来只能全局重命名，现在可以按篇增删标签并写回 front-matter。
+- **Windows 版源码并入仓库 `windows/`**：与根目录的 Linux 版分开放，README 里两套形态分工写清。
+
+### 修复
+
+- **语雀 md 的图片在站点里显示不出来**，三个叠加原因：①静态服务器用未 `unquote` 的 `self.path` 拼文件系统路径，中文目录永远判不存在、把请求重写成 `/index.html`（表现是图返回 200 但内容是 HTML）；②md 渲染成 `/X/` 而图片写 `X.assets/`，相对路径少一层；③单篇下载未目录化。三处已改，另加 `hooks/assets_path.py` 兜历史文档。Linux 站点实测图片返回 `200 image/jpeg`。
+- **SMB 新建共享提示成功但配置没变**：`mkdocs-admin.service` 的 `ProtectSystem=full` 让 `/etc` 只读，写入 EROFS 却因脚本没有 `set -e` 继续输出成功。已在 `ReadWritePaths` 放行 `/etc/samba/kb-shares.conf`，并让 `kb-smb` 写完做 `grep` 校验、失败即退出非 0。
+- **远程备份在只有 443 出网的环境下失败**：原 `git fetch` 走 ssh 被网络打断，改为按配置生成远端 URL（token 时 https 带凭据）、fetch 后统一用 `FETCH_HEAD`，错误信息做凭据脱敏。
+- 老 `[share]` 段从 `/etc/samba/smb.conf` 迁到 `/etc/samba/kb-shares.conf`，`smb.conf` 只留 `include`，避免两处定义打架。
+
+### 变更
+
+- `deploy/mkdocs-admin.service` 同步到线上实际单元：补 `ProtectSystem=full`、`ProtectHome=read-only`、`ReadWritePaths`。
+- 版本号统一为 **1.5.2**，Windows 与 Linux 同一 tag，Release 资产按平台命名。
+
 ## v1.3.0 — 2026-12-07
 
 > 从 v1.2.0 到此版本，共 383 个文件变更、约 3.4 万行新增。主题是「知识库成型」：麒麟课程与项目实战两条线补齐，旧的一级目录归一，顺带修掉一批渲染问题。

@@ -1,0 +1,69 @@
+site_name: 运维知识库
+site_url: ""
+docs_dir: docs
+site_dir: site
+theme:
+  name: material
+  custom_dir: overrides
+  language: zh
+  palette:
+    - media: "(prefers-color-scheme)"
+      toggle:
+        icon: material/brightness-auto
+        name: 切换到明亮模式
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: indigo
+      toggle:
+        icon: material/brightness-7
+        name: 切换到暗黑模式
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: indigo
+      toggle:
+        icon: material/brightness-4
+        name: 切换到跟随系统
+  features:
+    - navigation.tabs
+    - navigation.indexes
+    - navigation.footer
+    - search.suggest
+    - content.code.copy
+plugins:
+  - search
+  - meta
+  - awesome-pages
+  - tags
+hooks:
+  - hooks/kb_homepage.py
+  - hooks/index_listing.py
+  - hooks/code_lang.py
+  - hooks/heading_demote.py
+  - hooks/edit_source.py
+  - hooks/tags_json.py
+  - hooks/kb_cards.py
+  - hooks/assets_path.py
+markdown_extensions:
+  - admonition
+  - codehilite
+  - toc:
+      permalink: true
+extra_css:
+  - stylesheets/back-to-top.css
+  - stylesheets/edit-page.css?v=20261130a
+  - stylesheets/github-hub.css
+  - stylesheets/comments.css
+  - stylesheets/site-ui.css?v=20261127v
+  - stylesheets/content-themes.css?v=20261127b
+  - stylesheets/code-block.css?v=20261127a
+  - stylesheets/kb-cards.css?v=20261202b
+  - stylesheets/kb-nav.css?v=20261202d
+  - stylesheets/doc-tools.css?v=20261203c
+extra_javascript:
+  - javascripts/back-to-top.js
+  - javascripts/github-hub.js?v=20261127c
+  - javascripts/edit-page.js?v=20261130b
+  - javascripts/comments.js?v=20261127e
+  - javascripts/site-ui.js?v=20261127u
+  - javascripts/kb-nav.js?v=20261204b
+  - javascripts/doc-tools.js?v=20261203c

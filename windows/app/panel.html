@@ -1,0 +1,1200 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>运维知识库 · 控制台</title>
+<style>
+:root{
+  --bg:#0f1319; --card:#161c26; --line:#232c3a; --txt:#e6ecf5; --dim:#8a97a8;
+  --acc:#5c9eff; --ok:#37b26e; --warn:#f0a33a; --bad:#e5574f;
+  --bg2:#111721; --bg3:#0b0f15; --hover:#1d2531; --hover2:#26303f;
+  --sel:#1d2b3f; --selTxt:#cfe2ff; --track:#202a38; --grid:#1e2734; --axis:#7d8b9c;
+  --hd:rgba(15,19,25,.94); --mask:rgba(8,11,16,.94);
+  --tipBg:rgba(20,25,34,.66); --tipBd:rgba(120,145,180,.35);
+  --hx:#4a5b73; --ln2:#1b2330; --lnHover:var(--lnHover); --shadow:rgba(0,0,0,.45);
+}
+html[data-theme="light"]{
+  --bg:#f2f5f9; --card:#ffffff; --line:#e1e8f1; --txt:#1a2430; --dim:#5f6f85;
+  --acc:#2f6fe4; --ok:#1f9d5c; --warn:#c97b10; --bad:#cf4438;
+  --bg2:#f7f9fc; --bg3:#f5f8fc; --hover:#eef2f8; --hover2:#e6edf6;
+  --sel:#e3edff; --selTxt:#1c4fa0; --track:#e6ebf2; --grid:#e6ebf2; --axis:#7a8798;
+  --hd:rgba(255,255,255,.92); --mask:rgba(240,244,250,.96);
+  --tipBg:rgba(255,255,255,.94); --tipBd:rgba(120,140,170,.35);
+  --hx:#9aa8bb; --ln2:#eef2f7; --lnHover:#c9d5e6; --shadow:rgba(30,50,80,.18);
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--txt);
+  font:14px/1.55 "Microsoft YaHei","Segoe UI",system-ui,sans-serif}
+body{padding:0 0 40px}
+a{color:var(--acc);text-decoration:none}
+header{display:flex;align-items:center;gap:16px;padding:14px 22px;border-bottom:1px solid var(--line);
+  position:sticky;top:0;background:var(--hd);backdrop-filter:blur(8px);z-index:50;flex-wrap:wrap}
+.brand{font-size:16px;font-weight:600;letter-spacing:.3px}
+.brand span{color:var(--dim);font-weight:400;font-size:12px;margin-left:8px}
+nav{display:flex;gap:4px}
+nav button{background:none;border:0;color:var(--dim);padding:7px 14px;border-radius:8px;cursor:pointer;font-size:14px}
+nav button:hover{background:var(--hover);color:var(--txt)}
+nav button.on{background:var(--sel);color:var(--selTxt)}
+.spacer{flex:1}
+select,input,textarea,button{font-family:inherit;color:var(--txt)}
+select{background:var(--bg2)}
+option{background:var(--card);color:var(--txt)}
+select,input[type=text],input[type=password],input[type=number]{
+  background:var(--bg2);border:1px solid var(--line);border-radius:8px;padding:6px 10px;outline:none}
+select:focus,input:focus,textarea:focus{border-color:var(--acc)}
+.btn{background:var(--hover);border:1px solid var(--line);border-radius:8px;padding:6px 12px;cursor:pointer}
+.btn:hover{background:var(--hover2)}
+.btn.primary{background:var(--acc);border-color:var(--acc);color:#06101f;font-weight:600}
+.btn.primary:hover{background:#77b0ff}
+.wrap{padding:18px 22px;max-width:1500px;margin:0 auto}
+section.sect{margin-bottom:18px}
+.secthead{display:flex;align-items:center;gap:10px;margin:0 0 10px;color:var(--dim);font-size:13px}
+.secthead .tt{color:var(--txt);font-size:14px;font-weight:600}
+.secthead .line{flex:1;height:1px;background:var(--line)}
+.secthead .tog{cursor:pointer;border:1px solid var(--line);border-radius:6px;padding:1px 8px;font-size:12px;color:var(--dim)}
+.secthead .tog:hover{color:var(--txt);border-color:var(--lnHover)}
+.sect.folded .body{display:none}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+.links{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.links a{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:8px;background:var(--bg2);
+  border:1px solid var(--line);color:var(--txt);text-decoration:none;font-size:12.5px}
+.links a:hover{border-color:var(--lnHover);color:#fff}
+.acct{display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:10px 22px}
+.acct .row2{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--dim)}
+.acct .row2>span{flex:0 0 auto;white-space:nowrap}
+.acct .row2 b{color:var(--txt);font-weight:500;font-variant-numeric:tabular-nums;letter-spacing:.2px;flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mini{background:var(--bg2);border:1px solid var(--line);color:var(--dim);border-radius:6px;padding:2px 8px;font-size:11.5px;cursor:pointer;white-space:nowrap;flex:0 0 auto}
+.mini:hover{color:var(--txt);border-color:var(--lnHover)}
+.tagcloud{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.tagcloud .chip{cursor:pointer;user-select:none}
+.tagcloud .chip.on{background:var(--acc, #2b6cb8);color:#fff;border-color:transparent}
+.trow{display:flex;align-items:center;gap:10px;padding:7px 2px;border-bottom:1px solid var(--line);font-size:12.5px}
+.trow:last-child{border-bottom:none}
+.trow .p{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--txt)}
+.trow .tags{display:flex;gap:6px;flex-wrap:wrap;max-width:46%}
+.chk{display:flex;align-items:center;gap:8px;margin:10px 0;font-size:12.5px;color:var(--dim)}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.kpi .k{color:var(--dim);font-size:12px;display:flex;justify-content:space-between}
+.kpi .v{font-size:24px;font-weight:600;margin-top:6px;font-variant-numeric:tabular-nums}
+.kpi .v small{font-size:13px;color:var(--dim);font-weight:400;margin-left:4px}
+.bar{height:4px;background:var(--track);border-radius:3px;margin-top:9px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--acc);border-radius:3px}
+.bar i.warn{background:var(--warn)} .bar i.bad{background:var(--bad)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(460px,1fr));gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;position:relative}
+.card h3{margin:0 0 2px;font-size:14px;font-weight:600;display:flex;align-items:center;gap:8px}
+.card h3 em{font-style:normal;color:var(--dim);font-size:12px;font-weight:400}
+.card .sub{color:var(--dim);font-size:12px;margin-bottom:8px}
+.zoomBtn{position:absolute;right:10px;top:10px;background:#111721;border:1px solid var(--line);color:var(--dim);
+  border-radius:7px;width:28px;height:26px;line-height:24px;text-align:center;cursor:pointer;opacity:.55;z-index:2}
+.card:hover .zoomBtn{opacity:1}
+.zoomBtn:hover{color:var(--acc);border-color:var(--acc)}
+.card.zoomed{position:fixed;inset:16px;z-index:86;margin:0;overflow:auto;box-shadow:0 24px 60px rgba(0,0,0,.6);
+  background:var(--card);display:flex;flex-direction:column}
+.card.zoomed .chart{flex:1;min-height:0}
+#zoombg{position:fixed;inset:0;background:rgba(4,7,11,.72);z-index:85;display:none;backdrop-filter:blur(2px)}
+#zoombg.show{display:block}
+.chart{width:100%;height:170px;position:relative;margin-top:6px;overflow:hidden}
+.chart svg{display:block;width:100%;height:100%}
+.grid{stroke:var(--grid);stroke-width:1}
+.axis{fill:var(--axis);font-size:11px}
+.hxg{display:none}
+.hxg line{stroke:var(--hx);stroke-width:1;stroke-dasharray:4 3}
+.hxg circle{stroke:var(--bg);stroke-width:1.5}
+.ctip{position:absolute;pointer-events:none;background:var(--tipBg);border:1px solid var(--tipBd);
+  border-radius:8px;padding:7px 10px;font-size:12px;line-height:1.7;white-space:nowrap;display:none;
+  backdrop-filter:blur(7px);box-shadow:0 8px 24px rgba(0,0,0,.4);z-index:5}
+.ctip b{font-weight:600}
+.ctip .row{display:flex;justify-content:space-between;gap:16px}
+.ctip .row i{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:6px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;color:var(--dim);font-size:12px;margin-top:4px}
+.legend i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:6px}
+.chips{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:10px;font-size:12.5px}
+.chip{display:flex;align-items:center;gap:7px;color:var(--txt)}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 3px rgba(55,178,110,.12)}
+.dot.off{background:var(--dim);box-shadow:0 0 0 3px rgba(120,135,155,.12)}
+.chip u{text-decoration:none;color:var(--dim);font-size:11.5px}
+pre.log{margin:0;max-height:260px;overflow:auto;background:var(--bg3);border:1px solid var(--line);border-radius:9px;
+  padding:10px 12px;font:12px/1.6 "Cascadia Mono",Consolas,monospace;color:var(--txt);white-space:pre-wrap}
+.empty{color:var(--dim);text-align:center;padding:22px 0;font-size:12.5px}
+.tbl{width:100%;border-collapse:collapse;font-size:13px}
+.tbl th{color:var(--dim);font-weight:400;text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
+.tbl td{padding:7px 8px;border-bottom:1px solid var(--ln2)}
+.tbl tr:last-child td{border-bottom:0}
+.split{display:grid;grid-template-columns:280px 1fr;gap:14px;height:calc(100vh - 180px);min-height:480px}
+.tree{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:auto;padding:8px}
+.tree .row{padding:5px 8px;border-radius:7px;cursor:pointer;color:var(--txt);font-size:13px;display:flex;gap:6px;align-items:center}
+.tree .row:hover{background:var(--hover)}
+.tree .row.on{background:var(--sel);color:var(--selTxt)}
+.tree .row.dir{color:var(--dim);cursor:default;font-size:12px;letter-spacing:.4px}
+.tree .row .sz{margin-left:auto;color:var(--dim);font-size:11px}
+.edit{background:var(--card);border:1px solid var(--line);border-radius:12px;display:flex;flex-direction:column;overflow:hidden}
+.edit .bar2{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.edit .bar2 .pth{color:var(--dim);font-size:12.5px;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.edit textarea{flex:1;border:0;background:var(--bg3);padding:14px 16px;resize:none;outline:none;
+  font:13.5px/1.75 "Cascadia Mono",Consolas,monospace;min-height:300px}
+.form{display:grid;grid-template-columns:150px 1fr;gap:10px 14px;align-items:center;max-width:620px}
+.form label{color:var(--dim);font-size:13px}
+.hint{color:var(--dim);font-size:12px;margin-top:2px}
+.crow{display:grid;grid-template-columns:1.3fr 1.4fr .8fr .9fr .6fr 34px;gap:6px;margin-bottom:8px}
+.crow input,.crow select{width:100%;padding:5px 8px;font-size:12.5px}
+.crow .del{background:#2a1e22;border:1px solid #3b2a2f;color:#e0897f;border-radius:7px;cursor:pointer}
+.toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:var(--hover2);border:1px solid var(--line);
+  border-radius:10px;padding:10px 18px;z-index:120;display:none;box-shadow:0 12px 30px rgba(0,0,0,.45);max-width:80vw}
+.toast.show{display:block}
+.toast.ok{border-color:#2c5b43} .toast.bad{border-color:#5c2f2c}
+textarea{background:var(--bg2);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+@media (max-width:720px){.split{grid-template-columns:1fr;height:auto}.tree{max-height:220px}}
+#login{position:fixed;inset:0;background:var(--mask);display:none;place-items:center;z-index:200}
+#login.show{display:grid}
+.lbox{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:26px 28px;width:330px;
+  box-shadow:0 24px 60px rgba(0,0,0,.55)}
+.lbox h2{margin:0 0 4px;font-size:17px}
+.lbox p{margin:0 0 16px;color:var(--dim);font-size:12.5px}
+.lbox input{width:100%;margin-bottom:12px;padding:9px 11px}
+.lbox .btn{width:100%;padding:9px}
+.lbox .err{color:#e0897f;font-size:12px;min-height:16px;margin-bottom:6px}
+.lbox .err{color:#e0897f;font-size:12px;min-height:16px;margin-bottom:6px}
+.themeBtn{background:var(--bg2);border:1px solid var(--line);border-radius:8px;padding:5px 10px;cursor:pointer;
+  color:var(--dim);font-size:13px;line-height:1}
+.themeBtn:hover{color:var(--txt);border-color:var(--lnHover)}
+.yqGrid{display:grid;grid-template-columns:1.55fr 1fr;gap:14px;align-items:start}
+@media (max-width:980px){.yqGrid{grid-template-columns:1fr}}
+.yqUrl{width:100%;min-width:0}
+.pgWrap{margin:16px 0 4px}
+.pgTop{display:flex;justify-content:space-between;align-items:baseline;font-size:12.5px;color:var(--dim);margin-bottom:7px}
+.pgTop b{color:var(--txt);font-size:14px;font-variant-numeric:tabular-nums}
+.pg{height:10px;background:var(--track);border-radius:6px;overflow:hidden;position:relative}
+.pg i{display:block;height:100%;width:0;border-radius:6px;position:relative;
+  background:linear-gradient(90deg,var(--acc),#7fc0ff);transition:width .45s cubic-bezier(.4,0,.2,1)}
+.pg.run i::after{content:"";position:absolute;inset:0;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.5),transparent);animation:sweep 1.3s linear infinite}
+.pg.indet i{width:35%;animation:indet 1.4s ease-in-out infinite}
+@keyframes sweep{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+@keyframes indet{0%{margin-left:-35%}50%{margin-left:65%}100%{margin-left:-35%}}
+.yqLog{max-height:380px;min-height:190px}
+.yqTools{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.fs{display:flex;flex-wrap:wrap;gap:8px 20px;font-size:12.5px;color:var(--dim);margin-top:12px}
+.fs label{color:var(--txt)}
+.tag{display:inline-block;padding:1px 8px;border-radius:20px;font-size:11.5px;border:1px solid var(--line);color:var(--dim)}
+.tag.ok{color:var(--ok);border-color:rgba(55,178,110,.45)}
+.tag.bad{color:var(--bad);border-color:rgba(229,87,79,.45)}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">运维知识库 <span id="ver">控制台</span></div>
+  <nav>
+    <button data-tab="ov" class="on">概览</button>
+    <button data-tab="doc">文档</button>
+    <button data-tab="yq">语雀同步</button>
+    <button data-tab="tags">标签</button>
+    <button data-tab="bak">备份</button>
+    <button data-tab="log">日志</button>
+    <button data-tab="set">设置</button>
+  </nav>
+  <div class="spacer"></div>
+  <select id="range" title="时间范围">
+    <option value="3600">近 1 小时</option>
+    <option value="21600">近 6 小时</option>
+    <option value="86400">近 24 小时</option>
+    <option value="604800">近 7 天</option>
+  </select>
+  <select id="refresh" title="自动刷新">
+    <option value="0">手动刷新</option>
+    <option value="30">30 秒</option>
+    <option value="60">1 分钟</option>
+  </select>
+  <button class="btn" id="btnRefresh">↻</button>
+  <button class="themeBtn" id="btnTheme" title="切换明暗主题">☀️</button>
+</header>
+
+<div id="zoombg"></div>
+<div class="toast" id="toast"></div>
+
+<div class="wrap">
+  <!-- ======================= 概览 ======================= -->
+  <div id="tab-ov">
+    <section class="sect" data-sect="access">
+      <div class="secthead"><span class="tt">访问入口</span><span class="line"></span><span class="tog">收起</span></div>
+      <div class="body">
+        <div class="card">
+          <div class="links">
+            <a id="lnkSite" href="#" target="_blank">🌐 知识库站点</a>
+            <a id="lnkAdmin" href="#" target="_blank">🛠 管理面板</a>
+          </div>
+          <div class="acct">
+            <div class="row2"><span>站点地址</span><b id="acSite">-</b><button class="mini" data-copy="acSite">复制</button></div>
+            <div class="row2"><span>面板地址</span><b id="acAdmin">-</b><button class="mini" data-copy="acAdmin">复制</button></div>
+            <div class="row2"><span>账号</span><b id="acUser">-</b></div>
+            <div class="row2"><span>密码</span><b id="acPass">••••••</b><button class="mini" id="btnEye">显示</button><button class="mini" id="btnCopyPass">复制</button></div>
+            <div class="row2"><span>安装信息</span><b>安装目录\安装信息.txt</b><button class="mini" id="btnInfo">下载</button></div>
+            <div class="row2"><span>共享地址</span><b id="acSmb">-</b><button class="mini" data-copy="acSmb">复制</button></div>
+            <div class="row2"><span>共享账号</span><b id="acSmbUser">-</b></div>
+            <div class="row2"><span>共享密码</span><b id="acSmbPass">••••••</b><button class="mini" id="btnSmbEye">显示</button><button class="mini" id="btnSmbCopy">复制</button></div>
+            <div class="row2"><span>连接向导</span><b>双击即用</b><button class="mini" id="btnSmbOpen">打开</button><button class="mini" id="btnSmbLnk">重建入口</button></div>
+          </div>
+          <div class="sub" style="margin:10px 0 0">密码保存在 data\admin.token，可在「设置」里修改；局域网其他机器把地址里的 IP 换成这台机器的 IP 即可。</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="sect" data-sect="kpi">
+      <div class="secthead"><span class="tt">关键指标</span><span class="line"></span><span class="tog">收起</span></div>
+      <div class="body">
+        <div class="kpis" id="kpis"></div>
+      </div>
+    </section>
+
+    <section class="sect" data-sect="svc">
+      <div class="secthead"><span class="tt">服务状态</span><span class="line"></span><span class="tog">收起</span></div>
+      <div class="body">
+        <div class="card">
+          <h3>服务可用趋势 <em id="svcSum"></em></h3>
+          <div class="sub" id="svcAddr"></div>
+          <div class="chart" id="cSvc"></div>
+          <div class="legend" id="lgSvc"></div>
+          <div class="chips" id="chips"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="sect" data-sect="trend">
+      <div class="secthead"><span class="tt">趋势图</span><span class="line"></span><span class="tog">收起</span></div>
+      <div class="body">
+        <div class="grid2">
+          <div class="card" id="cardRes">
+            <button class="zoomBtn" title="放大">⛶</button>
+            <h3>资源占用趋势 <em id="resAddr"></em></h3>
+            <div class="sub">CPU、内存、磁盘，每分钟一个采样点</div>
+            <div class="chart" id="cRes"></div>
+            <div class="legend" id="lgRes"></div>
+          </div>
+          <div class="card" id="cardDoc">
+            <button class="zoomBtn" title="放大">⛶</button>
+            <h3>文档占用趋势</h3>
+            <div class="sub">整体占用 / 引用图片 / 正文文档</div>
+            <div class="chart" id="cDoc"></div>
+            <div class="legend" id="lgDoc"></div>
+          </div>
+          <div class="card" id="cardCus" style="display:none">
+            <button class="zoomBtn" title="放大">⛶</button>
+            <h3>自定义指标</h3>
+            <div class="sub">在「设置 → 自定义指标」里调整</div>
+            <div class="chart" id="cCus"></div>
+            <div class="legend" id="lgCus"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="sect" data-sect="log">
+      <div class="secthead"><span class="tt">推送与日志</span><span class="line"></span><span class="tog">收起</span></div>
+      <div class="body">
+        <div class="card" id="cardLog">
+          <button class="zoomBtn" title="放大">⛶</button>
+          <h3>最近输出 <em id="pushLast"></em></h3>
+          <div class="sub">自动发布关闭时不会推送，只记录本地改动</div>
+          <pre class="log" id="ovLog"></pre>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ======================= 文档 ======================= -->
+  <div id="tab-doc" style="display:none">
+    <div class="split">
+      <div class="tree" id="tree"></div>
+      <div class="edit">
+        <div class="bar2">
+          <span class="pth" id="docPath">未选择文件</span>
+          <button class="btn" id="btnNew">新建</button>
+          <button class="btn" id="btnDel">删除</button>
+          <button class="btn primary" id="btnSave">保存</button>
+          <button class="btn" id="btnBuild">重建站点</button>
+        </div>
+        <textarea id="docBody" spellcheck="false" placeholder="左侧选一篇，或点「新建」"></textarea>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================= 语雀同步 ======================= -->
+  <div id="tab-yq" style="display:none">
+    <div class="yqGrid">
+      <div class="card">
+        <h3>从语雀拉取文档 <em>yuque-md</em></h3>
+        <div class="sub">贴公开的知识库或单篇文档地址，下载完自动同步进 docs/ 并重建站点</div>
+        <div class="form" style="max-width:none">
+          <label>语雀网址</label>
+          <input type="text" id="yqUrl" class="yqUrl" placeholder="https://www.yuque.com/用户名/知识库">
+          <label>目标目录</label>
+          <input type="text" id="yqTarget" placeholder="留空 = 用知识库名；可写 语雀/Linux运维 指定层级">
+          <label>并发线程</label>
+          <div><input type="number" id="yqWorkers" value="4" min="1" max="16" style="width:90px">
+            <span class="hint" style="display:inline;margin-left:10px">默认 4，语雀偶尔限流，不建议超过 8</span></div>
+        </div>
+        <div class="fs">
+          <label><input type="checkbox" id="yqImg" checked> 下载图片到本地</label>
+          <label><input type="checkbox" id="yqAll"> 文档页也拉整库</label>
+          <label><input type="checkbox" id="yqSync" checked> 完成后同步进知识库</label>
+          <label><input type="checkbox" id="yqBuild" checked> 完成后重建站点</label>
+        </div>
+        <div class="pgWrap">
+          <div class="pgTop"><span id="yqPhase">空闲</span><b id="yqPct">-</b></div>
+          <div class="pg" id="yqBar"><i></i></div>
+          <div class="hint" id="yqStat">还没有任务</div>
+        </div>
+        <div class="yqTools">
+          <button class="btn primary" id="yqStart">开始下载</button>
+          <button class="btn" id="yqStop" disabled>停止</button>
+          <button class="btn" id="yqClear">清空日志</button>
+          <button class="btn" id="yqDl">下载日志</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>下载器</h3>
+        <div class="sub" id="yqVendor">-</div>
+        <div class="yqTools">
+          <button class="btn" id="yqUpdate">从 GitHub 更新</button>
+          <button class="btn" data-open="stage">打开暂存目录</button>
+        </div>
+        <div class="hint" style="margin-top:10px">来源 github.com/rainayom/yuque-md，单文件脚本，只依赖 beautifulsoup4（安装包已内置）。</div>
+        <div class="hint">下载先落在 yuque/&lt;时间戳&gt;/，再复制进 docs/，所以中途断了不会污染知识库。</div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:14px">
+      <h3>运行日志 <em>data/yuque.log</em></h3>
+      <div class="sub">yuque_md 的每行输出实时贴到这里，最多保留 4000 行</div>
+      <pre class="log yqLog" id="yqLog"></pre>
+    </div>
+
+    <div class="card" style="margin-top:14px">
+      <h3>同步记录</h3>
+      <div class="sub">最近 20 次</div>
+      <div id="yqHist"><div class="empty">还没有同步记录</div></div>
+    </div>
+  </div>
+
+  <!-- ======================= 标签 ======================= -->
+  <div id="tab-tags" style="display:none">
+    <div class="card">
+      <h3>标签总览 <em>front-matter tags</em></h3>
+      <div class="sub" id="tagStat">加载中…</div>
+      <div class="tagcloud" id="tagCloud"></div>
+    </div>
+    <div class="card">
+      <h3>文档 <em>点标签筛选，行末改标签</em></h3>
+      <div id="tagDocs" class="tagdocs"></div>
+    </div>
+  </div>
+
+  <!-- ======================= 备份 ======================= -->
+  <div id="tab-bak" style="display:none">
+    <div class="card">
+      <h3>备份到 GitHub <em>走 API，不用装 git</em></h3>
+      <div class="sub">把 docs、mkdocs.yml、overrides、hooks 打成一个 zip，传到仓库的备份目录，换机器拉下来就能恢复。</div>
+      <div class="form">
+        <label>仓库</label><input type="text" id="bkRepo" placeholder="owner/repo">
+        <label>分支</label><input type="text" id="bkBranch" placeholder="main">
+        <label>备份目录</label><input type="text" id="bkPath" placeholder="backups">
+        <label>Token</label><input type="password" id="bkToken" placeholder="已保存则留空">
+      </div>
+      <label class="chk"><input type="checkbox" id="bkSite"> 连 site 产物一起打包（体积约 3 倍）</label>
+      <div class="btns">
+        <button class="btn" id="bkSave">保存配置</button>
+        <button class="btn" id="bkPush">立即备份并上传</button>
+        <button class="btn" id="bkLocal">只打本地包</button>
+        <button class="btn" id="bkList">刷新远程列表</button>
+      </div>
+      <div class="sub" id="bkVerdict" style="margin-top:8px"></div>
+    </div>
+    <div class="card">
+      <h3>远程备份 <em>仓库里的 zip</em></h3>
+      <div id="bkRemote" class="tagdocs">点「刷新远程列表」加载</div>
+    </div>
+    <div class="card">
+      <h3>本地备份 <em>backups\</em></h3>
+      <div id="bkLocalList" class="tagdocs"></div>
+      <div class="sub">恢复会先把现有 docs 挪到 data\_deleted\docs_before_restore_时间戳，再解压覆盖并自动重建站点。</div>
+    </div>
+  </div>
+
+  <!-- ======================= 日志 ======================= -->
+  <div id="tab-log" style="display:none">
+    <div class="card">
+      <h3>控制台日志 <em>data/panel.log</em></h3>
+      <div class="sub">构建、发布、共享、错误都会记在这里；最多显示 500 行</div>
+      <pre class="log" id="fullLog" style="max-height:calc(100vh - 260px)"></pre>
+    </div>
+  </div>
+
+  <!-- ======================= 设置 ======================= -->
+  <div id="tab-set" style="display:none">
+    <div class="grid2">
+      <div class="card">
+        <h3>端口与服务</h3>
+        <div class="sub">改端口需要重启控制台</div>
+        <div class="form">
+          <label>站点端口</label><input type="number" id="sSite">
+          <label>面板端口</label><input type="number" id="sAdmin">
+          <label>默认范围</label>
+          <select id="sRange">
+            <option value="3600">近 1 小时</option>
+            <option value="21600">近 6 小时</option>
+            <option value="86400">近 24 小时</option>
+            <option value="604800">近 7 天</option>
+          </select>
+          <label>自动发布</label>
+          <div><label style="color:var(--txt)"><input type="checkbox" id="sAuto"> 每隔</label>
+            <input type="number" id="sAutoInt" style="width:80px" min="60"> 秒提交并推送</div>
+          <label>SMB 共享名</label><input type="text" id="sSmbName" placeholder="KB">
+          <label>SMB 路径</label>
+          <div><code id="smbPath" style="color:var(--dim)"></code>
+            <div class="hint">共享的是 docs 目录；默认开启，创建共享需要管理员权限。账号固定为本机账户 <b>KBUser</b>，密码见「访问入口」。</div></div>
+          <label></label>
+          <div>
+            <button class="btn" id="btnSmbOn">创建 / 修复共享</button>
+            <button class="btn" id="btnSmbOff">移除共享</button>
+            <button class="btn" id="btnSmbLnk2">重建桌面与网络位置入口</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>自定义指标</h3>
+        <div class="sub">最多 4 条；字节类指标可选 ÷1MB / ÷1GB</div>
+        <div id="cusRows"></div>
+        <button class="btn" id="btnCusAdd">+ 加一条</button>
+        <div class="hint" style="margin-top:10px">数据源：整体占用 b / 图片占用 i / 正文占用 x / 篇数 d / 在线服务 s / 磁盘% u / CPU% c / 内存% m</div>
+      </div>
+
+      <div class="card">
+        <h3>账号</h3>
+        <div class="sub">Basic 认证，账号固定 admin</div>
+        <div class="form">
+          <label>原密码</label><input type="password" id="pOld">
+          <label>新密码</label><input type="password" id="pNew">
+          <label>确认</label><input type="password" id="pNew2">
+        </div>
+        <div style="margin-top:12px"><button class="btn primary" id="btnPwd">修改密码</button></div>
+        <div class="hint" style="margin-top:10px">密码存在 data/admin.token，格式 <code>admin:密码</code></div>
+      </div>
+
+      <div class="card">
+        <h3>数据与目录</h3>
+        <div class="sub" id="rootTxt"></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn" data-open="docs">打开文档目录</button>
+          <button class="btn" data-open="data">打开数据目录</button>
+          <button class="btn" data-open="site">打开知识库站点</button>
+          <button class="btn" data-open="admin">打开面板</button>
+        </div>
+        <div style="margin-top:14px;display:flex;gap:8px">
+          <button class="btn primary" id="btnSaveSet">保存设置</button>
+          <button class="btn" id="btnRebuild">重建站点</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="login">
+  <div class="lbox">
+    <h2>运维知识库控制台</h2>
+    <p>输入管理员密码进入。密码在安装目录 <code>data\admin.token</code> 里，格式 <code>admin:密码</code>。</p>
+    <input type="password" id="lgPw" placeholder="管理员密码" autocomplete="current-password">
+    <div class="err" id="lgErr"></div>
+    <button class="btn primary" id="lgGo">进入</button>
+  </div>
+</div>
+
+<script>
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const UI={tab:"ov", folds:JSON.parse(localStorage.getItem("kb.folds")||"{}"), hist:null, timer:0, cur:""};
+function setRangeSel(v){
+  const s=document.getElementById("range");
+  s.value=String(v);
+  if(s.selectedIndex<0)s.selectedIndex=1;
+}
+
+function toast(msg,ok=true){
+  const t=$("#toast"); t.textContent=msg; t.className="toast show "+(ok?"ok":"bad");
+  clearTimeout(t._t); t._t=setTimeout(()=>t.className="toast",2600);
+}
+
+let AC_PASS="", AC_SHOW=false, AC_SMB={}, SMB_SHOW=false;
+function copyText(t){
+  function legacy(){
+    const ta=document.createElement("textarea");
+    ta.value=t; ta.style.position="fixed"; ta.style.left="-9999px";
+    document.body.appendChild(ta); ta.select();
+    let ok=false; try{ok=document.execCommand("copy");}catch(_){}
+    ta.remove(); return ok;
+  }
+  if(navigator.clipboard && window.isSecureContext){
+    return navigator.clipboard.writeText(t).then(()=>true).catch(()=>legacy());
+  }
+  return Promise.resolve(legacy());
+}
+document.addEventListener("click",async e=>{
+  if(e.target.id==="btnInfo"){
+    const a=localStorage.getItem("kb.auth");
+    const r=await fetch("/api/info",{headers:a?{Authorization:"Basic "+a}:{}});
+    if(!r.ok){toast("导出失败",false);return;}
+    const buf=await r.arrayBuffer();
+    const url=URL.createObjectURL(new Blob([buf],{type:"text/plain;charset=utf-8"}));
+    const a2=document.createElement("a");
+    a2.href=url; a2.download="安装信息.txt"; a2.click();
+    setTimeout(()=>URL.revokeObjectURL(url),3000);
+    toast("已导出 安装信息.txt");
+    return;
+  }
+  const cp=e.target.closest("[data-copy]");
+  if(cp){
+    const el=$("#"+cp.dataset.copy);
+    if(el) copyText(el.textContent).then(ok=>toast(ok?"已复制":"复制失败，请手动选中",!!ok));
+    return;
+  }
+  if(e.target.id==="btnEye"){
+    AC_SHOW=!AC_SHOW;
+    $("#acPass").textContent=AC_SHOW?AC_PASS:"••••••";
+    e.target.textContent=AC_SHOW?"隐藏":"显示";
+    return;
+  }
+  if(e.target.id==="btnCopyPass"){
+    copyText(AC_PASS).then(ok=>toast(ok?"密码已复制":"复制失败，请手动选中",!!ok));
+    return;
+  }
+  if(e.target.id==="btnSmbEye"){
+    SMB_SHOW=!SMB_SHOW;
+    $("#acSmbPass").textContent=SMB_SHOW?(AC_SMB.pass||"-"):"••••••";
+    e.target.textContent=SMB_SHOW?"隐藏":"显示";
+    return;
+  }
+  if(e.target.id==="btnSmbCopy"){
+    if(!AC_SMB.pass){toast("还没有共享密码，先在设置里创建共享",false);return;}
+    copyText(AC_SMB.pass).then(ok=>toast(ok?"共享密码已复制":"复制失败",!!ok));
+    return;
+  }
+  if(e.target.id==="btnSmbOpen"){
+    const r=await api("/api/action",{method:"POST",body:JSON.stringify({act:"share_client"})});
+    toast(r&&r.ok?"已打开连接向导":((r&&r.out)||"打开失败"),!!(r&&r.ok));
+    return;
+  }
+  if(e.target.id==="btnSmbLnk"){
+    const r=await api("/api/action",{method:"POST",body:JSON.stringify({act:"smb_shortcut"})});
+    toast(r&&r.ok?"桌面与「此电脑」里已建好入口":((r&&r.out)||"创建失败"),!!(r&&r.ok));
+    return;
+  }
+});
+function authHdr(pw){
+  const u=(localStorage.getItem("kb.user")||"admin")+":"+pw;
+  return "Basic "+btoa(unescape(encodeURIComponent(u)));
+}
+async function api(path,opt){
+  opt=opt||{};
+  const h=Object.assign({},opt.headers||{});
+  const a=localStorage.getItem("kb.auth");
+  if(a)h.Authorization="Basic "+a;
+  const r=await fetch(path,Object.assign({},opt,{headers:h}));
+  if(r.status===401){showLogin();throw new Error("401");}
+  return r.json();
+}
+function showLogin(msg){
+  $("#login").classList.add("show");
+  $("#lgErr").textContent=msg||"";
+  setTimeout(()=>$("#lgPw").focus(),50);
+}
+$("#lgGo").onclick=async()=>{
+  const pw=$("#lgPw").value;
+  if(!pw)return;
+  const token=btoa(unescape(encodeURIComponent("admin:"+pw)));
+  const r=await fetch("/api/me",{headers:{Authorization:"Basic "+token}});
+  if(r.status!==200){$("#lgErr").textContent="密码不对，再试一次";return;}
+  localStorage.setItem("kb.auth",token);
+  $("#login").classList.remove("show");
+  location.reload();
+};
+$("#lgPw").addEventListener("keydown",e=>{if(e.key==="Enter")$("#lgGo").click();});
+const fmtB=v=>{if(v>=1073741824)return (v/1073741824).toFixed(2)+" GB";
+  if(v>=1048576)return (v/1048576).toFixed(1)+" MB"; if(v>=1024)return (v/1024).toFixed(0)+" KB"; return v+" B";};
+const fmtN=(v,d=0)=>Number(v||0).toFixed(d);
+const pad=n=>String(n).padStart(2,"0");
+const fmtT=(t,span)=>span>6*3600?`${pad(new Date(t*1000).getMonth()+1)}-${pad(new Date(t*1000).getDate())} ${pad(new Date(t*1000).getHours())}:${pad(new Date(t*1000).getMinutes())}`
+  :`${pad(new Date(t*1000).getHours())}:${pad(new Date(t*1000).getMinutes())}`;
+
+/* ---------------- 图表 ---------------- */
+function drawChart(host,series,opt){
+  opt=opt||{};
+  const pts=opt.points||[];
+  if(series&&series.length)host._series=series;
+  if(opt.points)host._pts=pts;
+  host._opt=Object.assign(host._opt||{},opt);
+  const usePts=host._pts||[];
+  const box=host.getBoundingClientRect();
+  const W=Math.max(280,box.width||600), H=Math.max(120,box.height||opt.h||170);
+  const pl=46,pr=14,pt_=12,pb=24;
+  const iw=W-pl-pr, ih=H-pt_-pb;
+  host.innerHTML="";
+  if(!usePts.length||!series||!series.length){
+    host.innerHTML='<div class="empty">还没有采样点，等一分钟</div>';return;
+  }
+  const t0=usePts[0].t, t1=usePts[usePts.length-1].t||t0+1;
+  let min=Infinity,max=-Infinity;
+  series.forEach(s=>usePts.forEach(p=>{const v=+p[s.key];if(!isNaN(v)){min=Math.min(min,v);max=Math.max(max,v);}}));
+  if(!isFinite(min)){min=0;max=1;}
+  if(max-min<1e-9){max=min+1;}
+  const padY=(max-min)*0.12; min=Math.max(0,min-padY); max=max+padY;
+  const x=t=>pl+(t1===t0?0.5:(t-t0)/(t1-t0))*iw;
+  const y=v=>pt_+ih-((v-min)/(max-min))*ih;
+  const span=t1-t0;
+  let g="";
+  let lastLbl="";
+  for(let i=0;i<=4;i++){
+    const yy=pt_+(ih/4)*i, val=max-(max-min)*i/4;
+    g+=`<line class="grid" x1="${pl}" y1="${yy}" x2="${W-pr}" y2="${yy}"/>`;
+    const lbl=(opt.fmt||series[0].fmt||(v=>fmtN(v,0)))(val);
+    if(lbl!==lastLbl){
+      g+=`<text class="axis" x="${pl-8}" y="${yy+4}" text-anchor="end">${lbl}</text>`;
+      lastLbl=lbl;
+    }
+  }
+  const ticks=span<1800?2:Math.min(6,Math.max(2,Math.floor(iw/110)));
+  let lastT="";
+  for(let i=0;i<=ticks;i++){
+    const tt=t0+span*i/ticks;
+    const tx=fmtT(tt,span/3600);
+    if(tx!==lastT){g+=`<text class="axis" x="${x(tt)}" y="${H-6}" text-anchor="middle">${tx}</text>`;lastT=tx;}
+  }
+  series.forEach(s=>{
+    const d=usePts.filter(p=>+p[s.key]>=0).map((p,i)=>`${i?"L":"M"}${x(p.t).toFixed(1)},${y(+p[s.key]).toFixed(1)}`).join("");
+    g+=`<path d="${d}" fill="none" stroke="${s.color}" stroke-width="2" stroke-linejoin="round"/>`;
+  });
+  g+=`<g class="hxg"><line y1="${pt_}" y2="${pt_+ih}"/>${series.map(s=>`<circle r="4" fill="${s.color}"/>`).join("")}</g>`;
+  g+=`<rect class="hxr" x="${pl}" y="${pt_}" width="${iw}" height="${ih}" fill="transparent"/>`;
+  host.innerHTML=`<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${g}</svg><div class="ctip"></div>`;
+
+  const svg=host.querySelector("svg"), hxg=host.querySelector(".hxg"), tip=host.querySelector(".ctip");
+  const rect=host.querySelector(".hxr");
+  rect.addEventListener("mousemove",ev=>{
+    const bb=host.getBoundingClientRect();
+    const mx=(ev.clientX-bb.left)/bb.width*W;
+    const tt=t0+((mx-pl)/iw)*span;
+    let best=usePts[0], bd=1e18;
+    usePts.forEach(p=>{const d=Math.abs(p.t-tt);if(d<bd){bd=d;best=p;}});
+    const px=x(best.t);
+    hxg.style.display="block";
+    hxg.querySelector("line").setAttribute("x1",px);
+    hxg.querySelector("line").setAttribute("x2",px);
+    hxg.querySelectorAll("circle").forEach((c,i)=>c.setAttribute("cx",px),0);
+    hxg.querySelectorAll("circle").forEach((c,i)=>c.setAttribute("cy",y(+best[series[i].key])));
+    const rows=series.map(s=>`<div class="row"><span><i style="background:${s.color}"></i>${s.name}</span><b>${(s.fmt||opt.fmt||(v=>fmtN(v,0)))(+best[s.key])}</b></div>`).join("");
+    tip.innerHTML=`<div style="color:var(--dim);margin-bottom:2px">${new Date(best.t*1000).toLocaleString("zh-CN",{hour12:false})}</div>${rows}`;
+    tip.style.display="block";
+    const right=px>W*0.62;
+    tip.style.left=right?"auto":"12px";
+    tip.style.right=right?"12px":"auto";
+    tip.style.top="8px";
+  });
+  rect.addEventListener("mouseleave",()=>{hxg.style.display="none";tip.style.display="none";});
+}
+function legend(el,series){el.innerHTML=series.map(s=>`<span><i style="background:${s.color}"></i>${s.name}</span>`).join("");}
+
+/* ---------------- 概览 ---------------- */
+const PAL_DARK=["#5c9eff","#f0a33a","#37b26e","#b07cf0"];
+const PAL_LIGHT=["#2f6fe4","#c97b10","#1f9d5c","#7c4dcc"];
+const pal=()=>document.documentElement.dataset.theme==="light"?PAL_LIGHT:PAL_DARK;
+async function loadOverview(){
+  const PAL=pal();
+  const [st,hi]=await Promise.all([api("/api/status"),api(`/api/history?from=${Math.floor(Date.now()/1000)-CFG.range}&max=600`)]);
+  LAST=st;
+  const h=st.host,d=st.docs;
+  $("#ver").textContent="v"+st.ver+" · "+h.host;
+  $("#kpis").innerHTML=[
+    kpi("CPU",h.cpu+"<small>%</small>",h.cpu),
+    kpi("内存",h.mem_pct+"<small>%</small>",h.mem_pct,fmtB(h.mem_used)+" / "+fmtB(h.mem_total)),
+    kpi("磁盘",h.disk_pct+"<small>%</small>",h.disk_pct,fmtB(h.disk_used)+" / "+fmtB(h.disk_total)),
+    kpi("文档",(d.md||d.files)+"<small>篇</small>",0,d.words.toLocaleString()+" 字 · "+(d.images||0)+" 张图 · "+fmtB(d.bytes),true)
+  ].join("");
+  const svcNames=st.services.map(s=>s.name).join(" / ");
+  $("#svcSum").textContent=`${st.svc_ok} / ${st.svc_total} 在线`;
+  $("#svcAddr").textContent=`服务器 ${h.ip} · ${h.host} · ${h.os}`;
+  $("#resAddr").textContent=`${h.ip}`;
+  const ac=st.access||{};
+  const localHost=location.hostname||"127.0.0.1";
+  const siteUrl=ac.site||("http://"+localHost+":"+CFG.site_port+"/");
+  const adminUrl=ac.admin||("http://"+localHost+":"+CFG.admin_port+"/");
+  $("#acSite").textContent=siteUrl;
+  $("#acAdmin").textContent=adminUrl;
+  $("#lnkSite").href=siteUrl;
+  $("#lnkAdmin").href=adminUrl;
+  $("#acUser").textContent=ac.user||"admin";
+  AC_PASS=ac.password||"";
+  $("#acPass").textContent=AC_SHOW?AC_PASS:"••••••";
+  try{
+    AC_SMB=await api("/api/share")||{};
+    $("#acSmb").textContent=AC_SMB.exists?AC_SMB.unc:((AC_SMB.enabled?"共享未就绪":"共享已关闭")+"（设置里可修复）");
+    $("#acSmbUser").textContent=AC_SMB.user||"-";
+    $("#acSmbPass").textContent=SMB_SHOW?(AC_SMB.pass||"-"):"••••••";
+  }catch(_){}
+  $("#chips").innerHTML=st.services.map(s=>
+    `<span class="chip"><i class="dot ${s.ok?"":"off"}"></i>${s.name}<u>${s.unit}</u></span>`).join("");
+  $("#pushLast").textContent=st.autopush_last?("上次："+st.autopush_last):"";
+  $("#rootTxt").textContent="安装目录 "+st.root+" · 采样 "+st.history.points+" 点 / 跨 "+st.history.span+" 小时";
+
+  const P=hi.points;
+  const svcSeries=[{name:"在线服务数",key:"s",color:PAL[0],fmt:v=>fmtN(v,0)}];
+  drawChart($("#cSvc"),svcSeries,{points:P,fmt:v=>fmtN(v,0)});
+  legend($("#lgSvc"),svcSeries);
+  const resSeries=[
+    {name:"CPU %",key:"c",color:PAL[0],fmt:v=>fmtN(v,1)+" %"},
+    {name:"内存 %",key:"m",color:PAL[1],fmt:v=>fmtN(v,1)+" %"},
+    {name:"磁盘 %",key:"u",color:PAL[2],fmt:v=>fmtN(v,1)+" %"}];
+  drawChart($("#cRes"),resSeries,{points:P,fmt:v=>fmtN(v,0)});
+  legend($("#lgRes"),resSeries);
+  const docSeries=[
+    {name:"整体占用",key:"b",color:PAL[0],fmt:fmtB},
+    {name:"引用图片",key:"i",color:PAL[1],fmt:fmtB},
+    {name:"正文文档",key:"x",color:PAL[2],fmt:fmtB}];
+  drawChart($("#cDoc"),docSeries,{points:P,fmt:fmtB});
+  legend($("#lgDoc"),docSeries);
+
+  const cus=CFG.custom||[];
+  $("#cardCus").style.display=cus.length?"":"none";
+  if(cus.length){
+    const cs=cus.map((c,i)=>({name:c.label,key:c.key,color:PAL[i%4],
+      fmt:v=>fmtN(v/c.div,c.dec)+(c.unit?" "+c.unit:"")}));
+    drawChart($("#cCus"),cs,{points:P,fmt:v=>fmtN(v,2)});
+    legend($("#lgCus"),cs);
+  }
+  const lg=await api("/api/logs?lines=14");
+  $("#ovLog").textContent=lg.lines.join("")||"暂无日志";
+}
+function kpi(k,v,pct,sub,plain){
+  const cls=pct>=90?"bad":pct>=75?"warn":"";
+  return `<div class="kpi"><div class="k"><span>${k}</span></div><div class="v">${v}</div>
+  ${sub?`<div class="hint">${sub}</div>`:""}${!plain?`<div class="bar"><i class="${cls}" style="width:${Math.min(100,pct)}%"></i></div>`:""}</div>`;
+}
+
+/* ---------------- 文档 ---------------- */
+let DOCS=[];
+async function loadTree(){
+  const r=await api("/api/docs");
+  DOCS=r.tree;
+  $("#tree").innerHTML=DOCS.map(n=>n.type==="dir"
+    ?`<div class="row dir">📁 ${n.name}</div>`
+    :`<div class="row" data-p="${n.path}">📄 ${n.name}<span class="sz">${fmtB(n.size)}</span></div>`).join("")
+    ||'<div class="empty">docs 目录为空</div>';
+  $$("#tree .row[data-p]").forEach(el=>el.onclick=()=>openDoc(el.dataset.p,el));
+}
+async function openDoc(path,el){
+  const r=await api("/api/doc?path="+encodeURIComponent(path));
+  if(r.error)return toast(r.error,false);
+  UI.cur=path;$("#docPath").textContent=path;$("#docBody").value=r.content;
+  $$("#tree .row").forEach(x=>x.classList.remove("on"));if(el)el.classList.add("on");
+}
+/* ---------------- 设置 ---------------- */
+async function loadSettings(){
+  Object.assign(CFG,await api("/api/settings"));
+  $("#sSite").value=CFG.site_port;$("#sAdmin").value=CFG.admin_port;$("#sRange").value=CFG.range;
+  $("#sAuto").checked=!!CFG.autopush;$("#sAutoInt").value=CFG.autopush_interval;
+  $("#sSmbName").value=CFG.smb_name;$("#smbPath").textContent=ROOT+"\\docs";
+  setRangeSel(CFG.range);
+  renderCus();
+}
+function renderCus(){
+  const wrap=$("#cusRows");const list=CFG.custom||[];
+  wrap.innerHTML=list.map((c,i)=>`<div class="crow" data-i="${i}">
+    <input class="cl" value="${esc(c.label)}" placeholder="名称">
+    <select class="ck">${SRC.map(s=>`<option value="${s[0]}" ${c.key===s[0]?"selected":""}>${s[1]}</option>`).join("")}</select>
+    <input class="cu" value="${esc(c.unit||"")}" placeholder="单位">
+    <select class="cd">${DIV.map(d=>`<option value="${d[0]}" ${c.div===d[0]?"selected":""}>${d[1]}</option>`).join("")}</select>
+    <select class="cn">${[0,1,2,3].map(n=>`<option ${c.dec===n?"selected":""}>${n}</option>`).join("")}</select>
+    <button class="del">✕</button></div>`).join("")||'<div class="hint">还没有，点下面加一条</div>';
+  $$("#cusRows .crow").forEach(row=>{
+    row.querySelector(".del").onclick=()=>{CFG.custom.splice(+row.dataset.i,1);renderCus();};
+  });
+}
+const SRC=[["b","整体占用"],["i","图片占用"],["x","正文占用"],["d","篇数"],["s","在线服务数"],["u","磁盘%"],["c","CPU%"],["m","内存%"]];
+const DIV=[[1,"不换算"],[1048576,"÷1 MB"],[1073741824,"÷1 GB"]];
+const esc=s=>String(s||"").replace(/[<>&"]/g,c=>({"<":"&lt;",">":"&gt;","&":"&amp;",'"':"&quot;"}[c]));
+function collectCus(){
+  return $$("#cusRows .crow").map(r=>({
+    label:r.querySelector(".cl").value.trim(),
+    key:r.querySelector(".ck").value,
+    unit:r.querySelector(".cu").value.trim(),
+    div:+r.querySelector(".cd").value,
+    dec:+r.querySelector(".cn").value
+  })).filter(c=>c.label);
+}
+
+/* ---------------- 交互 ---------------- */
+let CFG={},LAST=null,ROOT="";
+$$("nav button").forEach(b=>b.onclick=()=>{
+  UI.tab=b.dataset.tab;
+  $$("nav button").forEach(x=>x.classList.toggle("on",x===b));
+  ["ov","doc","yq","tags","bak","log","set"].forEach(t=>$("#tab-"+t).style.display=t===UI.tab?"":"none");
+  if(UI.tab!=="yq"){clearInterval(YQ.timer);YQ.timer=0;}
+  if(UI.tab==="doc")loadTree();
+  if(UI.tab==="log")loadFullLog();
+  if(UI.tab==="set")loadSettings();
+  if(UI.tab==="ov")loadOverview();
+  if(UI.tab==="tags")loadTags();
+  if(UI.tab==="bak")loadBackup();
+  if(UI.tab==="yq"){yqPoll();if(!YQ.timer)YQ.timer=setInterval(yqPoll,900);}
+});
+
+/* ---------------- 标签 ---------------- */
+let TAGS={docs:{},tags:[]},TAG_FILTER=null;
+async function loadTags(){
+  try{ TAGS=(await api("/api/tags"))||{docs:{},tags:[]}; }
+  catch(e){ $("#tagStat").textContent="读取失败："+e.message; return; }
+  const n=Object.keys(TAGS.docs||{}).length;
+  $("#tagStat").textContent=`共 ${n} 篇文档，${TAGS.tagged||0} 篇已打标签，${(TAGS.tags||[]).length} 个标签`;
+  const box=$("#tagCloud");
+  if(!(TAGS.tags||[]).length){
+    box.innerHTML='<span class="sub">还没有标签。在下面任一文档点「改标签」即可添加，例如 部署、Nginx、K8s。</span>';
+  }else{
+    box.innerHTML='<span class="tag chip'+(TAG_FILTER?"":" on")+'" data-tag="">全部</span>'+
+      TAGS.tags.map(t=>`<span class="tag chip${TAG_FILTER===t.name?" on":""}" data-tag="${esc(t.name)}">${esc(t.name)} ${t.count}</span>`).join("");
+    box.querySelectorAll(".chip").forEach(c=>c.onclick=()=>{TAG_FILTER=c.dataset.tag||null;loadTags();});
+  }
+  renderTagDocs();
+}
+function renderTagDocs(){
+  const rows=Object.entries(TAGS.docs||{}).filter(([k,v])=>!TAG_FILTER||(v||[]).includes(TAG_FILTER));
+  const box=$("#tagDocs");
+  if(!rows.length){ box.innerHTML='<div class="sub">没有匹配的文档</div>'; return; }
+  box.innerHTML=rows.map(([rel,tags])=>`
+    <div class="trow">
+      <span class="p" title="${esc(rel)}">${esc(rel)}</span>
+      <span class="tags">${(tags||[]).map(t=>`<span class="tag">${esc(t)}</span>`).join("")||'<span class="sub">无标签</span>'}</span>
+      <button class="mini" data-rel="${esc(rel)}">改标签</button>
+    </div>`).join("");
+  box.querySelectorAll("button[data-rel]").forEach(b=>b.onclick=()=>editTags(b.dataset.rel));
+}
+async function editTags(rel){
+  const cur=(TAGS.docs[rel]||[]).join(", ");
+  const v=prompt(`给「${rel}」设置标签，多个用逗号分隔：`,cur);
+  if(v===null) return;
+  const tags=v.split(/[,，]/).map(s=>s.trim()).filter(Boolean);
+  try{
+    const r=await api("/api/tags",{method:"POST",body:JSON.stringify({rel,tags})});
+    if(r&&r.ok){toast("标签已保存",true);loadTags();}else toast((r&&r.error)||"保存失败",false);
+  }catch(e){toast("保存失败："+e.message,false);}
+}
+
+/* ---------------- 备份 ---------------- */
+const fmtSize=n=>n>1048576?(n/1048576).toFixed(1)+" MB":(n/1024).toFixed(0)+" KB";
+const fmtTime=t=>new Date(t*1000).toLocaleString("zh-CN",{hour12:false});
+async function loadBackup(){
+  let r=null;
+  try{ r=await api("/api/backup"); }catch(e){ $("#bkVerdict").textContent="读取失败："+e.message; return; }
+  const c=(r&&r.conf)||{};
+  $("#bkRepo").value=c.repo||""; $("#bkBranch").value=c.branch||"main";
+  $("#bkPath").value=c.path||"backups"; $("#bkSite").checked=!!c.with_site;
+  $("#bkToken").value="";
+  $("#bkToken").placeholder=c.has_token?"已保存，留空即不改":"有 repo 权限的 token";
+  renderLocalBackups((r&&r.items)||[]);
+}
+function renderLocalBackups(items){
+  const box=$("#bkLocalList");
+  if(!items.length){ box.innerHTML='<div class="sub">还没有本地备份</div>'; return; }
+  box.innerHTML=items.map(it=>`<div class="trow">
+      <span class="p">${esc(it.name)}</span>
+      <span class="sub">${fmtSize(it.size)} · ${fmtTime(it.at)}</span>
+      <button class="mini" data-restore="${esc(it.name)}">恢复</button>
+      <button class="mini" data-del="${esc(it.name)}">删除</button>
+    </div>`).join("");
+  box.querySelectorAll("button[data-restore]").forEach(b=>b.onclick=()=>restoreBackup(b.dataset.restore));
+  box.querySelectorAll("button[data-del]").forEach(b=>b.onclick=()=>delBackup(b.dataset.del));
+}
+function renderRemote(items){
+  const box=$("#bkRemote");
+  if(!items||!items.length){ box.innerHTML='<div class="sub">仓库备份目录里还没有文件</div>'; return; }
+  box.innerHTML=items.map(it=>`<div class="trow">
+      <span class="p">${esc(it.name)}</span>
+      <span class="sub">${fmtSize(it.size||0)}</span>
+      <button class="mini" data-pull="${esc(it.name)}">拉取并恢复</button>
+    </div>`).join("");
+  box.querySelectorAll("button[data-pull]").forEach(b=>b.onclick=()=>pullBackup(b.dataset.pull));
+}
+async function saveBkConf(){
+  const body={act:"conf",repo:$("#bkRepo").value.trim(),branch:$("#bkBranch").value.trim()||"main",
+    path:$("#bkPath").value.trim()||"backups",with_site:$("#bkSite").checked};
+  const t=$("#bkToken").value.trim();
+  if(t) body.token=t;
+  try{ await api("/api/backup",{method:"POST",body:JSON.stringify(body)});
+    $("#bkVerdict").textContent="配置已保存"+($("#bkSite").checked?"（含 site 产物）":"");
+    toast("配置已保存",true); loadBackup();
+  }catch(e){ toast("保存失败："+e.message,false); }
+}
+async function doBackup(push){
+  const verdict=$("#bkVerdict");
+  verdict.textContent=push?"正在打包并上传，文档多时可能要一两分钟…":"正在打包…";
+  try{
+    const body={act:push?"push":"local",with_site:$("#bkSite").checked};
+    const r=await api("/api/backup",{method:"POST",body:JSON.stringify(body)});
+    if(r&&r.ok){
+      const info=r.local||r.info||{};
+      verdict.textContent=push?`已上传：${r.remote||info.name}（${fmtSize(info.size||0)}）`:`已打包：${info.name}（${fmtSize(info.size||0)}，${info.files||0} 个文件）`;
+      toast(push?"备份已上传":"已打到本地",true); loadBackup();
+    }else{ verdict.textContent=(r&&r.error)||"失败"; toast("失败",false); }
+  }catch(e){ verdict.textContent="失败："+e.message; toast("失败",false); }
+}
+async function listRemote(){
+  $("#bkRemote").innerHTML='<div class="sub">正在读取仓库…</div>';
+  try{
+    const r=await api("/api/backup",{method:"POST",body:JSON.stringify({act:"list"})});
+    if(r&&r.error){ $("#bkRemote").innerHTML=`<div class="sub">${esc(r.error)}</div>`; return; }
+    renderRemote((r&&r.items)||[]);
+  }catch(e){ $("#bkRemote").innerHTML=`<div class="sub">读取失败：${esc(e.message)}</div>`; }
+}
+async function restoreBackup(name){
+  if(!confirm(`用「${name}」覆盖当前 docs？现有内容会先挪到 data\\_deleted。`)) return;
+  $("#bkVerdict").textContent="正在恢复…";
+  try{
+    const r=await api("/api/backup",{method:"POST",body:JSON.stringify({act:"restore",name})});
+    if(r&&r.ok){ $("#bkVerdict").textContent=`已恢复 ${r.files} 个文件，${r.rebuilt?"站点已重建":"重建失败："+(r.build||"")}`; toast("已恢复",true); loadBackup(); }
+    else { $("#bkVerdict").textContent=(r&&r.error)||"恢复失败"; toast("恢复失败",false); }
+  }catch(e){ $("#bkVerdict").textContent="恢复失败："+e.message; }
+}
+async function pullBackup(name){
+  if(!confirm(`从仓库拉取「${name}」并覆盖当前 docs？`)) return;
+  $("#bkVerdict").textContent="正在从 GitHub 拉取…";
+  try{
+    const r=await api("/api/backup",{method:"POST",body:JSON.stringify({act:"pull",name})});
+    if(r&&r.ok){ $("#bkVerdict").textContent=`已拉取并恢复 ${r.files||0} 个文件，${r.rebuilt?"站点已重建":"重建失败："+(r.build||"")}`; toast("已恢复",true); loadBackup(); }
+    else { $("#bkVerdict").textContent=(r&&r.error)||"拉取失败"; toast("失败",false); }
+  }catch(e){ $("#bkVerdict").textContent="拉取失败："+e.message; }
+}
+async function delBackup(name){
+  if(!confirm(`删除本地备份 ${name}？`)) return;
+  await api("/api/backup",{method:"POST",body:JSON.stringify({act:"delete",name})});
+  loadBackup();
+}
+$("#bkSave").onclick=saveBkConf;
+$("#bkPush").onclick=()=>doBackup(true);
+$("#bkLocal").onclick=()=>doBackup(false);
+$("#bkList").onclick=listRemote;
+$$(".secthead .tog").forEach(t=>{
+  const sect=t.closest(".sect"), key=sect.dataset.sect;
+  if(UI.folds[key])sect.classList.add("folded");
+  t.textContent=UI.folds[key]?"展开":"收起";
+  t.onclick=()=>{
+    sect.classList.toggle("folded");
+    UI.folds[key]=sect.classList.contains("folded");
+    t.textContent=UI.folds[key]?"展开":"收起";
+    localStorage.setItem("kb.folds",JSON.stringify(UI.folds));
+    if(!UI.folds[key])redrawAll();
+  };
+});
+$$(".zoomBtn").forEach(b=>b.onclick=e=>{
+  e.stopPropagation();
+  const card=b.closest(".card"),was=card.classList.contains("zoomed");
+  if(was){closeZoom();return;}
+  closeZoom();
+  card.classList.add("zoomed");$("#zoombg").classList.add("show");b.textContent="✕";
+  requestAnimationFrame(()=>{redrawCard(card,true);});
+});
+function closeZoom(){
+  $$(".card.zoomed").forEach(c=>{
+    c.classList.remove("zoomed");
+    c.querySelector(".zoomBtn").textContent="⛶";
+    redrawCard(c,false);
+  });
+  $("#zoombg").classList.remove("show");
+}
+function redrawCard(card,big){
+  const h=card.querySelector(".chart");
+  if(!h||!h._series)return;
+  const opt=Object.assign({},h._opt||{});
+  opt.h=big?Math.max(260,Math.min(560,Math.round(window.innerHeight*0.6))):170;
+  drawChart(h,h._series,opt);
+}
+function redrawAll(){$$(".card .chart").forEach(h=>{if(h._series)drawChart(h,h._series,h._opt||{});});}
+$("#zoombg").onclick=closeZoom;
+document.addEventListener("keydown",e=>{if(e.key==="Escape")closeZoom();});
+$("#range").onchange=e=>{CFG.range=+e.target.value;localStorage.setItem("kb.range",CFG.range);loadOverview();};
+$("#refresh").onchange=e=>{
+  clearInterval(UI.timer);const s=+e.target.value;
+  if(s)UI.timer=setInterval(()=>{if(UI.tab==="ov")loadOverview();},s*1000);
+};
+$("#btnRefresh").onclick=()=>{loadOverview();toast("已刷新");};
+window.addEventListener("resize",()=>{clearTimeout(window._rz);window._rz=setTimeout(redrawAll,180);});
+
+$("#btnSave").onclick=async()=>{
+  if(!UI.cur)return toast("先选文件",false);
+  const r=await api("/api/doc",{method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({path:UI.cur,content:$("#docBody").value})});
+  toast(r.ok?"已保存 "+r.path:r.error,r.ok);
+  if(r.ok)loadTree();
+};
+$("#btnNew").onclick=async()=>{
+  const p=prompt("新文件相对路径（例：Linux运维/nginx.md）");
+  if(!p)return;
+  const r=await api("/api/doc",{method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({path:p,content:"# "+p.split("/").pop().replace(/\.md$/,"")+"\n\n"})});
+  if(r.error)return toast(r.error,false);
+  await loadTree();openDoc(r.path);
+};
+$("#btnDel").onclick=async()=>{
+  if(!UI.cur)return toast("先选文件",false);
+  if(!confirm("删除 "+UI.cur+" ？会进 data/_deleted 回收站"))return;
+  const r=await api("/api/doc?path="+encodeURIComponent(UI.cur),{method:"DELETE"});
+  toast(r.ok?"已移入回收站":r.error,r.ok);
+  if(r.ok){UI.cur="";$("#docBody").value="";$("#docPath").textContent="未选择文件";loadTree();}
+};
+$("#btnBuild").onclick=()=>doAction("rebuild","重建完成");
+$("#btnRebuild").onclick=()=>doAction("rebuild","重建完成");
+async function doAction(act,okMsg){
+  toast("执行中…");
+  const r=await api("/api/action",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({act})});
+  toast(r.ok?(okMsg||"完成"):("失败："+(r.out||r.error||"")),r.ok);
+  if(r.out)console.log(r.out);
+}
+$("#btnSmbOn").onclick=()=>doAction("smb_repair","共享已创建");
+$("#btnSmbOff").onclick=()=>doAction("smb_off","共享已移除");
+$("#btnSmbLnk2").onclick=()=>doAction("smb_shortcut","入口已重建");
+$("#btnSaveSet").onclick=async()=>{
+  const body={site_port:+$("#sSite").value,admin_port:+$("#sAdmin").value,range:+$("#sRange").value,
+    autopush:$("#sAuto").checked,autopush_interval:+$("#sAutoInt").value,
+    smb_name:$("#sSmbName").value.trim(),custom:collectCus()};
+  const r=await api("/api/settings",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+  toast(r.ok?"已保存":"失败",r.ok);
+  Object.assign(CFG,r.cfg||{});CFG.range=+$("#sRange").value;loadOverview();
+};
+$("#btnCusAdd").onclick=()=>{
+  CFG.custom=CFG.custom||[];
+  if(CFG.custom.length>=4)return toast("最多 4 条",false);
+  CFG.custom.push({label:"",key:"b",unit:"MB",div:1048576,dec:2});renderCus();
+};
+$("#btnPwd").onclick=async()=>{
+  if($("#pNew").value!==$("#pNew2").value)return toast("两次输入不一致",false);
+  const r=await api("/api/me/password",{method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({old:$("#pOld").value,new:$("#pNew").value})});
+  toast(r.ok?"密码已修改":r.error,r.ok);
+};
+$$("[data-open]").forEach(b=>b.onclick=()=>doAction(b.dataset.open,"已打开"));
+async function loadFullLog(){
+  const r=await api("/api/logs?lines=500");
+  $("#fullLog").textContent=r.lines.join("")||"暂无日志";
+}
+
+/* ---------------- 主题 ---------------- */
+function applyTheme(t){
+  document.documentElement.dataset.theme=t;
+  try{localStorage.setItem("kb.theme",t);}catch(e){}
+  const b=$("#btnTheme");
+  b.textContent=t==="light"?"🌙":"☀️";
+  b.title=t==="light"?"切换到暗色":"切换到亮色";
+  redrawAll();
+}
+$("#btnTheme").onclick=()=>applyTheme(document.documentElement.dataset.theme==="light"?"dark":"light");
+
+/* ---------------- 语雀同步 ---------------- */
+const YQ={off:0,running:false,timer:0};
+const YQ_STATE={done:"成功",fail:"失败",stopped:"已停止",running:"运行中",idle:"空闲"};
+function yqRender(s){
+  const st=s.stat||{}, total=st.total||0, done=st.done||0;
+  const pct=total?Math.round(done/total*100):0;
+  const bar=$("#yqBar");
+  bar.className="pg"+(s.running?(total?" run":" indet"):"");
+  bar.querySelector("i").style.width=(total?pct:0)+"%";
+  $("#yqPct").textContent=total?pct+"%":(s.running?"…":"-");
+  $("#yqPhase").textContent=s.running?(s.phase||"运行中"):(YQ_STATE[s.state]||"空闲");
+  $("#yqStat").textContent=total
+    ?`已处理 ${done} / ${total} · 成功 ${st.ok} · 跳过 ${st.skip} · 失败 ${st.fail} · 用时 ${s.elapsed||0}s`
+    :(s.running?"正在解析知识库目录…":"还没有任务");
+  const v=s.vendor||{};
+  $("#yqVendor").textContent=v.exists
+    ?`yuque_md.py v${v.ver||"?"} · ${fmtB(v.size||0)} · ${v.repo||""}`
+    :"缺少 app\\vendor\\yuque_md.py，点下面「从 GitHub 更新」";
+  $("#yqStart").disabled=!!s.running;
+  $("#yqStop").disabled=!s.running;
+  const h=s.history||[];
+  $("#yqHist").innerHTML=h.length
+    ?`<table class="tbl"><tr><th>时间</th><th>目标目录</th><th>篇 / 图</th><th>结果</th><th>用时</th></tr>${
+      h.map(r=>`<tr><td>${esc(r.t)}</td><td>${esc(r.target||"-")}</td><td>${r.md} / ${r.img}</td>
+      <td><span class="tag ${r.state==="done"?"ok":(r.state==="fail"?"bad":"")}">${YQ_STATE[r.state]||r.state}</span>${
+        r.rebuilt?' <span class="tag">已构建</span>':""}</td><td>${r.secs}s</td></tr>`).join("")}</table>`
+    :'<div class="empty">还没有同步记录</div>';
+  const was=YQ.running;
+  YQ.running=!!s.running;
+  if(was&&!YQ.running)toast("任务结束："+(YQ_STATE[s.state]||s.state),s.state==="done");
+}
+async function yqPoll(){
+  if(UI.tab!=="yq")return;
+  let s;
+  try{ s=await api("/api/yuque?offset="+YQ.off); }catch(e){ return; }
+  if(s.next<YQ.off){$("#yqLog").textContent="";YQ.off=0;return;}
+  if(s.lines&&s.lines.length){
+    const pre=$("#yqLog");
+    pre.textContent+=(pre.textContent?"\n":"")+s.lines.join("\n");
+    YQ.off=s.next;
+    pre.scrollTop=pre.scrollHeight;
+  }
+  yqRender(s);
+}
+$("#yqStart").onclick=async()=>{
+  const url=$("#yqUrl").value.trim();
+  if(!url)return toast("先填语雀网址",false);
+  $("#yqLog").textContent="";YQ.off=0;
+  const body={url,target:$("#yqTarget").value.trim(),workers:+$("#yqWorkers").value||4,
+    images:$("#yqImg").checked,all:$("#yqAll").checked,
+    sync:$("#yqSync").checked,rebuild:$("#yqBuild").checked};
+  const r=await api("/api/yuque/start",{method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify(body)});
+  if(r.error)return toast(r.error,false);
+  toast("已开始下载，日志会实时滚出来");
+  yqPoll();
+  if(!YQ.timer)YQ.timer=setInterval(yqPoll,900);
+};
+$("#yqStop").onclick=async()=>{
+  const r=await api("/api/yuque/stop",{method:"POST",headers:{"Content-Type":"application/json"},body:"{}"});
+  toast(r.error||"已停止",!r.error);
+  yqPoll();
+};
+$("#yqClear").onclick=()=>{$("#yqLog").textContent="";toast("本地视图已清空");};
+$("#yqDl").onclick=()=>{
+  const txt=$("#yqLog").textContent||"（空）";
+  const url=URL.createObjectURL(new Blob([txt],{type:"text/plain;charset=utf-8"}));
+  const a=document.createElement("a");
+  a.href=url;a.download="yuque-"+new Date().toISOString().slice(0,19).replace(/[:T]/g,"")+".log";a.click();
+  setTimeout(()=>URL.revokeObjectURL(url),3000);
+};
+$("#yqUpdate").onclick=async()=>{
+  toast("正在从 GitHub 拉取…");
+  const r=await api("/api/yuque/update",{method:"POST",headers:{"Content-Type":"application/json"},body:"{}"});
+  toast(r.error||("下载器已更新到 v"+((r.vendor||{}).ver||"?")),!r.error);
+  yqPoll();
+};
+
+/* ---------------- 启动 ---------------- */
+(async function boot(){
+  applyTheme(new URLSearchParams(location.search).get("theme")||localStorage.getItem("kb.theme")||
+    (window.matchMedia&&matchMedia("(prefers-color-scheme: light)").matches?"light":"dark"));
+  CFG.range=+localStorage.getItem("kb.range")||21600;
+  setRangeSel(CFG.range);
+  try{
+    const me=await api("/api/me");
+    ROOT=me.root||"";
+    await loadOverview();
+    const st=await api("/api/settings");
+    if(st.range&&+st.range!==CFG.range&&!localStorage.getItem("kb.range")){
+      CFG.range=+st.range;setRangeSel(CFG.range);loadOverview();
+    }
+    setInterval(()=>{if(UI.tab==="ov"&&!UI.timer)loadOverview();},60000);
+    const h0=(location.hash||"").replace("#","");
+    const tb=$$("nav button").find(b=>b.dataset.tab===h0);
+    if(tb)tb.click();
+  }catch(e){
+    if(String(e&&e.message)!=="401")console.error(e);
+  }
+})();
+</script>
+</body>
+</html>

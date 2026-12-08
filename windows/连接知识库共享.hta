@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=gb2312">
+<title>运维知识库 · 共享连接向导</title>
+<hta:application id="kbapp" applicationname="KBShareClient" border="thin" caption="yes"
+  maximizebutton="no" minimizebutton="yes" scroll="no" singleinstance="yes" windowstate="normal" />
+<style>
+  body {
+    margin: 0; font-family: "Microsoft YaHei UI", "Microsoft YaHei", SimSun, sans-serif;
+    font-size: 13px; color: #1f2430; background: #f4f6fa;
+  }
+  .hd { background: #235a9c; color: #ffffff; padding: 14px 16px 12px; }
+  .hd h1 { margin: 0; font-size: 16px; font-weight: bold; }
+  .hd p { margin: 5px 0 0; font-size: 12px; color: #d6e4f7; }
+  .body { padding: 12px 14px 6px; }
+  .row { margin-bottom: 8px; }
+  .lbl { display: block; font-size: 12px; color: #5a6474; margin-bottom: 4px; }
+  input.txt {
+    width: 100%; padding: 5px 7px; border: 1px solid #ccd4e0;
+    font-size: 13px; font-family: "Microsoft YaHei UI", "Microsoft YaHei", SimSun, sans-serif;
+    background: #ffffff; color: #1f2430;
+  }
+  .ips { font-size: 11.5px; color: #7a869a; margin-top: 5px; }
+  .ips a { color: #2b6cb8; margin-right: 14px; text-decoration: none; }
+  .mode { padding: 7px 9px; background: #eef2f8; border: 1px solid #e2e8f1; }
+  .mode label { font-size: 12.5px; color: #33405a; margin-right: 18px; }
+  table.two { width: 100%; border-collapse: collapse; }
+  table.two td { vertical-align: top; }
+  table.two td.gap { width: 10px; }
+  .btns { margin-top: 4px; padding-top: 10px; border-top: 1px solid #e2e8f1; }
+  button {
+    padding: 6px 11px; border: 1px solid #c3ccdb; background: #ffffff;
+    font-family: "Microsoft YaHei UI", "Microsoft YaHei", SimSun, sans-serif;
+    font-size: 12.5px; color: #2c3444; cursor: pointer; margin: 0 4px 6px 0;
+  }
+  button.primary { background: #2b6cb8; border-color: #2b6cb8; color: #ffffff; font-weight: bold; }
+  #status {
+    margin: 8px 0 0; padding: 7px 10px; font-size: 12.5px; line-height: 1.55;
+    min-height: 34px; background: #eef1f6; color: #4a5568; border-left: 3px solid #a8b4c6;
+  }
+  #status.ok { background: #eaf7ef; color: #1d6b3a; border-left-color: #37b26e; }
+  #status.err { background: #fdeeee; color: #a02b2b; border-left-color: #d94a4a; }
+  #status.busy { background: #eef4fd; color: #235a9c; border-left-color: #2b6cb8; }
+  .foot { padding: 2px 14px 10px; font-size: 11.5px; color: #7a869a; line-height: 1.6; }
+  .k { color: #33405a; font-weight: bold; }
+</style>
+</head>
+<body onload="init()">
+
+<div class="hd">
+  <h1>运维知识库 · 共享连接向导</h1>
+  <p>用 SMB 把 docs 目录挂到这台电脑，用记事本 / Typora / VSCode 直接改 Markdown</p>
+</div>
+
+<div class="body">
+
+  <div class="row mode">
+    <label><input type="radio" name="mode" id="mLocal" checked onclick="switchMode()"> 本机（这台就是知识库服务器）</label>
+    <label><input type="radio" name="mode" id="mOther" onclick="switchMode()"> 其他服务器</label>
+  </div>
+
+  <div class="row" id="rowLocal">
+    <span class="lbl">本机地址（自动检测，点下面的地址可切换网卡）</span>
+    <input class="txt" type="text" id="txtLocalIp" value="">
+    <div class="ips" id="ipList"></div>
+  </div>
+
+  <div class="row" id="rowOther" style="display:none">
+    <span class="lbl">服务器 IP 或主机名</span>
+    <input class="txt" type="text" id="txtIp" value="">
+  </div>
+
+  <table class="two">
+    <tr>
+      <td>
+        <div class="row">
+          <span class="lbl">共享名</span>
+          <input class="txt" type="text" id="txtShare" value="KB">
+        </div>
+      </td>
+      <td class="gap"></td>
+      <td>
+        <div class="row">
+          <span class="lbl">账号</span>
+          <input class="txt" type="text" id="txtUser" value="KBUser">
+        </div>
+      </td>
+    </tr>
+  </table>
+
+  <div class="row">
+    <span class="lbl">密码（服务器「安装信息.txt」或管理面板「访问入口」里可查）</span>
+    <input class="txt" type="password" id="txtPass" value="">
+  </div>
+
+  <div class="btns">
+    <button class="primary" onclick="doConnect()">连接并打开</button>
+    <button onclick="doMap()">映射到 Z: 盘</button>
+    <button onclick="doDisconnect()">断开</button>
+    <button onclick="copyPath()">复制路径</button>
+    <button onclick="readInfo()">重新读取本机账号</button>
+    <button onclick="window.close()">关闭</button>
+  </div>
+
+  <div id="status">正在检测本机网络…</div>
+</div>
+
+<div class="foot">
+  <span class="k">连不上时先看：</span>对方是否开了共享、防火墙是否放行 445、账号密码是否正确；若这台电脑已用别的账号连过同一台服务器，先点「断开」再连。
+</div>
+
+<script language="VBScript">
+Dim SH, FSO, baseDir, ipArr
+Set SH = CreateObject("WScript.Shell")
+Set FSO = CreateObject("Scripting.FileSystemObject")
+baseDir = Left(document.location.pathname, InStrRev(document.location.pathname, "\"))
+ipArr = Array("127.0.0.1")
+
+Sub init()
+  On Error Resume Next
+  window.resizeTo 700, 580
+  fillLocalIps
+  readInfo
+  setStatus "busy", "已就绪。点「连接并打开」就会在资源管理器里打开共享目录。"
+End Sub
+
+Sub pushIp(ip)
+  Dim n
+  n = UBound(ipArr) + 1
+  If n = 1 Then
+    If ipArr(0) = "127.0.0.1" Then
+      n = 0
+    End If
+  End If
+  If n = 0 Then
+    ReDim ipArr(0)
+    ipArr(0) = ip
+  Else
+    ReDim Preserve ipArr(n)
+    ipArr(n) = ip
+  End If
+End Sub
+
+Sub fillLocalIps()
+  Dim wmi, list, it, ips, i, desc, skip, h, k
+  On Error Resume Next
+  ipArr = Array("127.0.0.1")
+  Set wmi = GetObject("winmgmts:\\.\root\cimv2")
+  Set list = wmi.ExecQuery("SELECT IPAddress,Description FROM Win32_NetworkAdapterConfiguration WHERE IPEnabled=True")
+  For Each it In list
+    desc = LCase(it.Description & "")
+    skip = False
+    If InStr(desc, "virtual") > 0 Then skip = True
+    If InStr(desc, "vmware") > 0 Then skip = True
+    If InStr(desc, "hyper-v") > 0 Then skip = True
+    If InStr(desc, "vethernet") > 0 Then skip = True
+    If InStr(desc, "tap-") > 0 Then skip = True
+    If InStr(desc, "loopback") > 0 Then skip = True
+    If Not skip Then
+      If Not IsNull(it.IPAddress) Then
+        For i = 0 To UBound(it.IPAddress)
+          ips = it.IPAddress(i)
+          If InStr(ips, ".") > 0 Then
+            If Left(ips, 4) <> "127." And Left(ips, 8) <> "169.254." Then
+              pushIp ips
+            End If
+          End If
+        Next
+      End If
+    End If
+  Next
+  If UBound(ipArr) = 0 Then
+    If ipArr(0) = "127.0.0.1" Then
+      Set list = wmi.ExecQuery("SELECT IPAddress FROM Win32_NetworkAdapterConfiguration WHERE IPEnabled=True")
+      For Each it In list
+        If Not IsNull(it.IPAddress) Then
+          For i = 0 To UBound(it.IPAddress)
+            ips = it.IPAddress(i)
+            If InStr(ips, ".") > 0 Then
+              If Left(ips, 4) <> "127." And Left(ips, 8) <> "169.254." Then
+                pushIp ips
+              End If
+            End If
+          Next
+        End If
+      Next
+    End If
+  End If
+  document.getElementById("txtLocalIp").value = ipArr(0)
+  If UBound(ipArr) > 0 Then
+    h = ""
+    For k = 0 To UBound(ipArr)
+      h = h & "<a href=""#"" onclick=""pickIp(" & k & ");return false;"">" & ipArr(k) & "</a>"
+    Next
+    document.getElementById("ipList").innerHTML = "其他网卡：" & h
+  End If
+  If Err.Number <> 0 Then Err.Clear
+End Sub
+
+Sub pickIp(k)
+  document.getElementById("txtLocalIp").value = ipArr(k)
+End Sub
+
+Sub readInfo()
+  Dim p, st, txt, lines, i, line, v, k
+  p = baseDir & "安装信息.txt"
+  If Not FSO.FileExists(p) Then
+    Exit Sub
+  End If
+  On Error Resume Next
+  Set st = CreateObject("ADODB.Stream")
+  st.Type = 2
+  st.Charset = "utf-8"
+  st.Open
+  st.LoadFromFile p
+  txt = st.ReadText(-1)
+  st.Close
+  If Err.Number <> 0 Then
+    Err.Clear
+    Exit Sub
+  End If
+  lines = Split(txt, vbLf)
+  For i = 0 To UBound(lines)
+    line = Trim(Replace(lines(i), vbCr, ""))
+    If InStr(line, "：") > 0 Then
+      k = Trim(Left(line, InStr(line, "：") - 1))
+      v = Trim(Mid(line, InStr(line, "：") + 1))
+      If k = "SMB 共享" Then
+        If InStr(v, "\") > 0 Then
+          v = Mid(v, InStrRev(v, "\") + 1)
+        End If
+        document.getElementById("txtShare").value = v
+      ElseIf k = "SMB 账号" Then
+        document.getElementById("txtUser").value = v
+      ElseIf k = "SMB 密码" Then
+        document.getElementById("txtPass").value = v
+      End If
+    End If
+  Next
+  If Err.Number <> 0 Then Err.Clear
+End Sub
+
+Sub switchMode()
+  If document.getElementById("mLocal").checked Then
+    document.getElementById("rowLocal").style.display = ""
+    document.getElementById("rowOther").style.display = "none"
+  Else
+    document.getElementById("rowLocal").style.display = "none"
+    document.getElementById("rowOther").style.display = ""
+  End If
+End Sub
+
+Function HostName()
+  If document.getElementById("mLocal").checked Then
+    HostName = Trim(document.getElementById("txtLocalIp").value)
+  Else
+    HostName = Trim(document.getElementById("txtIp").value)
+  End If
+End Function
+
+Function UncPath()
+  UncPath = "\\" & HostName() & "\" & Trim(document.getElementById("txtShare").value)
+End Function
+
+Sub setStatus(cls, msg)
+  Dim e
+  Set e = document.getElementById("status")
+  e.className = cls
+  e.innerText = msg
+End Sub
+
+Function RunCmd(cmd)
+  Dim exe
+  On Error Resume Next
+  Set exe = SH.Exec("cmd.exe /c " & cmd)
+  RunCmd = exe.StdOut.ReadAll() & exe.StdErr.ReadAll()
+  If Err.Number <> 0 Then
+    RunCmd = "执行失败：" & Err.Description
+    Err.Clear
+  End If
+End Function
+
+Function Q(s)
+  Q = """" & s & """"
+End Function
+
+Function IsOk(out)
+  If InStr(out, "命令成功完成") > 0 Then
+    IsOk = True
+  ElseIf InStr(out, "The command completed successfully") > 0 Then
+    IsOk = True
+  Else
+    IsOk = False
+  End If
+End Function
+
+Sub doConnect()
+  Dim host, user, pass, unc, out
+  host = HostName()
+  If host = "" Then
+    setStatus "err", "请先填服务器 IP。"
+    Exit Sub
+  End If
+  user = Trim(document.getElementById("txtUser").value)
+  pass = document.getElementById("txtPass").value
+  unc = UncPath()
+  setStatus "busy", "正在连接 " & unc & " …"
+  RunCmd("net use " & Q(unc) & " /delete /y")
+  If user = "" Then
+    out = RunCmd("net use " & Q(unc) & " /persistent:no")
+  Else
+    out = RunCmd("net use " & Q(unc) & " " & Q(pass) & " /user:" & Q(user) & " /persistent:no")
+  End If
+  If IsOk(out) Then
+    SH.Run "explorer.exe " & Q(unc), 1, False
+    setStatus "ok", "连接成功，已在资源管理器打开：" & vbCrLf & unc & vbCrLf & "直接改 docs 里的 .md，改完在管理面板点「重建站点」。"
+  Else
+    setStatus "err", "连接失败：" & vbCrLf & Trim(out)
+  End If
+End Sub
+
+Sub doMap()
+  Dim user, pass, out, drive
+  If HostName() = "" Then
+    setStatus "err", "请先填服务器 IP。"
+    Exit Sub
+  End If
+  drive = InputBox("映射到哪个盘符？（例如 Z）", "映射网络驱动器", "Z")
+  drive = Trim(drive)
+  If drive = "" Then
+    Exit Sub
+  End If
+  If Len(drive) = 1 Then
+    drive = drive & ":"
+  End If
+  user = Trim(document.getElementById("txtUser").value)
+  pass = document.getElementById("txtPass").value
+  setStatus "busy", "正在映射 " & drive & " …"
+  RunCmd("net use " & drive & " /delete /y")
+  If user = "" Then
+    out = RunCmd("net use " & drive & " " & Q(UncPath()) & " /persistent:no")
+  Else
+    out = RunCmd("net use " & drive & " " & Q(UncPath()) & " " & Q(pass) & " /user:" & Q(user))
+  End If
+  If IsOk(out) Then
+    SH.Run "explorer.exe " & drive & "\", 1, False
+    setStatus "ok", "已映射 " & drive & " → " & UncPath()
+  Else
+    setStatus "err", "映射失败：" & vbCrLf & Trim(out)
+  End If
+End Sub
+
+Sub doDisconnect()
+  Dim out
+  If HostName() = "" Then
+    setStatus "err", "请先填服务器 IP。"
+    Exit Sub
+  End If
+  setStatus "busy", "正在断开…"
+  out = RunCmd("net use " & Q(UncPath()) & " /delete /y")
+  setStatus "ok", "已断开。" & vbCrLf & Trim(out)
+End Sub
+
+Sub copyPath()
+  Dim p
+  p = UncPath()
+  RunCmd("echo " & p & "| clip")
+  setStatus "ok", "已复制到剪贴板：" & p
+End Sub
+</script>
+
+</body>
+</html>

@@ -1218,6 +1218,325 @@ def save_upload(raw):
     return name
 
 
+# ---------------------------------------------------------------- 标签（逐篇写入）
+def set_doc_tags(rel: str, tags) -> dict:
+    p = safe_path(rel)
+    if not p.is_file():
+        raise FileNotFoundError(rel)
+    clean: list[str] = []
+    for t in (tags or []):
+        t = str(t).strip().strip("'\"")
+        if not t or re.search(r"[,\[\]\n\r]", t):
+            continue
+        if t not in clean:
+            clean.append(t)
+    text = p.read_text(encoding="utf-8", errors="ignore")
+    m = FM.match(text)
+    block = m.group(1) if m else ""
+    out, skip = [], False
+    for line in (block.splitlines() if block else []):
+        s = line.strip()
+        if re.match(r"^tags\s*:", s):
+            skip = True
+            continue
+        if skip:
+            if s.startswith("- ") or not s:
+                continue
+            skip = False
+        out.append(line)
+    if clean:
+        out.append("tags: [" + ", ".join(clean) + "]")
+    nb = "\n".join(out).strip("\n")
+    body = text[m.end():] if m else text
+    with LOCK:
+        if nb:
+            p.write_text("---\n" + nb + "\n---\n" + body, encoding="utf-8")
+        elif m:
+            p.write_text(body.lstrip("\n"), encoding="utf-8")
+    return {"ok": True, "path": rel, "tags": clean}
+
+
+def api_tag_docs() -> list:
+    rows = []
+    for p in iter_md():
+        rel = p.relative_to(DOCS).as_posix()
+        try:
+            rows.append({"rel": rel, "tags": parse_tags(p.read_text(encoding="utf-8", errors="ignore"))})
+        except OSError:
+            rows.append({"rel": rel, "tags": []})
+    return rows
+
+
+# ---------------------------------------------------------------- 语雀下载
+YUQUE_DIR = DOCS / "语雀下载"
+YQ_LOG = BACKUP / "yuque.log"
+YQ = {"running": False, "url": "", "dest": "", "lines": [], "ok": None, "t0": 0.0, "count": 0}
+YQ_LOCK = threading.Lock()
+
+
+def _yq_push(s: str):
+    with YQ_LOCK:
+        YQ["lines"].append((s or "").rstrip())
+        if len(YQ["lines"]) > 600:
+            del YQ["lines"][:-600]
+
+
+def normalize_docs(root: Path) -> dict:
+    """把「X.md + X.assets/」整理成「X/index.md + X/assets/」，正文引用同步改写。"""
+    moved = fixed = 0
+    if not root.is_dir():
+        return {"moved": 0, "fixed": 0}
+    for md in sorted(root.rglob("*.md")):
+        if md.name.lower() == "index.md":
+            continue
+        stem = md.stem
+        parent = md.parent
+        assets = None
+        try:
+            for p in parent.iterdir():
+                if p.is_dir() and p.name.lower() == (stem + ".assets").lower():
+                    assets = p
+                    break
+        except OSError:
+            pass
+        is_readme = md.name.lower() == "readme.md"
+        if is_readme or parent.name.lower() == stem.lower():
+            tgt_dir, tgt_md = parent, parent / "index.md"
+        else:
+            tgt_dir, tgt_md = parent / stem, parent / stem / "index.md"
+        try:
+            tgt_dir.mkdir(parents=True, exist_ok=True)
+            if assets is not None:
+                dst = tgt_dir / "assets"
+                if dst.exists():
+                    for f in list(assets.iterdir()):
+                        if f.is_file():
+                            shutil.move(str(f), str(dst / f.name))
+                    try:
+                        assets.rmdir()
+                    except OSError:
+                        pass
+                else:
+                    shutil.move(str(assets), str(dst))
+            txt = md.read_text(encoding="utf-8", errors="ignore")
+            new = txt
+            for pre in (stem + ".assets/", "./" + stem + ".assets/"):
+                new = new.replace("(" + pre, "(assets/")
+            new = new.replace('src="' + stem + '.assets/', 'src="assets/')
+            if new != txt:
+                md.write_text(new, encoding="utf-8")
+                fixed += 1
+            if tgt_md.exists() and tgt_md != md:
+                if is_readme:
+                    tgt_md.unlink()
+                else:
+                    continue
+            if md != tgt_md:
+                shutil.move(str(md), str(tgt_md))
+                moved += 1
+        except OSError as e:
+            _yq_push("整理失败 %s：%s" % (md.name, e))
+    return {"moved": moved, "fixed": fixed}
+
+
+def yuque_run(url: str, dest: str = "") -> dict:
+    url = (url or "").strip()
+    if not re.match(r"^https?://(www\.)?yuque\.com/\S+", url):
+        raise ValueError("只支持 yuque.com 的公开链接")
+    d = (dest or "语雀下载").strip().strip("/") or "语雀下载"
+    target = (DOCS / d).resolve()
+    if DOCS not in target.parents and target != DOCS:
+        raise ValueError("目标目录越界")
+    script = Path(__file__).resolve().parent / "vendor" / "yuque_md.py"
+    if not script.is_file():
+        raise FileNotFoundError("缺少 server/vendor/yuque_md.py")
+    with YQ_LOCK:
+        if YQ["running"]:
+            raise ValueError("上一次下载还没结束")
+        YQ.update({"running": True, "url": url, "dest": d, "lines": [], "ok": None,
+                   "t0": time.time(), "count": 0})
+    target.mkdir(parents=True, exist_ok=True)
+    py = str(VENV / "bin" / "python") if (VENV / "bin" / "python").exists() else "python3"
+
+    def worker():
+        rc = -1
+        try:
+            cmd = [py, "-u", str(script), url, str(target), "--force"]
+            _yq_push("$ " + " ".join(cmd))
+            p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                 text=True, encoding="utf-8", errors="replace", cwd=str(REPO))
+            for line in p.stdout:
+                _yq_push(line)
+            rc = p.wait()
+            fix = normalize_docs(target) if rc == 0 else {"moved": 0, "fixed": 0}
+            n = sum(1 for x in target.rglob("*.md"))
+            _yq_push("目录化：移动 %d 篇，改写引用 %d 篇；当前共 %d 篇" %
+                     (fix.get("moved", 0), fix.get("fixed", 0), n))
+            with YQ_LOCK:
+                YQ["count"] = n
+            _yq_push("完成，退出码 %d" % rc)
+        except Exception as e:  # noqa: BLE001
+            _yq_push("异常：%r" % (e,))
+        finally:
+            with YQ_LOCK:
+                YQ["running"] = False
+                YQ["ok"] = (rc == 0)
+                lines = list(YQ["lines"])[-200:]
+            try:
+                with open(YQ_LOG, "a", encoding="utf-8") as f:
+                    f.write("\n[%s] %s\n" % (time.strftime("%Y-%m-%d %H:%M:%S"), url))
+                    f.write("\n".join(lines) + "\n")
+            except OSError:
+                pass
+
+    threading.Thread(target=worker, daemon=True).start()
+    return {"ok": True, "started": True, "dest": d}
+
+
+def yuque_status() -> dict:
+    with YQ_LOCK:
+        return {"running": YQ["running"], "url": YQ["url"], "dest": YQ["dest"],
+                "ok": YQ["ok"], "count": YQ["count"],
+                "elapsed": round((time.time() - YQ["t0"]) if YQ["t0"] else 0, 1),
+                "lines": list(YQ["lines"][-300:])}
+
+
+# ---------------------------------------------------------------- 备份到 GitHub
+BK_DIR = "backups"
+_exec_lock = threading.Lock()
+
+
+def _git(*args, timeout=180):
+    """用当前 GitHub 认证（token 走 https，ssh 走 deploy key）执行 git 命令。"""
+    return run(["git"] + list(args), timeout=timeout, env=_git_env_for())
+
+
+def _pull_remote() -> str:
+    """拉一份最新的 main 到 FETCH_HEAD，返回远端 URL（带 token 时含凭据，勿外传）。"""
+    url = _remote_url()
+    rc, out, err = _git("fetch", url, "main", "--quiet", timeout=600)
+    if rc != 0:
+        raise RuntimeError(_mask((err or out)[-300:]) or "拉取远端失败（检查网络或 GitHub 认证）")
+    return url
+
+
+def backup_remote_list() -> dict:
+    _pull_remote()
+    rc, out, err = _git("ls-tree", "-r", "-l", "FETCH_HEAD", "--", BK_DIR + "/", timeout=120)
+    if rc != 0:
+        raise RuntimeError(_mask((err or out)[-300:]) or "读取远程备份失败")
+    items = []
+    for line in out.splitlines():
+        parts = line.split("\t")
+        if len(parts) != 2:
+            continue
+        meta, path = parts[0], parts[1]
+        name = path.rsplit("/", 1)[-1]
+        if not name.endswith(".tar.gz"):
+            continue
+        try:
+            size = int(meta.split()[3])
+        except (IndexError, ValueError):
+            size = 0
+        items.append({"name": name, "path": path, "size": round(size / 1048576, 2)})
+    return {"ok": True, "dir": BK_DIR, "items": items}
+
+
+def backup_push(name: str = "") -> dict:
+    if not _exec_lock.acquire(blocking=False):
+        raise ValueError("有另一个备份任务在跑，请稍候")
+    try:
+        if not name:
+            name = make_backup()["name"]
+        if not NAME_RE.match(name):
+            raise ValueError("非法备份名")
+        src = BACKUP / name
+        if not src.is_file():
+            raise FileNotFoundError(name)
+        d = REPO / BK_DIR
+        d.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(src, d / name)
+        rel = BK_DIR + "/" + name
+        _git("add", "-f", rel, timeout=180)
+        rc, out, err = _git("-c", "user.name=kb-admin", "-c", "user.email=kb@127.0.0.1",
+                            "commit", "-m", "backup: " + name, "--", rel, timeout=180)
+        if rc != 0 and "nothing to commit" not in (out + err) and "无文件要提交" not in (out + err):
+            raise RuntimeError(_mask(err or out)[-300:])
+        rc, out, err = _git("push", _remote_url(), "HEAD:main", timeout=1800)
+        if rc != 0:
+            raise RuntimeError(_mask((err or out)[-300:]))
+        return {"ok": True, "name": name, "path": rel,
+                "size": round(src.stat().st_size / 1048576, 2)}
+    finally:
+        _exec_lock.release()
+
+
+def backup_pull(name: str) -> dict:
+    if not NAME_RE.match(name or ""):
+        raise ValueError("非法备份名")
+    _pull_remote()
+    p = subprocess.run(["git", "show", "FETCH_HEAD:%s/%s" % (BK_DIR, name)], cwd=str(REPO),
+                       capture_output=True, env=_git_env_for(), timeout=1800)
+    if p.returncode != 0:
+        raise RuntimeError(_mask(p.stderr.decode("utf-8", "replace"))[-300:] or "下载失败")
+    BACKUP.mkdir(parents=True, exist_ok=True)
+    (BACKUP / name).write_bytes(p.stdout)
+    r = restore_backup(name, "docs")
+    r["pulled"] = True
+    return r
+
+
+# ---------------------------------------------------------------- SMB 共享
+SMB_HELPER = "/usr/local/sbin/kb-smb"
+
+
+def _kb_smb(*args) -> dict:
+    if not Path(SMB_HELPER).is_file():
+        raise RuntimeError("缺少 %s，请先执行 deploy/install-smb-helper.sh" % SMB_HELPER)
+    p = subprocess.run(["sudo", "-n", SMB_HELPER] + [str(a) for a in args],
+                       capture_output=True, text=True, timeout=90, env=dict(os.environ))
+    if p.returncode != 0:
+        raise RuntimeError((p.stderr or p.stdout or "kb-smb 执行失败").strip()[-300:])
+    txt = (p.stdout or "").strip()
+    return json.loads(txt) if txt.startswith("{") else {"ok": True, "raw": txt}
+
+
+def _lan_ip() -> str:
+    for iface in ("eth0", "ens33", "ens160", "enp0s3", "bond0"):
+        rc, out, _ = run(["ip", "-4", "-o", "addr", "show", "dev", iface], 8)
+        m = re.search(r"inet (\d+\.\d+\.\d+\.\d+)", out)
+        if rc == 0 and m:
+            return m.group(1)
+    rc, out, _ = run(["hostname", "-I"], 8)
+    for ip in out.split():
+        if not ip.startswith("127."):
+            return ip
+    return "127.0.0.1"
+
+
+def smb_state() -> dict:
+    d = _kb_smb("list")
+    d["host"] = _lan_ip()
+    d["ok"] = True
+    return d
+
+
+def smb_new(b: dict) -> dict:
+    name = (b.get("name") or "").strip()
+    path = (b.get("path") or "").strip() or ("docs/" + name)
+    ro = "1" if b.get("readonly") else "0"
+    user = (b.get("user") or "mdftp").strip()
+    d = _kb_smb("add", name, path, ro, user)
+    d["host"] = _lan_ip()
+    return d
+
+
+def smb_del(b: dict) -> dict:
+    d = _kb_smb("del", (b.get("name") or "").strip())
+    d["host"] = _lan_ip()
+    return d
+
+
 def trigger_autopush():
     """真正跑完一次发布再返回结果（systemctl start 对 oneshot 会阻塞到结束）。"""
     if not _push_lock.acquire(blocking=False):
@@ -1344,6 +1663,14 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(api_doc(q.get("path", [""])[0]))
             if path == "/api/tags":
                 return self._json(api_tags())
+            if path == "/api/tag-docs":
+                return self._json(api_tag_docs())
+            if path == "/api/yuque/status":
+                return self._json(yuque_status())
+            if path == "/api/backup/remote":
+                return self._json(backup_remote_list())
+            if path == "/api/smb":
+                return self._json(smb_state())
             if path == "/api/kb":
                 return self._json(api_kb())
             if path == "/api/backups":
@@ -1422,6 +1749,18 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(del_doc(b.get("path", "")))
             if u.path == "/api/tags/rename":
                 return self._json(rename_tag(b.get("old", ""), b.get("new", "")))
+            if u.path == "/api/tags/set":
+                return self._json(set_doc_tags(b.get("path", ""), b.get("tags") or []))
+            if u.path == "/api/yuque":
+                return self._json(yuque_run(b.get("url", ""), b.get("dest", "")))
+            if u.path == "/api/backup/push":
+                return self._json(backup_push(b.get("name", "")))
+            if u.path == "/api/backup/pull":
+                return self._json(backup_pull(b.get("name", "")))
+            if u.path == "/api/smb/new":
+                return self._json(smb_new(b))
+            if u.path == "/api/smb/del":
+                return self._json(smb_del(b))
             if u.path == "/api/backup":
                 return self._json(make_backup())
             if u.path == "/api/settings":

@@ -1,0 +1,13 @@
+title: 监控与自动化
+nav:
+  - index.md
+  - 15-Zabbix监控入门与平台部署.md
+  - 16-Zabbix企业应用实战.md
+  - 17-Shell基础与变量.md
+  - 18-Shell流程控制.md
+  - 19-Shell函数与文本工具.md
+  - 20-三剑客与企业自动化脚本.md
+  - 23-企业服务高可用Redis-NFS-MySQL.md
+  - 24-Ansible入门与Ad-Hoc.md
+  - 25-Ansible常用模块实战.md
+  - 26-Playbook与性能调优.md

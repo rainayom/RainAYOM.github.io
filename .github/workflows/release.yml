@@ -1,0 +1,61 @@
+name: Release
+
+# 推 v* tag 时自动建 Release，并把两套源码打成资产挂上去。
+# 只用内置 GITHUB_TOKEN，不需要额外 PAT；离线大包（含 python runtime / wheels）仍由本地手动上传。
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 取源码
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: 打包两套源码
+        run: |
+          set -euo pipefail
+          V="${GITHUB_REF_NAME#v}"
+          if [ -z "$V" ] || [ "$V" = "$GITHUB_REF_NAME" ]; then V="$(date +%Y%m%d)"; fi
+          echo "VERSION=$V" >> "$GITHUB_ENV"
+          mkdir -p out
+
+          # Linux 版 = 仓库根目录（去掉 Windows 目录、构建产物与大文件）
+          tar \
+            --exclude=./windows \
+            --exclude=./site \
+            --exclude=./.git \
+            --exclude=./backups \
+            --exclude=./.venv \
+            --exclude='*/__pycache__' \
+            --exclude='*.pyc' \
+            --exclude=./packaging/out \
+            --exclude=./packaging/wheels \
+            -czf "out/ops-kb-${V}-linux-source.tar.gz" .
+
+          # Windows 版 = windows/ 目录
+          (cd windows && zip -qr "../out/KBConsole-${V}-windows-source.zip" . -x '*/dist/*' '*/offline/*' '*/__pycache__/*')
+
+          ls -lh out
+
+      - name: 创建 Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          TAG="$GITHUB_REF_NAME"
+          gh release view "$TAG" >/dev/null 2>&1 || \
+            gh release create "$TAG" \
+              --title "v${VERSION}" \
+              --generate-notes \
+              out/*
+          # 已存在则只补传缺失资产
+          gh release upload "$TAG" out/* --clobber

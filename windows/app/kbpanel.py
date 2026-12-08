@@ -1,0 +1,2025 @@
+# -*- coding: utf-8 -*-
+"""运维知识库 · Windows 控制台
+
+一个进程干三件事：
+  1. 托盘图标（pystray）—— 菜单里点一下就开对应页面
+  2. 本地静态站点（site/ 目录，默认 8000）
+  3. 管理面板（API + HTML，默认 8090，Basic 认证）
+
+只依赖标准库；托盘需要 pystray + Pillow，缺了也能用 --no-tray 跑。
+"""
+from __future__ import annotations
+
+import base64
+import ctypes
+import hashlib
+import hmac
+import json
+import os
+import re
+import secrets
+import shutil
+import socket
+import subprocess
+import sys
+import threading
+import time
+import urllib.parse
+import urllib.request
+import webbrowser
+import zipfile
+from ctypes import wintypes
+from http.server import BaseHTTPRequestHandler, SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+APP_NAME = "运维知识库控制台"
+APP_VER = "1.5.2"
+ROOT = Path(os.environ.get("KB_ROOT") or Path(__file__).resolve().parent.parent)
+DATA = ROOT / "data"
+DOCS = ROOT / "docs"
+SITE = ROOT / "site"
+CONF = DATA / "config.json"
+TOKEN = DATA / "admin.token"
+HIST = DATA / "history.json"
+LOG = DATA / "panel.log"
+SMB_JSON = DATA / "smb.json"
+SMB_HTA = ROOT / "连接知识库共享.hta"
+SMB_RESULT = DATA / "_smb_result.txt"
+
+DEFAULT_CFG = {
+    "site_port": 8000,
+    "admin_port": 8090,
+    "range": 21600,
+    "autopush": False,
+    "autopush_interval": 300,
+    "autopush_remote": "origin",
+    "autopush_branch": "",
+    "smb_name": "KB",
+    "smb_enabled": True,
+    "smb_user": "KBUser",
+    "backup_repo": "rainayom/RainAYOM.github.io",
+    "backup_branch": "main",
+    "backup_path": "backups",
+    "backup_token": "",
+    "backup_with_site": False,
+    "host": "127.0.0.1",
+    "custom": [],
+}
+
+HIST_KEEP = 10080
+SAMPLE_EVERY = 60
+
+
+# ---------------------------------------------------------------- 基础设施
+def log(msg: str) -> None:
+    line = time.strftime("%Y-%m-%d %H:%M:%S") + "  " + msg
+    try:
+        DATA.mkdir(parents=True, exist_ok=True)
+        with open(LOG, "a", encoding="utf-8") as f:
+            f.write(line + "\n")
+    except Exception:
+        pass
+    if sys.stdout and sys.stdout.isatty():
+        print(line, flush=True)
+
+
+def load_json(path: Path, default):
+    try:
+        return json.loads(path.read_text(encoding="utf-8-sig"))
+    except Exception:
+        return default
+
+
+def save_json(path: Path, obj) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(path.suffix + ".tmp")
+    tmp.write_text(json.dumps(obj, ensure_ascii=False, indent=2), encoding="utf-8")
+    os.replace(tmp, path)
+
+
+def ensure_token() -> str:
+    DATA.mkdir(parents=True, exist_ok=True)
+    if TOKEN.exists():
+        txt = TOKEN.read_text(encoding="utf-8-sig").strip()
+        if ":" in txt:
+            return txt
+    pw = secrets.token_urlsafe(12)[:16]
+    txt = "admin:" + pw
+    TOKEN.write_text(txt, encoding="utf-8")
+    try:
+        os.chmod(TOKEN, 0o600)
+    except Exception:
+        pass
+    return txt
+
+
+def cfg_get() -> dict:
+    cfg = dict(DEFAULT_CFG)
+    cfg.update(load_json(CONF, {}) or {})
+    return cfg
+
+
+def cfg_save(cfg: dict) -> None:
+    save_json(CONF, cfg)
+
+
+# ---------------------------------------------------------------- Windows 指标
+class _FILETIME(ctypes.Structure):
+    _fields_ = [("lo", wintypes.DWORD), ("hi", wintypes.DWORD)]
+
+
+class _MEMSTAT(ctypes.Structure):
+    _fields_ = [
+        ("dwLength", wintypes.DWORD),
+        ("dwMemoryLoad", wintypes.DWORD),
+        ("ullTotalPhys", ctypes.c_ulonglong),
+        ("ullAvailPhys", ctypes.c_ulonglong),
+        ("ullTotalPageFile", ctypes.c_ulonglong),
+        ("ullAvailPageFile", ctypes.c_ulonglong),
+        ("ullTotalVirtual", ctypes.c_ulonglong),
+        ("ullAvailVirtual", ctypes.c_ulonglong),
+        ("ullAvailExtendedVirtual", ctypes.c_ulonglong),
+    ]
+
+
+def _ft(v: _FILETIME) -> int:
+    return (v.hi << 32) | v.lo
+
+
+class Metrics:
+    """CPU 用 GetSystemTimes 差值，内存用 GlobalMemoryStatusEx，全程不开子进程。"""
+
+    def __init__(self, root: Path):
+        self.root = root
+        self._last = None
+        self._last_cpu = 0.0
+        self.k32 = ctypes.windll.kernel32
+
+    def cpu(self) -> float:
+        idle, kern, user = _FILETIME(), _FILETIME(), _FILETIME()
+        if not self.k32.GetSystemTimes(ctypes.byref(idle), ctypes.byref(kern), ctypes.byref(user)):
+            return self._last_cpu
+        cur = (_ft(idle), _ft(kern), _ft(user))
+        if self._last:
+            di = cur[0] - self._last[0]
+            dt = (cur[1] - self._last[1]) + (cur[2] - self._last[2])
+            if dt > 0:
+                self._last_cpu = max(0.0, min(100.0, (1 - di / dt) * 100))
+        self._last = cur
+        return round(self._last_cpu, 1)
+
+    def mem(self) -> dict:
+        m = _MEMSTAT()
+        m.dwLength = ctypes.sizeof(m)
+        if not self.k32.GlobalMemoryStatusEx(ctypes.byref(m)):
+            return {"pct": 0.0, "used": 0, "total": 0}
+        return {
+            "pct": round(float(m.dwMemoryLoad), 1),
+            "used": m.ullTotalPhys - m.ullAvailPhys,
+            "total": m.ullTotalPhys,
+        }
+
+    def disk(self) -> dict:
+        try:
+            u = shutil.disk_usage(str(self.root))
+            return {"pct": round(u.used / u.total * 100, 1), "used": u.used, "total": u.total}
+        except Exception:
+            return {"pct": 0.0, "used": 0, "total": 0}
+
+    def uptime(self) -> int:
+        try:
+            return int(self.k32.GetTickCount64() / 1000)
+        except Exception:
+            return 0
+
+    def docs(self) -> dict:
+        files = words = total = md_bytes = img_bytes = images = 0
+        md_files = 0
+        docs = self.root / "docs"
+        if docs.exists():
+            for p in docs.rglob("*"):
+                if not p.is_file() or any(part.startswith(".") for part in p.parts):
+                    continue
+                try:
+                    sz = p.stat().st_size
+                except OSError:
+                    continue
+                files += 1
+                total += sz
+                ext = p.suffix.lower()
+                if ext == ".md":
+                    md_files += 1
+                    md_bytes += sz
+                    try:
+                        words += len(p.read_text(encoding="utf-8", errors="ignore").split())
+                    except OSError:
+                        pass
+                elif ext in (".png", ".jpg", ".jpeg", ".gif", ".svg", ".webp", ".bmp", ".ico"):
+                    img_bytes += sz
+                    images += 1
+        return {"files": files, "md": md_files, "words": words, "bytes": total,
+                "md_bytes": md_bytes, "img_bytes": img_bytes, "images": images}
+
+
+def local_ip() -> str:
+    try:
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        s.connect(("8.8.8.8", 80))
+        ip = s.getsockname()[0]
+        s.close()
+        return ip
+    except Exception:
+        try:
+            return socket.gethostbyname(socket.gethostname())
+        except Exception:
+            return "127.0.0.1"
+
+
+def local_ips() -> list:
+    """本机所有可用的 IPv4，排除回环与自动私有地址。"""
+    ips = []
+    try:
+        for it in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET):
+            ip = it[4][0]
+            if ip not in ips and not ip.startswith("127.") and not ip.startswith("169.254."):
+                ips.append(ip)
+    except Exception:
+        pass
+    main = local_ip()
+    if main:
+        if main in ips:
+            ips.remove(main)
+        ips.insert(0, main)
+    return ips or ["127.0.0.1"]
+
+
+def smb_share_exists(name: str) -> bool:
+    try:
+        ps = ("$s=Get-SmbShare -Name '%s' -ErrorAction SilentlyContinue;"
+              "if($s){'yes'}else{'no'}" % name.replace("'", "''"))
+        out = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", ps],
+                             capture_output=True, text=True, timeout=12)
+        return out.stdout.strip().lower().endswith("yes")
+    except Exception:
+        return False
+
+
+SMB_SETUP_PS = r"""
+$ErrorActionPreference = "Stop"
+$res = ''
+try {
+  $name = '__NAME__'
+  $path = '__PATH__'
+  $user = '__USER__'
+  $pass = '__PASS__'
+  Set-Service -Name LanmanServer -StartupType Automatic -ErrorAction SilentlyContinue
+  Start-Service -Name LanmanServer -ErrorAction SilentlyContinue
+  $sh = Get-SmbShare -Name $name -ErrorAction SilentlyContinue
+  if ($sh -and $sh.Path -ne $path) {
+    Remove-SmbShare -Name $name -Force
+    $sh = $null
+  }
+  if (-not $sh) {
+    New-SmbShare -Name $name -Path $path -FullAccess 'Everyone' | Out-Null
+  }
+  $sec = ConvertTo-SecureString $pass -AsPlainText -Force
+  if (-not (Get-LocalUser -Name $user -ErrorAction SilentlyContinue)) {
+    New-LocalUser -Name $user -Password $sec -FullName '知识库共享账号' -Description '运维知识库 SMB 共享专用账号' -PasswordNeverExpires -UserMayNotChangePassword | Out-Null
+    Add-LocalGroupMember -Group 'Users' -Member $user -ErrorAction SilentlyContinue
+  } else {
+    Set-LocalUser -Name $user -Password $sec -PasswordNeverExpires $true -ErrorAction SilentlyContinue
+    Enable-LocalUser -Name $user -ErrorAction SilentlyContinue
+  }
+  $acc = "$env:COMPUTERNAME\$user"
+  Grant-SmbShareAccess -Name $name -AccountName $acc -AccessRight Full -Force -ErrorAction SilentlyContinue | Out-Null
+  & "$env:SystemRoot\System32\icacls.exe" $path /grant "${acc}:(OI)(CI)M" /T /C /Q | Out-Null
+  if (-not (Get-NetFirewallRule -DisplayName 'KB Console SMB' -ErrorAction SilentlyContinue)) {
+    New-NetFirewallRule -DisplayName 'KB Console SMB' -Direction Inbound -Protocol TCP -LocalPort 445 -Action Allow -Profile Domain,Private | Out-Null
+  }
+  $res = 'KB_SMB_OK'
+} catch {
+  $res = 'ERR: ' + $_.Exception.Message
+}
+$res += ' | 管理员=' + ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+[IO.File]::WriteAllText('__RES__', $res, [Text.Encoding]::UTF8)
+"""
+
+SMB_LNK_PS = r"""
+$ErrorActionPreference = "Continue"
+$res = ''
+try {
+  $sh = New-Object -ComObject WScript.Shell
+  $hta = '__HTA__'
+  if ($hta -ne '' -and (Test-Path $hta)) {
+    $desk = [Environment]::GetFolderPath('Desktop')
+    if ($desk) {
+      $sc = $sh.CreateShortcut((Join-Path $desk '运维知识库（共享编辑）.lnk'))
+      $sc.TargetPath = "$env:SystemRoot\System32\mshta.exe"
+      $sc.Arguments = '"' + $hta + '"'
+      $sc.WorkingDirectory = '__ROOT__'
+      $sc.Description = '连接知识库共享，用编辑器直接改文档'
+      $sc.Save()
+    }
+  }
+  $net = Join-Path $env:APPDATA 'Microsoft\Windows\Network Shortcuts'
+  New-Item -ItemType Directory -Force -Path $net | Out-Null
+  $sc2 = $sh.CreateShortcut((Join-Path $net ('运维知识库 (__HOST__).lnk')))
+  $sc2.TargetPath = '\\__HOST__\__NAME__'
+  $sc2.Description = '运维知识库文档共享'
+  $sc2.Save()
+  $res = 'KB_LNK_OK'
+} catch {
+  $res = 'ERR: ' + $_.Exception.Message
+}
+[IO.File]::WriteAllText('__RES__', $res, [Text.Encoding]::UTF8)
+"""
+
+
+# ---------------------------------------------------------------- 历史采样
+class History:
+    def __init__(self, path: Path):
+        self.path = path
+        self.points = load_json(path, []) or []
+        self.lock = threading.Lock()
+
+    def add(self, pt: dict) -> None:
+        with self.lock:
+            last = self.points[-1] if self.points else None
+            if last and pt["t"] - last["t"] < 30:
+                self.points[-1] = pt
+            else:
+                self.points.append(pt)
+            if len(self.points) > HIST_KEEP:
+                self.points = self.points[-HIST_KEEP:]
+            snap = list(self.points)
+        save_json(self.path, snap)
+
+    def range(self, frm: int, to: int, maxpts: int = 600) -> list:
+        with self.lock:
+            pts = [p for p in self.points if frm <= p["t"] <= to]
+        if len(pts) <= maxpts:
+            return pts
+        step = len(pts) / maxpts
+        out = []
+        for i in range(maxpts):
+            bucket = pts[int(i * step): int((i + 1) * step)] or [pts[min(len(pts) - 1, int(i * step))]]
+            row = {"t": bucket[-1]["t"]}
+            for k in ("d", "b", "i", "x", "s", "n", "u", "c", "m"):
+                vals = [p.get(k) for p in bucket if isinstance(p.get(k), (int, float))]
+                row[k] = max(vals) if k in ("b", "i", "x") and vals else (
+                    round(sum(vals) / len(vals), 2) if vals else 0)
+            out.append(row)
+        return out
+
+
+# ---------------------------------------------------------------- 静态站点
+def make_static_handler(directory: Path):
+    class Handler(SimpleHTTPRequestHandler):
+        server_version = "KBSite/" + APP_VER
+
+        def __init__(self, *a, **kw):
+            super().__init__(*a, directory=str(directory), **kw)
+
+        def end_headers(self):
+            self.send_header("Cache-Control", "no-store")
+            super().end_headers()
+
+        def log_message(self, fmt, *args):
+            pass
+
+        def do_GET(self):
+            # 注意：self.path 还是 URL 编码的（中文目录是 %E8%AF%AD…），
+            # 直接拿去拼文件系统路径永远不存在，之前会把所有中文目录下的图片/附件
+            # 都吞成首页 HTML，表现就是正文里的图片全部裂开。
+            parsed = urllib.parse.urlparse(self.path)
+            rel = urllib.parse.unquote(parsed.path).lstrip("/")
+            try:
+                exists = (directory / rel).exists() if rel else True
+            except OSError:
+                exists = False
+            if not exists:
+                cand = directory / "404.html"
+                self.path = "/404.html" if cand.exists() else "/index.html"
+            return super().do_GET()
+
+    return Handler
+
+
+def start_static(port: int, directory: Path) -> ThreadingHTTPServer | None:
+    handler = make_static_handler(directory)
+    for p in range(port, port + 20):
+        try:
+            srv = ThreadingHTTPServer(("0.0.0.0", p), handler)
+            threading.Thread(target=srv.serve_forever, daemon=True).start()
+            log(f"站点已启动 http://0.0.0.0:{p}  <- {directory}")
+            return srv
+        except OSError as e:
+            log(f"端口 {p} 被占用：{e}")
+    return None
+
+
+# ---------------------------------------------------------------- 管理面板
+class Panel:
+    def __init__(self):
+        self.cfg = cfg_get()
+        self.token_line = ensure_token()
+        self.metrics = Metrics(ROOT)
+        self.hist = History(HIST)
+        self.started = time.time()
+        self.smb_cache = (0.0, False)
+        self.autopush_last = ""
+        self.yuque = Yuque(self)
+
+    # -- 服务状态
+    def smb_state(self) -> bool:
+        ts, val = self.smb_cache
+        if time.time() - ts < 30:
+            return val
+        val = smb_share_exists(self.cfg.get("smb_name", "KB"))
+        self.smb_cache = (time.time(), val)
+        return val
+
+    def mkdocs_ready(self) -> bool:
+        if shutil.which("mkdocs"):
+            return True
+        try:
+            import mkdocs  # noqa: F401
+            return True
+        except Exception:
+            return False
+
+    def status(self) -> dict:
+        m = self.metrics
+        cpu, mem, disk, docs = m.cpu(), m.mem(), m.disk(), m.docs()
+        services = [
+            {"name": "知识库站点", "unit": "kb-site (:%d)" % self.cfg["site_port"], "ok": self.site_ok},
+            {"name": "管理面板", "unit": "kb-admin (:%d)" % self.cfg["admin_port"], "ok": True},
+            {"name": "自动发布", "unit": "kb-autopush", "ok": bool(self.cfg.get("autopush"))},
+            {"name": "SMB 共享", "unit": "\\\\%s\\%s" % (local_ip(), self.cfg.get("smb_name", "KB")),
+             "ok": self.smb_state()},
+            {"name": "MkDocs 构建", "unit": "mkdocs-material", "ok": self.mkdocs_ready()},
+        ]
+        ok = sum(1 for s in services if s["ok"])
+        try:
+            raw = TOKEN.read_text(encoding="utf-8-sig").strip()
+        except Exception:
+            raw = "admin:"
+        user, _, pwd = raw.partition(":")
+        ip = local_ip()
+        return {
+            "host": {
+                "cpu": cpu, "mem_pct": mem["pct"], "mem_used": mem["used"], "mem_total": mem["total"],
+                "disk_pct": disk["pct"], "disk_used": disk["used"], "disk_total": disk["total"],
+                "uptime": m.uptime(), "ip": local_ip(), "host": socket.gethostname(),
+                "os": "Windows " + platform_release(),
+            },
+            "docs": docs,
+            "services": services,
+            "svc_ok": ok, "svc_total": len(services),
+            "history": {"points": len(self.hist.points),
+                        "span": round((self.hist.points[-1]["t"] - self.hist.points[0]["t"]) / 3600, 2)
+                        if self.hist.points else 0},
+            "cfg": {k: self.cfg[k] for k in ("site_port", "admin_port", "range", "autopush", "custom")},
+            "access": {
+                "site": "http://%s:%d/" % (ip, self.cfg["site_port"]),
+                "site_local": "http://127.0.0.1:%d/" % self.cfg["site_port"],
+                "admin": "http://%s:%d/" % (ip, self.cfg["admin_port"]),
+                "admin_local": "http://127.0.0.1:%d/" % self.cfg["admin_port"],
+                "user": user or "admin",
+                "password": pwd,
+            },
+            "ver": APP_VER, "root": str(ROOT),
+            "autopush_last": self.autopush_last,
+        }
+
+    site_ok = False
+
+    def _info_smb(self) -> list:
+        s = self.smb_info()
+        if not s["exists"]:
+            return ["SMB 共享：（未启用；在面板「设置」点「创建 / 修复共享」）",
+                    "SMB 账号：%s" % s["user"], "SMB 密码：%s" % (s["pass"] or "")]
+        return [
+            "SMB 共享：%s" % s["unc"],
+            "SMB 账号：%s" % s["user"],
+            "SMB 密码：%s" % s["pass"],
+            "连接向导：双击本目录「连接知识库共享.hta」",
+            "其他电脑：把「连接知识库共享.hta」拷过去双击，选「其他服务器」填上面的 IP 与账号密码",
+        ]
+
+    # -- 安装信息（地址、账号、常用操作），写到安装目录并供面板下载
+    def info_text(self) -> str:
+        ip = local_ip()
+        sp, ap = int(self.cfg["site_port"]), int(self.cfg["admin_port"])
+        user, _, pwd = self.token_line.partition(":")
+        now = time.strftime("%Y-%m-%d %H:%M:%S")
+        return "\n".join([
+            "运维知识库控制台 v%s — 安装信息" % APP_VER,
+            "生成时间：%s" % now,
+            "安装目录：%s" % ROOT,
+            "",
+            "【访问地址】",
+            "知识库站点（本机）    http://127.0.0.1:%d/" % sp,
+            "知识库站点（局域网）  http://%s:%d/" % (ip, sp),
+            "管理面板（本机）      http://127.0.0.1:%d/" % ap,
+            "管理面板（局域网）    http://%s:%d/" % (ip, ap),
+            "账号：%s" % (user or "admin"),
+            "密码：%s" % pwd,
+            "密码文件：%s" % TOKEN,
+            "",
+            "【SMB 共享（局域网直接编辑文档）】",
+        ] + self._info_smb() + [
+            "",
+            "【常用操作】",
+            "启动 / 打开面板：桌面「运维知识库」快捷方式，或任务栏右下角托盘右键",
+            "重建站点：托盘右键 → 重建站点",
+            "卸载：解压目录 install.bat 选 5，或直接运行 uninstall.ps1",
+            "日志：%s" % LOG,
+            "手册：%s\\manual\\01-安装.md" % ROOT,
+            "",
+            "【目录】",
+            "docs\\ 文档    site\\ 构建产物    data\\ 配置与历史    runtime\\ Python 运行时",
+            "",
+            "本文件由程序自动生成，端口或密码变化后会同步更新。",
+        ]) + "\n"
+
+    def write_info(self) -> None:
+        try:
+            (ROOT / "安装信息.txt").write_text(self.info_text(), encoding="utf-8-sig")
+        except Exception as e:
+            log("写安装信息失败 %r" % e)
+
+    # -- 采样
+    def sample_once(self) -> dict:
+        st = self.status()
+        h, d = st["host"], st["docs"]
+        pt = {"t": int(time.time()), "d": d["files"], "b": d["bytes"], "i": d["img_bytes"],
+              "x": d["md_bytes"], "s": st["svc_ok"], "n": st["svc_total"],
+              "u": h["disk_pct"], "c": h["cpu"], "m": h["mem_pct"]}
+        self.hist.add(pt)
+        return pt
+
+    def sampler(self):
+        while True:
+            try:
+                self.sample_once()
+            except Exception as e:
+                log("采样失败：%r" % (e,))
+            time.sleep(SAMPLE_EVERY)
+
+    # -- 自动发布
+    def autopush_loop(self):
+        while True:
+            try:
+                if self.cfg.get("autopush") and (ROOT / ".git").exists():
+                    self.git_publish(False)
+            except Exception as e:
+                log("自动发布异常：%r" % (e,))
+            time.sleep(max(60, int(self.cfg.get("autopush_interval", 300))))
+
+    def git_publish(self, force: bool) -> tuple[bool, str]:
+        if not shutil.which("git"):
+            self.autopush_last = "未安装 git"
+            return False, "未检测到 git，请先安装 Git for Windows"
+        cmds = [
+            ["git", "add", "-A"],
+            ["git", "commit", "-m", "auto: %s 自动同步" % time.strftime("%Y-%m-%d %H:%M:%S")],
+        ]
+        out = []
+        for c in cmds:
+            r = subprocess.run(c, cwd=str(ROOT), capture_output=True, text=True, timeout=120)
+            out.append((r.stdout + r.stderr).strip())
+            if c[1] == "commit" and r.returncode != 0 and "nothing to commit" in (r.stdout + r.stderr):
+                self.autopush_last = "无改动"
+                return True, "无改动"
+        branch = self.cfg.get("autopush_branch") or ""
+        push = ["git", "push", self.cfg.get("autopush_remote", "origin")]
+        if branch:
+            push.append(branch)
+        r = subprocess.run(push, cwd=str(ROOT), capture_output=True, text=True, timeout=300)
+        ok = r.returncode == 0
+        self.autopush_last = time.strftime("%m-%d %H:%M") + (" 成功" if ok else " 失败")
+        log("auto push %s: %s" % ("OK" if ok else "FAIL", (r.stdout + r.stderr).strip()[:300]))
+        return ok, (r.stdout + r.stderr).strip()[:2000]
+
+    def rebuild(self) -> tuple[bool, str]:
+        py = sys.executable
+        cmd = [py, "-m", "mkdocs", "build", "--clean"]
+        blog = DATA / "_build.log"
+        ok, txt = False, ""
+        try:
+            # 输出走文件而不是管道：无控制台的进程里管道缓冲容易卡死甚至带崩面板
+            with open(blog, "w", encoding="utf-8", errors="ignore") as f:
+                r = subprocess.run(cmd, cwd=str(ROOT), stdout=f,
+                                   stderr=subprocess.STDOUT, timeout=600)
+            ok = r.returncode == 0
+            txt = blog.read_text(encoding="utf-8", errors="ignore")
+        except Exception as e:
+            ok, txt = False, "构建异常：%r" % (e,)
+        log("rebuild %s" % ("OK" if ok else "FAIL"))
+        return ok, txt.strip()[-4000:]
+
+    def smb_conf(self) -> dict:
+        d = {
+            "name": self.cfg.get("smb_name", "KB"),
+            "user": self.cfg.get("smb_user", "KBUser"),
+            "pass": "",
+            "ok": False,
+        }
+        try:
+            if SMB_JSON.exists():
+                d.update(json.loads(SMB_JSON.read_text(encoding="utf-8")))
+        except Exception:
+            pass
+        return d
+
+    def smb_info(self) -> dict:
+        """给前端和连接向导用的共享信息。"""
+        conf = self.smb_conf()
+        ips = local_ips()
+        hta = SMB_HTA
+        return {
+            "enabled": bool(self.cfg.get("smb_enabled")),
+            "name": conf.get("name") or "KB",
+            "user": conf.get("user") or "KBUser",
+            "pass": conf.get("pass") or "",
+            "path": conf.get("path") or str(ROOT / "docs"),
+            "host": ips[0],
+            "ips": ips,
+            "exists": self.smb_state() if os.name == "nt" else False,
+            "client": str(hta) if hta.exists() else "",
+            "unc": "\\\\%s\\%s" % (ips[0], conf.get("name") or "KB"),
+        }
+
+    def smb_apply(self, enable: bool = True) -> tuple[bool, str]:
+        conf = self.smb_conf()
+        name = re.sub(r"[^0-9A-Za-z_\-]", "", str(conf.get("name") or "KB")) or "KB"
+        user = re.sub(r"[^0-9A-Za-z_\-]", "", str(conf.get("user") or "KBUser")) or "KBUser"
+        pwd = str(conf.get("pass") or "")
+        path = str(ROOT / "docs")
+
+        if not enable:
+            ps = ("if(Get-SmbShare -Name '%s' -ErrorAction SilentlyContinue){"
+                  "Remove-SmbShare -Name '%s' -Force};'ok'" % (name, name))
+            r = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", ps],
+                               capture_output=True, text=True, timeout=60)
+            self.smb_cache = (0.0, False)
+            ok = "ok" in (r.stdout or "")
+            if ok:
+                conf["ok"] = False
+                self._smb_save(conf)
+                return True, "已关闭共享（账号保留，下次开启沿用同一密码）"
+            return False, ((r.stdout or "") + (r.stderr or "")).strip()[:600]
+
+        if not pwd:
+            pwd = "".join(secrets.choice("abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789")
+                          for _ in range(14))
+
+        ps = (SMB_SETUP_PS
+              .replace("__NAME__", name)
+              .replace("__USER__", user)
+              .replace("__PASS__", pwd)
+              .replace("__PATH__", path.replace("'", "''"))
+              .replace("__RES__", str(SMB_RESULT).replace("'", "''")))
+        try:
+            SMB_RESULT.unlink()
+        except Exception:
+            pass
+        try:
+            subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass",
+                            "-Command", ps], capture_output=True, text=True, timeout=180)
+            out = SMB_RESULT.read_text(encoding="utf-8-sig").strip() if SMB_RESULT.exists() else ""
+            if not out:
+                out = "PowerShell 没有返回结果（可能被杀毒拦截）"
+        except Exception as e:
+            out = "ERR: %s" % e
+        ok = "KB_SMB_OK" in out
+        is_admin = "管理员=True" in out
+        if "| 管理员=" in out:
+            out = out.split("| 管理员=")[0].strip()
+
+        ips = local_ips()
+        conf.update({"name": name, "user": user, "pass": pwd, "path": path,
+                     "host": ips[0] if ips else "", "ok": ok,
+                     "at": time.strftime("%Y-%m-%d %H:%M:%S")})
+        self._smb_save(conf)
+        self.smb_cache = (time.time(), True) if ok else (0.0, False)
+
+        if ok:
+            self.smb_shortcuts(quiet=True)
+            return True, "共享已就绪：\\\\%s\\%s（账号 %s）" % (ips[0] if ips else "", name, user)
+        if not is_admin or "拒绝访问" in out or "Access is denied" in out:
+            out = "需要以管理员身份运行控制台才能创建共享（关掉托盘图标，右键以管理员重启后，在设置里点「创建 / 修复共享」）"
+        return False, out[:800] or "创建失败"
+
+    def _smb_save(self, conf: dict) -> None:
+        try:
+            DATA.mkdir(parents=True, exist_ok=True)
+            SMB_JSON.write_text(json.dumps(conf, ensure_ascii=False, indent=2), encoding="utf-8")
+        except Exception:
+            pass
+
+    def smb_ensure(self) -> None:
+        """启动时补一次共享（升级后共享被删、换了路径都会走到这）。"""
+        try:
+            time.sleep(3)
+            if self.smb_state():
+                if not SMB_JSON.exists():
+                    self.smb_apply(True)
+                return
+            ok, msg = self.smb_apply(True)
+            log("自动修复 SMB：%s %s" % ("OK" if ok else "FAIL", msg[:120]))
+        except Exception as e:
+            log("自动修复 SMB 出错 %r" % (e,))
+
+    def smb_shortcuts(self, quiet: bool = False) -> tuple[bool, str]:
+        """桌面「共享编辑」快捷方式 + 此电脑→网络位置里的共享入口。"""
+        info = self.smb_info()
+        hta = info["client"]
+        host = info["host"]
+        name = info["name"]
+        if os.name != "nt":
+            return False, "仅 Windows 支持"
+        ps = (SMB_LNK_PS
+              .replace("__HTA__", hta.replace("'", "''"))
+              .replace("__ROOT__", str(ROOT).replace("'", "''"))
+              .replace("__HOST__", host or "127.0.0.1")
+              .replace("__NAME__", name)
+              .replace("__RES__", str(SMB_RESULT).replace("'", "''")))
+        try:
+            SMB_RESULT.unlink()
+        except Exception:
+            pass
+        try:
+            subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", ps],
+                           capture_output=True, text=True, timeout=60)
+            out = SMB_RESULT.read_text(encoding="utf-8-sig").strip() if SMB_RESULT.exists() else ""
+        except Exception as e:
+            return False, str(e)
+        ok = "KB_LNK_OK" in out
+        if not quiet:
+            log("smb shortcuts %s" % ("OK" if ok else "FAIL"))
+        return ok, ("桌面与网络位置入口已更新" if ok else out[:400])
+
+    def open_client(self) -> tuple[bool, str]:
+        hta = SMB_HTA
+        if not hta.exists():
+            return False, "找不到连接向导文件：%s" % hta
+        try:
+            subprocess.Popen(["mshta.exe", str(hta)], creationflags=CREATIONFLAGS)
+            return True, "已打开连接向导"
+        except Exception as e:
+            return False, str(e)
+
+
+# ---------------------------------------------------------------- 语雀同步
+YUQUE_STAGE = ROOT / "yuque"
+YUQUE_HIST = DATA / "yuque.json"
+YUQUE_LOG = DATA / "yuque.log"
+YUQUE_REPO = "rainayom/yuque-md"
+VENDOR = Path(__file__).resolve().parent / "vendor"
+YUQUE_PY = VENDOR / "yuque_md.py"
+CREATIONFLAGS = 0x08000000 if os.name == "nt" else 0
+
+
+class Yuque:
+    """把 rainayom/yuque-md 的 yuque_md.py 跑成后台子进程，输出实时喂给网页。
+
+    流程：下载到 yuque/<时间戳>/ 暂存 → 复制进 docs/<目标> → 可选重建站点。
+    """
+
+    MAX_LINES = 4000
+
+    def __init__(self, panel: "Panel"):
+        self.panel = panel
+        self.proc = None
+        self.lines = []
+        self.phase = ""
+        self.state = "idle"
+        self.stat = {"done": 0, "total": 0, "ok": 0, "skip": 0, "fail": 0}
+        self.task = {}
+        self.result = {}
+        self.t0 = 0.0
+        self.t1 = 0.0
+        self._stopping = False
+        self._lock = threading.Lock()
+
+    # ---- 状态与输出
+    def running(self) -> bool:
+        return self.state in ("running", "syncing", "building")
+
+    def emit(self, line: str) -> None:
+        line = (line or "").rstrip("\r\n")
+        if not line.strip():
+            return
+        with self._lock:
+            self.lines.append(line)
+            if len(self.lines) > self.MAX_LINES:
+                self.lines = self.lines[-self.MAX_LINES:]
+        self._parse(line)
+        try:
+            with open(YUQUE_LOG, "a", encoding="utf-8") as f:
+                f.write(time.strftime("%H:%M:%S") + "  " + line + "\n")
+        except Exception:
+            pass
+
+    def _parse(self, line: str) -> None:
+        m = re.search(r"\[(\d)/(\d)\]\s*(.*)$", line)
+        if m and m.group(2) == "4":
+            self.phase = {1: "读取页面", 2: "解析目录", 3: "下载文档", 4: "收尾"}.get(
+                int(m.group(1)), self.phase)
+        m = re.search(r"共\s*(\d+)\s*篇", line)
+        if m:
+            self.stat["total"] = int(m.group(1))
+        m = re.match(r"\s{2,}\[(\d+)/(\d+)\]\s*(.+)$", line)
+        if m:
+            self.stat["done"] = int(m.group(1))
+            self.stat["total"] = int(m.group(2))
+            tail = m.group(3)
+            if tail.startswith("OK"):
+                self.stat["ok"] += 1
+            elif tail.startswith("跳过"):
+                self.stat["skip"] += 1
+            elif tail.startswith("失败"):
+                self.stat["fail"] += 1
+        m = re.search(r"完成：成功 (\d+)，跳过 (\d+)，失败 (\d+)", line)
+        if m:
+            self.stat["ok"], self.stat["skip"], self.stat["fail"] = [int(x) for x in m.groups()]
+
+    def vendor_info(self) -> dict:
+        ver = ""
+        try:
+            head = YUQUE_PY.read_text(encoding="utf-8", errors="replace")[:4000]
+            m = re.search(r'__version__\s*=\s*"([^"]+)"', head)
+            ver = m.group(1) if m else ""
+        except Exception:
+            pass
+        return {"path": str(YUQUE_PY), "exists": YUQUE_PY.exists(), "ver": ver,
+                "repo": YUQUE_REPO,
+                "size": YUQUE_PY.stat().st_size if YUQUE_PY.exists() else 0}
+
+    def history(self) -> list:
+        h = load_json(YUQUE_HIST, []) or []
+        return list(reversed(h[-20:]))
+
+    def _push_hist(self, rec: dict) -> None:
+        h = load_json(YUQUE_HIST, []) or []
+        h.append(rec)
+        save_json(YUQUE_HIST, h[-80:])
+
+    def snapshot(self, offset: int = 0) -> dict:
+        with self._lock:
+            total = len(self.lines)
+            lines = self.lines[offset:] if 0 <= offset < total else ([] if offset else list(self.lines))
+        end = self.t1 or (time.time() if self.t0 else 0)
+        return {"lines": lines, "next": total, "running": self.running(), "state": self.state,
+                "phase": self.phase, "stat": self.stat, "task": self.task, "result": self.result,
+                "elapsed": int(end - self.t0) if self.t0 else 0,
+                "history": self.history(), "vendor": self.vendor_info()}
+
+    # ---- 启动 / 停止
+    def start(self, b: dict) -> dict:
+        if self.running():
+            return {"error": "已有下载任务在跑，先点「停止」"}
+        url = str(b.get("url") or "").strip().split("#")[0].split("?")[0].rstrip("/")
+        if not re.match(r"^https?://([\w-]+\.)*yuque\.com/", url):
+            return {"error": "请填语雀网址，例如 https://www.yuque.com/用户名/知识库"}
+        if not YUQUE_PY.exists():
+            return {"error": "缺少下载器 app\\vendor\\yuque_md.py，点「更新下载器」或重装"}
+        target = str(b.get("target") or "").strip().strip("/\\")
+        if ".." in target.replace("\\", "/").split("/"):
+            return {"error": "目标目录非法"}
+        try:
+            workers = max(1, min(16, int(b.get("workers") or 4)))
+        except Exception:
+            workers = 4
+        stage = YUQUE_STAGE / time.strftime("%Y%m%d-%H%M%S")
+        try:
+            stage.mkdir(parents=True, exist_ok=True)
+            olds = sorted([p for p in YUQUE_STAGE.iterdir() if p.is_dir()], key=lambda p: p.name)
+            for p in olds[:-4]:
+                shutil.rmtree(p, ignore_errors=True)
+        except Exception as e:
+            return {"error": "无法创建暂存目录：%r" % (e,)}
+        cmd = [sys.executable, "-u", str(YUQUE_PY), url, str(stage), "--workers", str(workers)]
+        if not b.get("images", True):
+            cmd.append("--remote")
+        if b.get("force"):
+            cmd.append("--force")
+        if b.get("all"):
+            cmd.append("--all")
+
+        with self._lock:
+            self.lines = []
+        self.stat = {"done": 0, "total": 0, "ok": 0, "skip": 0, "fail": 0}
+        self.phase = "启动"
+        self.state = "running"
+        self.result = {}
+        self.t0, self.t1 = time.time(), 0.0
+        self._stopping = False
+        self.task = {"url": url, "target": target, "stage": str(stage),
+                     "sync": bool(b.get("sync", True)), "rebuild": bool(b.get("rebuild", True)),
+                     "images": bool(b.get("images", True)), "all": bool(b.get("all")),
+                     "force": bool(b.get("force")), "workers": workers,
+                     "started": time.strftime("%Y-%m-%d %H:%M:%S")}
+        log("语雀同步开始：%s" % url)
+        self.emit("== 语雀同步 ==")
+        self.emit("网址: " + url)
+        self.emit("暂存: " + str(stage))
+        self.emit("命令: yuque_md.py " + " ".join(cmd[3:]))
+        try:
+            self.proc = subprocess.Popen(
+                cmd, cwd=str(ROOT), stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                text=True, encoding="utf-8", errors="replace", bufsize=1,
+                creationflags=CREATIONFLAGS)
+        except Exception as e:
+            self.state = "fail"
+            self.emit("启动失败：%r" % (e,))
+            return {"error": "启动失败：%r" % (e,)}
+        threading.Thread(target=self._reader, args=(self.proc,), daemon=True).start()
+        return {"ok": True, "stage": str(stage), "pid": self.proc.pid}
+
+    def stop(self) -> dict:
+        if not self.running():
+            return {"error": "没有在跑的任务"}
+        self._stopping = True
+        pid = self.proc.pid
+        try:
+            if os.name == "nt":
+                subprocess.run(["taskkill", "/PID", str(pid), "/T", "/F"],
+                               capture_output=True, timeout=20)
+            else:
+                self.proc.terminate()
+        except Exception:
+            try:
+                self.proc.kill()
+            except Exception:
+                pass
+        self.emit("!! 已请求停止（pid %d）" % pid)
+        return {"ok": True}
+
+    def _reader(self, proc) -> None:
+        try:
+            for line in proc.stdout:
+                self.emit(line)
+        except Exception as e:
+            self.emit("读取输出失败：%r" % (e,))
+        code = proc.wait()
+        self.t1 = time.time()
+        if self._stopping:
+            self.state = "stopped"
+        elif code == 0:
+            self.state = "syncing"
+        else:
+            self.state = "fail"
+        rec = {"t": time.strftime("%Y-%m-%d %H:%M:%S"), "url": self.task.get("url", ""),
+               "target": "", "md": 0, "img": 0, "state": self.state,
+               "ok": self.stat["ok"], "skip": self.stat["skip"], "fail": self.stat["fail"],
+               "secs": int(self.t1 - self.t0), "rebuilt": False}
+        if code == 0 and not self._stopping:
+            if self.task.get("sync"):
+                self.state = "syncing"
+                ok, msg, info = self.sync(Path(self.task["stage"]), self.task.get("target", ""))
+                self.result.update({"sync_ok": ok, "sync_msg": msg, **info})
+                if ok:
+                    rec.update({"md": info.get("md", 0), "img": info.get("img", 0),
+                                "target": info.get("dest", "")})
+            if self.task.get("rebuild") and self.result.get("sync_ok", True):
+                self.state = "building"
+                self.emit("[build] 重建站点…")
+                ok2, out2 = self.panel.rebuild()
+                self.emit("[build] " + ("完成" if ok2 else "失败"))
+                if not ok2:
+                    for ln in (out2 or "").splitlines()[-8:]:
+                        self.emit("  " + ln)
+                rec["rebuilt"] = bool(ok2)
+                self.result["rebuilt"] = ok2
+            self.state = "done"
+        self.result["code"] = code
+        self.t1 = time.time()
+        rec["state"] = self.state
+        rec["secs"] = int(self.t1 - self.t0)
+        self.emit("== 结束：%s，用时 %d 秒 ==" % (
+            {"done": "成功", "fail": "失败", "stopped": "已停止"}.get(self.state, self.state),
+            int(self.t1 - self.t0)))
+        try:
+            self._push_hist(rec)
+        except Exception:
+            pass
+        log("语雀同步结束：%s，成功 %d / 失败 %d" % (self.state, self.stat["ok"], self.stat["fail"]))
+
+    # ---- 同步到知识库
+    def sync(self, stage: Path, target: str) -> tuple:
+        if not stage.exists():
+            return False, "暂存目录不存在", {}
+        items = [p for p in stage.iterdir() if p.name != "_未下载清单.md"]
+        if not items:
+            return False, "没有下载到任何文件", {}
+        if len(items) == 1 and items[0].is_dir():
+            src, name = items[0], items[0].name
+        else:
+            src, name = stage, (target or "语雀下载")
+        sub = (target or name).replace("\\", "/").strip("/")
+        dest = (DOCS / sub).resolve()
+        if DOCS.resolve() not in dest.parents and dest != DOCS.resolve():
+            return False, "目标目录越界", {}
+        md = img = 0
+        for root, _dirs, files in os.walk(src):
+            rel = Path(root).relative_to(src)
+            (dest / rel).mkdir(parents=True, exist_ok=True)
+            for f in files:
+                try:
+                    shutil.copy2(Path(root) / f, dest / rel / f)
+                except Exception:
+                    continue
+                low = f.lower()
+                if low.endswith(".md"):
+                    md += 1
+                elif low.endswith((".png", ".jpg", ".jpeg", ".gif", ".svg", ".webp", ".bmp")):
+                    img += 1
+        self.emit("[sync] 已同步 %d 篇 / %d 张图 → docs/%s" % (md, img, sub))
+        # 语雀库根正文是 README.md，站点目录需要 index.md 才有入口页
+        try:
+            readme = dest / "README.md"
+            if readme.is_file():
+                shutil.copyfile(readme, dest / "index.md")
+        except Exception:
+            pass
+        # 图片按「同级 .assets」写，站点按目录 URL 渲染，这里统一目录化避免多一层 404
+        try:
+            nz = normalize_docs(dest)
+            if nz["moved"] or nz["fixed"]:
+                self.emit("[sync] 目录化 %d 篇，图片路径修正 %d 篇" % (nz["moved"], nz["fixed"]))
+        except Exception as e:
+            self.emit("[sync] 目录化失败：%r" % (e,))
+        return True, "已同步到 docs/%s" % sub, {"md": md, "img": img, "dest": sub}
+
+    # ---- 更新下载器
+    def update_vendor(self) -> dict:
+        url = "https://codeload.github.com/%s/zip/refs/heads/main" % YUQUE_REPO
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": "kbpanel"})
+            with urllib.request.urlopen(req, timeout=60) as r:
+                raw = r.read()
+        except Exception as e:
+            return {"error": "下载失败（需要联网）：%r" % (e,)}
+        tmp = DATA / "_vendor.zip"
+        tmp.write_bytes(raw)
+        try:
+            with zipfile.ZipFile(tmp) as z:
+                name = next((n for n in z.namelist() if n.endswith("/yuque_md.py")), "")
+                if not name:
+                    return {"error": "压缩包里没找到 yuque_md.py"}
+                VENDOR.mkdir(parents=True, exist_ok=True)
+                YUQUE_PY.write_bytes(z.read(name))
+        except Exception as e:
+            return {"error": "解包失败：%r" % (e,)}
+        finally:
+            try:
+                tmp.unlink()
+            except Exception:
+                pass
+        log("语雀下载器已更新")
+        return {"ok": True, "vendor": self.vendor_info()}
+
+
+def platform_release() -> str:
+    try:
+        return f"{sys.getwindowsversion().major}.{sys.getwindowsversion().build}"
+    except Exception:
+        return "?"
+
+
+def make_panel_handler(panel: Panel):
+    expected = panel.token_line.encode()
+
+    class Handler(BaseHTTPRequestHandler):
+        server_version = "KBPanel/" + APP_VER
+        protocol_version = "HTTP/1.1"
+
+        # ---- 工具
+        def _auth(self) -> bool:
+            if os.environ.get("KB_DEV_NOAUTH") == "1":
+                return True
+            hdr = self.headers.get("Authorization", "")
+            if hdr.startswith("Basic "):
+                try:
+                    raw = base64.b64decode(hdr[6:]).strip()
+                    if hmac.compare_digest(raw, expected):
+                        return True
+                except Exception:
+                    pass
+            self.send_response(401)
+            self.send_header("WWW-Authenticate", 'Basic realm="kb"')
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return False
+
+        def _json(self, obj, code=200):
+            body = json.dumps(obj, ensure_ascii=False).encode()
+            self.send_response(code)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(body)
+
+        def _body(self) -> dict:
+            n = int(self.headers.get("Content-Length") or 0)
+            if not n:
+                return {}
+            try:
+                return json.loads(self.rfile.read(n).decode("utf-8"))
+            except Exception:
+                return {}
+
+        def _html(self):
+            page = Path(__file__).with_name("panel.html")
+            body = page.read_bytes() if page.exists() else b"<h1>panel.html missing</h1>"
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(body)
+
+        def log_message(self, fmt, *args):
+            pass
+
+        # ---- 路由
+        def do_GET(self):
+            u = urllib.parse.urlparse(self.path)
+            q = urllib.parse.parse_qs(u.query)
+            if u.path in ("/", "/index.html"):
+                return self._html()
+            if not self._auth():
+                return
+            try:
+                if u.path == "/api/status":
+                    return self._json(panel.status())
+                if u.path == "/api/history":
+                    now = int(time.time())
+                    frm = int(q.get("from", [now - 21600])[0])
+                    to = int(q.get("to", [now])[0])
+                    mx = min(2000, int(q.get("max", [600])[0]))
+                    return self._json({"points": panel.hist.range(frm, to, mx)})
+                if u.path == "/api/settings":
+                    return self._json(panel.cfg)
+                if u.path == "/api/docs":
+                    return self._json({"tree": doc_tree()})
+                if u.path == "/api/doc":
+                    p = q.get("path", [""])[0]
+                    return self._json(read_doc(p))
+                if u.path == "/api/logs":
+                    n = min(2000, int(q.get("lines", [200])[0]))
+                    return self._json({"lines": tail(LOG, n)})
+                if u.path == "/api/info":
+                    body = panel.info_text().encode("utf-8-sig")
+                    self.send_response(200)
+                    self.send_header("Content-Type", "text/plain; charset=utf-8")
+                    self.send_header("Content-Length", str(len(body)))
+                    self.send_header("Cache-Control", "no-store")
+                    self.end_headers()
+                    self.wfile.write(body)
+                    return None
+                if u.path == "/api/yuque":
+                    return self._json(panel.yuque.snapshot(int(q.get("offset", [0])[0])))
+                if u.path == "/api/share":
+                    return self._json(panel.smb_info())
+                if u.path == "/api/tags":
+                    return self._json(scan_tags())
+                if u.path == "/api/backup":
+                    return self._json({
+                        "items": backup_local_list(),
+                        "conf": {
+                            "repo": panel.cfg.get("backup_repo", ""),
+                            "branch": panel.cfg.get("backup_branch", "main"),
+                            "path": panel.cfg.get("backup_path", "backups"),
+                            "has_token": bool(panel.cfg.get("backup_token")),
+                            "with_site": bool(panel.cfg.get("backup_with_site")),
+                        },
+                    })
+                if u.path == "/api/me":
+                    return self._json({"user": panel.token_line.split(":", 1)[0], "ver": APP_VER,
+                                       "root": str(ROOT)})
+                return self._json({"error": "not found"}, 404)
+            except Exception as e:
+                log("GET %s 失败 %r" % (u.path, e))
+                return self._json({"error": str(e)}, 500)
+
+        def do_POST(self):
+            u = urllib.parse.urlparse(self.path)
+            if not self._auth():
+                return
+            b = self._body()
+            try:
+                if u.path == "/api/settings":
+                    return self._json(api_save_settings(panel, b))
+                if u.path == "/api/doc":
+                    return self._json(save_doc(b))
+                if u.path == "/api/me/password":
+                    return self._json(api_password(panel, b))
+                if u.path == "/api/action":
+                    return self._json(api_action(panel, b))
+                if u.path == "/api/tags":
+                    return self._json(set_doc_tags(b.get("rel", ""), b.get("tags") or []))
+                if u.path == "/api/backup":
+                    return self._json(api_backup(panel, b))
+                if u.path == "/api/yuque/start":
+                    return self._json(panel.yuque.start(b))
+                if u.path == "/api/yuque/stop":
+                    return self._json(panel.yuque.stop())
+                if u.path == "/api/yuque/update":
+                    return self._json(panel.yuque.update_vendor())
+                return self._json({"error": "not found"}, 404)
+            except Exception as e:
+                log("POST %s 失败 %r" % (u.path, e))
+                return self._json({"error": str(e)}, 500)
+
+        def do_DELETE(self):
+            u = urllib.parse.urlparse(self.path)
+            if not self._auth():
+                return
+            q = urllib.parse.parse_qs(u.query)
+            if u.path == "/api/doc":
+                return self._json(delete_doc(q.get("path", [""])[0]))
+            return self._json({"error": "not found"}, 404)
+
+    return Handler
+
+
+# ---------------------------------------------------------------- 文档 CRUD
+def normalize_docs(root: Path) -> dict:
+    """把「X.md + X.assets/」整理成「X/index.md + X/assets/」。
+
+    mkdocs 默认把 X.md 渲染成 /X/ 目录页，而图片按文件系统同级写成相对路径，
+    浏览器会多请求一层导致 404；目录化后相对路径刚好对得上。
+    """
+    moved = fixed = 0
+    if not root.is_dir():
+        return {"moved": 0, "fixed": 0}
+    for md in sorted(root.rglob("*.md")):
+        if md.name.lower() == "index.md":
+            continue
+        stem = md.stem
+        parent = md.parent
+        assets = None
+        try:
+            for p in parent.iterdir():
+                if p.is_dir() and p.name.lower() == (stem + ".assets").lower():
+                    assets = p
+                    break
+        except OSError:
+            pass
+        is_readme = md.name.lower() == "readme.md"
+        if is_readme or parent.name.lower() == stem.lower():
+            tgt_dir, tgt_md = parent, parent / "index.md"
+        else:
+            tgt_dir, tgt_md = parent / stem, parent / stem / "index.md"
+        try:
+            tgt_dir.mkdir(parents=True, exist_ok=True)
+            if assets is not None:
+                dst = tgt_dir / "assets"
+                if dst.exists():
+                    for f in list(assets.iterdir()):
+                        if f.is_file():
+                            shutil.move(str(f), str(dst / f.name))
+                    try:
+                        assets.rmdir()
+                    except OSError:
+                        pass
+                else:
+                    shutil.move(str(assets), str(dst))
+            txt = md.read_text(encoding="utf-8", errors="ignore")
+            new = txt
+            for pre in (stem + ".assets/", "./" + stem + ".assets/"):
+                new = new.replace("(" + pre, "(assets/")
+            new = new.replace('src="' + stem + '.assets/', 'src="assets/')
+            if new != txt:
+                md.write_text(new, encoding="utf-8")
+                fixed += 1
+            if tgt_md.exists() and tgt_md != md:
+                if is_readme:
+                    tgt_md.unlink()
+                else:
+                    continue
+            if md != tgt_md:
+                shutil.move(str(md), str(tgt_md))
+                moved += 1
+        except Exception:
+            continue
+    return {"moved": moved, "fixed": fixed}
+
+
+# ---------------------------------------------------------------- 标签
+FRONT_RE = re.compile(r"\A---\s*\r?\n(.*?)\r?\n---\s*\r?\n", re.S)
+
+
+def _fm_split(text: str):
+    m = FRONT_RE.match(text)
+    if not m:
+        return [], text
+    return m.group(1).splitlines(), text[m.end():]
+
+
+def _fm_tags(lines) -> list:
+    tags, cap = [], False
+    for ln in lines:
+        s = ln.strip()
+        if re.match(r"^tags\s*:", s):
+            rest = s.split(":", 1)[1].strip()
+            if rest.startswith("["):
+                tags += [x.strip().strip("\"'") for x in rest.strip("[]").split(",") if x.strip()]
+            elif rest:
+                tags.append(rest.strip("\"'"))
+            else:
+                cap = True
+            continue
+        if cap:
+            if s.startswith("- "):
+                tags.append(s[2:].strip().strip("\"'"))
+                continue
+            if not s:
+                continue
+            cap = False
+    return [t for t in tags if t]
+
+
+def scan_tags() -> dict:
+    docs = {}
+    for p in DOCS.rglob("*.md"):
+        try:
+            text = p.read_text(encoding="utf-8", errors="ignore")
+        except OSError:
+            continue
+        lines, _ = _fm_split(text)
+        docs[p.relative_to(DOCS).as_posix()] = _fm_tags(lines)
+    counts = {}
+    for ts in docs.values():
+        for t in ts:
+            counts[t] = counts.get(t, 0) + 1
+    return {
+        "docs": docs,
+        "tags": sorted([{"name": k, "count": v} for k, v in counts.items()],
+                       key=lambda x: (-x["count"], x["name"])),
+        "total": len(docs),
+        "tagged": sum(1 for v in docs.values() if v),
+    }
+
+
+def set_doc_tags(rel: str, tags) -> dict:
+    p = safe_path(rel)
+    if not p.is_file():
+        return {"error": "文档不存在"}
+    text = p.read_text(encoding="utf-8", errors="ignore")
+    lines, body = _fm_split(text)
+    keep, drop = [], False
+    for ln in lines:
+        s = ln.strip()
+        if re.match(r"^tags\s*:", s):
+            drop = True
+            continue
+        if drop:
+            if s.startswith("- ") or not s:
+                continue
+            drop = False
+        keep.append(ln)
+    tags = [str(t).strip() for t in (tags or []) if str(t).strip()]
+    if tags:
+        keep.append("tags: [%s]" % ", ".join(tags))
+    fm = "\n".join(keep).strip()
+    new = (("---\n%s\n---\n\n" % fm) if fm else "") + body.lstrip("\n")
+    p.write_text(new, encoding="utf-8")
+    return {"ok": True, "rel": rel, "tags": tags}
+
+
+# ---------------------------------------------------------------- 备份
+BACKUP_DIR = ROOT / "backups"
+SITE_DIR = ROOT / "site"
+
+
+def backup_local_list() -> list:
+    if not BACKUP_DIR.is_dir():
+        return []
+    out = []
+    for p in sorted(BACKUP_DIR.glob("*.zip"), reverse=True):
+        try:
+            st = p.stat()
+        except OSError:
+            continue
+        out.append({"name": p.name, "size": st.st_size, "at": int(st.st_mtime)})
+    return out
+
+
+def make_backup(with_site: bool = False) -> dict:
+    BACKUP_DIR.mkdir(parents=True, exist_ok=True)
+    name = "kb-backup-%s.zip" % time.strftime("%Y%m%d-%H%M%S")
+    out = BACKUP_DIR / name
+    n = 0
+    with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
+        for p in DOCS.rglob("*"):
+            if p.is_file():
+                z.write(p, "docs/" + p.relative_to(DOCS).as_posix())
+                n += 1
+        cfg_file = ROOT / "mkdocs.yml"
+        if cfg_file.is_file():
+            z.write(cfg_file, "mkdocs.yml")
+            n += 1
+        for d in ("overrides", "hooks"):
+            base = ROOT / d
+            if base.is_dir():
+                for p in base.rglob("*"):
+                    if p.is_file() and "__pycache__" not in p.parts:
+                        z.write(p, d + "/" + p.relative_to(base).as_posix())
+                        n += 1
+        if with_site and SITE_DIR.is_dir():
+            for p in SITE_DIR.rglob("*"):
+                if p.is_file():
+                    z.write(p, "site/" + p.relative_to(SITE_DIR).as_posix())
+                    n += 1
+    return {"name": name, "path": str(out), "size": out.stat().st_size, "files": n}
+
+
+def restore_backup(name: str) -> dict:
+    p = BACKUP_DIR / os.path.basename(name)
+    if not p.is_file():
+        return {"error": "备份不存在：%s" % name}
+    tmp = DATA / "_restore"
+    if tmp.exists():
+        shutil.rmtree(tmp, ignore_errors=True)
+    tmp.mkdir(parents=True, exist_ok=True)
+    try:
+        with zipfile.ZipFile(p) as z:
+            z.extractall(tmp)
+        src = tmp / "docs"
+        if not src.is_dir():
+            return {"error": "备份里没有 docs 目录"}
+        stamp = time.strftime("%Y%m%d-%H%M%S")
+        if DOCS.exists():
+            keep = DATA / "_deleted" / ("docs_before_restore_" + stamp)
+            keep.parent.mkdir(parents=True, exist_ok=True)
+            shutil.move(str(DOCS), str(keep))
+        shutil.copytree(src, DOCS)
+        f = tmp / "mkdocs.yml"
+        if f.is_file():
+            shutil.copy2(f, ROOT / "mkdocs.yml")
+        for d in ("overrides", "hooks"):
+            s = tmp / d
+            if s.is_dir():
+                shutil.copytree(s, ROOT / d, dirs_exist_ok=True)
+        n = sum(1 for x in DOCS.rglob("*") if x.is_file())
+        return {"ok": True, "files": n, "from": name}
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+def gh_headers(token: str) -> dict:
+    return {
+        "Authorization": "Bearer " + token,
+        "Accept": "application/vnd.github+json",
+        "User-Agent": "kbpanel",
+        "X-GitHub-Api-Version": "2022-11-28",
+    }
+
+
+def gh_put_file(repo: str, token: str, path: str, data: bytes, message: str, branch: str) -> dict:
+    """把文件写到仓库指定路径（已存在则更新）。走 Contents API，不依赖 git。"""
+    api = "https://api.github.com/repos/%s/contents/%s" % (repo, urllib.parse.quote(path))
+    hdr = gh_headers(token)
+    sha = None
+    try:
+        url = api + "?ref=" + urllib.parse.quote(branch or "main")
+        with urllib.request.urlopen(urllib.request.Request(url, headers=hdr), timeout=40) as r:
+            sha = json.loads(r.read().decode("utf-8")).get("sha")
+    except Exception:
+        sha = None
+    payload = {"message": message, "content": base64.b64encode(data).decode()}
+    if branch:
+        payload["branch"] = branch
+    if sha:
+        payload["sha"] = sha
+    req = urllib.request.Request(api, data=json.dumps(payload).encode("utf-8"),
+                                 headers=dict(hdr, **{"Content-Type": "application/json"}), method="PUT")
+    with urllib.request.urlopen(req, timeout=600) as r:
+        return json.loads(r.read().decode("utf-8"))
+
+
+def gh_list_dir(repo: str, token: str, path: str, branch: str) -> list:
+    api = "https://api.github.com/repos/%s/contents/%s?ref=%s" % (
+        repo, urllib.parse.quote(path), urllib.parse.quote(branch or "main"))
+    with urllib.request.urlopen(urllib.request.Request(api, headers=gh_headers(token)), timeout=60) as r:
+        data = json.loads(r.read().decode("utf-8"))
+    if not isinstance(data, list):
+        return []
+    return [{"name": it.get("name", ""), "size": it.get("size", 0), "sha": it.get("sha", "")}
+            for it in data if it.get("type") == "file"]
+
+
+def gh_get_file(repo: str, token: str, path: str, branch: str) -> bytes:
+    api = "https://api.github.com/repos/%s/contents/%s?ref=%s" % (
+        repo, urllib.parse.quote(path), urllib.parse.quote(branch or "main"))
+    hdr = gh_headers(token) if token else {"User-Agent": "kbpanel"}
+    with urllib.request.urlopen(urllib.request.Request(api, headers=hdr), timeout=60) as r:
+        meta = json.loads(r.read().decode("utf-8"))
+    url = meta.get("download_url")
+    if not url:
+        raise RuntimeError("仓库没有返回 download_url")
+    with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "kbpanel"}), timeout=600) as r:
+        return r.read()
+
+
+def backup_push(panel) -> dict:
+    repo = (panel.cfg.get("backup_repo") or "").strip()
+    token = (panel.cfg.get("backup_token") or "").strip()
+    branch = (panel.cfg.get("backup_branch") or "main").strip()
+    sub = (panel.cfg.get("backup_path") or "backups").strip().strip("/")
+    if not repo or "/" not in repo:
+        return {"error": "请先在备份页填写仓库，格式 owner/repo"}
+    if not token:
+        return {"error": "缺少 GitHub Token：在备份页填入有 repo 权限的 token（只需一次）"}
+    info = make_backup(bool(panel.cfg.get("backup_with_site")))
+    data = Path(info["path"]).read_bytes()
+    remote = "%s/%s" % (sub, info["name"])
+    try:
+        res = gh_put_file(repo, token, remote, data, "backup: %s" % info["name"], branch)
+    except Exception as e:
+        return {"error": "上传失败：%r" % (e,), "local": info}
+    log("备份已上传 %s -> %s/%s (%d KB)" % (info["name"], repo, remote, len(data) // 1024))
+    return {"ok": True, "local": info, "remote": remote,
+            "url": (res.get("content") or {}).get("html_url", "")}
+
+
+def backup_remote_list(panel) -> dict:
+    repo = (panel.cfg.get("backup_repo") or "").strip()
+    token = (panel.cfg.get("backup_token") or "").strip()
+    branch = (panel.cfg.get("backup_branch") or "main").strip()
+    sub = (panel.cfg.get("backup_path") or "backups").strip().strip("/")
+    if not repo or not token:
+        return {"error": "需要先填仓库和 token", "items": []}
+    try:
+        items = gh_list_dir(repo, token, sub, branch)
+    except Exception as e:
+        return {"error": "读取失败：%r" % (e,), "items": []}
+    items.sort(key=lambda x: x["name"], reverse=True)
+    return {"items": items}
+
+
+def safe_path(rel: str) -> Path:
+    rel = (rel or "").replace("\\", "/").lstrip("/")
+    if ".." in rel.split("/"):
+        raise ValueError("路径非法")
+    p = (DOCS / rel).resolve()
+    if DOCS.resolve() not in p.parents and p != DOCS.resolve():
+        raise ValueError("越界")
+    return p
+
+
+def doc_tree() -> list:
+    out = []
+
+    def walk(d: Path, prefix: str):
+        try:
+            items = sorted(d.iterdir(), key=lambda x: (x.is_file(), x.name.lower()))
+        except OSError:
+            return
+        for it in items:
+            if it.name.startswith("."):
+                continue
+            rel = (prefix + "/" + it.name).lstrip("/")
+            if it.is_dir():
+                out.append({"type": "dir", "path": rel, "name": it.name})
+                walk(it, rel)
+            elif it.suffix.lower() == ".md":
+                out.append({"type": "file", "path": rel, "name": it.name,
+                            "size": it.stat().st_size})
+
+    if DOCS.exists():
+        walk(DOCS, "")
+    return out
+
+
+def read_doc(rel: str) -> dict:
+    p = safe_path(rel)
+    if not p.is_file():
+        return {"error": "文件不存在"}
+    return {"path": rel, "content": p.read_text(encoding="utf-8", errors="replace")}
+
+
+def save_doc(b: dict) -> dict:
+    rel = b.get("path", "")
+    p = safe_path(rel)
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(b.get("content", ""), encoding="utf-8")
+    log("保存文档 %s" % rel)
+    return {"ok": True, "path": rel}
+
+
+def delete_doc(rel: str) -> dict:
+    p = safe_path(rel)
+    if not p.exists():
+        return {"error": "文件不存在"}
+    trash = DATA / "_deleted" / time.strftime("%Y%m%d-%H%M%S")
+    trash.mkdir(parents=True, exist_ok=True)
+    shutil.move(str(p), str(trash / p.name))
+    log("删除文档 %s -> 回收站" % rel)
+    return {"ok": True, "trash": str(trash)}
+
+
+def tail(path: Path, n: int) -> list:
+    if not path.exists():
+        return []
+    try:
+        with open(path, "r", encoding="utf-8", errors="replace") as f:
+            return f.readlines()[-n:]
+    except OSError:
+        return []
+
+
+# ---------------------------------------------------------------- 设置/动作
+def clean_custom(items) -> list:
+    keys = {"b", "i", "x", "d", "s", "u", "c", "m"}
+    out = []
+    for it in (items or [])[:4]:
+        if not isinstance(it, dict):
+            continue
+        key = str(it.get("key", ""))
+        if key not in keys:
+            continue
+        try:
+            div = int(it.get("div", 1))
+        except Exception:
+            div = 1
+        if div not in (1, 1048576, 1073741824):
+            div = 1
+        try:
+            dec = max(0, min(3, int(it.get("dec", 2))))
+        except Exception:
+            dec = 2
+        out.append({"label": str(it.get("label", key))[:16] or key, "key": key,
+                    "unit": str(it.get("unit", ""))[:8], "div": div, "dec": dec})
+    return out
+
+
+def api_save_settings(panel: Panel, b: dict) -> dict:
+    cfg = dict(panel.cfg)
+    for k in ("range", "autopush_interval", "site_port", "admin_port"):
+        if k in b:
+            try:
+                cfg[k] = int(b[k])
+            except Exception:
+                pass
+    for k in ("autopush", "smb_enabled"):
+        if k in b:
+            cfg[k] = bool(b[k])
+    if "smb_name" in b and re.fullmatch(r"[A-Za-z0-9_\-]{1,32}", str(b["smb_name"])):
+        cfg["smb_name"] = b["smb_name"]
+    if "custom" in b:
+        cfg["custom"] = clean_custom(b["custom"])
+    cfg_save(cfg)
+    panel.cfg = cfg
+    panel.write_info()
+    if b.get("apply_smb"):
+        ok, msg = panel.smb_apply(bool(cfg.get("smb_enabled")))
+        return {"ok": True, "cfg": cfg, "smb": {"ok": ok, "msg": msg}}
+    return {"ok": True, "cfg": cfg}
+
+
+def api_password(panel: Panel, b: dict) -> dict:
+    old = str(b.get("old", ""))
+    new = str(b.get("new", "")).strip()
+    user, pw = panel.token_line.split(":", 1)
+    if old != pw:
+        return {"error": "原密码不对"}
+    if len(new) < 8:
+        return {"error": "新密码至少 8 位"}
+    panel.token_line = user + ":" + new
+    TOKEN.write_text(panel.token_line, encoding="utf-8")
+    panel.write_info()
+    log("管理员密码已修改")
+    return {"ok": True}
+
+
+def api_backup(panel: Panel, b: dict) -> dict:
+    act = b.get("act", "")
+    if act == "conf":
+        for src, dst in (("repo", "backup_repo"), ("branch", "backup_branch"), ("path", "backup_path")):
+            if src in b:
+                panel.cfg[dst] = str(b.get(src) or "").strip()
+        if b.get("token"):
+            panel.cfg["backup_token"] = str(b["token"]).strip()
+        if b.get("clear_token"):
+            panel.cfg["backup_token"] = ""
+        if "with_site" in b:
+            panel.cfg["backup_with_site"] = bool(b["with_site"])
+        cfg_save(panel.cfg)
+        return {"ok": True}
+    if act == "local":
+        info = make_backup(bool(b.get("with_site", panel.cfg.get("backup_with_site"))))
+        log("本地备份 %s（%.1f MB，%d 个文件）" % (info["name"], info["size"] / 1048576.0, info["files"]))
+        return {"ok": True, "info": info}
+    if act == "push":
+        return backup_push(panel)
+    if act == "list":
+        return backup_remote_list(panel)
+    if act == "restore":
+        r = restore_backup(b.get("name", ""))
+        if r.get("ok"):
+            ok, out = panel.rebuild()
+            r["rebuilt"] = ok
+            r["build"] = "" if ok else out[-500:]
+            log("已从 %s 恢复，重建%s" % (b.get("name", ""), "成功" if ok else "失败"))
+        return r
+    if act == "pull":
+        name = os.path.basename(str(b.get("name") or ""))
+        repo = (panel.cfg.get("backup_repo") or "").strip()
+        token = (panel.cfg.get("backup_token") or "").strip()
+        branch = (panel.cfg.get("backup_branch") or "main").strip()
+        sub = (panel.cfg.get("backup_path") or "backups").strip().strip("/")
+        if not name or not repo:
+            return {"error": "缺少仓库或文件名"}
+        try:
+            data = gh_get_file(repo, token, "%s/%s" % (sub, name), branch)
+        except Exception as e:
+            return {"error": "下载失败：%r" % (e,)}
+        BACKUP_DIR.mkdir(parents=True, exist_ok=True)
+        (BACKUP_DIR / name).write_bytes(data)
+        r = restore_backup(name)
+        if r.get("ok"):
+            ok, out = panel.rebuild()
+            r["rebuilt"] = ok
+            r["build"] = "" if ok else out[-500:]
+            log("已从远程 %s 拉取恢复，重建%s" % (name, "成功" if ok else "失败"))
+        return r
+    if act == "delete":
+        p = BACKUP_DIR / os.path.basename(b.get("name", ""))
+        if p.is_file():
+            p.unlink()
+        return {"ok": True}
+    return {"error": "未知动作"}
+
+
+def api_action(panel: Panel, b: dict) -> dict:
+    act = b.get("act", "")
+    if act == "rebuild":
+        ok, out = panel.rebuild()
+        return {"ok": ok, "out": out}
+    if act == "autopush":
+        ok, out = panel.git_publish(True)
+        return {"ok": ok, "out": out}
+    if act == "smb_on":
+        panel.cfg["smb_enabled"] = True
+        cfg_save(panel.cfg)
+        ok, msg = panel.smb_apply(True)
+        return {"ok": ok, "out": msg}
+    if act == "smb_off":
+        panel.cfg["smb_enabled"] = False
+        cfg_save(panel.cfg)
+        ok, msg = panel.smb_apply(False)
+        return {"ok": ok, "out": msg}
+    if act == "smb_repair":
+        panel.cfg["smb_enabled"] = True
+        cfg_save(panel.cfg)
+        ok, msg = panel.smb_apply(True)
+        return {"ok": ok, "out": msg, "share": panel.smb_info()}
+    if act == "smb_shortcut":
+        ok, msg = panel.smb_shortcuts()
+        return {"ok": ok, "out": msg}
+    if act == "share_client":
+        ok, msg = panel.open_client()
+        return {"ok": ok, "out": msg}
+    if act == "fix_assets":
+        # 只处理外部导入的目录：库里其它文档可能被 .pages / mkdocs.yml 的 nav 按文件名引用，
+        # 整体目录化会让 nav 找不到文件，构建直接失败。
+        sub = (b.get("sub") or "语雀下载").replace("\\", "/").strip("/")
+        try:
+            target = safe_path(sub)
+        except Exception as e:
+            return {"error": "目录非法：%r" % (e,)}
+        if not target.is_dir():
+            return {"error": "目录不存在：docs/%s" % sub}
+        nz = normalize_docs(target)
+        log("图片路径修复（docs/%s）：目录化 %d 篇，改写 %d 篇" % (sub, nz["moved"], nz["fixed"]))
+        msg = "docs/%s 目录化 %d 篇，图片路径修正 %d 篇" % (sub, nz["moved"], nz["fixed"])
+        if b.get("rebuild", True):
+            ok, out = panel.rebuild()
+            msg += "；" + ("已重建站点" if ok else "重建失败：" + out[-400:])
+        return {"ok": True, "out": msg, "stat": nz}
+    if act in ("site", "admin", "docs", "data", "local", "stage"):
+        url = {"site": "http://127.0.0.1:%d/" % panel.cfg["site_port"],
+               "admin": "http://127.0.0.1:%d/" % panel.cfg["admin_port"],
+               "docs": str(DOCS), "data": str(DATA),
+               "stage": str(YUQUE_STAGE),
+               "local": "\\\\%s\\%s" % (local_ip(), panel.cfg.get("smb_name", "KB"))}[act]
+        if act in ("site", "admin"):
+            webbrowser.open(url)
+        else:
+            if act == "stage":
+                YUQUE_STAGE.mkdir(parents=True, exist_ok=True)
+            if hasattr(os, "startfile"):
+                os.startfile(url)
+        return {"ok": True, "out": url}
+    return {"error": "未知动作"}
+
+
+# ---------------------------------------------------------------- 托盘
+def make_icon():
+    from PIL import Image, ImageDraw
+    img = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    d.rounded_rectangle((4, 6, 60, 58), radius=12, fill=(35, 42, 54, 255))
+    d.rounded_rectangle((12, 14, 52, 50), radius=4, fill=(92, 158, 255, 40), outline=(92, 158, 255, 255), width=2)
+    d.line((20, 24, 44, 24), fill=(230, 236, 245, 255), width=3)
+    d.line((20, 33, 44, 33), fill=(230, 236, 245, 200), width=3)
+    d.line((20, 42, 34, 42), fill=(230, 236, 245, 160), width=3)
+    return img
+
+
+def run_tray(panel: Panel, stop: threading.Event):
+    import pystray
+    from pystray import Menu, MenuItem as Item
+
+    def open_site(icon=None, item=None):
+        webbrowser.open("http://127.0.0.1:%d/" % panel.cfg["site_port"])
+
+    def open_admin(icon=None, item=None):
+        webbrowser.open("http://127.0.0.1:%d/" % panel.cfg["admin_port"])
+
+    def open_docs(icon=None, item=None):
+        os.startfile(str(DOCS))
+
+    def open_data(icon=None, item=None):
+        os.startfile(str(DATA))
+
+    def do_rebuild(icon=None, item=None):
+        ok, out = panel.rebuild()
+        log("手动重建 %s" % ("OK" if ok else "FAIL"))
+        notify("重建完成" if ok else "重建失败", out[-200:] or "无输出")
+
+    def do_push(icon=None, item=None):
+        ok, out = panel.git_publish(True)
+        notify("已发布" if ok else "发布失败", out[-200:])
+
+    def toggle_autopush(icon, item):
+        panel.cfg["autopush"] = not panel.cfg["autopush"]
+        cfg_save(panel.cfg)
+        log("自动发布=%s" % panel.cfg["autopush"])
+
+    def toggle_smb(icon, item):
+        if panel.cfg.get("smb_enabled"):
+            ok, msg = panel.smb_apply(False)
+            if ok:
+                panel.cfg["smb_enabled"] = False
+        else:
+            ok, msg = panel.smb_apply(True)
+            if ok:
+                panel.cfg["smb_enabled"] = True
+        cfg_save(panel.cfg)
+        notify("SMB 共享" + ("已开启" if panel.cfg["smb_enabled"] else "已关闭"), msg)
+
+    def toggle_startup(icon, item):
+        ok, msg = set_autostart(not is_autostart())
+        notify("开机自启" + ("已开启" if is_autostart() else "已关闭"), msg)
+
+    def open_log(icon=None, item=None):
+        os.startfile(str(LOG)) if LOG.exists() else notify("暂无日志", "")
+
+    def about(icon=None, item=None):
+        notify(APP_NAME, "版本 %s\n站点 :%d\n面板 :%d\n数据 %s" %
+               (APP_VER, panel.cfg["site_port"], panel.cfg["admin_port"], DATA))
+
+    def notify(title, msg):
+        try:
+            icon.notify(msg, title)
+        except Exception:
+            pass
+
+    def quit_app(icon, item):
+        stop.set()
+        icon.stop()
+
+    menu = Menu(
+        Item("打开知识库站点", open_site, default=True),
+        Item("打开管理面板", open_admin),
+        Menu.SEPARATOR,
+        Item("文档目录", open_docs),
+        Item("数据目录", open_data),
+        Menu.SEPARATOR,
+        Item("重建站点", do_rebuild),
+        Item("立即发布到 GitHub", do_push),
+        Item("自动发布（5 分钟）", toggle_autopush, checked=lambda i: bool(panel.cfg.get("autopush"))),
+        Item("SMB 共享", toggle_smb, checked=lambda i: bool(panel.cfg.get("smb_enabled"))),
+        Item("共享连接向导", lambda i, it: panel.open_client()),
+        Menu.SEPARATOR,
+        Item("开机自启", toggle_startup, checked=lambda i: is_autostart()),
+        Item("查看日志", open_log),
+        Item("关于", about),
+        Menu.SEPARATOR,
+        Item("退出", quit_app),
+    )
+    icon = pystray.Icon("kbpanel", make_icon(), APP_NAME, menu)
+    icon.run()
+
+
+# ---------------------------------------------------------------- 自启
+RUN_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
+
+
+def is_autostart() -> bool:
+    try:
+        import winreg
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, RUN_KEY) as k:
+            v, _ = winreg.QueryValueEx(k, "KBPanel")
+            return bool(v)
+    except Exception:
+        return False
+
+
+def set_autostart(on: bool) -> tuple[bool, str]:
+    try:
+        import winreg
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, RUN_KEY, 0, winreg.KEY_SET_VALUE) as k:
+            if on:
+                exe = Path(sys.executable)
+                pyw = exe.with_name("pythonw.exe")
+                target = str(pyw if pyw.exists() else exe)
+                cmd = '"%s" "%s"' % (target, Path(__file__).resolve())
+                winreg.SetValueEx(k, "KBPanel", 0, winreg.REG_SZ, cmd)
+            else:
+                try:
+                    winreg.DeleteValue(k, "KBPanel")
+                except FileNotFoundError:
+                    pass
+        return True, "已更新注册表启动项"
+    except Exception as e:
+        return False, repr(e)
+
+
+# ---------------------------------------------------------------- 启动
+def main() -> int:
+    DATA.mkdir(parents=True, exist_ok=True)
+    DOCS.mkdir(parents=True, exist_ok=True)
+    panel = Panel()
+    no_tray = "--no-tray" in sys.argv or os.environ.get("KB_NO_TRAY") == "1"
+
+    # 站点
+    srv = start_static(int(panel.cfg["site_port"]), SITE if SITE.exists() else DOCS)
+    panel.site_ok = srv is not None
+    if srv:
+        panel.cfg["site_port"] = srv.server_address[1]
+
+    # 面板
+    admin = None
+    for p in range(int(panel.cfg["admin_port"]), int(panel.cfg["admin_port"]) + 10):
+        try:
+            admin = ThreadingHTTPServer((panel.cfg.get("host", "127.0.0.1"), p), make_panel_handler(panel))
+            panel.cfg["admin_port"] = p
+            break
+        except OSError:
+            log("面板端口 %d 被占用" % p)
+    if admin is None:
+        log("面板无法启动，可能已有实例在运行")
+        if not no_tray:
+            ctypes.windll.user32.MessageBoxW(None, "管理面板端口被占用，可能已经有一个控制台在运行。", APP_NAME, 0x40)
+        return 2
+    threading.Thread(target=admin.serve_forever, daemon=True).start()
+    log("面板已启动 http://127.0.0.1:%d" % panel.cfg["admin_port"])
+    panel.write_info()
+
+    threading.Thread(target=panel.sampler, daemon=True).start()
+    threading.Thread(target=panel.autopush_loop, daemon=True).start()
+    # SMB 默认开启：共享丢了就自动补一次（非管理员会失败，面板里再点修复）
+    if panel.cfg.get("smb_enabled") and os.name == "nt":
+        threading.Thread(target=panel.smb_ensure, daemon=True).start()
+    panel.sample_once()
+
+    token = panel.token_line
+    log("账号：%s" % token)
+
+    stop = threading.Event()
+    if no_tray:
+        print(f"站点 http://127.0.0.1:{panel.cfg['site_port']}/")
+        print(f"面板 http://127.0.0.1:{panel.cfg['admin_port']}/  账号 {token}")
+        try:
+            while not stop.is_set():
+                time.sleep(1)
+        except KeyboardInterrupt:
+            pass
+    else:
+        try:
+            run_tray(panel, stop)
+        except Exception as e:
+            log("托盘启动失败：%r，改用无界面模式" % (e,))
+            ctypes.windll.user32.MessageBoxW(
+                None, "托盘启动失败：%s\n\n可以用浏览器打开 http://127.0.0.1:%d/ 继续使用。"
+                % (e, panel.cfg["admin_port"]), APP_NAME, 0x40)
+            while not stop.is_set():
+                time.sleep(1)
+    try:
+        admin.shutdown()
+    except Exception:
+        pass
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

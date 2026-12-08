@@ -1,0 +1,5 @@
+pystray==0.19.5
+Pillow>=10.0
+mkdocs-material>=9.5
+mkdocs-awesome-pages-plugin>=2.9
+beautifulsoup4>=4.12

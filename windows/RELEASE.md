@@ -1,0 +1,132 @@
+# 发布说明
+
+## v1.5.2 · 语雀图片修复 + 标签 + GitHub 备份
+
+### 修复
+
+- **中文目录下的图片和附件全部打不开**：静态服务器拿未解码的 `self.path` 去拼文件系统路径，`%E8%AF%AD…` 这类中文目录永远判为不存在，于是把请求改写成 `/index.html`，表现为「图片返回 200，但内容是 HTML」。改为先 `unquote` 再判存在，找不到时回 404 页面。
+- **Markdown 里的相对图片路径少一层**：`X.md` 被渲染成 `/X/`，正文写 `X.assets/a.png` 会多请求一层目录。新增 mkdocs hook `hooks/assets_path.py`，构建时把 `X.assets/` 抬成 `../X.assets/`。
+- **语雀单篇下载没有目录化**：`X.md` + `X.assets/` 现在会自动整理成 `X/index.md` + `X/assets/`，正文引用同步改写。只作用于语雀导入目录，不动手写的文档树。
+- **面板内 `mkdocs build` 偶发卡死**：改用输出重定向到 `data\_build.log` 再读取，无控制台进程里不再挂住；异常也会返回可读错误而不是断开连接。
+
+### 新增
+
+- **标签页**：读全库 front-matter `tags`，左侧标签云（带篇数，点一下筛选），右侧文档列表逐篇显示标签并「改标签」。写入时保留 front-matter 其余字段，没有 front-matter 就新建；`GET/POST /api/tags`。
+- **备份页**：
+  - **备份到 GitHub**：填 `owner/repo`、分支、目录（默认 `backups`）和 token，把 `docs`、`mkdocs.yml`、`overrides`、`hooks` 打成一个 zip 用 Contents API 传上去，**不用装 Git**。可选「连 `site` 产物一起打包」。
+  - **远程备份**：列出仓库备份目录里的 zip，一键「拉取并恢复」。
+  - **本地备份**：列表、立即打包、恢复、删除，产物在安装目录 `backups\`。
+  - **恢复流程**：现有 `docs` 先整体挪到 `data\_deleted\docs_before_restore_时间戳`，再解压覆盖，最后自动重建站点。
+- **语雀下载补一个「修资源路径」动作**：`fix_assets`，把指定子目录（默认 `语雀下载`）的历史文档重新目录化并改写引用，用于修老数据。
+
+### 校验
+
+- 空目录 `D:\kb3` 全链路实测：`/api/tags` 返回 106 篇 / 63 个标签；`POST /api/tags` 写入 `["测试标签","opencode"]` 后立刻可读，还原为空同样成功；本地备份产出 `kb-backup-20261208-111551.zip`（24.4 MB / 383 文件），`restore` 回填 373 个文件并自动重建成功；无 token 时 `push` 返回「缺少 GitHub Token…」而不是异常。
+- 用户现网 `D:\KBConsole`：`/语雀下载/opencode体验/` 四张图全部 `200 image/png`（99 KB），面板 `/api/tags`、`/api/backup` 正常，页面已带「标签」「备份」两个页签。
+
+### 已知限制
+
+- GitHub 备份需要一次 token（`repo` 权限），没有 token 时上传、远程列表不可用，本地备份与恢复不受影响。
+- 只有单分支单版本，不做增量；每次都是全量 zip，文档上千篇时上传会慢。
+
+---
+
+## v1.5.1 · SMB 共享默认开启 + 共享连接向导
+
+### 新增
+
+- **安装默认创建 SMB 共享**：不再需要选 `/smb`，`install.bat` 默认 SMB=1，只装站点纯浏览时用 `/nosmb`。
+- **共享专用账号**：安装时创建本地账户 `KBUser`（随机 14 位字母数字密码），共享名固定 `KB`，指向 `<安装目录>\docs`。账号密码写进 `data\smb.json` 与安装目录 `安装信息.txt`，升级安装复用旧密码，别人已建的映射不会断。
+- **共享连接向导** `连接知识库共享.hta`（包根与安装目录各一份）：单文件 HTA，双击即用，目标机器不用装任何东西。本机/其他服务器切换；本机自动列出 IPv4（多网卡可点选切换）；共享名、账号、密码从 `安装信息.txt` 自动填充；按钮「连接并打开 / 映射到 Z: 盘 / 断开 / 复制路径 / 重新读取本机账号」；状态区三态配色，失败直接给出 `net use` 原因。
+- **两个入口快捷方式**：桌面「运维知识库（共享编辑）」双击拉起向导；「此电脑 → 网络位置」新增「运维知识库 (IP)」，双击直达 `\\IP\KB`。
+- **面板共享管理**：`GET /api/share` 返回地址/账号/密码/共享是否存在；动作 `smb_repair`（创建或修复共享）、`smb_shortcut`（重建桌面与网络位置入口）、`share_client`（打开向导）；托盘菜单加「共享连接向导」；面板启动 3 秒后若共享缺失自动补一次。
+- **前端**：概览「访问入口」卡新增共享地址、共享账号、共享密码（显示/复制）、连接向导（打开向导 / 重建入口）四行；设置页共享区改为「创建 / 修复共享」「重建桌面与网络位置入口」「关闭共享」。
+- **防火墙**：只对「域 / 专用」网络放行 TCP 445，规则名 `KB Console SMB`，不留公网入口。
+
+### 修复
+
+- 安装脚本取 IP 时会拿到 VMware 虚拟网卡（10.240.0.1），改为 `Get-NetIPConfiguration` 取有默认网关且在用的网卡，再兜底按关键字过滤虚拟网卡，最后才退回机器名。
+- 面板进程内调用 PowerShell 拿不到 stdout（`capture_output` 永远空串），改为脚本把结果写入临时文件后由 Python 读取；失败时能区分「需要管理员」并给出操作指引。
+- 升级安装共享仍指向旧目录：检测到 `Path` 与新 `docs` 不一致时先删后建。
+
+### 已知限制
+
+- 创建共享需要管理员权限，普通权限下按钮会提示「以管理员重启控制台」。
+- 向导是 HTA，用 IE7 兼容模式渲染（加 `X-UA-Compatible: IE=edge` 会让整块脚本不执行），因此只做纯色头部与表格布局，无圆角与渐变。
+- 网络位置入口写在用户级 `%APPDATA%\Microsoft\Windows\Network Shortcuts`，显示在「此电脑」下方的网络位置区；「网络」节点里那条 `\\IP\KB` 是 SMB 浏览发现的，需要开启网络发现。
+
+### 校验
+
+- 空格子目录 `D:\kb3`（38000/38080）非管理员安装通过：向导 hta、manual、桌面临捷方式、`安装信息.txt`（IP 192.168.127.14）均正确。
+- 提权执行建共享脚本返回 `KB_SMB_OK`；`Get-SmbShare KB` → `D:\kb3\docs`，`KBUser` 启用，ShareAccess 含 Everyone 与 KBUser；`\\192.168.127.14\KB` 可列举出 `admin-guide` 等目录。
+- `net use \\192.168.127.14\KB <密码> /user:KBUser` 成功，可读写子目录。
+- `/api/share` 返回 `exists=true`、`unc=\\192.168.127.14\KB`、`user=KBUser`；`smb_shortcut` 生成桌面 lnk（`mshta.exe "…\连接知识库共享.hta"`）与网络位置 lnk（`\\192.168.127.14\kb`）。
+- 向导界面实测：本机 IP 自动填充、KBUser 与密码自动填充、连接并打开可进共享目录。
+
+---
+
+## v1.5.0 · Windows 控制台
+
+把 Linux 上那套「MkDocs 站点 + 管理面板 + SMB + 定时发布」装进 Windows：托盘图标常驻，点两下就能看知识库和后台。
+
+### 新增
+
+- **语雀同步（新页签）**：管理面板新增「语雀同步」一页，把 rainayom/yuque-md 的 yuque_md.py 内置进包；贴公开知识库或单篇文档地址即可整库拉取，下载完自动同步进 docs/（可选自动重建站点）。进度条按「已处理/总篇数」推进，yuque_md 的 stdout 逐行实时显示在网页终端里，另有同步历史与日志下载。
+- **明暗主题切换**：页头右上角一键切换，整套配色改为 CSS 变量（图表坐标轴、悬停浮层、编辑器、日志区都跟着变），选择记在 localStorage，首次进入跟随系统偏好。
+- **install.bat 安装向导**：双击即菜单（一键 / 在线 / 离线 / 自定义 / 卸载 / 提权重开），也支持 `/auto`、`/dir:`、`/siteport:`、`/smb`、`/nostart` 等参数静默装。默认装到 **D:\KBConsole**，无 D 盘自动换 E:/F:/G:。
+- **自带完整知识库**：`docs\` 直接是线上 1.3 版全套（104 篇、222 张图），含使用指南、管理面板、Linux/Kylin/Shell/Docker 等专题；`mkdocs.yml`、`overrides\`、`hooks\` 一并带上，装完首屏即可读，构建 105 个页面。
+- **面板「访问入口」卡**：概览第一块显示站点地址、面板地址、账号、密码，密码可显示明文与一键复制（HTTP 局域网下用 `execCommand` 兜底）。
+- **安装信息落地**：安装结束在安装目录写 `安装信息.txt`（本机/局域网地址、账号、明文密码、密码文件、常用操作、日志与手册路径），面板「访问入口 → 安装信息 → 下载」可随时导出（`GET /api/info`，需 Basic 认证）；改端口或改密码后自动刷新。
+- **托盘图标**：打开站点 / 打开面板 / 文档目录 / 重建站点 / 立即发布 / 自动发布 / SMB 共享 / 开机自启 / 日志 / 退出。
+- **一键安装**：`install-online.ps1` 自动找 Python、建 venv、装 `pystray`、`Pillow`、`mkdocs-material`、`mkdocs-awesome-pages-plugin`，生成站点、建快捷方式、拉起托盘。
+- **离线安装**：`install-offline.ps1` 使用包内嵌入式 Python 3.12 与预装依赖（38 个 wheel），全程不联网，适合内网与客户现场。
+- **管理面板**：概览（CPU/内存/磁盘/文档 + 三张趋势图）、文档树编辑、日志、设置（端口、默认范围、自动发布、SMB、自定义指标、改密码）。
+- **图表交互**：悬停十字线与半透明读数浮层、卡片 `⛶` 放大、分区折叠、1 小时～7 天范围切换。
+- **服务状态**：知识库站点、管理面板、自动发布、SMB 共享、MkDocs 构建五项，中文名与实现名并排显示。
+- **SMB 共享**：一键把 `docs\` 共享成 `\\本机\KB`，需管理员权限；无权限时给出 `net share` 兜底命令。
+
+### 目录与数据
+
+默认安装到 `D:\KBConsole`（无 D 盘自动顺延），不需要管理员：
+
+```
+app\      kbpanel.py（托盘 + 静态站点 + 面板）、panel.html、vendor\yuque_md.py
+runtime\  Python（在线为 venv，离线为嵌入式）
+docs\     完整知识库 Markdown 与图片（SMB 共享目录）
+overrides\ hooks\ mkdocs.yml   主题覆盖与构建钩子
+site\     构建产物
+data\     config.json、admin.token、history.json、panel.log、yuque.json、yuque.log、_deleted\
+yuque\    语雀下载暂存（同步进 docs 后只保留最近 4 次）
+```
+
+### 与 Linux 版的差异
+
+- 服务管理不再是 systemd，改由托盘进程托管；定时发布改为进程内线程（默认 300 秒）。
+- 指标采集走 Win32 API（`GetSystemTimes` / `GlobalMemoryStatusEx`），不开子进程。
+- 不带 mike 多版本，单版本静态站；不带只读账号体系，单管理员 + Basic 认证。
+- GitHub 发布只做 `git add/commit/push`，Pages 构建交给仓库自己的流水线。
+
+### 安装
+
+```bat
+install.bat            :: 双击，输入 1 即一键安装
+install.bat /auto      :: 或命令行静默
+```
+
+装完托盘右键 → 打开管理面板，概览「访问入口」直接给地址与账号，密码也可看 `data\admin.token`（`admin:密码`）。
+
+### 已知限制
+
+- 仅 Windows 10/11 x64，未在 ARM64 上验证。
+- 创建 SMB 共享需要管理员；普通权限下按钮会提示以管理员重跑。
+- 安装路径含中文可用，但个别 Python 组件对非 ASCII 路径敏感，建议默认目录。
+- 离线包约 110MB（含完整文档与图片），首次安装复制运行时要 1～2 分钟；后续启动即用。
+- Windows 版不带 mike 多版本，`mkdocs.yml` 里已去掉 mike 插件，其余主题、导航、钩子与线上一致。
+
+### 校验
+
+- `install.bat /auto /dir:D:\kb-test /siteport:38000 /adminport:38090 /nostart /noshortcut` 在干净目录装完：站点 200、面板 200、`mkdocs build` 通过，产物 105 页。
+- 离线运行时自检 `import mkdocs, material, pystray, PIL` 通过，MkDocs 1.6.1。
+- 托盘模式启动无异常，日志无「托盘启动失败」。
+- 面板接口：`/api/status`（含 `access` 地址与账号）、`/api/history`、`/api/settings`、`/api/docs`、`/api/me`、`/api/logs` 全部 200。
+- 前端在 Edge 无头模式下渲染正常：访问入口卡、KPI、三张图、服务列表、日志卡均有内容。

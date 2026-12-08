@@ -1,7 +1,7 @@
 const CFG=window.CFG||{};
 const ME=CFG.me||{user:"admin",role:"admin"};
 const IS_ADMIN=ME.role==="admin";
-const TABS=[["overview","概览"],["docs","文档"],["tags","标签"],["kb","知识库"],["backup","备份"]];
+const TABS=[["overview","概览"],["docs","文档"],["tags","标签"],["yuque","语雀"],["kb","知识库"],["backup","备份"],["share","共享"]];
 let TAB="overview", CUR=null;
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -502,7 +502,7 @@ async function api(p,opt){const r=await fetch(p,{headers:{"Content-Type":"applic
  return r.headers.get("content-type").includes("json")?r.json():r.text();}
 function nav(){$("#nav").innerHTML=TABS.map(([k,t])=>`<button data-k="${k}" class="${k===TAB?"on":""}">${t}</button>`).join("");
  $("#nav").onclick=e=>{const k=e.target.dataset.k;if(k&&k!==TAB){TAB=k;nav();render();}};}
-function render(){nav();syncRefresh();({overview:vOverview,docs:vDocs,tags:vTags,kb:vKb,backup:vBackup})[TAB]();}
+function render(){nav();syncRefresh();({overview:vOverview,docs:vDocs,tags:vTags,yuque:vYuque,kb:vKb,backup:vBackup,share:vShare})[TAB]();}
 setInterval(()=>{$("#clock").textContent=new Date().toLocaleString("zh-CN",{hour12:false})},1000);
 
 /* ---------------- 概览（唯一带刷新/自动刷新的页面） ---------------- */
@@ -819,17 +819,71 @@ async function vDocs(){
 async function vTags(){
  if(!window.SILENT)$("#view").innerHTML='<div class="muted">加载中…</div>';
  const rows=await api("/api/tags");
+ const docs=await api("/api/tag-docs");
  localStorage.setItem("kb_tags",JSON.stringify(rows));
- $("#view").innerHTML=`<div class="card"><div class="spread"><h3>标签统计（${rows.length} 个）</h3>
-  <span class="hint inline">点击标签名可重命名（全局替换 front-matter）</span></div>
-  <table><thead><tr><th style="width:38%">标签</th><th style="width:12%">篇数</th><th>文件</th></tr></thead><tbody>
+ $("#view").innerHTML=`<div class="card"><div class="spread"><h3>标签统计（${rows.length} 个 · ${docs.length} 篇）</h3>
+  <span class="hint inline">点标签名可全局重命名；下面按篇改单篇标签</span></div>
+  <table><thead><tr><th style="width:34%">标签</th><th style="width:10%">篇数</th><th>文件</th></tr></thead><tbody>
   ${rows.map(r=>`<tr><td><a href="#" data-tag="${esc(r.tag)}" style="color:#a9c4ff">${esc(r.tag)}</a></td>
-   <td>${r.count}</td><td class="muted">${esc(r.files.slice(0,4).join("、"))}${r.count>4?" …":""}</td></tr>`).join("")}
-  </tbody></table></div>`;
+   <td>${r.count}</td><td class="muted">${esc(r.files.slice(0,4).join("、"))}${r.count>4?" …":""}</td></tr>`).join("")||'<tr><td colspan="3" class="muted">还没有标签</td></tr>'}
+  </tbody></table></div>
+ <div class="card" style="margin-top:12px"><div class="spread"><h3>文档标签（${docs.length} 篇）</h3>
+  <div class="row"><input type="search" id="tdQ" placeholder="按路径或标签过滤" style="width:230px">
+  <button class="btn" id="tdRef">刷新</button></div></div>
+  <table id="tdTab"><thead><tr><th style="width:46%">文档</th><th>标签</th><th style="width:86px"></th></tr></thead><tbody>
+  ${docs.map(d=>`<tr data-k="${esc(d.rel+" "+d.tags.join(" "))}"><td>${esc(d.rel)}</td>
+   <td>${d.tags.map(t=>`<span class="tag">${esc(t)}</span>`).join("")||'<span class="muted">无</span>'}</td>
+   <td><button class="btn mini" data-ed="${esc(d.rel)}">改标签</button></td></tr>`).join("")}
+  </tbody></table>
+  <div class="muted" style="margin-top:8px">标签写在每篇 md 的 front-matter，保存只动 <code>tags</code> 这一段；改完点「立即推送发布」站点才更新。</div></div>`;
+
  $("#view").querySelectorAll("a[data-tag]").forEach(a=>a.onclick=async e=>{e.preventDefault();
   const old=a.dataset.tag;const nv=prompt(`把标签「${old}」重命名为：`,old);if(!nv||nv===old)return;
   try{const r=await api("/api/tags/rename",{method:"POST",body:JSON.stringify({old,new:nv})});
    toast(`已更新 ${r.changed} 篇`);vTags()}catch(err){toast(err.message)}});
+
+ $("#tdRef").onclick=vTags;
+ $("#tdQ").oninput=e=>{const q=e.target.value.trim().toLowerCase();
+  $("#tdTab").querySelectorAll("tbody tr").forEach(tr=>{
+   tr.style.display=(!q||(tr.dataset.k||"").toLowerCase().includes(q))?"":"none";});};
+
+ $("#view").querySelectorAll("button[data-ed]").forEach(b=>b.onclick=async()=>{
+  const rel=b.dataset.ed;
+  const cur=((docs.find(d=>d.rel===rel)||{}).tags||[]).join(", ");
+  const v=prompt(`给「${rel}」设置标签，多个用逗号分隔（清空 = 删除标签）：`,cur);
+  if(v===null)return;
+  const tags=v.split(/[,，]/).map(s=>s.trim()).filter(Boolean);
+  try{await api("/api/tags/set",{method:"POST",body:JSON.stringify({path:rel,tags})});
+   toast(`已保存：${tags.join("、")||"（无标签）"}`);vTags()}catch(err){toast(err.message)}});
+}
+
+/* ---------------- 语雀下载 ---------------- */
+let YQT=0;
+async function vYuque(){
+ let st={lines:[],running:false,dest:"语雀下载",url:""};
+ try{ st=await api("/api/yuque/status"); }catch(e){}
+ const state=st.running?`<span class="spin"></span> 正在下载 ${st.elapsed||0}s`
+   :(st.ok===null||st.ok===undefined?`<span class="muted">空闲</span>`
+   :(st.ok?`<span class="dot ok"></span>上次成功，共 ${st.count||0} 篇`:`<span class="dot bad"></span>上次失败，看下面日志`));
+ $("#view").innerHTML=`<div class="card"><div class="spread"><h3>语雀下载</h3><span class="muted">${state}</span></div>
+  <div class="row" style="margin-top:10px">
+   <input type="text" id="yqUrl" placeholder="https://www.yuque.com/用户名/知识库[/文档]" value="${esc(st.url||"")}" style="flex:1;min-width:340px">
+   <input type="text" id="yqDest" value="${esc(st.dest||"语雀下载")}" style="width:180px" title="下载到 docs/ 下的子目录">
+   <button class="btn pri" id="yqGo" ${st.running?"disabled":""}>开始下载</button>
+   <button class="btn" id="yqRef">刷新</button>
+  </div>
+  <pre class="log" id="yqLog" style="max-height:460px;margin-top:10px">${esc((st.lines||[]).join("\n")||"（还没有日志）")}</pre>
+  <div class="hint" style="margin-top:10px">下载到 <code>docs/</code> 下的子目录（默认 <code>语雀下载</code>），图片存到同级 <code>assets/</code>；
+  单篇文档会自动整理成 <code>文档名/index.md + assets/</code>，避免相对路径少一层导致图片打不开。下载完点右上「🚀 推送到 GitHub」发布。</div></div>`;
+
+ if(st.running){clearTimeout(YQT);YQT=setTimeout(()=>{if(TAB==="yuque")vYuque()},2500);}
+ $("#yqRef").onclick=vYuque;
+ $("#yqGo").onclick=async()=>{
+  const url=$("#yqUrl").value.trim(), dest=$("#yqDest").value.trim()||"语雀下载";
+  if(!/yuque\.com/.test(url))return toast("请填语雀链接");
+  try{ $("#yqGo").disabled=true; await api("/api/yuque",{method:"POST",body:JSON.stringify({url,dest})});
+   toast("已开始下载"); vYuque(); }catch(e){ toast(e.message); $("#yqGo").disabled=false; }
+ };
 }
 
 /* ---------------- 知识库管理 ---------------- */
@@ -885,10 +939,11 @@ async function vBackup(){
   <div class="row"><button class="btn pri" id="mk">立即备份</button>
    <label class="btn" style="cursor:pointer">上传备份包<input type="file" id="up" accept=".gz,.tgz" class="hide"></label>
    <span class="muted">常规保留 15 份 · 快照保留 5 份</span></div></div>
-  <table><thead><tr><th>文件</th><th>类型</th><th>大小</th><th>时间</th><th style="width:230px"></th></tr></thead><tbody>
+  <table><thead><tr><th>文件</th><th>类型</th><th>大小</th><th>时间</th><th style="width:300px"></th></tr></thead><tbody>
   ${rows.map(r=>`<tr><td>${esc(r.name)}</td><td class="muted">${kindTxt[r.kind]||r.kind}</td><td>${r.size} MB</td><td class="muted">${esc(r.mtime)}</td>
    <td class="row"><button class="btn" data-rs="${esc(r.name)}">恢复</button>
    <a class="btn" href="/api/backup/download?name=${encodeURIComponent(r.name)}">下载</a>
+   <button class="btn" data-up="${esc(r.name)}">传到 GitHub</button>
    <button class="btn danger" data-x="${esc(r.name)}">删</button></td></tr>`).join("")||'<tr><td colspan="5" class="muted">还没有备份</td></tr>'}
   </tbody></table>
   <div class="muted" style="margin-top:8px">备份内容：docs/ + mkdocs.yml + hooks/ + overrides/ + requirements*.txt（不含 site、.git）。<br>
@@ -918,6 +973,111 @@ async function vBackup(){
     if(!confirm(`恢复 ${n} ？\n\n• 含 ${i.md} 篇 md、${i.entries} 个条目\n• 会先快照当前状态（pre-restore-*）\n• docs/ 将被整体覆盖，包里没有的新文件会消失\n\n确认继续？`))return;
     await doRestore(n);
   }catch(e){toast(e.message)}});
+
+ $("#view").querySelectorAll("button[data-up]").forEach(b=>b.onclick=async()=>{const n=b.dataset.up;
+  if(!confirm(`把 ${n} 推送到 GitHub 的 backups/ 目录？\n\n走仓库 deploy key 直接提交到 main 分支。`))return;
+  b.disabled=true;b.textContent="上传中…";
+  try{const r=await api("/api/backup/push",{method:"POST",body:JSON.stringify({name:n})});
+   toast(`已上传 ${r.name}（${r.size} MB）`);loadRemote();}
+  catch(e){toast("上传失败："+e.message)}
+  finally{b.disabled=false;b.textContent="传到 GitHub"}});
+
+ appendRemoteCard();
+}
+
+function appendRemoteCard(){
+ const card=document.createElement("div");
+ card.className="card";
+ card.style.marginTop="12px";
+ card.innerHTML=`<div class="spread"><h3>远程备份（GitHub · main: backups/）</h3>
+   <div class="row"><button class="btn pri" id="rbPush">立即备份并上传</button>
+   <button class="btn" id="rbRef">刷新远程列表</button></div></div>
+  <div id="rbBox" class="muted" style="margin-top:10px">正在读取远程…</div>
+  <div class="hint" style="margin-top:10px">用仓库的 deploy key 提交到 <code>main</code> 分支 <code>backups/</code> 目录，不用另配 token；
+   换机器或重装后点「拉取并恢复」就能把整库拉回来（会先快照当前 docs）。</div>`;
+ $("#view").appendChild(card);
+ $("#rbPush").onclick=async()=>{
+  const b=$("#rbPush");b.disabled=true;b.textContent="打包并上传…";
+  try{const r=await api("/api/backup/push",{method:"POST",body:"{}"});
+   toast(`已上传 ${r.name}（${r.size} MB）`);loadRemote();
+  }catch(e){toast("上传失败："+e.message)}
+  finally{b.disabled=false;b.textContent="立即备份并上传"}};
+ $("#rbRef").onclick=loadRemote;
+ loadRemote();
+}
+
+async function loadRemote(){
+ const box=$("#rbBox");
+ if(!box)return;
+ box.innerHTML='<span class="muted">正在读取远程…</span>';
+ try{
+  const d=await api("/api/backup/remote");
+  const items=d.items||[];
+  if(!items.length){box.innerHTML='<div class="muted">仓库 backups/ 里还没有备份。点「立即备份并上传」生成第一份。</div>';return;}
+  box.innerHTML=`<table><thead><tr><th style="width:46%">远程文件</th><th style="width:14%">大小</th><th></th></tr></thead><tbody>
+   ${items.map(r=>`<tr><td>${esc(r.name)}</td><td class="muted">${r.size} MB</td>
+    <td class="row"><button class="btn" data-pl="${esc(r.name)}">拉取并恢复</button></td></tr>`).join("")}
+   </tbody></table>`;
+  box.querySelectorAll("button[data-pl]").forEach(b=>b.onclick=async()=>{const n=b.dataset.pl;
+   if(!confirm(`从 GitHub 拉取 ${n} 并覆盖当前 docs/ ？\n\n会先快照当前状态，恢复完需要再推送发布。`))return;
+   b.disabled=true;b.textContent="拉取中…";
+   try{const r=await api("/api/backup/pull",{method:"POST",body:JSON.stringify({name:n})});
+    toast(`已恢复 ${r.md} 篇（快照 ${r.snapshot}）`);
+    if(confirm("恢复完成。现在立即推送发布？")){
+     try{const p=await api("/api/autopush",{method:"POST",body:"{}"});
+      banner(p.ok?"ok":"bad",p.ok?"推送成功，约 1 分钟后线上生效":"推送失败："+String(p.msg||"").split("\n").filter(Boolean).pop());
+     }catch(e){banner("bad","推送失败："+e.message)}
+    }
+    vBackup();
+   }catch(e){toast("拉取失败："+e.message);b.disabled=false;b.textContent="拉取并恢复"}});
+ }catch(e){
+  box.innerHTML=`<div class="muted">读取远程失败：${esc(e.message)}</div>`;
+ }
+}
+
+/* ---------------- 共享（SMB） ---------------- */
+async function vShare(){
+ let d={shares:[],host:"",error:""};
+ try{ d=await api("/api/smb"); }catch(e){ d.error=e.message; }
+ const rows=d.shares||[];
+ $("#view").innerHTML=`<div class="card"><div class="spread"><h3>共享新建向导（SMB）</h3>
+  <span class="muted">服务器 ${esc(d.host||"?")}</span></div>
+  <div class="hint" style="margin-top:8px">共享由 <code>kb-smb</code> 写入 <code>/etc/samba/kb-shares.conf</code> 并热重载 samba，
+   不改 <code>smb.conf</code> 其它内容。账号沿用系统里的 Samba 用户（默认 <code>mdftp</code>）。</div>
+  <div class="row" style="margin-top:10px">
+   <input type="text" id="smName" placeholder="共享名，如 kb2" style="width:180px">
+   <input type="text" id="smPath" value="docs" placeholder="目录（相对 /srv/mkdocs/repo）" style="flex:1;min-width:260px">
+   <input type="text" id="smUser" value="mdftp" placeholder="账号" style="width:130px">
+   <label class="muted"><input type="checkbox" id="smRo"> 只读</label>
+   <button class="btn pri" id="smGo">创建共享</button>
+  </div>
+  <table style="margin-top:12px"><thead><tr><th>共享名</th><th>路径</th><th>权限</th><th>账号</th><th style="width:120px"></th></tr></thead><tbody>
+  ${rows.map(s=>`<tr><td>${esc(s.name)}</td><td class="muted">${esc(s.path)}</td>
+    <td>${s.readonly?"只读":"读写"}</td><td class="muted">${esc(s.users||"")}</td>
+    <td class="row"><button class="btn mini" data-cp="\\\\${esc(d.host)}\\${esc(s.name)}">复制地址</button>
+    <button class="btn danger mini" data-ds="${esc(s.name)}">删除</button></td></tr>`).join("")||'<tr><td colspan="5" class="muted">还没有共享</td></tr>'}
+  </tbody></table>
+  <div class="hint" style="margin-top:12px">Windows 端连法：资源管理器地址栏输入 <code>\\\\${esc(d.host||"服务器IP")}\\共享名</code>，
+   账号 <code>${esc(d.default_user||"mdftp")}</code>，密码见服务器 <code>/srv/mkdocs/CREDENTIALS.local.md</code>。<br>
+   新建后如果共享里没有文档，说明目录是新建的空目录，换个路径或把文档放进去即可。</div></div>`;
+
+ if(d.error)$("#view").insertAdjacentHTML("beforeend",`<div class="hint" style="margin-top:10px;border-left-color:#d64545">读取共享失败：${esc(d.error)}</div>`);
+
+ $("#smGo").onclick=async()=>{
+  const name=$("#smName").value.trim(), path=$("#smPath").value.trim()||"docs";
+  const user=$("#smUser").value.trim()||"mdftp", readonly=$("#smRo").checked;
+  if(!name)return toast("先填共享名");
+  const b=$("#smGo");b.disabled=true;b.textContent="创建中…";
+  try{const r=await api("/api/smb/new",{method:"POST",body:JSON.stringify({name,path,user,readonly})});
+   toast(`已创建 \\\\${r.host}\\${r.name}`);vShare();
+  }catch(e){toast("创建失败："+e.message);b.disabled=false;b.textContent="创建共享"}};
+
+ $("#view").querySelectorAll("button[data-cp]").forEach(b=>b.onclick=async()=>{
+  try{await navigator.clipboard.writeText(b.dataset.cp);toast("已复制："+b.dataset.cp)}catch(e){prompt("复制这个地址：",b.dataset.cp)}});
+
+ $("#view").querySelectorAll("button[data-ds]").forEach(b=>b.onclick=async()=>{const n=b.dataset.ds;
+  if(!confirm2(`删除共享 ${n} ？`,`再次确认：共享会从配置里摘掉，目录和文件不动。`))return;
+  try{await api("/api/smb/del",{method:"POST",body:JSON.stringify({name:n})});toast("已删除");vShare()}catch(e){toast(e.message)}});
 }
 async function doRestore(name){
  toast("恢复中，请稍候…");
