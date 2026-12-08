@@ -1046,7 +1046,7 @@ async function vShare(){
    不改 <code>smb.conf</code> 其它内容。账号沿用系统里的 Samba 用户（默认 <code>mdftp</code>）。</div>
   <div class="row" style="margin-top:10px">
    <input type="text" id="smName" placeholder="共享名，如 kb2" style="width:180px">
-   <input type="text" id="smPath" value="docs" placeholder="目录（相对 /srv/mkdocs/repo）" style="flex:1;min-width:260px">
+   <input type="text" id="smPath" value="" placeholder="目录（相对 /srv/mkdocs/repo，留空=docs/共享名）" style="flex:1;min-width:260px">
    <input type="text" id="smUser" value="mdftp" placeholder="账号" style="width:130px">
    <label class="muted"><input type="checkbox" id="smRo"> 只读</label>
    <button class="btn pri" id="smGo">创建共享</button>
@@ -1064,7 +1064,7 @@ async function vShare(){
  if(d.error)$("#view").insertAdjacentHTML("beforeend",`<div class="hint" style="margin-top:10px;border-left-color:#d64545">读取共享失败：${esc(d.error)}</div>`);
 
  $("#smGo").onclick=async()=>{
-  const name=$("#smName").value.trim(), path=$("#smPath").value.trim()||"docs";
+  const name=$("#smName").value.trim(), path=$("#smPath").value.trim();
   const user=$("#smUser").value.trim()||"mdftp", readonly=$("#smRo").checked;
   if(!name)return toast("先填共享名");
   const b=$("#smGo");b.disabled=true;b.textContent="创建中…";
