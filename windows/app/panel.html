@@ -81,7 +81,7 @@ section.sect{margin-bottom:18px}
 .bar{height:4px;background:var(--track);border-radius:3px;margin-top:9px;overflow:hidden}
 .bar i{display:block;height:100%;background:var(--acc);border-radius:3px}
 .bar i.warn{background:var(--warn)} .bar i.bad{background:var(--bad)}
-.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(460px,1fr));gap:14px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(420px,1fr));gap:14px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;position:relative}
 .card h3{margin:0 0 2px;font-size:14px;font-weight:600;display:flex;align-items:center;gap:8px}
 .card h3 em{font-style:normal;color:var(--dim);font-size:12px;font-weight:400}
@@ -247,23 +247,17 @@ textarea{background:var(--bg2);border:1px solid var(--line);border-radius:8px;pa
       </div>
     </section>
 
-    <section class="sect" data-sect="svc">
-      <div class="secthead"><span class="tt">服务状态</span><span class="line"></span><span class="tog">收起</span></div>
-      <div class="body">
-        <div class="card">
-          <h3>服务可用趋势 <em id="svcSum"></em></h3>
-          <div class="sub" id="svcAddr"></div>
-          <div class="chart" id="cSvc"></div>
-          <div class="legend" id="lgSvc"></div>
-          <div class="chips" id="chips"></div>
-        </div>
-      </div>
-    </section>
-
     <section class="sect" data-sect="trend">
-      <div class="secthead"><span class="tt">趋势图</span><span class="line"></span><span class="tog">收起</span></div>
+      <div class="secthead"><span class="tt">服务状态与趋势</span><span class="line"></span><span class="tog">收起</span></div>
       <div class="body">
         <div class="grid2">
+          <div class="card" id="cardSvc">
+            <h3>服务可用趋势 <em id="svcSum"></em></h3>
+            <div class="sub" id="svcAddr"></div>
+            <div class="chart" id="cSvc"></div>
+            <div class="legend" id="lgSvc"></div>
+            <div class="chips" id="chips"></div>
+          </div>
           <div class="card" id="cardRes">
             <button class="zoomBtn" title="放大">⛶</button>
             <h3>资源占用趋势 <em id="resAddr"></em></h3>
