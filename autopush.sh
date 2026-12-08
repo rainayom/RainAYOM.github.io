@@ -6,7 +6,14 @@ set -euo pipefail
 
 ROOT="${ROOT:-/srv/mkdocs/repo}"
 VENV="${VENV:-/srv/mkdocs/.venv}"
-VERSION="${VERSION:-1.0}"
+# 版本号：显式 VERSION 优先，否则取最近的 git tag（v1.5.2 -> 1.5）
+if [ -z "${VERSION:-}" ]; then
+  _tag="$(git -C "$ROOT" describe --tags --abbrev=0 2>/dev/null || true)"
+  if [ -n "$_tag" ]; then
+    VERSION="$(printf '%s' "$_tag" | sed 's/^v//' | cut -d. -f1,2)"
+  fi
+fi
+VERSION="${VERSION:-1.5}"
 ALIAS="${ALIAS:-latest}"
 LOCK="${LOCK:-/var/lib/mkdocs/autopush.lock}"
 ALL="${AUTOPUSH_ALL:-0}"
