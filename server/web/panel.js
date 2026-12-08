@@ -895,13 +895,14 @@ async function vWechat(){
    :(st.ok===null||st.ok===undefined?`<span class="muted">空闲</span>`
    :(st.ok?`<span class="dot ok"></span>上次成功，目录内共 ${st.count||0} 篇`:`<span class="dot bad"></span>上次有失败，看下面日志`));
  $("#view").innerHTML=`<div class="card"><div class="spread"><h3>微信公众号文章</h3><span class="muted">${state}</span></div>
-  <div class="row" style="margin-top:10px;align-items:flex-start">
-   <textarea id="wxUrl" rows="4" placeholder="粘贴公众号文章链接，一行一个，最多 20 篇&#10;https://mp.weixin.qq.com/s/xxxxxxxx" style="flex:1;min-width:360px;font-family:ui-monospace,Consolas,monospace">${esc(st.running?(st.url||""):"")}</textarea>
-   <div style="display:flex;flex-direction:column;gap:8px;min-width:190px">
-    <input type="text" id="wxDest" value="${esc(st.dest||"微信文章")}" title="下载到 docs/ 下的子目录">
-    <button class="btn pri" id="wxGo" ${st.running?"disabled":""}>开始导入</button>
-    <button class="btn" id="wxRef">刷新</button>
-   </div>
+  <div style="margin-top:10px">
+   <textarea id="wxUrl" rows="4" placeholder="粘贴公众号文章链接，一行一个，最多 20 篇&#10;https://mp.weixin.qq.com/s/xxxxxxxx" style="width:100%;box-sizing:border-box;height:110px;min-height:110px;font-family:ui-monospace,Consolas,monospace;resize:vertical">${esc(st.running?(st.url||""):"")}</textarea>
+  </div>
+  <div class="row" style="margin-top:10px">
+   <input type="text" id="wxDest" value="${esc(st.dest||"微信文章")}" title="下载到 docs/ 下的子目录" style="width:190px">
+   <button class="btn pri" id="wxGo" ${st.running?"disabled":""}>开始导入</button>
+   <button class="btn" id="wxRef">刷新</button>
+   <span class="muted">目标 = docs/ 下的子目录，留空则用「微信文章」</span>
   </div>
   <pre class="log" id="wxLog" style="max-height:420px;margin-top:10px">${esc((st.lines||[]).join("\n")||"（还没有日志）")}</pre>
   <div class="hint" style="margin-top:10px">每篇存成 <code>docs/&lt;目录&gt;/文章标题/index.md</code> + 同级 <code>assets/</code>，图片自动下载本地化；

@@ -1460,7 +1460,7 @@ def wechat_run(urls: str, dest: str = "") -> dict:
                     _wx_push("异常：%r" % (e,))
                 with WX_LOCK:
                     WX["done"] = i
-            n = sum(1 for x in target.rglob("*.md"))
+            n = sum(1 for x in target.rglob("*/index.md"))
             _wx_push("")
             _wx_push("共 %d 篇，%s；%s 下现有 %d 篇" %
                      (len(raw), "全部成功" if ok_all else "有失败，看上面对应段落",
@@ -1472,7 +1472,7 @@ def wechat_run(urls: str, dest: str = "") -> dict:
             with WX_LOCK:
                 WX["running"] = False
                 WX["ok"] = ok_all
-                WX["count"] = sum(1 for x in target.rglob("*.md"))
+                WX["count"] = sum(1 for x in target.rglob("*/index.md"))
                 lines = list(WX["lines"])[-200:]
             try:
                 with open(WX_LOG, "a", encoding="utf-8") as f:
