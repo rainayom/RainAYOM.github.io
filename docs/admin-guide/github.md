@@ -75,6 +75,19 @@ Token 的作用不只是推送：第 3 步的 Pages 和第 4 步的 Release 都�
 
 创建成功会返回 Release 链接，直接点开就能看。
 
+## token 在哪找
+
+GitHub 右上头像 → **Settings** → 左侧最下面 **Developer settings** → **Personal access tokens** → **Fine-grained tokens** → **Generate new token**：
+
+- Token name：`kbpanel-release`
+- Expiration：7 天就够
+- Repository access：**Only select repositories** → 选 `rainayom/RainAYOM.github.io`
+- Permissions → Repository permissions → **Contents** 设为 **Read and write**（Metadata 会自动带上 Read）
+
+生成后复制那串 `github_pat_...`（只显示一次）。
+
+嫌麻烦也可以用 **Personal access tokens (classic)** → Generate new token (classic) → 勾一个 **`repo`** 就够。
+
 ## 发布前后该核对什么
 
 ```bash
