@@ -4,46 +4,74 @@
 <meta http-equiv="Content-Type" content="text/html; charset=gb2312">
 <title>运维知识库 · 共享连接向导</title>
 <hta:application id="kbapp" applicationname="KBShareClient" border="thin" caption="yes"
-  maximizebutton="no" minimizebutton="yes" scroll="no" singleinstance="yes" windowstate="normal" />
+  maximizebutton="yes" minimizebutton="yes" scroll="auto" singleinstance="yes" windowstate="normal" />
 <style>
+  html, body { margin: 0; padding: 0; }
   body {
-    margin: 0; font-family: "Microsoft YaHei UI", "Microsoft YaHei", SimSun, sans-serif;
-    font-size: 13px; color: #1f2430; background: #f4f6fa;
+    font-family: "Microsoft YaHei UI", "Microsoft YaHei", SimSun, sans-serif;
+    font-size: 19px; color: #1f2430; background: #f4f6fa; overflow-x: hidden;
   }
-  .hd { background: #235a9c; color: #ffffff; padding: 14px 16px 12px; }
-  .hd h1 { margin: 0; font-size: 16px; font-weight: bold; }
-  .hd p { margin: 5px 0 0; font-size: 12px; color: #d6e4f7; }
-  .body { padding: 12px 14px 6px; }
-  .row { margin-bottom: 8px; }
-  .lbl { display: block; font-size: 12px; color: #5a6474; margin-bottom: 4px; }
+  /* 顶部标题条 */
+  .hd { background: #235a9c; color: #ffffff; padding: 18px 22px 17px; }
+  .hd h1 { margin: 0; font-size: 22px; line-height: 29px; font-weight: bold; }
+  .hd p { margin: 6px 0 0; font-size: 16px; line-height: 22px; color: #cfe0f6; }
+
+  /* 右侧多留 22px：mshta 跑在 IE7 模式，input 的 width:100% 不含 padding+border */
+  .scrollin { padding: 14px 22px 16px 19px; }
+
+  .row { margin-bottom: 11px; }
+  .lbl { display: block; font-size: 17.5px; color: #5a6474; margin-bottom: 7px; }
   input.txt {
-    width: 100%; padding: 5px 7px; border: 1px solid #ccd4e0;
-    font-size: 13px; font-family: "Microsoft YaHei UI", "Microsoft YaHei", SimSun, sans-serif;
+    width: 100%; padding: 9px 11px; border: 1px solid #ccd4e0;
+    font-size: 19px; font-family: "Microsoft YaHei UI", "Microsoft YaHei", SimSun, sans-serif;
     background: #ffffff; color: #1f2430;
   }
-  .ips { font-size: 11.5px; color: #7a869a; margin-top: 5px; }
-  .ips a { color: #2b6cb8; margin-right: 14px; text-decoration: none; }
-  .mode { padding: 7px 9px; background: #eef2f8; border: 1px solid #e2e8f1; }
-  .mode label { font-size: 12.5px; color: #33405a; margin-right: 18px; }
+  .ips { font-size: 16.5px; color: #7a869a; margin-top: 8px; }
+  .ips a { color: #2b6cb8; margin-right: 22px; text-decoration: none; }
+  .mode { padding: 12px 14px; background: #eef2f8; border: 1px solid #e2e8f1; }
+  .mode label { font-size: 18px; color: #33405a; margin-right: 26px; }
+  /* 双列表格右侧补 22px，抵消 input 溢出 */
   table.two { width: 100%; border-collapse: collapse; }
   table.two td { vertical-align: top; }
-  table.two td.gap { width: 10px; }
-  .btns { margin-top: 4px; padding-top: 10px; border-top: 1px solid #e2e8f1; }
+  table.two td.c1 { padding-right: 22px; }
+  table.two td.gap { width: 16px; }
+
+  /* 主操作按钮 */
+  .ops { margin-top: 16px; padding-top: 15px; border-top: 1px solid #e2e8f1; }
   button {
-    padding: 6px 11px; border: 1px solid #c3ccdb; background: #ffffff;
+    padding: 10px 14px; margin: 0 10px 10px 0;
+    border: 1px solid #c3ccdb; background: #ffffff;
     font-family: "Microsoft YaHei UI", "Microsoft YaHei", SimSun, sans-serif;
-    font-size: 12.5px; color: #2c3444; cursor: pointer; margin: 0 4px 6px 0;
+    font-size: 17.5px; color: #2c3444; cursor: pointer;
   }
-  button.primary { background: #2b6cb8; border-color: #2b6cb8; color: #ffffff; font-weight: bold; }
+  button:hover { border-color: #9fb0c8; }
+  button.primary { padding-left: 30px; padding-right: 30px; background: #2b6cb8; border-color: #2b6cb8; color: #ffffff; font-weight: bold; }
+  button.primary:hover { background: #245c9e; border-color: #245c9e; }
+  button.accent { padding-left: 30px; padding-right: 30px; background: #ffffff; border-color: #2b6cb8; color: #1d5aa0; font-weight: bold; }
+  button.accent:hover { background: #eaf1fb; }
+  /* IE7 不认 :disabled，禁用态靠 class 出灰 */
+  button.off, button.off:hover {
+    background: #eef1f6; color: #a8b4c6; border-color: #dde3ec; cursor: default; font-weight: normal;
+  }
+
   #status {
-    margin: 8px 0 0; padding: 7px 10px; font-size: 12.5px; line-height: 1.55;
-    min-height: 34px; background: #eef1f6; color: #4a5568; border-left: 3px solid #a8b4c6;
+    margin: 12px 0 0; padding: 11px 14px; font-size: 18px; line-height: 1.62;
+    background: #eef1f6; color: #4a5568; border-left: 3px solid #a8b4c6;
   }
   #status.ok { background: #eaf7ef; color: #1d6b3a; border-left-color: #37b26e; }
   #status.err { background: #fdeeee; color: #a02b2b; border-left-color: #d94a4a; }
   #status.busy { background: #eef4fd; color: #235a9c; border-left-color: #2b6cb8; }
-  .foot { padding: 2px 14px 10px; font-size: 11.5px; color: #7a869a; line-height: 1.6; }
-  .k { color: #33405a; font-weight: bold; }
+
+  /* 底部条：左侧提示，右侧「断开 / 关闭」单独成组 */
+  .foot { background: #ffffff; border-top: 1px solid #e2e8f1; padding: 14px 19px; overflow: hidden; }
+  .foot .tip { float: left; width: 60%; font-size: 16.5px; color: #7a869a; line-height: 23px; }
+  .foot .tip b { color: #33405a; }
+  .foot .acts { float: right; padding-top: 3px; }
+  .foot .acts button { width: auto; padding: 9px 22px; margin: 0 0 0 12px; }
+  button.warn { border-color: #dcb0ac; color: #a8382f; background: #fffdfd; }
+  button.warn:hover { background: #fdf2f1; border-color: #c98a84; }
+  button.ghost { border-color: #d6dde7; color: #5a6474; background: #fafbfd; }
+  button.ghost:hover { background: #eef1f6; }
 </style>
 </head>
 <body onload="init()">
@@ -53,7 +81,7 @@
   <p>用 SMB 把 docs 目录挂到这台电脑，用记事本 / Typora / VSCode 直接改 Markdown</p>
 </div>
 
-<div class="body">
+<div class="scrollin">
 
   <div class="row mode">
     <label><input type="radio" name="mode" id="mLocal" checked onclick="switchMode()"> 本机（这台就是知识库服务器）</label>
@@ -73,7 +101,7 @@
 
   <table class="two">
     <tr>
-      <td>
+      <td class="c1">
         <div class="row">
           <span class="lbl">共享名</span>
           <input class="txt" type="text" id="txtShare" value="KB">
@@ -94,35 +122,44 @@
     <input class="txt" type="password" id="txtPass" value="">
   </div>
 
-  <div class="btns">
-    <button class="primary" onclick="doConnect()">连接并打开</button>
-    <button onclick="doMap()">映射到 Z: 盘</button>
-    <button onclick="doDisconnect()">断开</button>
-    <button onclick="copyPath()">复制路径</button>
-    <button onclick="readInfo()">重新读取本机账号</button>
-    <button onclick="window.close()">关闭</button>
+  <div class="ops">
+    <button class="primary" id="btnConn" onclick="doConnect()">连接</button>
+    <button class="accent off" id="btnOpen" onclick="doOpen()" disabled="disabled">打开</button>
+    <button id="btnMap" onclick="doMap()">映射到 Z: 盘</button>
+    <button id="btnCopy" onclick="copyPath()">复制路径</button>
+    <button id="btnInfo" onclick="readInfo()">重新读取本机账号</button>
   </div>
 
   <div id="status">正在检测本机网络…</div>
+
 </div>
 
 <div class="foot">
-  <span class="k">连不上时先看：</span>对方是否开了共享、防火墙是否放行 445、账号密码是否正确；若这台电脑已用别的账号连过同一台服务器，先点「断开」再连。
+  <div class="tip"><b>连不上时：</b>确认对方已开共享、防火墙放行 445；同一服务器换账号连之前，先点右下角「断开」。</div>
+  <div class="acts">
+    <button class="warn" id="btnDisc" onclick="doDisconnect()">断开</button>
+    <button class="ghost" onclick="window.close()">关闭</button>
+  </div>
 </div>
 
 <script language="VBScript">
-Dim SH, FSO, baseDir, ipArr
+Dim SH, FSO, baseDir, ipArr, bConnected, bBusy
 Set SH = CreateObject("WScript.Shell")
 Set FSO = CreateObject("Scripting.FileSystemObject")
 baseDir = Left(document.location.pathname, InStrRev(document.location.pathname, "\"))
 ipArr = Array("127.0.0.1")
+bConnected = False
+bBusy = False
 
 Sub init()
   On Error Resume Next
-  window.resizeTo 700, 580
+  window.resizeTo 1180, 892
   fillLocalIps
   readInfo
-  setStatus "busy", "已就绪。点「连接并打开」就会在资源管理器里打开共享目录。"
+  UpdateButtons
+  setStatus "idle", "未连接。填好上面的账号密码后点「连接」，连接成功后再点「打开」。"
+  CheckExisting
+  If Err.Number <> 0 Then Err.Clear
 End Sub
 
 Sub pushIp(ip)
@@ -249,6 +286,9 @@ Sub switchMode()
     document.getElementById("rowLocal").style.display = "none"
     document.getElementById("rowOther").style.display = ""
   End If
+  bConnected = False
+  UpdateButtons
+  setStatus "idle", "地址已切换，请重新点「连接」。"
 End Sub
 
 Function HostName()
@@ -264,10 +304,15 @@ Function UncPath()
 End Function
 
 Sub setStatus(cls, msg)
-  Dim e
+  Dim e, s
+  On Error Resume Next
+  s = Replace(msg, "<", "&lt;")
+  s = Replace(s, vbCrLf, "<br>")
+  s = Replace(s, vbLf, "<br>")
   Set e = document.getElementById("status")
   e.className = cls
-  e.innerText = msg
+  e.innerHTML = s
+  If Err.Number <> 0 Then Err.Clear
 End Sub
 
 Function RunCmd(cmd)
@@ -285,39 +330,138 @@ Function Q(s)
   Q = """" & s & """"
 End Function
 
-Function IsOk(out)
-  If InStr(out, "命令成功完成") > 0 Then
-    IsOk = True
-  ElseIf InStr(out, "The command completed successfully") > 0 Then
-    IsOk = True
-  Else
-    IsOk = False
-  End If
-End Function
+' 清掉这台电脑连到该服务器（同一 IP / 主机名）的所有会话，避免错误 1219：
+' 一个用户不能用多个用户名对同一服务器做多重连接。
+Sub ClearHost(host)
+  Dim out, lines, i, ln, re, m, j, p, tail, sp
+  On Error Resume Next
+  If host = "" Then Exit Sub
+  out = RunCmd("net use")
+  Set re = CreateObject("VBScript.RegExp")
+  re.Global = True
+  re.IgnoreCase = True
+  re.Pattern = "[A-Za-z]:"
+  lines = Split(out, vbLf)
+  For i = 0 To UBound(lines)
+    ln = Trim(Replace(lines(i), vbCr, ""))
+    If InStr(1, ln, "\\" & host & "\", vbTextCompare) > 0 Then
+      Set m = re.Execute(ln)
+      For j = 0 To m.Count - 1
+        RunCmd "net use " & m(j).Value & " /delete /y"
+      Next
+      p = InStr(1, ln, "\\", vbTextCompare)
+      If p > 0 Then
+        tail = Mid(ln, p)
+        sp = InStr(tail, " ")
+        If sp > 0 Then tail = Left(tail, sp - 1)
+        RunCmd "net use " & Q(Trim(tail)) & " /delete /y"
+      End If
+    End If
+  Next
+  RunCmd "net use " & Q("\\" & host & "\IPC$") & " /delete /y"
+  If Err.Number <> 0 Then Err.Clear
+End Sub
 
+' 启动时看一眼是不是已经连着，省得用户再点一次
+' 打开窗口时先看这台电脑已有到该服务器的会话（只读，不主动建连，避免误触发 1219）
+Sub CheckExisting()
+  Dim out, unc
+  If HostName() = "" Then Exit Sub
+  unc = UncPath()
+  out = RunCmd("net use")
+  If InStr(1, out, unc, vbTextCompare) > 0 Then
+    bConnected = True
+    UpdateButtons
+    setStatus "ok", "已连接：" & unc & vbCrLf & "点「打开」查看目录；要换账号或结束会话，点右下角「断开」。"
+  End If
+End Sub
+
+' 单个按钮的可用 / 禁用（IE7 下 :disabled 无效，靠 class 出灰态）
+Sub SetBtn(id, isOff, baseCls)
+  Dim e
+  On Error Resume Next
+  Set e = document.getElementById(id)
+  If e Is Nothing Then Exit Sub
+  e.disabled = isOff
+  If isOff Then
+    e.className = "off"
+  Else
+    e.className = baseCls
+  End If
+End Sub
+
+Sub UpdateButtons()
+  SetBtn "btnOpen", Not bConnected, "accent"
+  SetBtn "btnConn", (bBusy Or bConnected), "primary"
+  SetBtn "btnMap", bBusy, ""
+  SetBtn "btnCopy", bBusy, ""
+  SetBtn "btnInfo", bBusy, ""
+  SetBtn "btnDisc", bBusy, "warn"
+  On Error Resume Next
+  If bBusy Then
+    document.getElementById("btnConn").innerText = "连接中…"
+  ElseIf bConnected Then
+    document.getElementById("btnConn").innerText = "已连接"
+  Else
+    document.getElementById("btnConn").innerText = "连接"
+  End If
+  If Err.Number <> 0 Then Err.Clear
+End Sub
+
+' 先刷新界面（按钮置灰 + 状态显示「连接中」），再执行耗时的 net use
 Sub doConnect()
-  Dim host, user, pass, unc, out
+  If bBusy Then Exit Sub
+  Dim host
   host = HostName()
   If host = "" Then
     setStatus "err", "请先填服务器 IP。"
     Exit Sub
   End If
+  If Trim(document.getElementById("txtShare").value) = "" Then
+    setStatus "err", "请先填共享名。"
+    Exit Sub
+  End If
+  bBusy = True
+  UpdateButtons
+  setStatus "busy", "正在连接 " & UncPath() & " …"
+  window.setTimeout GetRef("doConnectReal"), 80
+End Sub
+
+Sub doConnectReal()
+  Dim unc, host, user, pass, out
+  On Error Resume Next
+  unc = UncPath()
+  host = HostName()
   user = Trim(document.getElementById("txtUser").value)
   pass = document.getElementById("txtPass").value
-  unc = UncPath()
-  setStatus "busy", "正在连接 " & unc & " …"
-  RunCmd("net use " & Q(unc) & " /delete /y")
+
+  ClearHost host
+
   If user = "" Then
-    out = RunCmd("net use " & Q(unc) & " /persistent:no")
+    out = RunCmd("net use " & Q(unc) & " /persistent:no 2>&1 && echo KBCONN_OK")
   Else
-    out = RunCmd("net use " & Q(unc) & " " & Q(pass) & " /user:" & Q(user) & " /persistent:no")
+    out = RunCmd("net use " & Q(unc) & " " & Q(pass) & " /user:" & Q(user) & " /persistent:no 2>&1 && echo KBCONN_OK")
   End If
-  If IsOk(out) Then
-    SH.Run "explorer.exe " & Q(unc), 1, False
-    setStatus "ok", "连接成功，已在资源管理器打开：" & vbCrLf & unc & vbCrLf & "直接改 docs 里的 .md，改完在管理面板点「重建站点」。"
+
+  bConnected = (InStr(out, "KBCONN_OK") > 0)
+  bBusy = False
+  UpdateButtons
+
+  If bConnected Then
+    setStatus "ok", "已连接：" & unc & vbCrLf & "点「打开」查看目录，改完 .md 在管理面板点「重建站点」；要换账号先点右下角「断开」。"
   Else
-    setStatus "err", "连接失败：" & vbCrLf & Trim(out)
+    setStatus "err", "连接失败：" & vbCrLf & Trim(Replace(out, "KBCONN_OK", ""))
   End If
+  If Err.Number <> 0 Then Err.Clear
+End Sub
+
+Sub doOpen()
+  If Not bConnected Then
+    setStatus "err", "还没连接，先点上面的「连接」。"
+    Exit Sub
+  End If
+  SH.Run "explorer.exe " & Q(UncPath()), 1, False
+  setStatus "ok", "已在资源管理器打开：" & UncPath()
 End Sub
 
 Sub doMap()
@@ -336,30 +480,41 @@ Sub doMap()
   End If
   user = Trim(document.getElementById("txtUser").value)
   pass = document.getElementById("txtPass").value
+  bBusy = True
+  UpdateButtons
   setStatus "busy", "正在映射 " & drive & " …"
   RunCmd("net use " & drive & " /delete /y")
   If user = "" Then
-    out = RunCmd("net use " & drive & " " & Q(UncPath()) & " /persistent:no")
+    out = RunCmd("net use " & drive & " " & Q(UncPath()) & " /persistent:no 2>&1 && echo KBCONN_OK")
   Else
-    out = RunCmd("net use " & drive & " " & Q(UncPath()) & " " & Q(pass) & " /user:" & Q(user))
+    out = RunCmd("net use " & drive & " " & Q(UncPath()) & " " & Q(pass) & " /user:" & Q(user) & " 2>&1 && echo KBCONN_OK")
   End If
-  If IsOk(out) Then
+  bBusy = False
+  If InStr(out, "KBCONN_OK") > 0 Then
+    bConnected = True
+    UpdateButtons
     SH.Run "explorer.exe " & drive & "\", 1, False
     setStatus "ok", "已映射 " & drive & " → " & UncPath()
   Else
-    setStatus "err", "映射失败：" & vbCrLf & Trim(out)
+    UpdateButtons
+    setStatus "err", "映射失败：" & vbCrLf & Trim(Replace(out, "KBCONN_OK", ""))
   End If
 End Sub
 
 Sub doDisconnect()
-  Dim out
+  If bBusy Then Exit Sub
   If HostName() = "" Then
     setStatus "err", "请先填服务器 IP。"
     Exit Sub
   End If
+  bBusy = True
+  UpdateButtons
   setStatus "busy", "正在断开…"
-  out = RunCmd("net use " & Q(UncPath()) & " /delete /y")
-  setStatus "ok", "已断开。" & vbCrLf & Trim(out)
+  ClearHost HostName()
+  bConnected = False
+  bBusy = False
+  UpdateButtons
+  setStatus "idle", "已断开与 " & HostName() & " 的连接。"
 End Sub
 
 Sub copyPath()
