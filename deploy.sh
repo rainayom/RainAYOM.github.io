@@ -4,8 +4,22 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-VENV="${VENV:-$ROOT/.venv}"
 PY="${PYTHON:-python3}"
+
+# 虚拟环境探测：显式 VENV 优先；否则依次找 仓库/.venv、/srv/mkdocs/.venv、$HOME/.venv。
+# 判断标准是有 bin/mkdocs（只有 python 的空 venv 排在后面兜底），避免存在目录但依赖没装。
+if [[ -z "${VENV:-}" ]]; then
+  for _cand in "$ROOT/.venv" "/srv/mkdocs/.venv" "$HOME/.venv"; do
+    if [[ -x "$_cand/bin/mkdocs" ]]; then VENV="$_cand"; break; fi
+  done
+fi
+if [[ -z "${VENV:-}" ]]; then
+  for _cand in "$ROOT/.venv" "/srv/mkdocs/.venv" "$HOME/.venv"; do
+    if [[ -x "$_cand/bin/python" ]]; then VENV="$_cand"; break; fi
+  done
+fi
+VENV="${VENV:-$ROOT/.venv}"
+export VENV
 if [[ -z "${VERSION:-}" ]]; then
   _tag="$(git describe --tags --abbrev=0 2>/dev/null || true)"
   VERSION="${_tag:+$(printf '%s' "$_tag" | sed -E 's/^v//' | cut -d. -f1,2)}"
@@ -31,7 +45,7 @@ export PATH="$VENV/bin:$PATH"
 run_git() { git -C "$ROOT" "$@"; }
 
 need_venv() {
-  [[ -x "$VENV/bin/python" ]] || die "虚拟环境不存在：$VENV（先跑 ./deploy.sh bootstrap）"
+  [[ -x "$VENV/bin/python" ]] || die "虚拟环境不存在：$VENV（先跑 ./deploy.sh bootstrap，或用 VENV=/path/.venv 指定）"
   [[ -x "$VENV/bin/mkdocs" ]] || die "mkdocs 未安装（先跑 ./deploy.sh bootstrap）"
 }
 
