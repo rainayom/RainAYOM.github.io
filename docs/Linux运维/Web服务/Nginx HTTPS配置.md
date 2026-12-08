@@ -1,10 +1,6 @@
 ---
-tags:
-  - nginx
-  - https
-  - 证书
+tags: [nginx, lnmp, php, mysql, web服务, location, rewrite, https, 证书, 安装部署, 反向代理, 负载均衡, 模块, keepalived, 高可用, 索引, Linux运维, linux基础, 实验环境, 网络配置, ssh, 远程管理, systemd, 服务管理, 日志, 开机自启, 网络, http, 协议, rsync, lsync, 文件同步, 自动化, ansible, 脚本, 工具箱, role, docker, pssh, Shell脚本编程, mkdocs, 发布, 管理面板, 权限, 部署, 首页, kylin, v10, openEuler, 底座, portainer, 管理平台, shell, 项目实战, kvm, libvirt, 虚拟化, mall, 中间件, 监控, 容器, 运维, 账号]
 ---
-
 # Nginx HTTPS 配置
 
 HTTPS = HTTP + TLS。这一篇讲清证书类型、TLS 握手流程（面试高频），然后落地：自签证书、单机 443、HTTP 强制跳转 HTTPS、多台 web 场景下证书放哪、以及后端 PHP 需要跟着开的参数。

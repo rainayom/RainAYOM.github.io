@@ -1,0 +1,118 @@
+#!/bin/bash
+# kb-smb —— 知识库面板的 SMB 共享管理助手（root 执行，供 mkdocs 账号经 sudo 调用）
+# 只管理 /etc/samba/kb-shares.conf 这一个文件，不碰 smb.conf 其余内容。
+set -uo pipefail
+
+CONF=/etc/samba/kb-shares.conf
+SMB=/etc/samba/smb.conf
+BASE=/srv/mkdocs
+SHARE_ROOT="$BASE/repo"
+
+die() { echo "$1" >&2; exit 1; }
+jstr() { printf '%s' "$1" | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g'; }
+
+ensure_include() {
+  [ -f "$CONF" ] || { echo "# 由 kb-smb 管理，勿手工编辑（面板「共享」页会覆盖）" > "$CONF"; }
+  grep -q "include = $CONF" "$SMB" || sed -i "0,/^\[global\]/s//[global]\n        include = $CONF/" "$SMB"
+}
+
+reload_smb() {
+  testparm -s >/dev/null 2>&1 || return 1
+  systemctl reload smb 2>/dev/null || systemctl restart smb 2>/dev/null || systemctl restart smbd 2>/dev/null
+}
+
+list_json() {
+  ensure_include
+  local first=1 out='{"shares":['
+  local name="" path="" ro="" users=""
+  flush() {
+    [ -z "$name" ] && return
+    [ $first -eq 1 ] || out="$out,"
+    first=0
+    out="$out{\"name\":\"$(jstr "$name")\",\"path\":\"$(jstr "$path")\",\"readonly\":$([ "$ro" = "yes" ] && echo true || echo false),\"users\":\"$(jstr "$users")\"}"
+  }
+  while IFS= read -r line; do
+    line="${line%%#*}"
+    if [[ "$line" =~ ^\[(.+)\]$ ]]; then
+      flush
+      name="${BASH_REMATCH[1]}"; path=""; ro="no"; users=""
+      continue
+    fi
+    local k v
+    k=$(echo "$line" | cut -d= -f1 | sed -e 's/^[ \t]*//' -e 's/[ \t]*$//' | tr 'A-Z' 'a-z')
+    v=$(echo "$line" | cut -d= -f2- | sed -e 's/^[ \t]*//' -e 's/[ \t]*$//')
+    case "$k" in
+      path) path="$v" ;;
+      "read only") ro="$v" ;;
+      "valid users") users="$v" ;;
+    esac
+  done < "$CONF"
+  flush
+  out="$out],\"conf\":\"$CONF\",\"root\":\"$SHARE_ROOT\",\"default_user\":\"mdftp\"}"
+  echo "$out"
+}
+
+cmd_add() {
+  local name="${1:-}" rel="${2:-docs}" ro="${3:-0}" user="${4:-mdftp}"
+  [[ "$name" =~ ^[A-Za-z0-9._-]{1,32}$ ]] || die "共享名只能字母数字 . _ -，1~32 位"
+  local path
+  case "$rel" in
+    /*) path="$rel" ;;
+    *)  path="$SHARE_ROOT/$rel" ;;
+  esac
+  path=$(readlink -f "$path" 2>/dev/null || echo "$path")
+  [[ "$path" == "$BASE"* ]] || die "路径必须在 $BASE 下"
+  mkdir -p "$path" || die "建目录失败：$path"
+  chown root:docs "$path" 2>/dev/null || true
+  chmod 2775 "$path" || true
+  ensure_include
+  # 删掉同名旧段
+  python3 - "$CONF" "$name" <<'PY'
+import re, sys
+conf, name = sys.argv[1], sys.argv[2]
+txt = open(conf, encoding="utf-8").read()
+txt = re.sub(r"\n?\[%s\][^\[]*" % re.escape(name), "\n", txt)
+open(conf, "w", encoding="utf-8").write(txt)
+PY
+  local roname="no"; [ "$ro" = "1" ] && roname="yes"
+  {
+    echo ""
+    echo "[$name]"
+    echo "	comment = KB share $name"
+    echo "	path = $path"
+    echo "	browseable = yes"
+    echo "	read only = $roname"
+    echo "	valid users = $user"
+    if [ "$roname" = "no" ]; then echo "	write list = $user"; fi
+    echo "	force group = docs"
+    echo "	create mask = 0664"
+    echo "	directory mask = 2775"
+  } >> "$CONF"
+  reload_smb || die "smb 校验或重载失败，请检查 /etc/samba/kb-shares.conf"
+  echo "{\"ok\":true,\"name\":\"$name\",\"path\":\"$path\",\"readonly\":$([ "$roname" = "yes" ] && echo true || echo false),\"user\":\"$user\"}"
+}
+
+cmd_del() {
+  local name="${1:-}"
+  [[ "$name" =~ ^[A-Za-z0-9._-]{1,32}$ ]] || die "共享名不合法"
+  [ -f "$CONF" ] || die "没有 $CONF"
+  python3 - "$CONF" "$name" <<'PY'
+import re, sys
+conf, name = sys.argv[1], sys.argv[2]
+txt = open(conf, encoding="utf-8").read()
+new = re.sub(r"\n?\[%s\][^\[]*" % re.escape(name), "\n", txt)
+if new == txt:
+    sys.exit(3)
+open(conf, "w", encoding="utf-8").write(new)
+PY
+  [ $? -eq 3 ] && die "没有这个共享：$name"
+  reload_smb || die "重载 smb 失败"
+  echo "{\"ok\":true,\"deleted\":\"$name\"}"
+}
+
+case "${1:-list}" in
+  list) list_json ;;
+  add) shift; cmd_add "$@" ;;
+  del) shift; cmd_del "$@" ;;
+  *) die "用法：kb-smb list|add <name> <path> <0|1> <user>|del <name>" ;;
+esac
