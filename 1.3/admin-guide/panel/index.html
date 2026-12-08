@@ -2140,7 +2140,7 @@
   <a href="#_8" class="md-nav__link">
     <span class="md-ellipsis">
       
-        知识库
+        微信文章导入
       
     </span>
   </a>
@@ -2151,7 +2151,7 @@
   <a href="#_9" class="md-nav__link">
     <span class="md-ellipsis">
       
-        备份
+        知识库
       
     </span>
   </a>
@@ -2162,7 +2162,7 @@
   <a href="#_10" class="md-nav__link">
     <span class="md-ellipsis">
       
-        设置
+        备份
       
     </span>
   </a>
@@ -2173,7 +2173,7 @@
   <a href="#_11" class="md-nav__link">
     <span class="md-ellipsis">
       
-        几个设计取舍
+        设置
       
     </span>
   </a>
@@ -2182,6 +2182,17 @@
       
         <li class="md-nav__item">
   <a href="#_12" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        几个设计取舍
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_13" class="md-nav__link">
     <span class="md-ellipsis">
       
         代码结构与服务管理
@@ -4727,7 +4738,7 @@
   <a href="#_8" class="md-nav__link">
     <span class="md-ellipsis">
       
-        知识库
+        微信文章导入
       
     </span>
   </a>
@@ -4738,7 +4749,7 @@
   <a href="#_9" class="md-nav__link">
     <span class="md-ellipsis">
       
-        备份
+        知识库
       
     </span>
   </a>
@@ -4749,7 +4760,7 @@
   <a href="#_10" class="md-nav__link">
     <span class="md-ellipsis">
       
-        设置
+        备份
       
     </span>
   </a>
@@ -4760,7 +4771,7 @@
   <a href="#_11" class="md-nav__link">
     <span class="md-ellipsis">
       
-        几个设计取舍
+        设置
       
     </span>
   </a>
@@ -4769,6 +4780,17 @@
       
         <li class="md-nav__item">
   <a href="#_12" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        几个设计取舍
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_13" class="md-nav__link">
     <span class="md-ellipsis">
       
         代码结构与服务管理
@@ -4951,10 +4973,28 @@
 <h2 id="_7">标签<a class="headerlink" href="#_7" title="Permanent link">&para;</a></h2>
 <p>扫全库 front matter 的 <code>tags</code>，按出现次数排序。点标签名可全局重命名，等价于对每篇文件做 front-matter 文本替换，会提示影响多少篇。</p>
 <p>标签只影响站点的标签页和过滤，不改变目录结构，改名不会动文件位置。</p>
-<h2 id="_8">知识库<a class="headerlink" href="#_8" title="Permanent link">&para;</a></h2>
+<h2 id="_8">微信文章导入<a class="headerlink" href="#_8" title="Permanent link">&para;</a></h2>
+<p>面板「微信」页签可以把公众号文章直接变成站点文档，和语雀下载并列：</p>
+<ol>
+<li>粘贴文章链接（<code>https://mp.weixin.qq.com/s/...</code>），一行一个，最多 20 篇；</li>
+<li>目标目录默认 <code>微信文章</code>，相对 <code>docs/</code>，也可以填别的子目录；</li>
+<li>点「开始导入」，日志区实时滚动进度；导入期间「开始导入」置灰，避免重复提交。</li>
+</ol>
+<p>产物是 <code>docs/微信文章/&lt;文章标题&gt;/index.md</code> 加同级 <code>assets/</code>，图片全部下载到本地，
+不依赖 <code>mmbiz.qpic.cn</code> 的防盗链。正文按原文结构还原：</p>
+<ul>
+<li>标题按 <code>h1</code>–<code>h6</code> 转成对应级别的 <code>#</code>；</li>
+<li>代码块保留语言标识（<code>pre[lang]</code>），并把公众号吞掉的空格补回来（<code>sed-i'</code> → <code>sed -i '</code>）；</li>
+<li>表格转成 Markdown 表格，列表项之间不留空行，避免渲染成松散列表；</li>
+<li>front-matter 写 <code>title / author / date / source / tags</code>，<code>source</code> 是原文链接。</li>
+</ul>
+<p>首篇导入时会在知识库根目录自动补一个 <code>index.md</code>（带 <code>&lt;!-- SECTION-LIST --&gt;</code>），
+所以 <code>/微信文章/</code> 有正常首页，构建时自动列出全部文章，后续导入不用重写首页。</p>
+<p>导入完到「备份」页点「🚀 推送到 GitHub」发布，或者等自动推送定时器。</p>
+<h2 id="_9">知识库<a class="headerlink" href="#_9" title="Permanent link">&para;</a></h2>
 <p>按 <code>docs/</code> 一级目录聚合：篇数、字数、最近更新时间。支持新建目录（同时生成 <code>.pages</code>，否则 awesome-pages 不认）、重命名、删除（整目录进回收站）。</p>
 <p>导航顺序由各目录的 <code>.pages</code> 决定，没有 <code>.pages</code> 就按字母序。所以「新建知识库」这个动作的重点不是 <code>mkdir</code>，是那份 <code>.pages</code>。</p>
-<h2 id="_9">备份<a class="headerlink" href="#_9" title="Permanent link">&para;</a></h2>
+<h2 id="_10">备份<a class="headerlink" href="#_10" title="Permanent link">&para;</a></h2>
 <ul>
 <li>新建备份：整库打包 <code>docs/</code> + <code>mkdocs.yml</code> + <code>hooks/</code> + <code>requirements.txt</code>，tar.gz 落在 <code>backup/admin/</code>。</li>
 <li>保留最近 15 份，超出的自动清理。</li>
@@ -4963,7 +5003,7 @@
 <li>上传恢复：可以传外部包，同样先 inspect 再恢复，只还原 <code>docs/</code>，不会覆盖站点配置。</li>
 </ul>
 <p><a id="settings"></a></p>
-<h2 id="_10">设置<a class="headerlink" href="#_10" title="Permanent link">&para;</a></h2>
+<h2 id="_11">设置<a class="headerlink" href="#_11" title="Permanent link">&para;</a></h2>
 <p>页眉右侧的 <code>⚙ 设置</code> 是透明底、蓝描边的按钮，和动作按钮区分开。能改的东西：</p>
 <table>
 <thead>
@@ -5001,13 +5041,13 @@
 </table>
 <p>保存写 <code>backup/admin/settings.json</code>，是服务器端配置，换电脑、换浏览器都跟着走。接口校验：入口地址必须 <code>http://</code> 或 <code>https://</code>，标题 ≤40 字，名称 ≤24 字；<code>javascript:</code> 这类会被 400 拒掉。</p>
 <p>「恢复默认」只把表单填回出厂值，点保存才生效。</p>
-<h2 id="_11">几个设计取舍<a class="headerlink" href="#_11" title="Permanent link">&para;</a></h2>
+<h2 id="_12">几个设计取舍<a class="headerlink" href="#_12" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong>为什么不用前端 localStorage</strong>：换机就丢配置，新部署还得挨个重填，所以放服务端。</li>
 <li><strong>为什么刷新默认关</strong>：7×24 开着标签页定时拉状态，日志和 IO 都是白白消耗；需要盯的时候再开。</li>
 <li><strong>为什么删除都进回收站</strong>：文档是手写的，一次误操作可能丢半天活，tar 包比后悔药便宜。</li>
 </ul>
-<h2 id="_12">代码结构与服务管理<a class="headerlink" href="#_12" title="Permanent link">&para;</a></h2>
+<h2 id="_13">代码结构与服务管理<a class="headerlink" href="#_13" title="Permanent link">&para;</a></h2>
 <p>面板代码在服务器上分成了前后端两半，改界面不用碰 Python：</p>
 <table>
 <thead>
