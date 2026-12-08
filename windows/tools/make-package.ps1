@@ -40,6 +40,14 @@ if (-not (Test-Path (Join-Path $Root "share-client\client.src.hta"))) {
     throw "缺少 share-client\client.src.hta"
 }
 
+# 防呆：包里绝不能出现真实 GitHub PAT（上传脚本一度误放在 tools\ 下被打进了包）
+$leak = Get-ChildItem $Root -Recurse -File -ErrorAction SilentlyContinue |
+    Where-Object { $_.FullName -notmatch "\\offline\\|\\dist\\|\\site\\|\\__pycache__" -and $_.Extension -match '^\.(ps1|py|md|html|json|txt|bat|sh|yml|hta)$' } |
+    Select-String -Pattern "github_pat_[A-Za-z0-9_]{20,}" -List
+if ($leak) {
+    throw ("打包中止：以下文件含真实 GitHub PAT，先移出项目目录`n" + (($leak | ForEach-Object { "  " + $_.Path }) -join "`n"))
+}
+
 function Invoke-Robocopy([string]$Src, [string]$Dst, [string[]]$Xd) {
     $rcArgs = @($Src, $Dst, "/E", "/NFL", "/NDL", "/NJH", "/NJS", "/NP", "/R:1", "/W:1")
     if ($Xd) { $rcArgs += "/XD"; $rcArgs += $Xd }
