@@ -2132,6 +2132,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#token" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        token 在哪找
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#_2" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4505,6 +4516,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#token" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        token 在哪找
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#_2" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4655,6 +4677,16 @@
 <li>服务器上 <code>packaging/out/*.tar.gz</code> 里的离线包可以随 Release 上传，上传走 <code>upload_url</code>，文件名保持 <code>.tar.gz</code>。</li>
 </ul>
 <p>创建成功会返回 Release 链接，直接点开就能看。</p>
+<h2 id="token">token 在哪找<a class="headerlink" href="#token" title="Permanent link">&para;</a></h2>
+<p>GitHub 右上头像 → <strong>Settings</strong> → 左侧最下面 <strong>Developer settings</strong> → <strong>Personal access tokens</strong> → <strong>Fine-grained tokens</strong> → <strong>Generate new token</strong>：</p>
+<ul>
+<li>Token name：<code>kbpanel-release</code></li>
+<li>Expiration：7 天就够</li>
+<li>Repository access：<strong>Only select repositories</strong> → 选 <code>rainayom/RainAYOM.github.io</code></li>
+<li>Permissions → Repository permissions → <strong>Contents</strong> 设为 <strong>Read and write</strong>（Metadata 会自动带上 Read）</li>
+</ul>
+<p>生成后复制那串 <code>github_pat_...</code>（只显示一次）。</p>
+<p>嫌麻烦也可以用 <strong>Personal access tokens (classic)</strong> → Generate new token (classic) → 勾一个 <strong><code>repo</code></strong> 就够。</p>
 <h2 id="_2">发布前后该核对什么<a class="headerlink" href="#_2" title="Permanent link">&para;</a></h2>
 <div class="codehilite" data-lang="bash"><pre><span></span><code><span class="nb">cd</span><span class="w"> </span>/srv/mkdocs/repo
 git<span class="w"> </span>status<span class="w"> </span>-s<span class="w">            </span><span class="c1"># 工作区应干净</span>
