@@ -1,4 +1,4 @@
-﻿#requires -Version 5.1
+#requires -Version 5.1
 <#
     运维知识库 · Windows 控制台 一键安装
     在线：install-online.ps1
@@ -29,7 +29,15 @@ $LogFile = Join-Path $env:TEMP "kb-install.log"
 function Say($m, $c = "Gray") { Write-Host $m -ForegroundColor $c }
 function Step($m) { Write-Host "`n==> $m" -ForegroundColor Cyan }
 
-function New-Shortcut($Path, $Target, $ArgLine, $WorkDir, $Icon, $Desc = "运维知识库控制台") {
+function New-Shortcut {
+    param(
+        [Parameter(Mandatory = $true)][string]$Path,
+        [Parameter(Mandatory = $true)][string]$Target,
+        [Alias("Args", "Arguments")][string]$ArgLine = "",
+        [string]$WorkDir = "",
+        [string]$Icon = "",
+        [string]$Desc = "运维知识库控制台"
+    )
     $sh = New-Object -ComObject WScript.Shell
     $sc = $sh.CreateShortcut($Path)
     $sc.TargetPath = $Target
@@ -210,15 +218,15 @@ $StartMenu = Join-Path $env:APPDATA "Microsoft\Windows\Start Menu\Programs"
 $Lnk = Join-Path $StartMenu "运维知识库控制台.lnk"
 $IconTarget = if (Test-Path $PyW) { $PyW } else { $Py }
 if (-not $NoShortcut) {
-    New-Shortcut -Path $Lnk -Target $IconTarget -Args "`"$AppDir\kbpanel.py`"" -WorkDir $Dir -Icon $IconTarget
+    New-Shortcut -Path $Lnk -Target $IconTarget -ArgLine "`"$AppDir\kbpanel.py`"" -WorkDir $Dir -Icon $IconTarget
     Say "开始菜单：$Lnk"
 
     $Desktop = [Environment]::GetFolderPath("Desktop")
     if ($Desktop) {
-        New-Shortcut -Path (Join-Path $Desktop "运维知识库.lnk") -Target $IconTarget -Args "`"$AppDir\kbpanel.py`"" -WorkDir $Dir -Icon $IconTarget
+        New-Shortcut -Path (Join-Path $Desktop "运维知识库.lnk") -Target $IconTarget -ArgLine "`"$AppDir\kbpanel.py`"" -WorkDir $Dir -Icon $IconTarget
         Say "桌面快捷方式已创建"
     }
-    New-Shortcut -Path (Join-Path $Dir "运维知识库控制台.lnk") -Target $IconTarget -Args "`"$AppDir\kbpanel.py`"" -WorkDir $Dir -Icon $IconTarget
+    New-Shortcut -Path (Join-Path $Dir "运维知识库控制台.lnk") -Target $IconTarget -ArgLine "`"$AppDir\kbpanel.py`"" -WorkDir $Dir -Icon $IconTarget
 } else {
     Say "已跳过快捷方式（-NoShortcut）"
 }

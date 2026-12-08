@@ -24,6 +24,7 @@ import subprocess
 import sys
 import threading
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 import webbrowser
@@ -33,7 +34,7 @@ from http.server import BaseHTTPRequestHandler, SimpleHTTPRequestHandler, Thread
 from pathlib import Path
 
 APP_NAME = "运维知识库控制台"
-APP_VER = "1.5.2"
+APP_VER = "1.5.3"
 ROOT = Path(os.environ.get("KB_ROOT") or Path(__file__).resolve().parent.parent)
 DATA = ROOT / "data"
 DOCS = ROOT / "docs"
@@ -62,7 +63,7 @@ DEFAULT_CFG = {
     "backup_path": "backups",
     "backup_token": "",
     "backup_with_site": False,
-    "host": "127.0.0.1",
+    "host": "0.0.0.0",
     "custom": [],
 }
 
@@ -92,9 +93,19 @@ def load_json(path: Path, default):
 
 def save_json(path: Path, obj) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_suffix(path.suffix + ".tmp")
-    tmp.write_text(json.dumps(obj, ensure_ascii=False, indent=2), encoding="utf-8")
-    os.replace(tmp, path)
+    tmp = path.with_name(path.name + ".%d.tmp" % os.getpid())
+    data = json.dumps(obj, ensure_ascii=False, indent=2)
+    last = None
+    # Windows 上 os.replace 会因目标被别的句柄占用而失败，重试几次
+    for _ in range(4):
+        try:
+            tmp.write_text(data, encoding="utf-8")
+            os.replace(tmp, path)
+            return
+        except OSError as e:
+            last = e
+            time.sleep(0.25)
+    raise last if last else OSError("save_json failed")
 
 
 def ensure_token() -> str:
@@ -1954,12 +1965,99 @@ def set_autostart(on: bool) -> tuple[bool, str]:
         return False, repr(e)
 
 
+# ---------------------------------------------------------------- 单实例 / 端口自愈
+_KB_MUTEX = None
+
+
+def _admin_alive(port: int, timeout: float = 1.5) -> bool:
+    """端口上是否真有活着的面板（连得上但不响应 = 僵尸）。"""
+    try:
+        with socket.create_connection(("127.0.0.1", port), timeout=timeout):
+            pass
+    except Exception:
+        return False
+    try:
+        urllib.request.urlopen("http://127.0.0.1:%d/api/me" % port, timeout=timeout)
+        return True
+    except urllib.error.HTTPError as e:
+        return e.code in (401, 403)
+    except Exception:
+        return False
+
+
+def _port_pids(port: int) -> list:
+    """用 netstat 找监听该端口的 PID。"""
+    pids = []
+    if os.name != "nt":
+        return pids
+    try:
+        out = subprocess.run(["netstat", "-ano", "-p", "TCP"], capture_output=True, text=True,
+                             encoding="utf-8", errors="replace", timeout=20,
+                             creationflags=CREATIONFLAGS).stdout
+        for line in out.splitlines():
+            parts = line.split()
+            if len(parts) < 5 or parts[0].upper() != "TCP" or parts[3].upper() != "LISTENING":
+                continue
+            if parts[1].endswith(":%d" % port):
+                pid = parts[-1]
+                if pid.isdigit() and int(pid) not in pids:
+                    pids.append(int(pid))
+    except Exception as e:
+        log("netstat 解析失败：%r" % (e,))
+    return pids
+
+
+def _clear_stale(port: int) -> str:
+    """端口被占：活着的返回 alive，连不上的当僵尸清掉。"""
+    pids = [p for p in _port_pids(port) if p != os.getpid()]
+    if not pids:
+        return "free"
+    if _admin_alive(port):
+        return "alive"
+    for pid in pids:
+        try:
+            subprocess.run(["taskkill", "/PID", str(pid), "/T", "/F"], capture_output=True,
+                           timeout=20, creationflags=CREATIONFLAGS)
+            log("已清理僵尸进程 pid=%d（占用 %d）" % (pid, port))
+        except Exception as e:
+            log("结束 pid=%d 失败：%r" % (pid, e))
+    time.sleep(1.0)
+    return "cleared"
+
+
+def _acquire_single() -> bool:
+    """命名互斥量：第一个进程拿到，后来者直接让路。"""
+    global _KB_MUTEX
+    if os.name != "nt":
+        return True
+    try:
+        _KB_MUTEX = ctypes.windll.kernel32.CreateMutexW(None, wintypes.BOOL(False), "Local\\KBConsole_kbpanel")
+        return ctypes.windll.kernel32.GetLastError() != 183  # ERROR_ALREADY_EXISTS
+    except Exception as e:
+        log("创建互斥量失败（忽略）：%r" % (e,))
+        return True
+
+
 # ---------------------------------------------------------------- 启动
 def main() -> int:
     DATA.mkdir(parents=True, exist_ok=True)
     DOCS.mkdir(parents=True, exist_ok=True)
+
+    # 已有实例：打开它，别起第二份
+    if not _acquire_single():
+        port0 = int(cfg_get().get("admin_port", 8090))
+        log("检测到已运行实例，直接打开 :%d" % port0)
+        webbrowser.open("http://127.0.0.1:%d/" % port0)
+        return 0
+
     panel = Panel()
     no_tray = "--no-tray" in sys.argv or os.environ.get("KB_NO_TRAY") == "1"
+
+    # 老配置 host 固定 127.0.0.1，局域网打不开面板；自动升到 0.0.0.0
+    if str(panel.cfg.get("host") or "") == "127.0.0.1" and os.environ.get("KB_KEEP_LOCALHOST") != "1":
+        panel.cfg["host"] = "0.0.0.0"
+        cfg_save(panel.cfg)
+        log("配置升级：host 127.0.0.1 -> 0.0.0.0（局域网可访问面板）")
 
     # 站点
     srv = start_static(int(panel.cfg["site_port"]), SITE if SITE.exists() else DOCS)
@@ -1967,22 +2065,28 @@ def main() -> int:
     if srv:
         panel.cfg["site_port"] = srv.server_address[1]
 
-    # 面板
+    # 面板：先清僵尸再绑定
     admin = None
-    for p in range(int(panel.cfg["admin_port"]), int(panel.cfg["admin_port"]) + 10):
+    base = int(panel.cfg["admin_port"])
+    state = _clear_stale(base)
+    if state == "alive":
+        log("面板 :%d 已有存活实例，本次不重复启动" % base)
+        webbrowser.open("http://127.0.0.1:%d/" % base)
+        return 0
+    for p in range(base, base + 10):
         try:
-            admin = ThreadingHTTPServer((panel.cfg.get("host", "127.0.0.1"), p), make_panel_handler(panel))
+            admin = ThreadingHTTPServer((panel.cfg.get("host", "0.0.0.0"), p), make_panel_handler(panel))
             panel.cfg["admin_port"] = p
             break
-        except OSError:
-            log("面板端口 %d 被占用" % p)
+        except OSError as e:
+            log("面板端口 %d 绑定失败：%r" % (p, e))
     if admin is None:
-        log("面板无法启动，可能已有实例在运行")
+        log("面板无法启动：%d 起连续 10 个端口都被占用" % base)
         if not no_tray:
-            ctypes.windll.user32.MessageBoxW(None, "管理面板端口被占用，可能已经有一个控制台在运行。", APP_NAME, 0x40)
+            ctypes.windll.user32.MessageBoxW(None, "管理面板端口全被占用，启动失败。\n先重启电脑或结束残留的 pythonw.exe。", APP_NAME, 0x10)
         return 2
     threading.Thread(target=admin.serve_forever, daemon=True).start()
-    log("面板已启动 http://127.0.0.1:%d" % panel.cfg["admin_port"])
+    log("面板已启动 http://%s:%d" % (panel.cfg.get("host", "0.0.0.0"), panel.cfg["admin_port"]))
     panel.write_info()
 
     threading.Thread(target=panel.sampler, daemon=True).start()
@@ -2014,12 +2118,37 @@ def main() -> int:
                 % (e, panel.cfg["admin_port"]), APP_NAME, 0x40)
             while not stop.is_set():
                 time.sleep(1)
+    log("正在退出，释放端口")
     try:
         admin.shutdown()
+        admin.server_close()
+    except Exception:
+        pass
+    try:
+        if srv:
+            srv.shutdown()
+            srv.server_close()
     except Exception:
         pass
     return 0
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    try:
+        _code = main()
+    except BaseException:
+        import traceback
+        _tb = traceback.format_exc()
+        try:
+            (DATA / "boot.log").write_text(_tb, encoding="utf-8")
+        except Exception:
+            pass
+        log("启动失败：\n" + _tb)
+        try:
+            if os.name == "nt" and "--no-tray" not in sys.argv:
+                ctypes.windll.user32.MessageBoxW(None, "控制台启动失败：\n\n" + _tb[-1500:], APP_NAME, 0x10)
+        except Exception:
+            pass
+        raise
+    # 托盘退出后可能还有线程赖着不退，强制结束保证端口立刻释放
+    os._exit(int(_code or 0))

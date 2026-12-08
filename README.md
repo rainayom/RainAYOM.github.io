@@ -4,7 +4,7 @@
 
 **一条链路**：`docs/*.md` → MkDocs Material 构建 → `mike` 多版本 → `gh-pages` → Cloudflare/Pages 对外。
 
-当前版本 **v1.5.2**（站点版本 `1.5.2`，`latest` 指向它）。
+当前版本 **v1.5.3**（站点版本 `1.5.2`，`latest` 指向它）。
 
 **两套部署形态，源码在本仓库分开存放**：
 

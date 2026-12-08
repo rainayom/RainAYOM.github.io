@@ -1,5 +1,17 @@
 # 变更日志
 
+## v1.5.3 — 2026-12-08
+
+> Windows 控制台修复版：解决「退出程序后再点桌面快捷方式起不来」。
+
+- **快捷方式丢参数**：`install.ps1` 的 `New-Shortcut` 形参是 `-ArgLine`，调用写成 `-Args` 被 PowerShell 静默吞掉，生成的快捷方式只有 `pythonw.exe` 没有脚本路径，双击等于空跑。已改为 `-ArgLine` 并加 `[Alias("Args")]` 兜底。
+- **单实例互斥**：`Local\KBConsole_kbpanel` 命名互斥量，重复点击只打开已有面板。
+- **僵尸进程自愈**：启动探测 `8090`，无响应的 `taskkill` 清理后再绑定，避免端口漂到 8091。
+- **退出彻底**：`server_close()` + `os._exit()`，端口立即释放。
+- **启动失败可见**：异常落 `data\boot.log` 并弹窗。
+- **面板监听 `0.0.0.0`**：老配置 `127.0.0.1` 自动升级，局域网可访问 `:8090`。
+- **`history.json` 写入重试**：修 `os.replace` 占用导致的 `PermissionError`。
+
 ## v1.5.2 — 2026-12-08
 
 > 主题是「面板补齐 + 平台分家」：语雀下载、SMB 共享向导、GitHub 远程备份三块功能进面板，Windows 与 Linux 源码分目录存放。
