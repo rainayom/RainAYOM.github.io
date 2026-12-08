@@ -1,0 +1,5868 @@
+
+<!doctype html>
+<html lang="zh" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+      
+      
+        <link rel="canonical" href="https://rainayom.github.io/1.5.2/kylin/01-%E5%9F%BA%E7%A1%80%E7%AF%87/03-%E7%B3%BB%E7%BB%9F%E5%90%AF%E5%8A%A8%E6%B5%81%E7%A8%8B%E4%B8%8E%E7%BD%91%E7%BB%9C%E9%85%8D%E7%BD%AE/">
+      
+      
+        <link rel="prev" href="../02-Linux%E7%B3%BB%E7%BB%9F%E5%AE%89%E8%A3%85%E5%AE%9E%E6%88%98/">
+      
+      
+        <link rel="next" href="../04-%E5%AF%86%E7%A0%81%E9%87%8D%E7%BD%AE%E4%B8%8E%E8%BF%9C%E7%A8%8B%E7%AE%A1%E7%90%86/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>第03课 系统启动流程与网络配置 - 运维知识库</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../../stylesheets/back-to-top.css">
+    
+      <link rel="stylesheet" href="../../../stylesheets/edit-page.css?v=20261130a">
+    
+      <link rel="stylesheet" href="../../../stylesheets/github-hub.css">
+    
+      <link rel="stylesheet" href="../../../stylesheets/comments.css">
+    
+      <link rel="stylesheet" href="../../../stylesheets/site-ui.css?v=20261127v">
+    
+      <link rel="stylesheet" href="../../../stylesheets/content-themes.css?v=20261127b">
+    
+      <link rel="stylesheet" href="../../../stylesheets/code-block.css?v=20261127a">
+    
+      <link rel="stylesheet" href="../../../stylesheets/kb-cards.css?v=20261202b">
+    
+      <link rel="stylesheet" href="../../../stylesheets/kb-nav.css?v=20261202d">
+    
+      <link rel="stylesheet" href="../../../stylesheets/doc-tools.css?v=20261203c">
+    
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  <meta name="mdg-source" content="docs/kylin/01-基础篇/03-系统启动流程与网络配置.md">
+</head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#03" class="md-skip">
+          跳转至
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+      <div data-md-color-scheme="default" data-md-component="outdated" hidden>
+        
+      </div>
+    
+    
+      
+
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="页眉">
+    <a href="../../.." title="运维知识库" class="md-header__button md-logo" aria-label="运维知识库" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            运维知识库
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              第03课 系统启动流程与网络配置
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="切换到明亮模式"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="切换到明亮模式" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m14.3 16-.7-2h-3.2l-.7 2H7.8L11 7h2l3.2 9zM20 8.69V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12zm-9.15 3.96h2.3L12 9z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="切换到暗黑模式"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="切换到暗黑模式" for="__palette_2" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="切换到跟随系统"  type="radio" name="__palette" id="__palette_2">
+    
+      <label class="md-header__button md-icon" title="切换到跟随系统" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="搜索" placeholder="搜索" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="查找">
+        
+        <button type="reset" class="md-search__icon md-icon" title="清空当前内容" aria-label="清空当前内容" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            正在初始化搜索引擎
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+            
+<nav class="md-tabs" aria-label="标签" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../.." class="md-tabs__link">
+        
+  
+  
+    
+  
+  首页
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../../guide/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  使用指南
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../../tags/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  标签
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../Linux%E8%BF%90%E7%BB%B4/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Linux运维
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../Shell%E8%84%9A%E6%9C%AC%E7%BC%96%E7%A8%8B/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Shell脚本编程
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../admin-guide/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  管理面板
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../../" class="md-tabs__link">
+          
+  
+  
+    
+  
+  麒麟 Kylin 运维
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../project/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  项目实战
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../%E5%9C%B0%E5%9D%80%E4%B8%8E%E8%B4%A6%E5%8F%B7%E6%80%BB%E8%A7%88/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  地址与账号总览
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="导航栏" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../.." title="运维知识库" class="md-nav__button md-logo" aria-label="运维知识库" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    运维知识库
+  </label>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    首页
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../guide/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    使用指南
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../tags/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    标签
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../../Linux%E8%BF%90%E7%BB%B4/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Linux运维
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_4" id="__nav_4_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Linux运维
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_2" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../../Linux%E8%BF%90%E7%BB%B4/linux%E5%9F%BA%E7%A1%80/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    linux基础
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_4_2" id="__nav_4_2_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    linux基础
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../Linux%E8%BF%90%E7%BB%B4/linux%E5%9F%BA%E7%A1%80/1%E3%80%81Linux%E4%B9%8B%E6%93%8D%E4%BD%9C%E7%B3%BB%E7%BB%9F%E6%9E%B6%E6%9E%84/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    操作系统架构
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../Linux%E8%BF%90%E7%BB%B4/linux%E5%9F%BA%E7%A1%80/2%E3%80%81CentOS7%E5%AE%89%E8%A3%85%E6%95%99%E7%A8%8B/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CentOS7安装教程
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../Linux%E8%BF%90%E7%BB%B4/linux%E5%9F%BA%E7%A1%80/3%E3%80%81VMware%E8%99%9A%E6%8B%9F%E6%9C%BA%E6%93%8D%E4%BD%9C/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    VMware虚拟机操作
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../Linux%E8%BF%90%E7%BB%B4/linux%E5%9F%BA%E7%A1%80/4%E3%80%81Linux%E7%B3%BB%E7%BB%9F%E5%9F%BA%E7%A1%80%E8%AE%BE%E7%BD%AE%E4%B8%8E%E5%91%BD%E4%BB%A4%E8%A1%8C/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Linux系统基础设置与命令行
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../Linux%E8%BF%90%E7%BB%B4/linux%E5%9F%BA%E7%A1%80/5%E3%80%81Linux%E7%B3%BB%E7%BB%9F%E6%96%87%E4%BB%B6%E4%B8%8E%E7%9B%AE%E5%BD%95%E7%AE%A1%E7%90%86/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Linux系统文件与目录管理
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../Linux%E8%BF%90%E7%BB%B4/linux%E5%9F%BA%E7%A1%80/6%E3%80%81%E5%AE%9E%E9%AA%8C%E7%8E%AF%E5%A2%83%E5%87%86%E5%A4%87/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    实验环境准备
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../Linux%E8%BF%90%E7%BB%B4/linux%E5%9F%BA%E7%A1%80/7%E3%80%81SSH%E8%BF%9C%E7%A8%8B%E8%BF%9E%E6%8E%A5%E4%B8%8E%E5%85%8D%E5%AF%86%E7%99%BB%E5%BD%95/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SSH 远程连接与免密登录
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../Linux%E8%BF%90%E7%BB%B4/linux%E5%9F%BA%E7%A1%80/8%E3%80%81systemd%E6%9C%8D%E5%8A%A1%E4%B8%8E%E6%97%A5%E5%BF%97%E7%AE%A1%E7%90%86/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    systemd 服务与日志管理
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_3" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../../Linux%E8%BF%90%E7%BB%B4/Web%E6%9C%8D%E5%8A%A1/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Web服务
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_4_3" id="__nav_4_3_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Web服务
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../Linux%E8%BF%90%E7%BB%B4/Web%E6%9C%8D%E5%8A%A1/Nginx%E5%85%A5%E9%97%A8%E4%B8%8E%E5%AE%89%E8%A3%85/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Nginx 入门与安装
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../Linux%E8%BF%90%E7%BB%B4/Web%E6%9C%8D%E5%8A%A1/Nginx%E5%B8%B8%E7%94%A8%E6%A8%A1%E5%9D%97/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Nginx 常用模块
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../Linux%E8%BF%90%E7%BB%B4/Web%E6%9C%8D%E5%8A%A1/Location%E5%8C%B9%E9%85%8D%E4%B8%8ERewrite/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Location 匹配与 Rewrite
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../Linux%E8%BF%90%E7%BB%B4/Web%E6%9C%8D%E5%8A%A1/Nginx%E5%8F%8D%E5%90%91%E4%BB%A3%E7%90%86%E4%B8%8E%E8%B4%9F%E8%BD%BD%E5%9D%87%E8%A1%A1/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Nginx 反向代理与负载均衡
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../Linux%E8%BF%90%E7%BB%B4/Web%E6%9C%8D%E5%8A%A1/LNMP%E6%9E%B6%E6%9E%84%E9%83%A8%E7%BD%B2/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    LNMP 架构部署
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../Linux%E8%BF%90%E7%BB%B4/Web%E6%9C%8D%E5%8A%A1/Nginx%E9%AB%98%E5%8F%AF%E7%94%A8Keepalived/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Nginx 高可用 Keepalived
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../Linux%E8%BF%90%E7%BB%B4/Web%E6%9C%8D%E5%8A%A1/Nginx%20HTTPS%E9%85%8D%E7%BD%AE/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Nginx HTTPS 配置
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_4" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../../Linux%E8%BF%90%E7%BB%B4/%E6%95%B0%E6%8D%AE%E5%BA%93%E4%B8%8E%E4%B8%AD%E9%97%B4%E4%BB%B6/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    数据库与中间件
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    数据库与中间件
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_5" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../../Linux%E8%BF%90%E7%BB%B4/%E5%AE%B9%E5%99%A8%E4%B8%8E%E4%BA%91%E5%8E%9F%E7%94%9F/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    容器与云原生
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    容器与云原生
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_6" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../../Linux%E8%BF%90%E7%BB%B4/%E8%87%AA%E5%8A%A8%E5%8C%96%E4%B8%8E%E7%9B%91%E6%8E%A7/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    自动化与监控
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_4_6" id="__nav_4_6_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    自动化与监控
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../Linux%E8%BF%90%E7%BB%B4/%E8%87%AA%E5%8A%A8%E5%8C%96%E4%B8%8E%E7%9B%91%E6%8E%A7/Rsync%E4%B8%8Elsync%E6%96%87%E4%BB%B6%E5%90%8C%E6%AD%A5/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Rsync 与 lsync 文件同步
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_6_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_4_6_3" id="__nav_4_6_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ansible
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_4_6_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_6_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Ansible
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../Linux%E8%BF%90%E7%BB%B4/%E8%87%AA%E5%8A%A8%E5%8C%96%E4%B8%8E%E7%9B%91%E6%8E%A7/ansible/ansible%E5%9F%BA%E7%A1%80/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ansible基础
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../Linux%E8%BF%90%E7%BB%B4/%E8%87%AA%E5%8A%A8%E5%8C%96%E4%B8%8E%E7%9B%91%E6%8E%A7/ansible/kejilion%E8%84%9A%E6%9C%AC%E5%B7%A5%E5%85%B7%E7%AE%B1/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    kejilion脚本工具箱
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../Linux%E8%BF%90%E7%BB%B4/%E8%87%AA%E5%8A%A8%E5%8C%96%E4%B8%8E%E7%9B%91%E6%8E%A7/ansible/%E4%BD%BF%E7%94%A8ansible%E5%AE%89%E8%A3%85AnsibleGalaxy%E7%9A%84roles/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    使用ansible安装Ansible Galaxy的roles
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../Linux%E8%BF%90%E7%BB%B4/%E8%87%AA%E5%8A%A8%E5%8C%96%E4%B8%8E%E7%9B%91%E6%8E%A7/ansible/%E4%BD%BF%E7%94%A8ansible%E6%89%B9%E9%87%8F%E5%AE%89%E8%A3%85docker/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    使用ansible批量安装docker
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../Linux%E8%BF%90%E7%BB%B4/%E8%87%AA%E5%8A%A8%E5%8C%96%E4%B8%8E%E7%9B%91%E6%8E%A7/ansible/%E8%87%AA%E5%8A%A8%E5%8C%96%E5%B7%A5%E5%85%B7pssh%E5%92%8Cansible/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    自动化工具pssh和ansible
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_7" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../../Linux%E8%BF%90%E7%BB%B4/%E9%A1%B9%E7%9B%AE%E7%BB%83%E4%B9%A0/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    项目练习
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    项目练习
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../../Shell%E8%84%9A%E6%9C%AC%E7%BC%96%E7%A8%8B/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Shell脚本编程
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_5" id="__nav_5_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Shell脚本编程
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../Shell%E8%84%9A%E6%9C%AC%E7%BC%96%E7%A8%8B/day01_Shell%E8%84%9A%E6%9C%AC%E7%BC%96%E7%A8%8B%E4%B9%8B%E5%9F%BA%E7%A1%80%E8%AF%AD%E6%B3%95/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    1_Shell脚本编程之基础语法
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../Shell%E8%84%9A%E6%9C%AC%E7%BC%96%E7%A8%8B/day02_Shell%E8%84%9A%E6%9C%AC%E7%BC%96%E7%A8%8B%E4%B9%8B%E6%B5%81%E7%A8%8B%E7%BB%93%E6%9E%84/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    2_Shell脚本编程之流程结构
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../Shell%E8%84%9A%E6%9C%AC%E7%BC%96%E7%A8%8B/day03_Shell%E5%87%BD%E6%95%B0%E4%B8%8E%E6%AD%A3%E5%88%99%E8%A1%A8%E8%BE%BE%E5%BC%8F/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    3_Shell函数与正则表达式
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../../admin-guide/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    管理面板
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_6" id="__nav_6_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    管理面板
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../admin-guide/panel/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    面板功能逐项说明
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../admin-guide/github/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    推送到自己的 GitHub：发布向导
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../admin-guide/users/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    账号、密码与用户管理
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    麒麟 Kylin 运维
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_7" id="__nav_7_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    麒麟 Kylin 运维
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7_2" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    基础篇
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_7_2" id="__nav_7_2_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_7_2_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_7_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    基础篇
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../01-Linux%E6%98%AF%E4%BB%80%E4%B9%88%E4%B8%8E%E5%AD%A6%E4%B9%A0%E8%B7%AF%E7%BA%BF/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第01课 Linux是什么与学习路线
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../02-Linux%E7%B3%BB%E7%BB%9F%E5%AE%89%E8%A3%85%E5%AE%9E%E6%88%98/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第02课 Linux系统安装实战
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第03课 系统启动流程与网络配置
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第03课 系统启动流程与网络配置
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="目录">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      目录
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        一、概念篇：从按下电源到登录界面（像不像早上上班？）
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="一、概念篇：从按下电源到登录界面（像不像早上上班？）">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#21-systemd-target" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.1 systemd target 与运行级别
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#22-tcpip-ip" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.2 TCP/IP 与 IP 地址基础（全网通信的“门牌号系统”）
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#23" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.3 端口：一台机器上的“房间号”
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#nmcli-ip-dns" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        三、实战篇：nmcli 配置静态 IP 与 DNS（逐参数拆解）
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        四、使用篇：常用网络命令
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="四、使用篇：常用网络命令">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#41-dns-hosts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.1 DNS 解析顺序与本机 hosts 文件
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_3" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        五、故障排查篇：网络不通四步定位法（背下来，终身受用）
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_4" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        六、深挖篇：启动流程逐级拆解（每一级做什么、在哪能打断）
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="六、深挖篇：启动流程逐级拆解（每一级做什么、在哪能打断）">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#61-biosuefi-post" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6.1 第一级：BIOS/UEFI 自检（POST）
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#62-grub2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6.2 第二级：GRUB2 引导程序
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#63-vmlinuz-initramfs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6.3 第三级：内核 vmlinuz + initramfs
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#64-systemd-pid1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6.4 第四级：systemd 接管（PID=1）
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#grub2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        七、引导篇：GRUB2 配置与内核参数修改
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#nmcli-nmtui" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        八、配置篇：网络配置三种方式逐个过（nmcli / nmtui / 配置文件）
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="八、配置篇：网络配置三种方式逐个过（nmcli / nmtui / 配置文件）">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#81-nmtui" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8.1 nmtui：伪图形界面（怕命令的同学先用它）
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#82" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8.2 配置文件：看懂它，批量配网才不懵
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_5" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        九、命令篇：网络命令字典（逐参数拆解）
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#ens33" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        十、原理篇：网卡名 ens33 从哪来（一致命名规则）
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_6" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        十一、实战篇：网络排错五步法（从近到远带案例）
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#03_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        十二、面试题篇（第 03 课高频八问）
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#ipv4" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        十三、进阶篇：IPv4 子网演算三分钟速成（面试笔试常客）
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_7" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        十四、速查小结
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../04-%E5%AF%86%E7%A0%81%E9%87%8D%E7%BD%AE%E4%B8%8E%E8%BF%9C%E7%A8%8B%E7%AE%A1%E7%90%86/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第04课 密码重置与远程管理
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../05-%E5%BF%85%E5%A4%87%E5%91%BD%E4%BB%A4%E9%9B%86%28%E4%B8%8A%29%EF%BC%9A%E6%96%87%E4%BB%B6%E4%B8%8E%E6%9F%A5%E7%9C%8B/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第05课 必备命令集(上)：文件与查看
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../06-%E5%BF%85%E5%A4%87%E5%91%BD%E4%BB%A4%E9%9B%86%28%E4%B8%8B%29%EF%BC%9A%E7%BD%91%E7%BB%9C%E4%B8%8EVIM/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第06课 必备命令集(下)：网络与VIM
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../07-%E7%94%A8%E6%88%B7%E6%9D%83%E9%99%90%E4%B8%8E%E8%BD%AF%E4%BB%B6%E5%8C%85%E7%AE%A1%E7%90%86/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第07课 用户权限与软件包管理
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../08-%E5%9B%BA%E5%AE%9AIP%E9%85%8D%E7%BD%AE%E5%AE%9E%E6%88%98/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    实战01 麒麟 V10 固定 IP 配置（ifcfg + NetworkManager）
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../09-%E7%B3%BB%E7%BB%9F%E5%88%9D%E5%A7%8B%E5%8C%96%E4%B8%8E%E7%BB%84%E4%BB%B6%E5%AE%89%E8%A3%85/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    实战02 系统初始化与中间件二进制部署准备
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../10-systemd%E6%9C%8D%E5%8A%A1%E4%B8%8E%E6%97%A5%E5%BF%97%E7%AE%A1%E7%90%86/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    实战03 systemd 服务与日志管理
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7_3" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../02-Web%E4%B8%8E%E6%95%B0%E6%8D%AE%E5%BA%93/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Web与数据库
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_7_3" id="__nav_7_3_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_7_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Web与数据库
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../02-Web%E4%B8%8E%E6%95%B0%E6%8D%AE%E5%BA%93/08-Nginx%E5%85%A5%E9%97%A8%E4%B8%8E%E5%AE%89%E8%A3%85/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第08课 Nginx入门与安装
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../02-Web%E4%B8%8E%E6%95%B0%E6%8D%AE%E5%BA%93/09-Nginx%E6%A0%B8%E5%BF%83%E9%85%8D%E7%BD%AE%E5%AE%9E%E6%88%98/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第09课 Nginx核心配置实战
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../02-Web%E4%B8%8E%E6%95%B0%E6%8D%AE%E5%BA%93/10-MySQL%E5%85%A5%E9%97%A8%E4%B8%8E%E5%AE%89%E8%A3%85/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第10课 MySQL入门与安装
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../02-Web%E4%B8%8E%E6%95%B0%E6%8D%AE%E5%BA%93/11-MySQL%E4%B8%BB%E4%BB%8E%E5%A4%8D%E5%88%B6%E4%B8%8E%E4%BC%98%E5%8C%96/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第11课 MySQL主从复制与优化
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../02-Web%E4%B8%8E%E6%95%B0%E6%8D%AE%E5%BA%93/12-LNMP%E6%9E%B6%E6%9E%84%E9%83%A8%E7%BD%B2/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第12课 LNMP架构部署
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../02-Web%E4%B8%8E%E6%95%B0%E6%8D%AE%E5%BA%93/13-Redis%E7%BC%93%E5%AD%98%E4%B8%8EMyCAT%E8%AF%BB%E5%86%99%E5%88%86%E7%A6%BB/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第13课 Redis缓存与MyCAT读写分离
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../02-Web%E4%B8%8E%E6%95%B0%E6%8D%AE%E5%BA%93/14-Tomcat%E4%B8%8EJVM%E5%9F%BA%E7%A1%80/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第14课 Tomcat与JVM基础
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7_4" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../03-%E7%9B%91%E6%8E%A7%E4%B8%8E%E8%87%AA%E5%8A%A8%E5%8C%96/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    监控与自动化
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_7_4" id="__nav_7_4_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_7_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    监控与自动化
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../03-%E7%9B%91%E6%8E%A7%E4%B8%8E%E8%87%AA%E5%8A%A8%E5%8C%96/15-Zabbix%E7%9B%91%E6%8E%A7%E5%85%A5%E9%97%A8%E4%B8%8E%E5%B9%B3%E5%8F%B0%E9%83%A8%E7%BD%B2/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第15课 Zabbix监控入门与平台部署
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../03-%E7%9B%91%E6%8E%A7%E4%B8%8E%E8%87%AA%E5%8A%A8%E5%8C%96/16-Zabbix%E4%BC%81%E4%B8%9A%E5%BA%94%E7%94%A8%E5%AE%9E%E6%88%98/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第16课 Zabbix企业应用实战
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../03-%E7%9B%91%E6%8E%A7%E4%B8%8E%E8%87%AA%E5%8A%A8%E5%8C%96/17-Shell%E5%9F%BA%E7%A1%80%E4%B8%8E%E5%8F%98%E9%87%8F/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第17课 Shell基础与变量
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../03-%E7%9B%91%E6%8E%A7%E4%B8%8E%E8%87%AA%E5%8A%A8%E5%8C%96/18-Shell%E6%B5%81%E7%A8%8B%E6%8E%A7%E5%88%B6/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第18课 Shell流程控制
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../03-%E7%9B%91%E6%8E%A7%E4%B8%8E%E8%87%AA%E5%8A%A8%E5%8C%96/19-Shell%E5%87%BD%E6%95%B0%E4%B8%8E%E6%96%87%E6%9C%AC%E5%B7%A5%E5%85%B7/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第19课 Shell函数与文本工具
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../03-%E7%9B%91%E6%8E%A7%E4%B8%8E%E8%87%AA%E5%8A%A8%E5%8C%96/20-%E4%B8%89%E5%89%91%E5%AE%A2%E4%B8%8E%E4%BC%81%E4%B8%9A%E8%87%AA%E5%8A%A8%E5%8C%96%E8%84%9A%E6%9C%AC/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第20课 三剑客与企业自动化脚本
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../03-%E7%9B%91%E6%8E%A7%E4%B8%8E%E8%87%AA%E5%8A%A8%E5%8C%96/23-%E4%BC%81%E4%B8%9A%E6%9C%8D%E5%8A%A1%E9%AB%98%E5%8F%AF%E7%94%A8Redis-NFS-MySQL/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第23课 企业服务高可用Redis-NFS-MySQL
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../03-%E7%9B%91%E6%8E%A7%E4%B8%8E%E8%87%AA%E5%8A%A8%E5%8C%96/24-Ansible%E5%85%A5%E9%97%A8%E4%B8%8EAd-Hoc/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第24课 Ansible入门与Ad-Hoc
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../03-%E7%9B%91%E6%8E%A7%E4%B8%8E%E8%87%AA%E5%8A%A8%E5%8C%96/25-Ansible%E5%B8%B8%E7%94%A8%E6%A8%A1%E5%9D%97%E5%AE%9E%E6%88%98/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第25课 Ansible常用模块实战
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../03-%E7%9B%91%E6%8E%A7%E4%B8%8E%E8%87%AA%E5%8A%A8%E5%8C%96/26-Playbook%E4%B8%8E%E6%80%A7%E8%83%BD%E8%B0%83%E4%BC%98/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第26课 Playbook与性能调优
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7_5" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../04-%E5%AE%B9%E5%99%A8%E4%B8%8E%E4%BA%91%E5%8E%9F%E7%94%9F/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    容器与云原生
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_7_5" id="__nav_7_5_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_7_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    容器与云原生
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../04-%E5%AE%B9%E5%99%A8%E4%B8%8E%E4%BA%91%E5%8E%9F%E7%94%9F/27-%E8%99%9A%E6%8B%9F%E5%8C%96%E6%8A%80%E6%9C%AF%E4%B8%8EDocker%E6%9E%B6%E6%9E%84/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第27课 虚拟化技术与Docker架构
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../04-%E5%AE%B9%E5%99%A8%E4%B8%8E%E4%BA%91%E5%8E%9F%E7%94%9F/28-Docker%E5%B9%B3%E5%8F%B0%E5%AE%89%E8%A3%85%E9%83%A8%E7%BD%B2/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第28课 Docker平台安装部署
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../04-%E5%AE%B9%E5%99%A8%E4%B8%8E%E4%BA%91%E5%8E%9F%E7%94%9F/29-Docker%E5%91%BD%E4%BB%A4%E5%AE%9E%E6%88%98/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第29课 Docker命令实战
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../04-%E5%AE%B9%E5%99%A8%E4%B8%8E%E4%BA%91%E5%8E%9F%E7%94%9F/33-Harbor%E7%A7%81%E6%9C%89%E4%BB%93%E5%BA%93/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第33课 Harbor私有仓库
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../04-%E5%AE%B9%E5%99%A8%E4%B8%8E%E4%BA%91%E5%8E%9F%E7%94%9F/38-Kubernetes%E6%9E%B6%E6%9E%84%E5%85%A5%E9%97%A8/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第38课 Kubernetes架构入门
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../04-%E5%AE%B9%E5%99%A8%E4%B8%8E%E4%BA%91%E5%8E%9F%E7%94%9F/39-Kubeadm%E9%83%A8%E7%BD%B2K8s%E9%9B%86%E7%BE%A4/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第39课 Kubeadm部署K8s集群
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../04-%E5%AE%B9%E5%99%A8%E4%B8%8E%E4%BA%91%E5%8E%9F%E7%94%9F/40-%E9%9B%86%E7%BE%A4%E7%BD%91%E7%BB%9C%E4%B8%8E%E8%8A%82%E7%82%B9%E7%AE%A1%E7%90%86/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第40课 集群网络与节点管理
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../04-%E5%AE%B9%E5%99%A8%E4%B8%8E%E4%BA%91%E5%8E%9F%E7%94%9F/41-kubectl%E4%B8%8EYAML%E5%AE%9E%E6%88%98/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第41课 kubectl与YAML实战
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../04-%E5%AE%B9%E5%99%A8%E4%B8%8E%E4%BA%91%E5%8E%9F%E7%94%9F/42-%E6%A0%B8%E5%BF%83%E8%B5%84%E6%BA%90Pod-Service-Controller/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第42课 核心资源Pod-Service-Controller
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../04-%E5%AE%B9%E5%99%A8%E4%B8%8E%E4%BA%91%E5%8E%9F%E7%94%9F/43-%E7%A7%81%E6%9C%89%E4%BB%93%E5%BA%93%E4%B8%8E%E9%9B%86%E7%BE%A4%E6%8E%92%E9%94%99/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第43课 私有仓库与集群排错
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7_6" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../05-%E5%AE%89%E5%85%A8%E4%B8%8E%E6%80%A7%E8%83%BD/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    安全与性能
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_7_6" id="__nav_7_6_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_7_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    安全与性能
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../05-%E5%AE%89%E5%85%A8%E4%B8%8E%E6%80%A7%E8%83%BD/34-Firewalld%E9%98%B2%E7%81%AB%E5%A2%99%E5%AE%9E%E6%88%98/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第34课 Firewalld防火墙实战
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../05-%E5%AE%89%E5%85%A8%E4%B8%8E%E6%80%A7%E8%83%BD/35-%E6%9C%8D%E5%8A%A1%E5%99%A8%E5%AE%89%E5%85%A8%E5%8A%A0%E5%9B%BA/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第35课 服务器安全加固
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../05-%E5%AE%89%E5%85%A8%E4%B8%8E%E6%80%A7%E8%83%BD/36-%E7%BD%91%E7%BB%9C%E6%80%A7%E8%83%BD%E5%9F%BA%E7%A1%80%E4%B8%8ETCP%E4%B8%89%E6%AC%A1%E6%8F%A1%E6%89%8B/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第36课 网络性能基础与TCP三次握手
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../05-%E5%AE%89%E5%85%A8%E4%B8%8E%E6%80%A7%E8%83%BD/37-%E5%86%85%E6%A0%B8%E5%8F%82%E6%95%B0%E4%B8%8E%E6%80%A7%E8%83%BD%E8%AF%84%E4%BC%B0/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第37课 内核参数与性能评估
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7_7" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../06-%E6%97%A5%E5%BF%97%E5%B9%B3%E5%8F%B0/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    日志平台
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_7_7" id="__nav_7_7_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_7_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    日志平台
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../06-%E6%97%A5%E5%BF%97%E5%B9%B3%E5%8F%B0/44-ELK%E6%9E%B6%E6%9E%84%E4%B8%8EElasticsearch%E9%83%A8%E7%BD%B2/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第44课 ELK架构与Elasticsearch部署
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../06-%E6%97%A5%E5%BF%97%E5%B9%B3%E5%8F%B0/45-Logstash%E6%97%A5%E5%BF%97%E6%94%B6%E9%9B%86%E5%AE%9E%E6%88%98/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第45课 Logstash日志收集实战
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../06-%E6%97%A5%E5%BF%97%E5%B9%B3%E5%8F%B0/46-%E4%BC%81%E4%B8%9A%E6%97%A5%E5%BF%97%E6%94%B6%E9%9B%86%E7%BB%BC%E5%90%88%E5%AE%9E%E6%88%98/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第46课 企业日志收集综合实战
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../06-%E6%97%A5%E5%BF%97%E5%B9%B3%E5%8F%B0/47-Filebeat%E4%B8%8E%E5%B9%B3%E5%8F%B0%E5%AE%89%E5%85%A8/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    第47课 Filebeat与平台安全
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../../project/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    项目实战
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_8" id="__nav_8_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_8_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_8">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    项目实战
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../project/01-%E7%BB%9F%E4%B8%80%E5%BA%95%E5%B1%82%E5%9F%BA%E5%BA%A7/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    统一底层基座
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../project/02-Portainer%E7%AE%A1%E7%90%86%E5%8F%B0/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Portainer 可视化管理台（中文版）
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../project/03-%E4%B8%80%E9%94%AE%E9%83%A8%E7%BD%B2%E8%84%9A%E6%9C%AC/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Shell 一键部署
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../project/04-KVM%E8%99%9A%E6%8B%9F%E5%8C%96%E5%B9%B3%E5%8F%B0/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    KVM 虚拟化平台 + WebVirtCloud 面板
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_9" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../../%E5%9C%B0%E5%9D%80%E4%B8%8E%E8%B4%A6%E5%8F%B7%E6%80%BB%E8%A7%88/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    地址与账号总览
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_9" id="__nav_9_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_9_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_9">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    地址与账号总览
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../%E5%9C%B0%E5%9D%80%E4%B8%8E%E8%B4%A6%E5%8F%B7%E6%80%BB%E8%A7%88/docker/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Docker 运维
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../%E5%9C%B0%E5%9D%80%E4%B8%8E%E8%B4%A6%E5%8F%B7%E6%80%BB%E8%A7%88/nginx/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Nginx 运维
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../%E5%9C%B0%E5%9D%80%E4%B8%8E%E8%B4%A6%E5%8F%B7%E6%80%BB%E8%A7%88/%E6%9C%8D%E5%8A%A1%E4%B8%8E%E8%B4%A6%E5%8F%B7%E6%80%BB%E8%A7%88/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    服务地址与账号总览
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="目录">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      目录
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        一、概念篇：从按下电源到登录界面（像不像早上上班？）
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="一、概念篇：从按下电源到登录界面（像不像早上上班？）">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#21-systemd-target" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.1 systemd target 与运行级别
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#22-tcpip-ip" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.2 TCP/IP 与 IP 地址基础（全网通信的“门牌号系统”）
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#23" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.3 端口：一台机器上的“房间号”
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#nmcli-ip-dns" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        三、实战篇：nmcli 配置静态 IP 与 DNS（逐参数拆解）
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        四、使用篇：常用网络命令
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="四、使用篇：常用网络命令">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#41-dns-hosts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.1 DNS 解析顺序与本机 hosts 文件
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_3" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        五、故障排查篇：网络不通四步定位法（背下来，终身受用）
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_4" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        六、深挖篇：启动流程逐级拆解（每一级做什么、在哪能打断）
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="六、深挖篇：启动流程逐级拆解（每一级做什么、在哪能打断）">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#61-biosuefi-post" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6.1 第一级：BIOS/UEFI 自检（POST）
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#62-grub2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6.2 第二级：GRUB2 引导程序
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#63-vmlinuz-initramfs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6.3 第三级：内核 vmlinuz + initramfs
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#64-systemd-pid1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6.4 第四级：systemd 接管（PID=1）
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#grub2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        七、引导篇：GRUB2 配置与内核参数修改
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#nmcli-nmtui" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        八、配置篇：网络配置三种方式逐个过（nmcli / nmtui / 配置文件）
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="八、配置篇：网络配置三种方式逐个过（nmcli / nmtui / 配置文件）">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#81-nmtui" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8.1 nmtui：伪图形界面（怕命令的同学先用它）
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#82" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8.2 配置文件：看懂它，批量配网才不懵
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_5" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        九、命令篇：网络命令字典（逐参数拆解）
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#ens33" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        十、原理篇：网卡名 ens33 从哪来（一致命名规则）
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_6" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        十一、实战篇：网络排错五步法（从近到远带案例）
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#03_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        十二、面试题篇（第 03 课高频八问）
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#ipv4" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        十三、进阶篇：IPv4 子网演算三分钟速成（面试笔试常客）
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_7" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        十四、速查小结
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+  <nav class="md-tags" >
+    
+      
+      
+      
+      
+        <a href="../../../tags/#tag:kylin" class="md-tag">kylin</a>
+      
+    
+      
+      
+      
+      
+        <a href="../../../tags/#tag:v10" class="md-tag">v10</a>
+      
+    
+  </nav>
+
+
+
+<h1 id="03">第03课 系统启动流程与网络配置<a class="headerlink" href="#03" title="Permanent link">&para;</a></h1>
+<div class="admonition note">
+<p class="admonition-title">实验环境</p>
+<p>银河麒麟高级服务器操作系统 V10 SP3；节点 IP 从 192.168.7.50 开始（见首页节点规划表）。</p>
+</div>
+<blockquote>
+<p>—— 启动原理 → TCP/IP 基础 → nmcli 配网实战（第 03 课 / 全系列 47 课）</p>
+</blockquote>
+<h2 id="_1">一、概念篇：从按下电源到登录界面（像不像早上上班？）<a class="headerlink" href="#_1" title="Permanent link">&para;</a></h2>
+<p>理解启动流程的价值：开机起不来时，你能判断卡在哪一环（引导？内核？服务？），而不是只会重装。整个流程可以类比成早上出门上班：</p>
+<table>
+<thead>
+<tr>
+<th>启动环节</th>
+<th>它在干嘛</th>
+<th>上班类比</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>BIOS/UEFI 自检</td>
+<td>检查 CPU/内存/硬盘是否健在</td>
+<td>睁眼确认自己在哪、身体没毛病</td>
+</tr>
+<tr>
+<td>GRUB2 引导</td>
+<td>列出可启动的系统让你选</td>
+<td>出门前挑鞋：穿球鞋还是皮鞋</td>
+</tr>
+<tr>
+<td>加载内核+initramfs</td>
+<td>真正的“大脑”上岗，带上工具包</td>
+<td>记住今天要干的活，背上工具包</td>
+</tr>
+<tr>
+<td>systemd 启动 (1号进程)</td>
+<td>总管家接管一切，安排后续事项</td>
+<td>到公司，主管开始排班</td>
+</tr>
+<tr>
+<td>启动 target（服务并行拉起）</td>
+<td>网络、SSH、日志等服务逐个就位</td>
+<td>按排班表各部门同时开工</td>
+</tr>
+<tr>
+<td>登录界面</td>
+<td>一切就绪，等你进来</td>
+<td>办公室开门，欢迎上班</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>systemd 是现代 Linux 的“总管家”（1 号进程），取代了老的 SysV init。最大的进步：服务并行启动（各部门同时开工），开机快。</li>
+</ul>
+<h3 id="21-systemd-target">2.1 systemd target 与运行级别<a class="headerlink" href="#21-systemd-target" title="Permanent link">&para;</a></h3>
+<p>target 就是“开机后进入哪种模式”。老的 Linux 教材叫运行级别（runlevel），新系统一律叫 target，对照着记：</p>
+<table>
+<thead>
+<tr>
+<th>target</th>
+<th>等价运行级</th>
+<th>含义</th>
+<th>什么时候用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>poweroff.target</td>
+<td>0</td>
+<td>关机</td>
+<td>关机就是这个状态</td>
+</tr>
+<tr>
+<td>rescue.target</td>
+<td>1</td>
+<td>单用户救援</td>
+<td>系统坏了要修，只开最小服务</td>
+</tr>
+<tr>
+<td>multi-user.target</td>
+<td>3</td>
+<td>字符界面多用户</td>
+<td>服务器默认！没有图形界面</td>
+</tr>
+<tr>
+<td>graphical.target</td>
+<td>5</td>
+<td>图形界面</td>
+<td>桌面电脑用，服务器一般不开（费资源）</td>
+</tr>
+<tr>
+<td>reboot.target</td>
+<td>6</td>
+<td>重启</td>
+<td>重启就是这个状态</td>
+</tr>
+</tbody>
+</table>
+<div class="codehilite" data-lang="bash"><pre><span></span><code><span class="o">[</span>root@jfedu<span class="w"> </span>~<span class="o">]</span><span class="c1"># systemctl get-default</span>
+multi-user.target<span class="w">          </span>&lt;-<span class="w"> </span>当前默认：开机进字符界面（服务器标准状态）
+<span class="o">[</span>root@jfedu<span class="w"> </span>~<span class="o">]</span><span class="c1"># systemctl set-default multi-user.target</span>
+<span class="c1"># 把默认启动目标设为字符界面；想临时切换用 systemctl isolate graphical.target</span>
+</code></pre></div>
+
+<h3 id="22-tcpip-ip">2.2 TCP/IP 与 IP 地址基础（全网通信的“门牌号系统”）<a class="headerlink" href="#22-tcpip-ip" title="Permanent link">&para;</a></h3>
+<ul>
+<li>
+<p>IP：IP 地址 = 门牌号。例如 192.168.7.50，全网唯一，数据包靠它找到你家。</p>
+</li>
+<li>
+<p>子网掩码：IP 地址 = 网络位 + 主机位。/24 表示前 24 位（192.168.7）是“小区名”，后 8 位（50）是“楼栋门牌”。同一个小区（同一网段）的设备可以直接互相串门；跨小区必须走大门。</p>
+</li>
+<li>
+<p>网关：网关 = 小区大门。跨网段的流量都从大门出去，门牌通常填 .1 或 .2（VMware NAT 默认网关是 .2）。</p>
+</li>
+<li>
+<p>DNS：DNS = 114 查号台。你只记得“百度”这个名字，DNS 负责 114 查号把域名翻译成 IP。没有 DNS，ping IP 能通但 ping 域名必失败。</p>
+</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>私有网段（实验/内网专用）</th>
+<th>范围</th>
+<th>类比</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A 类</td>
+<td>10.0.0.0/8</td>
+<td>超大型小区</td>
+</tr>
+<tr>
+<td>B 类</td>
+<td>172.16.0.0 ~ 172.31.0.0</td>
+<td>中型小区</td>
+</tr>
+<tr>
+<td>C 类</td>
+<td>192.168.0.0/16（本课程实验室 192.168.7.0/24）</td>
+<td>小型小区，实验室最常用</td>
+</tr>
+</tbody>
+</table>
+<p>私有地址只在内网有效，不能直接上公网——就像小区内部编号“3 栋 502”出了小区没人认识，出门要靠网关翻译。</p>
+<h3 id="23">2.3 端口：一台机器上的“房间号”<a class="headerlink" href="#23" title="Permanent link">&para;</a></h3>
+<p>IP 只能找到这台机器，但机器上同时跑着几十个服务（网站、SSH、数据库），数据到底交给谁？靠端口（Port）。类比：IP 是大楼地址，端口是房间号，每个服务住一个固定房间。</p>
+<table>
+<thead>
+<tr>
+<th>端口</th>
+<th>服务</th>
+<th>记它干嘛</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>22</td>
+<td>SSH</td>
+<td>你远程登录服务器走的就是它</td>
+</tr>
+<tr>
+<td>80 / 443</td>
+<td>HTTP / HTTPS</td>
+<td>网站端口，后面 Nginx 课天天用</td>
+</tr>
+<tr>
+<td>3306</td>
+<td>MySQL</td>
+<td>数据库端口</td>
+</tr>
+<tr>
+<td>6379</td>
+<td>Redis</td>
+<td>缓存端口</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>TCP vs UDP 两种快递方式：TCP 像顺丰——先签收确认再送达（可靠，网站/SSH 都用它）；UDP 像扔传单——扔出去就不管（快但不可靠，视频直播/DNS 查询用它）。</li>
+</ul>
+<div class="codehilite" data-lang="bash"><pre><span></span><code><span class="o">[</span>root@jfedu<span class="w"> </span>~<span class="o">]</span><span class="c1"># ss -lntp | grep 22</span>
+LISTEN<span class="w"> </span><span class="m">0</span><span class="w"> </span><span class="m">128</span><span class="w"> </span><span class="m">0</span>.0.0.0:22<span class="w"> </span><span class="m">0</span>.0.0.0:*<span class="w"> </span>users:<span class="o">((</span><span class="s2">"sshd"</span>,pid<span class="o">=</span><span class="m">1027</span>,fd<span class="o">=</span><span class="m">3</span><span class="o">))</span>
+</code></pre></div>
+
+<ul>
+<li>ss -lntp：l=只看在监听的（LISTEN），n=用数字显示端口，t=TCP，p=显示是哪个进程。这行输出说明：sshd 进程（pid 1027）正守着 22 号房间等你来连；0.0.0.0 表示本机所有网卡都接受连接。</li>
+</ul>
+<h2 id="nmcli-ip-dns">三、实战篇：nmcli 配置静态 IP 与 DNS（逐参数拆解）<a class="headerlink" href="#nmcli-ip-dns" title="Permanent link">&para;</a></h2>
+<p>麒麟 V10 24 / 麒麟 V10 9 默认用 NetworkManager 管理网络，命令行工具是 nmcli（NetworkManager command line interface）。配置四步走：</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code><span class="c1"># 第 1 步：摸清现状——看连接名、看设备名</span>
+<span class="o">[</span>root@jfedu<span class="w"> </span>~<span class="o">]</span><span class="c1"># nmcli con show</span>
+NAME<span class="w">    </span>UUID<span class="w">                                  </span>TYPE<span class="w">      </span>DEVICE
+ens33<span class="w">   </span>a1b2c3d4-...<span class="w">                          </span>ethernet<span class="w">  </span>ens33
+<span class="c1"># NAME 列=连接名（配置就叫这个名字）；DEVICE=实际网卡。本例连接名恰好也叫 ens33</span>
+
+<span class="c1"># 第 2 步：一条命令配好静态 IP（每个参数拆开讲）</span>
+nmcli<span class="w"> </span>con<span class="w"> </span>mod<span class="w"> </span>ens33<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>ipv4.method<span class="w"> </span>manual<span class="w"> </span><span class="se">\ </span><span class="w">                         </span><span class="c1"># manual=手动指定IP（默认 auto=DHCP自动获取）</span>
+<span class="w">  </span>ipv4.addresses<span class="w"> </span><span class="m">192</span>.168.7.50/24<span class="w"> </span><span class="se">\ </span><span class="w">          </span><span class="c1"># 本机门牌号+小区范围（/24=掩码255.255.255.0）</span>
+<span class="w">  </span>ipv4.gateway<span class="w"> </span><span class="m">192</span>.168.7.2<span class="w"> </span><span class="se">\ </span><span class="w">                 </span><span class="c1"># 小区大门（VMware NAT 默认 .2）</span>
+<span class="w">  </span>ipv4.dns<span class="w"> </span><span class="s2">"223.5.5.5 114.114.114.114"</span><span class="w">          </span><span class="c1"># 两个查号台：阿里DNS+114，主备</span>
+<span class="c1"># con mod = connection modify 的缩写，nmcli 支持缩写</span>
+
+<span class="c1"># 第 3 步：让配置生效（mod 只改配置文件，up 才真正应用）</span>
+nmcli<span class="w"> </span>con<span class="w"> </span>up<span class="w"> </span>ens33
+
+<span class="c1"># 第 4 步：三个角度验证</span>
+ip<span class="w"> </span>addr<span class="w"> </span>show<span class="w"> </span>ens33<span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span>inet<span class="w">   </span><span class="c1"># IP 生效了吗？</span>
+ip<span class="w"> </span>route<span class="w"> </span><span class="p">|</span><span class="w"> </span>head<span class="w"> </span>-2<span class="w">               </span><span class="c1"># 网关写进路由表了吗？</span>
+ping<span class="w"> </span>-c2<span class="w"> </span><span class="m">192</span>.168.7.2<span class="w">           </span><span class="c1"># 能 ping 通网关吗？</span>
+</code></pre></div>
+
+<ul>
+<li>排版技巧：命令末尾的 \ 叫续行符：命令太长一行写不下，用它告诉系统“下一行还是同一条命令”，反斜杠后不能有空格。</li>
+</ul>
+<p>旧习惯改一改：直接改 /etc/sysconfig/network-scripts/ifcfg-* 文件在 RHEL9/麒麟 V10 24 属于兼容模式，主用 nmcli 或图形化的 nmtui。老课件里的 setup 命令在新系统已经没有了。</p>
+<h2 id="_2">四、使用篇：常用网络命令<a class="headerlink" href="#_2" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>命令</th>
+<th>作用</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ip addr / ip -br a</td>
+<td>查看 IP</td>
+<td>-br=brief 简洁版，一行一个网卡，日常够用</td>
+</tr>
+<tr>
+<td>ip route</td>
+<td>路由表</td>
+<td>第一行 default via x.x.x.x 就是默认网关</td>
+</tr>
+<tr>
+<td>ss -lntp</td>
+<td>查看监听端口</td>
+<td>看哪个服务占着哪个端口（l=listen n=数字 t=tcp p=进程）</td>
+</tr>
+<tr>
+<td>ping -c2 目标</td>
+<td>连通性测试</td>
+<td>-c2 发 2 个包就停</td>
+</tr>
+<tr>
+<td>curl http://网址</td>
+<td>HTTP 层测试</td>
+<td>ping 通但网页打不开时，用 curl 深挖</td>
+</tr>
+<tr>
+<td>nmcli con up|down 网卡</td>
+<td>启停网卡连接</td>
+<td>改完配置必须 up 才生效</td>
+</tr>
+</tbody>
+</table>
+<h3 id="41-dns-hosts">4.1 DNS 解析顺序与本机 hosts 文件<a class="headerlink" href="#41-dns-hosts" title="Permanent link">&para;</a></h3>
+<p>你 ping www.baidu.com 时，系统按这个顺序找 IP：① 本机 DNS 缓存 → ② /etc/hosts 文件 → ③ /etc/resolv.conf 里配的 DNS 服务器。hosts 相当于“私人通讯录”，你手动登记的名字优先于查号台：</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code><span class="c1"># 实验机之间用名字互访（生产中服务器之间也这么配）</span>
+<span class="o">[</span>root@jfedu<span class="w"> </span>~<span class="o">]</span><span class="c1"># vim /etc/hosts</span>
+<span class="m">192</span>.168.7.50<span class="w">  </span>jfedu1
+<span class="m">192</span>.168.7.51<span class="w">  </span>jfedu2
+<span class="c1"># 保存后 ping jfedu2 就等于 ping 192.168.7.51，不用背 IP</span>
+</code></pre></div>
+
+<ul>
+<li>
+<p>别手改：/etc/resolv.conf 是 DNS 配置的落地文件——nmcli 配的 ipv4.dns 最终就写进这里。但别直接手改它：NetworkManager 重启会覆盖，坚持用 nmcli 配。</p>
+</li>
+<li>
+<p>再补两个常用命令：tracepath 223.5.5.5（看数据包一路经过哪些路由器，判断断在哪一跳）；nmcli device status（看每块网卡是 connected 还是 disconnected）。</p>
+</li>
+</ul>
+<h2 id="_3">五、故障排查篇：网络不通四步定位法（背下来，终身受用）<a class="headerlink" href="#_3" title="Permanent link">&para;</a></h2>
+<p>网络不通不要瞎猜，从近到远一层层排——先查自己，再查门牌，再查大门，最后查远方：</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code>①<span class="w"> </span>ip<span class="w"> </span>addr<span class="w">         </span>-&gt;<span class="w"> </span>IP<span class="w"> </span>有没有拿到？（没有：nmcli<span class="w"> </span>con<span class="w"> </span>up<span class="w"> </span>/<span class="w"> </span>检查<span class="w"> </span>NAT）
+②<span class="w"> </span>ip<span class="w"> </span>route<span class="w">        </span>-&gt;<span class="w"> </span>默认网关在不在？（没有：ipv4.gateway<span class="w"> </span>没配对）
+③<span class="w"> </span>ping<span class="w"> </span>网关<span class="w">        </span>-&gt;<span class="w"> </span>小区内部通不通？（不通：虚拟网络/交换机问题）
+④<span class="w"> </span>ping<span class="w"> </span><span class="m">223</span>.5.5.5<span class="w">  </span>-&gt;<span class="w"> </span>出大门后通不通？（网关通但这步不通：出口/防火墙问题）
+
+特殊案例：ping<span class="w"> </span><span class="m">223</span>.5.5.5<span class="w"> </span>通，但<span class="w"> </span>ping<span class="w"> </span>www.baidu.com<span class="w"> </span>失败
+<span class="w">           </span>-&gt;<span class="w"> </span>典型<span class="w"> </span>DNS<span class="w"> </span>问题，nmcli<span class="w"> </span>con<span class="w"> </span>mod<span class="w"> </span>ens33<span class="w"> </span>ipv4.dns<span class="w"> </span><span class="s2">"223.5.5.5"</span><span class="w"> </span>后<span class="w"> </span>con<span class="w"> </span>up
+</code></pre></div>
+
+<h2 id="_4">六、深挖篇：启动流程逐级拆解（每一级做什么、在哪能打断）<a class="headerlink" href="#_4" title="Permanent link">&para;</a></h2>
+<p>前面给了流程总览，现在拆到“能排错”的深度。总原则一句话：上一级负责找到并启动下一级，任何一级找不到下一级，开机就卡死——所谓排错，就是在找断在哪一级。</p>
+<h3 id="61-biosuefi-post">6.1 第一级：BIOS/UEFI 自检（POST）<a class="headerlink" href="#61-biosuefi-post" title="Permanent link">&para;</a></h3>
+<p>通电瞬间 CPU 从固件芯片开始执行：先 POST（加电自检）确认 CPU/内存/显卡/磁盘健在，再按固件设定的启动顺序逐个找引导设备（硬盘→光驱→U 盘）。类比：住院先体检，体检合格才办入住。可干预点：开机按 F2/Del 进固件改启动顺序、确认硬盘是否被识别——第 02 课“黑屏光标闪”的排查就在这一级。</p>
+<h3 id="62-grub2">6.2 第二级：GRUB2 引导程序<a class="headerlink" href="#62-grub2" title="Permanent link">&para;</a></h3>
+<p>GRUB2（GRand Unified Bootloader 2）住在 /boot 里，任务是三步：读自己的配置 /boot/grub2/grub.cfg → 弹出系统选择菜单（默认 5 秒倒数）→ 把选中的内核 vmlinuz 与 initramfs 加载进内存并移交控制权。可干预点：菜单亮起时按 e 可临时编辑启动参数——第 04 课重置 root 密码就是从这里切入，这是救援的第一现场。</p>
+<h3 id="63-vmlinuz-initramfs">6.3 第三级：内核 vmlinuz + initramfs<a class="headerlink" href="#63-vmlinuz-initramfs" title="Permanent link">&para;</a></h3>
+<p>vmlinuz 是压缩过的内核本体；initramfs 是塞进内存的“临时迷你系统”，带着启动真系统所需的硬盘驱动。它的唯一使命：找到真正的根分区并挂载，然后移交指挥权。类比：大部队过河前，先遣小队先搭浮桥；桥搭好大部队（真根文件系统）过河，浮桥随即拆除。如果 initramfs 里缺驱动（换硬盘控制器后常见），就卡死在这一级。</p>
+<h3 id="64-systemd-pid1">6.4 第四级：systemd 接管（PID=1）<a class="headerlink" href="#64-systemd-pid1" title="Permanent link">&para;</a></h3>
+<p>内核启动的第一个进程永远是 systemd（老系统是 init），进程号恒为 1——它是所有进程的祖先，1 号一死全机瘫痪。systemd 读取默认目标（multi-user.target 等），按依赖关系图把服务并行拉起：网络、sshd、日志、防火墙……最后启动登录界面。可干预点：GRUB 参数 systemd.unit=rescue.target 可让它只启动最小救援集合。</p>
+<table>
+<thead>
+<tr>
+<th>阶段</th>
+<th>关键文件/对象</th>
+<th>卡死时的症状</th>
+<th>急救手段</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>BIOS/UEFI</td>
+<td>固件设置</td>
+<td>风扇转屏幕黑、找不到启动设备</td>
+<td>进固件查启动顺序与硬盘识别</td>
+</tr>
+<tr>
+<td>GRUB2</td>
+<td>/boot/grub2/grub.cfg</td>
+<td>卡在 grub&gt; 提示符、菜单不出现</td>
+<td>修复/重装引导程序</td>
+</tr>
+<tr>
+<td>内核+initramfs</td>
+<td>/boot/vmlinuz-<em>、initramfs-</em>.img</td>
+<td>内核 panic 报错刷屏</td>
+<td>GRUB 里选旧内核版本启动</td>
+</tr>
+<tr>
+<td>systemd</td>
+<td>各服务单元文件</td>
+<td>某服务超时卡住、最终进 emergency</td>
+<td>systemctl status 定位失败服务</td>
+</tr>
+</tbody>
+</table>
+<div class="codehilite" data-lang="bash"><pre><span></span><code><span class="o">[</span>root@jfedu<span class="w"> </span>~<span class="o">]</span><span class="c1"># systemd-analyze          # 本次开机总耗时，五段对应启动五级</span>
+Startup<span class="w"> </span>finished<span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="m">1</span>.2s<span class="w"> </span><span class="o">(</span>firmware<span class="o">)</span><span class="w"> </span>+<span class="w"> </span><span class="m">2</span>.8s<span class="w"> </span><span class="o">(</span>loader<span class="o">)</span><span class="w"> </span>+<span class="w"> </span><span class="m">2</span>.1s<span class="w"> </span><span class="o">(</span>kernel<span class="o">)</span><span class="w"> </span>+<span class="w"> </span><span class="m">4</span>.6s<span class="w"> </span><span class="o">(</span>initrd<span class="o">)</span><span class="w"> </span>+<span class="w"> </span><span class="m">8</span>.9s<span class="w"> </span><span class="o">(</span>userspace<span class="o">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">19</span>.6s
+<span class="o">[</span>root@jfedu<span class="w"> </span>~<span class="o">]</span><span class="c1"># systemd-analyze blame    # 每个服务各花多少秒，从慢到快排序</span>
+<span class="w">  </span><span class="m">5</span>.1s<span class="w">  </span>NetworkManager-wait-online.service<span class="w">   </span>&lt;-<span class="w"> </span>嫌开机慢就从这里抓最慢的服务
+</code></pre></div>
+
+<ul>
+<li>firmware/loader/kernel/initrd/userspace 五段正好对应启动五级——面试能说出这个分段，比背口诀更显功底。</li>
+</ul>
+<h2 id="grub2">七、引导篇：GRUB2 配置与内核参数修改<a class="headerlink" href="#grub2" title="Permanent link">&para;</a></h2>
+<p>GRUB 菜单里那串英文参数是什么？先看配置骨架：grub.cfg 是机器生成的，人不直接改它，只改 /etc/default/grub，改完用 grub2-mkconfig 重新生成：</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code><span class="o">[</span>root@jfedu<span class="w"> </span>~<span class="o">]</span><span class="c1"># cat /etc/default/grub</span>
+<span class="nv">GRUB_TIMEOUT</span><span class="o">=</span><span class="m">5</span><span class="w">                    </span><span class="c1"># 菜单倒计时 5 秒，期间按 e 可编辑</span>
+<span class="nv">GRUB_CMDLINE_LINUX</span><span class="o">=</span><span class="s2">"crashkernel=1G-... rd.lvm.lv=... rhgb quiet"</span>
+<span class="c1"># 这一串就是传给内核的参数；破密码的 rd.break 就追加在这行行尾</span>
+<span class="nv">GRUB_DISABLE_SUBMENU</span><span class="o">=</span><span class="nb">true</span>
+</code></pre></div>
+
+<table>
+<thead>
+<tr>
+<th>常用内核参数</th>
+<th>作用</th>
+<th>什么时候用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>rd.break</td>
+<td>在 initramfs 阶段停下，不进真系统</td>
+<td>重置 root 密码（第 04 课）</td>
+</tr>
+<tr>
+<td>init=/bin/bash</td>
+<td>跳过 systemd，把 bash 当 1 号进程</td>
+<td>同样可改密码救文件，更简单粗暴但收尾麻烦</td>
+</tr>
+<tr>
+<td>systemd.unit=rescue.target</td>
+<td>本次进入单用户救援模式</td>
+<td>系统服务坏了要修；需输入 root 密码</td>
+</tr>
+<tr>
+<td>quiet</td>
+<td>隐藏启动过程日志</td>
+<td>排障时去掉它，能看到逐条启动输出</td>
+</tr>
+<tr>
+<td>rhgb</td>
+<td>显示图形化开机画面</td>
+<td>排障时同样可去掉</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>临时 vs 永久：在 GRUB 菜单按 e 改的参数只在本次启动生效，重启即还原——这正是它适合救援的原因（改坏了也只是一次性）。要永久生效必须写入 /etc/default/grub，再执行 grub2-mkconfig -o /boot/grub2/grub.cfg 生成。</li>
+</ul>
+<p>UEFI 机器的 grub.cfg 生成路径可能不同（如 /boot/efi/EFI/ 下），执行前 man grub2-mkconfig 确认，别硬背路径。</p>
+<h2 id="nmcli-nmtui">八、配置篇：网络配置三种方式逐个过（nmcli / nmtui / 配置文件）<a class="headerlink" href="#nmcli-nmtui" title="Permanent link">&para;</a></h2>
+<p>主线是 nmcli，这里补全另外两种。三种方式最终效果一样——都是让 NetworkManager 把网卡配好，选顺手的用：</p>
+<h3 id="81-nmtui">8.1 nmtui：伪图形界面（怕命令的同学先用它）<a class="headerlink" href="#81-nmtui" title="Permanent link">&para;</a></h3>
+<div class="codehilite" data-lang="bash"><pre><span></span><code><span class="o">[</span>root@jfedu<span class="w"> </span>~<span class="o">]</span><span class="c1"># nmtui</span>
+<span class="c1"># 弹出蓝色文本菜单（支持鼠标点击）</span>
+<span class="c1"># 1) 选“编辑连接” -&gt; 选中 ens33 -&gt; 编辑</span>
+<span class="c1"># 2) IPv4 配置选“手动” -&gt; 显示 -&gt; 填地址 192.168.7.50/24、网关 192.168.7.2、DNS 223.5.5.5</span>
+<span class="c1"># 3) 勾选“自动连接” -&gt; 确定 -&gt; 返回主菜单选“启用连接”，先停用再启用一次</span>
+<span class="c1"># 本质：nmtui 就是给 nmcli 套了个菜单壳，结果完全相同</span>
+</code></pre></div>
+
+<h3 id="82">8.2 配置文件：看懂它，批量配网才不懵<a class="headerlink" href="#82" title="Permanent link">&para;</a></h3>
+<p>新系统里每块网卡的配置落在 /etc/NetworkManager/system-connections/ 目录（老系统是 /etc/sysconfig/network-scripts/ifcfg-*，字段思想一样，老文章别慌）：</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code><span class="o">[</span>root@jfedu<span class="w"> </span>~<span class="o">]</span><span class="c1"># vim /etc/NetworkManager/system-connections/ens33.nmconnection</span>
+<span class="o">[</span>connection<span class="o">]</span>
+<span class="nv">id</span><span class="o">=</span>ens33<span class="w">                      </span><span class="c1"># 连接名</span>
+<span class="nv">type</span><span class="o">=</span>ethernet<span class="w">                 </span><span class="c1"># 以太网</span>
+<span class="nv">autoconnect</span><span class="o">=</span><span class="nb">true</span><span class="w">              </span><span class="c1"># 开机自动连接</span>
+<span class="o">[</span>ipv4<span class="o">]</span>
+<span class="nv">method</span><span class="o">=</span>manual<span class="w">                 </span><span class="c1"># manual=静态，auto=DHCP 自动获取</span>
+<span class="nv">address1</span><span class="o">=</span><span class="m">192</span>.168.7.50/24,192.168.7.2<span class="w">    </span><span class="c1"># 地址/掩码,网关</span>
+<span class="nv">dns</span><span class="o">=</span><span class="m">223</span>.5.5.5<span class="p">;</span><span class="m">114</span>.114.114.114<span class="p">;</span>
+<span class="c1"># 手改文件后必须让 NM 重读并应用：</span>
+nmcli<span class="w"> </span>con<span class="w"> </span>reload<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>nmcli<span class="w"> </span>con<span class="w"> </span>up<span class="w"> </span>ens33
+</code></pre></div>
+
+<table>
+<thead>
+<tr>
+<th>方式</th>
+<th>优点</th>
+<th>缺点</th>
+<th>推荐场景</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>nmcli</td>
+<td>脚本友好、改哪生效哪、可缩写</td>
+<td>参数长，新手看着发怵</td>
+<td>日常与自动化首选</td>
+</tr>
+<tr>
+<td>nmtui</td>
+<td>菜单式，零记忆门槛</td>
+<td>没法写进脚本</td>
+<td>新手起步、临时修改</td>
+</tr>
+<tr>
+<td>直接改文件</td>
+<td>可版本管理、可批量下发</td>
+<td>改完要 reload，容易忘</td>
+<td>Ansible/批量部署场景</td>
+</tr>
+</tbody>
+</table>
+<h2 id="_5">九、命令篇：网络命令字典（逐参数拆解）<a class="headerlink" href="#_5" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>命令</th>
+<th>参数解读</th>
+<th>什么时候用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ip addr show dev ens33</td>
+<td>dev 指定只看 ens33 这块网卡</td>
+<td>看单网卡详细 IP/MAC/状态</td>
+</tr>
+<tr>
+<td>ip -br addr</td>
+<td>-br=brief 精简模式，一行一网卡</td>
+<td>日常速查，最常用</td>
+</tr>
+<tr>
+<td>ip route show</td>
+<td>show 可省略</td>
+<td>看路由表，第一行 default via 就是默认网关</td>
+</tr>
+<tr>
+<td>ip neigh</td>
+<td>查看 ARP 邻居表（IP 与 MAC 的映射）</td>
+<td>排查同网段 ping 不通：看对方 MAC 学没学到</td>
+</tr>
+<tr>
+<td>ss -tunlp</td>
+<td>t=TCP u=UDP n=数字 l=监听 p=进程</td>
+<td>看整机所有监听端口及归属进程</td>
+</tr>
+<tr>
+<td>ping -c3 -W1 目标</td>
+<td>-c3 发 3 个包；-W1 每包最多等 1 秒</td>
+<td>脚本里探测连通性，不会卡死</td>
+</tr>
+<tr>
+<td>ping -i 0.2 目标</td>
+<td>-i 0.2 每 0.2 秒发一个（默认 1 秒）</td>
+<td>快速连测、排查时序抖动</td>
+</tr>
+<tr>
+<td>traceroute -n 目标</td>
+<td>-n 不做 DNS 反解（更快）</td>
+<td>看数据包走到第几跳断掉</td>
+</tr>
+<tr>
+<td>tracepath 目标</td>
+<td>无需 root 的路径追踪</td>
+<td>普通用户排查路径</td>
+</tr>
+<tr>
+<td>nslookup www.baidu.com</td>
+<td>向 DNS 服务器查询域名对应 IP</td>
+<td>DNS 排错第一步</td>
+</tr>
+<tr>
+<td>dig +short www.baidu.com</td>
+<td>+short 只输出结果行</td>
+<td>脚本里取 IP 用</td>
+</tr>
+<tr>
+<td>curl -v http://目标</td>
+<td>-v 显示请求与响应全过程</td>
+<td>ping 通但业务打不开时深挖</td>
+</tr>
+<tr>
+<td>telnet 1.2.3.4 22</td>
+<td>测指定 IP 的指定端口</td>
+<td>测服务端口是否放行（telnet 客户端当测线仪用）</td>
+</tr>
+<tr>
+<td>nmcli device status</td>
+<td>不带参数列出所有网卡与状态</td>
+<td>排错第 1 步先看它：connected 还是 disconnected</td>
+</tr>
+<tr>
+<td>ss -s</td>
+<td>汇总统计各连接状态数量</td>
+<td>快速看总连接数，判断是否被连接打满</td>
+</tr>
+</tbody>
+</table>
+<div class="codehilite" data-lang="bash"><pre><span></span><code><span class="o">[</span>root@jfedu<span class="w"> </span>~<span class="o">]</span><span class="c1"># ping -c3 192.168.7.2</span>
+<span class="m">64</span><span class="w"> </span>bytes<span class="w"> </span>from<span class="w"> </span><span class="m">192</span>.168.7.2:<span class="w"> </span><span class="nv">icmp_seq</span><span class="o">=</span><span class="m">1</span><span class="w"> </span><span class="nv">ttl</span><span class="o">=</span><span class="m">64</span><span class="w"> </span><span class="nv">time</span><span class="o">=</span><span class="m">0</span>.312<span class="w"> </span>ms
+<span class="c1"># 64 bytes=回包大小；icmp_seq=第几个包；ttl=存活跳数；time=往返延迟</span>
+---<span class="w"> </span><span class="m">192</span>.168.7.2<span class="w"> </span>ping<span class="w"> </span>statistics<span class="w"> </span>---
+<span class="m">3</span><span class="w"> </span>packets<span class="w"> </span>transmitted,<span class="w"> </span><span class="m">3</span><span class="w"> </span>received,<span class="w"> </span><span class="m">0</span>%<span class="w"> </span>packet<span class="w"> </span>loss,<span class="w"> </span><span class="nb">time</span><span class="w"> </span>2003ms
+<span class="c1"># 3 发 3 收 0% 丢包 = 线路健康；丢包率是判断网络质量的第一指标</span>
+</code></pre></div>
+
+<ul>
+<li>ttl 彩蛋：每经过一个路由器 ttl 减 1：本机 ping 网关 ttl=64（一跳没走）；ping 公网若 ttl=53，说明路上过了 11 个路由器。看到 ttl 就能大致猜目标远近。</li>
+</ul>
+<h2 id="ens33">十、原理篇：网卡名 ens33 从哪来（一致命名规则）<a class="headerlink" href="#ens33" title="Permanent link">&para;</a></h2>
+<p>老 Linux 网卡叫 eth0、eth1，多网卡机器每次重启顺序可能变（驱动加载顺序不定），配错网卡事故频发。新系统采用“一致命名”规则：systemd/udev 启动时根据固件信息给网卡起固定名字，怎么重启都不变：</p>
+<table>
+<thead>
+<tr>
+<th>名字片段</th>
+<th>含义</th>
+<th>举例拆解</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>en / wl / ww</td>
+<td>en=以太网Ethernet，wl=无线WLAN，ww=无线广域网WWAN</td>
+<td>看到开头就知道网卡类型</td>
+</tr>
+<tr>
+<td>o&lt;编号&gt;</td>
+<td>o=板载（onboard）设备</td>
+<td>eno1 = 1 号板载网卡</td>
+</tr>
+<tr>
+<td>s&lt;槽位号&gt;</td>
+<td>s=热插拔槽位（slot）</td>
+<td>ens33 = 33 号槽位的以太网卡</td>
+</tr>
+<tr>
+<td>p&lt;总线&gt;s&lt;槽位&gt;</td>
+<td>p=PCI 总线路径</td>
+<td>enp0s3 = 0 号总线 3 号槽位</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>
+<p>ens33 的 33 来自 VMware 给虚拟网卡分配的 PCI 槽位号，所以 VMware 虚拟机里网卡几乎都叫 ens33；KVM 虚拟机常见 ens3 或 eth0——名字不同，配法完全一样。</p>
+</li>
+<li>
+<p>了解即可：想让名字变回传统 eth0：内核参数加 net.ifnames=0 biosdevname=0 并写入 /etc/default/grub 重新生成配置。面试知道即可，生产不建议折腾。</p>
+</li>
+</ul>
+<p>名字只是外号：面试被问 ens33 与 eth0 的区别，答“命名来源不同，配置方式完全相同”即可，不必背诵完整规则。</p>
+<h2 id="_6">十一、实战篇：网络排错五步法（从近到远带案例）<a class="headerlink" href="#_6" title="Permanent link">&para;</a></h2>
+<p>把前面的四步法升级成五步：加上“本机协议栈”和“对端服务”两头，覆盖所有场景。原则只有一条——从近到远，先自己后别人：</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code>第<span class="w"> </span><span class="m">1</span><span class="w"> </span>步<span class="w"> </span>本机网卡:<span class="w">   </span>ip<span class="w"> </span>-br<span class="w"> </span>addr<span class="p">;</span><span class="w"> </span>nmcli<span class="w"> </span>device<span class="w"> </span>status
+<span class="c1"># 没拿到 IP / DOWN -&gt; nmcli con up ens33</span>
+第<span class="w"> </span><span class="m">2</span><span class="w"> </span>步<span class="w"> </span>本机协议栈:<span class="w">  </span>ping<span class="w"> </span>-c2<span class="w"> </span><span class="m">127</span>.0.0.1
+<span class="c1"># 回环地址都不通 = 本机 TCP/IP 栈异常（罕见）</span>
+第<span class="w"> </span><span class="m">3</span><span class="w"> </span>步<span class="w"> </span>网关/内网:<span class="w">   </span>ping<span class="w"> </span>-c2<span class="w"> </span><span class="m">192</span>.168.7.2
+<span class="c1"># 网关不通 -&gt; 虚拟网络模式/交换机/线缆问题</span>
+第<span class="w"> </span><span class="m">4</span><span class="w"> </span>步<span class="w"> </span>公网路由:<span class="w">    </span>ping<span class="w"> </span>-c2<span class="w"> </span><span class="m">223</span>.5.5.5<span class="p">;</span><span class="w"> </span>traceroute<span class="w"> </span>-n<span class="w"> </span><span class="m">223</span>.5.5.5
+<span class="c1"># 网关通但外网不通 -&gt; 出口/路由/防火墙；traceroute 看断在第几跳</span>
+第<span class="w"> </span><span class="m">5</span><span class="w"> </span>步<span class="w"> </span>服务/DNS:<span class="w">    </span>nslookup<span class="w"> </span>www.baidu.com<span class="p">;</span><span class="w"> </span>curl<span class="w"> </span>-v<span class="w"> </span>http://www.baidu.com
+<span class="c1"># IP 通域名不通 = DNS；端口不通 = 服务或防火墙</span>
+</code></pre></div>
+
+<table>
+<thead>
+<tr>
+<th>真实案例</th>
+<th>现象</th>
+<th>五步法定位</th>
+<th>结论与修复</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>案例 1：SSH 连不上</td>
+<td>五步全通，但 22 端口连不上</td>
+<td>telnet 192.168.7.50 22 失败</td>
+<td>sshd 挂了：systemctl restart sshd 恢复</td>
+</tr>
+<tr>
+<td>案例 2：域名打不开</td>
+<td>ping 223.5.5.5 通，ping www.baidu.com 不通</td>
+<td>第 5 步 nslookup 超时</td>
+<td>DNS 坏：nmcli 配 ipv4.dns 后 con up</td>
+</tr>
+<tr>
+<td>案例 3：整个机房断网</td>
+<td>traceroute 第一跳就超时</td>
+<td>网关都不回包</td>
+<td>网关/上层交换机故障，报修网络组</td>
+</tr>
+<tr>
+<td>案例 4：时通时断</td>
+<td>ping 网关丢包 30%</td>
+<td>ip neigh 里网关 MAC 频繁变化</td>
+<td>内网有机器 IP 抢占（ARP 冲突）</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>排错心法：每一步只回答一个问题：“通还是不通”。别跳步、别瞎猜——跳到第 4 步发现不通就回头从第 1 步查起，五步走完，问题必然被定位到某一层。这套方法论到第 36 课抓包分析时还会再用。</li>
+</ul>
+<h2 id="03_1">十二、面试题篇（第 03 课高频八问）<a class="headerlink" href="#03_1" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>面试题</th>
+<th>答题要点</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>描述 Linux 启动流程</td>
+<td>固件自检(POST) → GRUB2 读配置加载内核 → 内核+initramfs 挂载真根 → systemd(PID=1) → 按默认 target 并行拉服务 → 登录</td>
+</tr>
+<tr>
+<td>systemd 相比 SysV init 的优势</td>
+<td>服务并行启动更快、按依赖管理、target 取代 runlevel、统一 systemctl 管理</td>
+</tr>
+<tr>
+<td>运行级别 3 对应什么 target？</td>
+<td>multi-user.target 字符界面多用户；5 对应 graphical.target</td>
+</tr>
+<tr>
+<td>如何临时修改内核启动参数？</td>
+<td>GRUB 菜单选中项按 e，linux 行尾追加参数（如 rd.break），Ctrl+x 启动；仅本次生效</td>
+</tr>
+<tr>
+<td>配静态 IP 必须哪三要素？</td>
+<td>IP/掩码（ipv4.addresses）、网关（ipv4.gateway）、DNS（ipv4.dns），改完 nmcli con up 生效</td>
+</tr>
+<tr>
+<td>查看 22 端口被谁监听？</td>
+<td>ss -lntp | grep 22（l 监听 n 数字 t TCP p 进程）</td>
+</tr>
+<tr>
+<td>ping IP 通但 ping 域名不通？</td>
+<td>DNS 故障：查 /etc/resolv.conf 或 nmcli 的 ipv4.dns，nslookup 验证</td>
+</tr>
+<tr>
+<td>ens33 这个名字怎么来的？</td>
+<td>en=以太网 s=热插拔槽位 33=槽位号；systemd/udev 一致命名规则，重启不变</td>
+</tr>
+</tbody>
+</table>
+<h2 id="ipv4">十三、进阶篇：IPv4 子网演算三分钟速成（面试笔试常客）<a class="headerlink" href="#ipv4" title="Permanent link">&para;</a></h2>
+<p>面试常出“192.168.1.0/26 能接多少台主机”这类笔试题。其实只有两个公式：可用主机数 = 2 的主机位次方减 2（网络地址和广播地址不能分给机器用）；掩码里 1 的个数就是网络位长度。</p>
+<table>
+<thead>
+<tr>
+<th>掩码写法</th>
+<th>子网掩码</th>
+<th>主机位</th>
+<th>可用主机数</th>
+<th>典型用途</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>/24</td>
+<td>255.255.255.0</td>
+<td>8 位</td>
+<td>254</td>
+<td>常规网段，实验室标准配置</td>
+</tr>
+<tr>
+<td>/25</td>
+<td>255.255.255.128</td>
+<td>7 位</td>
+<td>126</td>
+<td>把网段切一半给另一组</td>
+</tr>
+<tr>
+<td>/26</td>
+<td>255.255.255.192</td>
+<td>6 位</td>
+<td>62</td>
+<td>小部门/小集群</td>
+</tr>
+<tr>
+<td>/28</td>
+<td>255.255.255.240</td>
+<td>4 位</td>
+<td>14</td>
+<td>按需切给某个机柜</td>
+</tr>
+<tr>
+<td>/30</td>
+<td>255.255.255.252</td>
+<td>2 位</td>
+<td>2</td>
+<td>点对点互联链路专用</td>
+</tr>
+<tr>
+<td>/32</td>
+<td>255.255.255.255</td>
+<td>0 位</td>
+<td>1</td>
+<td>单机地址（路由表里常见）</td>
+</tr>
+</tbody>
+</table>
+<div class="codehilite" data-lang="bash"><pre><span></span><code><span class="c1"># 例：判断 192.168.1.10/26 与 192.168.1.70/26 是否同网段</span>
+<span class="c1"># /26 的块大小 = 256 - 192 = 64，网段边界落在 0、64、128、192</span>
+<span class="c1"># .10 落在 0~63   -&gt; 网段 192.168.1.0/26</span>
+<span class="c1"># .70 落在 64~127 -&gt; 网段 192.168.1.64/26</span>
+<span class="c1"># 结论：不在同一网段，互相访问要走网关</span>
+</code></pre></div>
+
+<ul>
+<li>
+<p>面试答法模板：先报块大小（256 减掩码末段），再报可用主机数（2 的主机位次方减 2），最后套边界判断——三句话答完，考官就知道你是真会的。</p>
+</li>
+<li>
+<p>定位提醒：生产环境不随意切子网——网段规划由网络工程师统一定，运维的本事是看懂规划表、按表配地址、出问题时用本课命令验证归属。</p>
+</li>
+</ul>
+<h2 id="_7">十四、速查小结<a class="headerlink" href="#_7" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>要点</th>
+<th>一句话记忆</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>启动六步</td>
+<td>自检→挑系统→内核→总管家→拉服务→登录</td>
+</tr>
+<tr>
+<td>服务器默认 target</td>
+<td>multi-user.target（字符界面）</td>
+</tr>
+<tr>
+<td>配网三要素</td>
+<td>地址（门牌）+ 网关（大门）+ DNS（查号台）</td>
+</tr>
+<tr>
+<td>排错四步</td>
+<td>先 IP、后路由、再 ping 网关、最后 ping 外网</td>
+</tr>
+</tbody>
+</table>
+<p>口诀：电自引导内核起，systemd 拉服务；地址网关加 DNS，nmcli 三件套配齐；不通四步往上查，先 IP 后路由再 ping。</p>
+
+
+
+
+
+
+
+  
+  
+
+
+
+
+
+
+<h2 id="__comments">评论</h2>
+<div id="mdgh-comments" data-page="kylin/01-%E5%9F%BA%E7%A1%80%E7%AF%87/03-%E7%B3%BB%E7%BB%9F%E5%90%AF%E5%8A%A8%E6%B5%81%E7%A8%8B%E4%B8%8E%E7%BD%91%E7%BB%9C%E9%85%8D%E7%BD%AE/" data-title="第03课 系统启动流程与网络配置">
+  <p class="mdc-empty">评论加载中…</p>
+</div>
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="页脚" >
+        
+          
+          <a href="../02-Linux%E7%B3%BB%E7%BB%9F%E5%AE%89%E8%A3%85%E5%AE%9E%E6%88%98/" class="md-footer__link md-footer__link--prev" aria-label="上一页: 第02课 Linux系统安装实战">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                上一页
+              </span>
+              <div class="md-ellipsis">
+                第02课 Linux系统安装实战
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../04-%E5%AF%86%E7%A0%81%E9%87%8D%E7%BD%AE%E4%B8%8E%E8%BF%9C%E7%A8%8B%E7%AE%A1%E7%90%86/" class="md-footer__link md-footer__link--next" aria-label="下一页: 第04课 密码重置与远程管理">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                下一页
+              </span>
+              <div class="md-ellipsis">
+                第04课 密码重置与远程管理
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../..", "features": ["navigation.tabs", "navigation.indexes", "navigation.footer", "search.suggest", "content.code.copy"], "search": "../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "\u5df2\u590d\u5236", "clipboard.copy": "\u590d\u5236", "search.result.more.one": "\u5728\u8be5\u9875\u4e0a\u8fd8\u6709 1 \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.more.other": "\u5728\u8be5\u9875\u4e0a\u8fd8\u6709 # \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.none": "\u6ca1\u6709\u627e\u5230\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.one": "\u627e\u5230 1 \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.other": "# \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.placeholder": "\u952e\u5165\u4ee5\u5f00\u59cb\u641c\u7d22", "search.result.term.missing": "\u7f3a\u5c11", "select.version": "\u9009\u62e9\u5f53\u524d\u7248\u672c"}, "version": {"alias": true, "default": "latest", "provider": "mike"}}</script>
+    
+    
+      <script src="../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+        <script src="../../../javascripts/back-to-top.js"></script>
+      
+        <script src="../../../javascripts/github-hub.js?v=20261127c"></script>
+      
+        <script src="../../../javascripts/edit-page.js?v=20261130b"></script>
+      
+        <script src="../../../javascripts/comments.js?v=20261127e"></script>
+      
+        <script src="../../../javascripts/site-ui.js?v=20261127u"></script>
+      
+        <script src="../../../javascripts/kb-nav.js?v=20261204b"></script>
+      
+        <script src="../../../javascripts/doc-tools.js?v=20261203c"></script>
+      
+    
+  </body>
+</html>
