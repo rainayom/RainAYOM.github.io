@@ -1,4 +1,4 @@
-#requires -Version 5.1
+﻿#requires -Version 5.1
 <#
     运维知识库 · Windows 控制台 一键安装
     在线：install-online.ps1
@@ -349,29 +349,37 @@ if ($DoSmb) {
 }
 
 # ---------------------------------------------------------------- 5b. 共享入口（桌面 + 此电脑网络位置）
-if ($DoSmb) {
-    Step "创建共享入口"
-    $Mshta = Join-Path $env:SystemRoot "System32\mshta.exe"
-    $ClientPath = Join-Path $Dir "连接知识库共享.hta"
-    if ($NoShortcut) {
-        Say "已跳过快捷方式（-NoShortcut）"
+Step "创建共享入口"
+$Mshta = Join-Path $env:SystemRoot "System32\mshta.exe"
+$ClientPath = Join-Path $Dir "连接知识库共享.hta"
+# 兜底再拷一次：上面的拷贝可能因为源在包根而漏掉
+if (-not (Test-Path $ClientPath)) {
+    $srcHta = Join-Path $Root "连接知识库共享.hta"
+    if (Test-Path $srcHta) {
+        Copy-Item $srcHta $Dir -Force
+        Say "连接知识库共享.hta 已放入安装目录"
+    }
+}
+if ($NoShortcut) {
+    Say "已跳过快捷方式（-NoShortcut）"
+} else {
+    if (Test-Path $ClientPath) {
+        $Desktop = [Environment]::GetFolderPath("Desktop")
+        if ($Desktop) {
+            New-Shortcut (Join-Path $Desktop "运维知识库（共享编辑）.lnk") $Mshta "`"$ClientPath`"" $Dir $Mshta "连接知识库共享，用编辑器直接改文档"
+            Say "桌面：运维知识库（共享编辑）"
+        }
     } else {
-        if (Test-Path $ClientPath) {
-            $Desktop = [Environment]::GetFolderPath("Desktop")
-            if ($Desktop) {
-                New-Shortcut (Join-Path $Desktop "运维知识库（共享编辑）.lnk") $Mshta "`"$ClientPath`"" $Dir $Mshta "连接知识库共享，用编辑器直接改文档"
-                Say "桌面：运维知识库（共享编辑）"
-            }
-        }
-        if ($SmbOk) {
-            try {
-                $NetDir = Join-Path $env:APPDATA "Microsoft\Windows\Network Shortcuts"
-                New-Item -ItemType Directory -Force -Path $NetDir | Out-Null
-                $NetLnk = Join-Path $NetDir "运维知识库 ($Ip).lnk"
-                New-Shortcut $NetLnk "\\$Ip\$SmbName" "" "" "" "运维知识库文档共享"
-                Say "网络位置：此电脑 →「运维知识库 ($Ip)」"
-            } catch { Say "写网络位置失败：$_" "Yellow" }
-        }
+        Say "未找到 连接知识库共享.hta，跳过共享编辑入口" "Yellow"
+    }
+    if ($DoSmb -and $SmbOk) {
+        try {
+            $NetDir = Join-Path $env:APPDATA "Microsoft\Windows\Network Shortcuts"
+            New-Item -ItemType Directory -Force -Path $NetDir | Out-Null
+            $NetLnk = Join-Path $NetDir "运维知识库 ($Ip).lnk"
+            New-Shortcut $NetLnk "\\$Ip\$SmbName" "" "" "" "运维知识库文档共享"
+            Say "网络位置：此电脑 →「运维知识库 ($Ip)」"
+        } catch { Say "写网络位置失败：$_" "Yellow" }
     }
 }
 

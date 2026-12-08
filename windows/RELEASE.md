@@ -11,6 +11,8 @@
 
 - **快捷方式改为「以管理员身份运行」**：安装时给桌面、开始菜单、安装目录三个 `.lnk` 写 `HKCU\...\AppCompatFlags\Layers` = `~ RUNASADMIN`，双击弹 UAC 提权。这样 SMB 建共享、开 445 防火墙不用再单独「以管理员运行」一次。
 
+- **修复「连接知识库共享」没装进安装目录**：`install.ps1` 之前是无 BOM 的 UTF-8，而 `install.bat` 用 Windows PowerShell 5.1 执行它，5.1 按 GBK 解码 → `连接知识库共享.hta` 这个中文文件名字符串变乱码 → `Test-Path` 恒为假，于是既不拷贝也不建桌面入口。现在全部 `.ps1` 统一存为 UTF-8 with BOM；`tools\make-package.ps1` 打包前自动补 BOM 并校验 `.hta`、`share-client` 是否存在；`share-client` 不再从包里排除（`tools\make-hta.ps1` 要读它重建 hta）；共享入口的创建也从「仅在启用 SMB 时」改为「只要 hta 存在就建」，`-NoSmb` 装机也有桌面「运维知识库（共享编辑）」。
+
 ## v1.5.3 · 修复：退出程序后再点快捷方式起不来
 
 ### 修复

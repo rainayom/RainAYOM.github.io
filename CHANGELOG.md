@@ -5,6 +5,7 @@
 - **不再周期性闪 PowerShell 黑框**：所有 `subprocess` 调用（powershell / git / taskkill / netstat）统一加 `CREATE_NO_WINDOW`；面板 30 秒一次的 SMB 状态探测不再建控制台窗口。
 - **托盘「退出」不再无响应**：退出时挂 0.4 秒强退线程再 `icon.stop()`，绕开 pystray 在 Windows 上偶发的消息循环卡死。
 - **快捷方式以管理员身份运行**：安装时给三个 `.lnk` 写 `AppCompatFlags\Layers = ~ RUNASADMIN`，SMB 相关操作不用再手动提权。
+- **修复「连接知识库共享」未安装**：`install.ps1` 改为 UTF-8 with BOM（5.1 按 GBK 读会让中文文件名判断失效，导致 hta 不拷贝、桌面入口不建）；`share-client` 不再从包内排除；共享入口不再依赖是否启用 SMB。
 
 ## v1.5.3 — 2026-12-08
 
