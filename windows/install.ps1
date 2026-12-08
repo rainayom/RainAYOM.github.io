@@ -146,6 +146,11 @@ if ($LASTEXITCODE -ne 0) { throw "运行时不可用：$Py" }
 Step "部署程序文件"
 Copy-Item (Join-Path $AppSrc "kbpanel.py") $AppDir -Force
 Copy-Item (Join-Path $AppSrc "panel.html") $AppDir -Force
+# 快捷方式图标（现代扁平风，随 app 目录一起装）
+if (Test-Path (Join-Path $AppSrc "icons")) {
+    New-Item -ItemType Directory -Force -Path (Join-Path $AppDir "icons") | Out-Null
+    Copy-Item (Join-Path $AppSrc "icons\*.ico") (Join-Path $AppDir "icons") -Force
+}
 if (Test-Path (Join-Path $AppSrc "vendor")) {
     Copy-Item (Join-Path $AppSrc "vendor") $AppDir -Recurse -Force
 }
@@ -230,19 +235,24 @@ Step "创建快捷方式"
 $StartMenu = Join-Path $env:APPDATA "Microsoft\Windows\Start Menu\Programs"
 $Lnk = Join-Path $StartMenu "运维知识库控制台.lnk"
 $IconTarget = if (Test-Path $PyW) { $PyW } else { $Py }
+# 快捷方式用自带的现代图标，取不到时回退到 pythonw / mshta 的系统图标
+$KbIcon = Join-Path $AppDir "icons\kb.ico"
+if (-not (Test-Path $KbIcon)) { $KbIcon = $IconTarget }
+$ShareIcon = Join-Path $AppDir "icons\share.ico"
+if (-not (Test-Path $ShareIcon)) { $ShareIcon = (Join-Path $env:SystemRoot "System32\mshta.exe") }
 if (-not $NoShortcut) {
-    New-Shortcut -Path $Lnk -Target $IconTarget -ArgLine "`"$AppDir\kbpanel.py`"" -WorkDir $Dir -Icon $IconTarget
+    New-Shortcut -Path $Lnk -Target $IconTarget -ArgLine "`"$AppDir\kbpanel.py`"" -WorkDir $Dir -Icon $KbIcon
     Say "开始菜单：$Lnk"
 
     $Desktop = [Environment]::GetFolderPath("Desktop")
     $DeskLnk = ""
     if ($Desktop) {
         $DeskLnk = Join-Path $Desktop "运维知识库.lnk"
-        New-Shortcut -Path $DeskLnk -Target $IconTarget -ArgLine "`"$AppDir\kbpanel.py`"" -WorkDir $Dir -Icon $IconTarget
+        New-Shortcut -Path $DeskLnk -Target $IconTarget -ArgLine "`"$AppDir\kbpanel.py`"" -WorkDir $Dir -Icon $KbIcon
         Say "桌面快捷方式已创建"
     }
     $InnerLnk = Join-Path $Dir "运维知识库控制台.lnk"
-    New-Shortcut -Path $InnerLnk -Target $IconTarget -ArgLine "`"$AppDir\kbpanel.py`"" -WorkDir $Dir -Icon $IconTarget
+    New-Shortcut -Path $InnerLnk -Target $IconTarget -ArgLine "`"$AppDir\kbpanel.py`"" -WorkDir $Dir -Icon $KbIcon
 
     # 三个入口都设为「以管理员身份运行」：SMB 建共享/改防火墙必须要管理员
     $n = 0
@@ -366,7 +376,7 @@ if ($NoShortcut) {
     if (Test-Path $ClientPath) {
         $Desktop = [Environment]::GetFolderPath("Desktop")
         if ($Desktop) {
-            New-Shortcut (Join-Path $Desktop "运维知识库（共享编辑）.lnk") $Mshta "`"$ClientPath`"" $Dir $Mshta "连接知识库共享，用编辑器直接改文档"
+            New-Shortcut (Join-Path $Desktop "运维知识库（共享编辑）.lnk") $Mshta "`"$ClientPath`"" $Dir $ShareIcon "连接知识库共享，用编辑器直接改文档"
             Say "桌面：运维知识库（共享编辑）"
         }
     } else {
