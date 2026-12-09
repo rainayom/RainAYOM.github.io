@@ -1713,6 +1713,157 @@ def wechat_status() -> dict:
                 "lines": list(WX["lines"][-300:])}
 
 
+# ---------------------------------------------------------------- 链接采集 / 归档
+# 采集来的链接（语雀/公众号）在这里排队：待处理 → 下载 → 归档（收藏夹）。
+# 「是否已下载」不靠人工标记：直接扫 docs 里 md 的 front-matter/正文里的来源网址，
+# 命中就算已落库，避免二次下载。
+LINKS_FILE = BACKUP / "links.json"
+LINKS_LOCK = threading.Lock()
+_SRC_CACHE = {"t": 0.0, "m": {}}
+
+
+def _links_load() -> dict:
+    try:
+        with open(LINKS_FILE, encoding="utf-8") as f:
+            d = json.load(f)
+        if isinstance(d, dict) and isinstance(d.get("items"), list):
+            return d
+    except Exception:  # noqa: BLE001
+        pass
+    return {"items": []}
+
+
+def _links_save(d: dict):
+    LINKS_FILE.parent.mkdir(parents=True, exist_ok=True)
+    tmp = LINKS_FILE.with_name("links.json.tmp")
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(d, f, ensure_ascii=False, indent=1)
+    os.replace(tmp, LINKS_FILE)
+
+
+def _link_kind(url: str) -> str:
+    u = (url or "").lower()
+    if "yuque.com" in u:
+        return "语雀"
+    if "mp.weixin.qq.com" in u:
+        return "公众号"
+    return ""
+
+
+def _norm_url(u: str) -> str:
+    u = (u or "").strip().strip("\"'")  # 兼容从收藏夹导出的引号
+    return u.rstrip("/")
+
+
+def _source_index() -> dict:
+    """扫 docs 下所有 md，建立「来源网址 -> {path,title}」索引，缓存 30 秒。"""
+    now = time.time()
+    if _SRC_CACHE["m"] and now - _SRC_CACHE["t"] < 30:
+        return _SRC_CACHE["m"]
+    idx = {}
+    url_re = re.compile(r"https?://(?:www\.)?(?:yuque\.com|mp\.weixin\.qq\.com)/[^\s\)\"'<>]+")
+    try:
+        for md in DOCS.rglob("*.md"):
+            try:
+                head = md.read_text(encoding="utf-8", errors="replace")[:4000]
+            except OSError:
+                continue
+            rel = md.relative_to(DOCS).as_posix()
+            title = ""
+            m = re.search(r"^title:\s*(.+)$", head, re.M)
+            if m:
+                title = m.group(1).strip().strip("\"'")
+            if not title:
+                for line in head.splitlines():
+                    if line.startswith("# "):
+                        title = line[2:].strip()
+                        break
+            for u in url_re.findall(head):
+                idx[_norm_url(u)] = {"path": rel, "title": title}
+    except OSError:
+        pass
+    _SRC_CACHE["m"] = idx
+    _SRC_CACHE["t"] = now
+    return idx
+
+
+def links_list() -> dict:
+    with LINKS_LOCK:
+        d = _links_load()
+    idx = _source_index()
+    out = []
+    for it in d["items"]:
+        u = _norm_url(it.get("url", ""))
+        hit = idx.get(u)
+        name = (hit or {}).get("title") or it.get("name") or (u.rsplit("/", 1)[-1] if u else "") or u
+        out.append({
+            "url": it.get("url", ""),
+            "name": name,
+            "kind": it.get("kind") or _link_kind(u),
+            "downloaded": bool(hit),
+            "path": (hit or {}).get("path", it.get("path", "")),
+            "archived": bool(it.get("archived")),
+            "added": it.get("added", ""),
+            "done_at": it.get("done_at", ""),
+        })
+    return {"ok": True, "items": out,
+            "archived": sum(1 for x in out if x["archived"]),
+            "pending": sum(1 for x in out if not x["archived"])}
+
+
+def links_add(urls: str) -> dict:
+    raw = [x for x in re.split(r"[\s,，、]+", urls or "") if x]
+    with LINKS_LOCK:
+        d = _links_load()
+        have = {_norm_url(i.get("url", "")) for i in d["items"]}
+        added, skipped = [], []
+        for u in raw:
+            u = _norm_url(u)
+            if not u:
+                continue
+            kind = _link_kind(u)
+            if not kind or u in have:
+                skipped.append(u)
+                continue
+            d["items"].insert(0, {"url": u, "kind": kind, "name": "", "archived": False,
+                                  "added": time.strftime("%Y-%m-%d %H:%M")})
+            have.add(u)
+            added.append(u)
+        _links_save(d)
+    return {"ok": True, "added": added, "skipped": skipped}
+
+
+def links_update(urls: list, archived=None, remove: bool = False) -> dict:
+    want = {_norm_url(u) for u in (urls or [])}
+    with LINKS_LOCK:
+        d = _links_load()
+        keep, hit = [], 0
+        for it in d["items"]:
+            u = _norm_url(it.get("url", ""))
+            if u in want:
+                hit += 1
+                if remove:
+                    continue
+                if archived is not None:
+                    it["archived"] = bool(archived)
+                    it["done_at"] = time.strftime("%Y-%m-%d %H:%M") if archived else ""
+            keep.append(it)
+        d["items"] = keep
+        _links_save(d)
+    return {"ok": True, "changed": hit}
+
+
+def links_download(url: str, dest: str = "") -> dict:
+    """按链接类型分发到已有的语雀/公众号下载任务。"""
+    u = _norm_url(url)
+    kind = _link_kind(u)
+    if kind == "语雀":
+        return yuque_run(u, dest or "语雀下载")
+    if kind == "公众号":
+        return wechat_run(u, dest or "微信文章")
+    raise ValueError("只支持 yuque.com 或 mp.weixin.qq.com 链接")
+
+
 # ---------------------------------------------------------------- 备份到 GitHub
 BK_DIR = "backups"
 _exec_lock = threading.Lock()
@@ -1981,6 +2132,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(yuque_status())
             if path == "/api/wechat/status":
                 return self._json(wechat_status())
+            if path == "/api/links":
+                return self._json(links_list())
             if path == "/api/backup/remote":
                 return self._json(backup_remote_list())
             if path == "/api/smb":
@@ -2073,6 +2226,14 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(yuque_run(b.get("url", ""), b.get("dest", "")))
             if u.path == "/api/wechat":
                 return self._json(wechat_run(b.get("urls", ""), b.get("dest", "")))
+            if u.path == "/api/links/add":
+                return self._json(links_add(b.get("urls", "")))
+            if u.path == "/api/links/archive":
+                return self._json(links_update(b.get("urls") or [], archived=bool(b.get("on", True))))
+            if u.path == "/api/links/delete":
+                return self._json(links_update(b.get("urls") or [], remove=True))
+            if u.path == "/api/links/download":
+                return self._json(links_download(b.get("url", ""), b.get("dest", "")))
             if u.path == "/api/backup/push":
                 return self._json(backup_push(b.get("name", "")))
             if u.path == "/api/backup/pull":
