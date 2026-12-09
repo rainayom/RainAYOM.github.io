@@ -5438,7 +5438,8 @@
 
 
 <h1 id="docker-openeuler-2403">Docker 部署与运维手册（openEuler 24.03）<a class="headerlink" href="#docker-openeuler-2403" title="Permanent link">&para;</a></h1>
-<p>以 192.168.7.130 的实际环境为基线整理：从装 Docker、配 daemon.json、接镜像加速，到日常增删查改与排障，全部给可复制的命令。镜像加速的完整原理与多源测速机制见 <a href="../Docker%E9%95%9C%E5%83%8F%E5%8A%A0%E9%80%9F%E5%8D%95%E7%AB%AF%E5%8F%A3%E5%A4%9A%E4%BB%93%E5%BA%93%E4%BB%A3%E7%90%86/">Docker 镜像加速：单端口多仓库代理</a>，本文只给结论和用法。</p>
+<p>以 192.168.7.130 的实际环境为基线整理：从装 Docker、配 daemon.json、接镜像加速，到日常增删查改与排障，全部给可复制的命令。</p>
+<p>镜像加速的完整原理与多源测速机制见 <a href="../Docker%E9%95%9C%E5%83%8F%E5%8A%A0%E9%80%9F%E5%8D%95%E7%AB%AF%E5%8F%A3%E5%A4%9A%E4%BB%93%E5%BA%93%E4%BB%A3%E7%90%86/">Docker 镜像加速：单端口多仓库代理</a>，本文只给结论和用法。</p>
 <h2 id="_1">一、环境基线<a class="headerlink" href="#_1" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -5522,7 +5523,7 @@
 </tbody>
 </table>
 <h2 id="_2">二、安装<a class="headerlink" href="#_2" title="Permanent link">&para;</a></h2>
-<p>三种装法，按场景选：</p>
+<p>二种装法，按场景选：</p>
 <table>
 <thead>
 <tr>
@@ -5544,12 +5545,6 @@
 <td>内网/离线、不能装 rpm 依赖</td>
 <td>单文件、无依赖、想装哪个版本装哪个</td>
 <td>systemd 单元要手写，无自动升级</td>
-</tr>
-<tr>
-<td>源码编译</td>
-<td>要改代码、要特定提交、要审计</td>
-<td>完全可控，可打补丁</td>
-<td>需要 Go 工具链，构建时间长，出问题自己扛</td>
 </tr>
 </tbody>
 </table>
