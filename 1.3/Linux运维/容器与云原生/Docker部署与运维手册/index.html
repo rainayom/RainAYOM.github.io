@@ -1845,6 +1845,89 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#_8" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        十、系统升级与升级后自检
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="十、系统升级与升级后自检">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#101" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        10.1 升级流程：三步
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#102" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        10.2 触发链路
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#103" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        10.3 六项检查与处置
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#104" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        10.4 自检脚本
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#105-systemd" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        10.5 两个 systemd 单元
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#106" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        10.6 安装
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -5449,6 +5532,89 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#_8" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        十、系统升级与升级后自检
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="十、系统升级与升级后自检">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#101" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        10.1 升级流程：三步
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#102" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        10.2 触发链路
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#103" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        10.3 六项检查与处置
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#104" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        10.4 自检脚本
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#105-systemd" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        10.5 两个 systemd 单元
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#106" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        10.6 安装
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -6488,6 +6654,274 @@ chmod<span class="w"> </span>+x<span class="w"> </span>install-docker.sh
 
 <span class="c1"># 3. 确认无误后正式安装（默认 repo 模式）</span>
 ./install-docker.sh
+</code></pre></div>
+
+<h2 id="_8">十、系统升级与升级后自检<a class="headerlink" href="#_8" title="Permanent link">&para;</a></h2>
+<p>升级本身不是问题，问题是<strong>升级后老进程还在跑、老配置没人验</strong>。2026-12-09 的教训：<code>dnf update</code> 把 nginx 从 1.24.0-15 升到 -20，新包不再编译 <code>http_stub_status_module</code>，而 <code>/etc/nginx/conf.d/nginx_status.conf</code> 里还写着 <code>stub_status</code>。升级当时 nginx 进程用的是老二进制，一切正常；直到重启才发现 <code>nginx.service</code> 起不来，连带 5100 镜像加速代理一起消失。</p>
+<p>所以把"升级后自检"做成<strong>自动触发</strong>：任何 dnf / rpm 事务结束，自检脚本就跑一遍，当场把问题指出来，而不是等下一次重启。</p>
+<h3 id="101">10.1 升级流程：三步<a class="headerlink" href="#101" title="Permanent link">&para;</a></h3>
+<div class="codehilite" data-lang="bash"><pre><span></span><code><span class="c1"># 1. 先看这次会动哪些包（只查不装），确认变更范围可接受</span>
+dnf<span class="w"> </span>check-update
+
+<span class="c1"># 2. 正式升级；只想打安全补丁就把 update 换成 update --security，变更面更小</span>
+dnf<span class="w"> </span>-y<span class="w"> </span>update
+
+<span class="c1"># 3. 升级结束约 10 秒后自检自动执行；想立刻看结果就手动触发一次</span>
+systemctl<span class="w"> </span>start<span class="w"> </span>post-update-check.service
+
+<span class="c1"># 看这次自检的完整报告</span>
+tail<span class="w"> </span>-30<span class="w"> </span>/var/log/post-update-check.log
+
+<span class="c1"># 看历史上每次升级后自检的留存（journal 里也有）</span>
+journalctl<span class="w"> </span>-u<span class="w"> </span>post-update-check<span class="w"> </span>--no-pager<span class="w"> </span><span class="p">|</span><span class="w"> </span>tail<span class="w"> </span>-40
+</code></pre></div>
+
+<p>有 <code>[FAIL]</code> 就逐条处理再复检；只有 <code>[WARN]</code> 里的"需要重启才生效"时，安排低峰期重启即可（重启前确认关机钩子在位：<code>systemctl is-active docker-containers-shutdown.service</code>）。</p>
+<h3 id="102">10.2 触发链路<a class="headerlink" href="#102" title="Permanent link">&para;</a></h3>
+<div class="codehilite" data-lang="bash"><pre><span></span><code><span class="n">dnf</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">rpm</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">microdnf</span><span class="w"> </span><span class="err">事务</span>
+<span class="w">        </span><span class="err">│</span><span class="w">  </span><span class="err">写</span><span class="w"> </span><span class="o">/</span><span class="k">var</span><span class="o">/</span><span class="n">lib</span><span class="o">/</span><span class="n">rpm</span><span class="o">/</span><span class="n">Packages</span><span class="o">.</span><span class="n">db</span>
+<span class="w">        </span><span class="err">▼</span>
+<span class="n">post</span><span class="o">-</span><span class="n">update</span><span class="o">-</span><span class="n">check</span><span class="o">.</span><span class="n">path</span><span class="err">（</span><span class="n">PathChanged</span><span class="w"> </span><span class="err">监视）</span>
+<span class="w">        </span><span class="err">│</span><span class="w">  </span><span class="err">触发</span>
+<span class="w">        </span><span class="err">▼</span>
+<span class="n">post</span><span class="o">-</span><span class="n">update</span><span class="o">-</span><span class="n">check</span><span class="o">.</span><span class="n">service</span><span class="err">（</span><span class="n">oneshot</span><span class="err">，先</span><span class="w"> </span><span class="n">sleep</span><span class="w"> </span><span class="mi">8</span><span class="w"> </span><span class="err">等事务落盘）</span>
+<span class="w">        </span><span class="err">│</span>
+<span class="w">        </span><span class="err">▼</span>
+<span class="o">/</span><span class="n">usr</span><span class="o">/</span><span class="n">local</span><span class="o">/</span><span class="n">sbin</span><span class="o">/</span><span class="n">post</span><span class="o">-</span><span class="n">update</span><span class="o">-</span><span class="n">check</span><span class="o">.</span><span class="n">sh</span>
+<span class="w">        </span><span class="err">│</span><span class="w">  </span><span class="mi">6</span><span class="w"> </span><span class="err">项检查</span>
+<span class="w">        </span><span class="err">▼</span>
+<span class="o">/</span><span class="k">var</span><span class="o">/</span><span class="nb">log</span><span class="o">/</span><span class="n">post</span><span class="o">-</span><span class="n">update</span><span class="o">-</span><span class="n">check</span><span class="o">.</span><span class="n">log</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">journalctl</span><span class="w"> </span><span class="o">-</span><span class="n">u</span><span class="w"> </span><span class="n">post</span><span class="o">-</span><span class="n">update</span><span class="o">-</span><span class="n">check</span>
+</code></pre></div>
+
+<p>为什么不用 dnf 插件：openEuler 的 dnf 4.16 只有 <code>pre_transaction</code> / <code>transaction</code> 钩子，<strong>没有 <code>post_transaction</code></strong>。实测插件能被正确加载（<code>Loaded plugins:</code> 里能看到），但拿不到"事务执行完"的时机，等于没触发。path 单元与 dnf 版本无关，<code>rpm -i</code> 直接装包也会触发，更稳。</p>
+<h3 id="103">10.3 六项检查与处置<a class="headerlink" href="#103" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>检查项</th>
+<th>检查内容</th>
+<th>出现 FAIL/WARN 怎么处理</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1. failed 单元</td>
+<td><code>systemctl --failed</code></td>
+<td><code>journalctl -u &lt;单元&gt; -n 50</code> 看原因；多半是二进制换了、老配置不兼容</td>
+</tr>
+<tr>
+<td>2. nginx 配置</td>
+<td><code>nginx -t</code> + 进程是否比安装时间新</td>
+<td>配置报错就改配置；进程旧就 <code>systemctl restart nginx</code></td>
+</tr>
+<tr>
+<td>3. 关键单元</td>
+<td>docker / containerd / nginx / sshd / 文档站 / 测速定时器 / 关机钩子</td>
+<td>不是 active 就 <code>systemctl status</code> 看退出码</td>
+</tr>
+<tr>
+<td>4. docker 运行时</td>
+<td><code>docker info</code> + 容器退出情况</td>
+<td>daemon 挂了先验 <code>daemon.json</code> 语法；容器退出看 <code>docker logs</code></td>
+</tr>
+<tr>
+<td>5. 镜像代理</td>
+<td><code>127.0.0.1:5100/_health</code></td>
+<td>代理挂了 docker 会回落直连，不容易发现，优先修</td>
+</tr>
+<tr>
+<td>6. 是否需要重启</td>
+<td><code>needs-restarting -r</code></td>
+<td>内核/glibc/systemd 升级只有重启生效，选窗口重启</td>
+</tr>
+</tbody>
+</table>
+<h3 id="104">10.4 自检脚本<a class="headerlink" href="#104" title="Permanent link">&para;</a></h3>
+<p>装在 <code>/usr/local/sbin/post-update-check.sh</code>，可直接手动执行，输出同时写 <code>/var/log/post-update-check.log</code>：</p>
+<div class="codehilite" data-lang="ini"><pre><span></span><code><span class="ch">#!/usr/bin/env bash</span>
+<span class="c1"># post-update-check.sh —— 系统升级后自检</span>
+<span class="c1">#</span>
+<span class="c1"># 为什么要它：dnf 升级会换掉二进制和默认配置，但正在跑的老进程不会重启。</span>
+<span class="c1"># 2026-12-09 就踩过一次：nginx 从 1.24.0-15 升到 -20，新包没编译 http_stub_status_module，</span>
+<span class="c1"># 而 /etc/nginx/conf.d/nginx_status.conf 里还写着 stub_status。</span>
+<span class="c1"># 升级当时 nginx 进程跑的还是老二进制，一切正常，直到重启才暴露：</span>
+<span class="c1"># 开机 nginx 起不来 → 5100 镜像加速代理一起消失。</span>
+<span class="c1">#</span>
+<span class="c1"># 规则：每次装/升/删包之后立刻跑这个脚本，别等下一次重启才发现。</span>
+<span class="c1"># 触发方式：</span>
+<span class="c1">#   · 自动：post-update-check.path 监视 rpm 数据库，任何 dnf/rpm 事务结束后自动触发</span>
+<span class="c1">#   · 手动：bash /usr/local/sbin/post-update-check.sh</span>
+<span class="nb">set</span><span class="w"> </span>-u
+
+<span class="c1"># 报告同时写文件与屏幕（systemd 触发时屏幕那部分进 journal）</span>
+<span class="nv">LOG</span><span class="o">=</span>/var/log/post-update-check.log
+
+<span class="c1"># 失败计数：任何一项 FAIL 都以非 0 退出，方便脚本/监控判断</span>
+<span class="nv">FAIL</span><span class="o">=</span><span class="m">0</span>
+ok<span class="o">()</span><span class="w">   </span><span class="o">{</span><span class="w"> </span><span class="nb">printf</span><span class="w"> </span><span class="s1">'  [PASS] %s\n'</span><span class="w"> </span><span class="s2">"</span><span class="nv">$*</span><span class="s2">"</span><span class="p">;</span><span class="w"> </span><span class="o">}</span>
+bad<span class="o">()</span><span class="w">  </span><span class="o">{</span><span class="w"> </span><span class="nb">printf</span><span class="w"> </span><span class="s1">'  [FAIL] %s\n'</span><span class="w"> </span><span class="s2">"</span><span class="nv">$*</span><span class="s2">"</span><span class="p">;</span><span class="w"> </span><span class="nv">FAIL</span><span class="o">=</span><span class="k">$((</span><span class="nv">FAIL</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="m">1</span><span class="k">))</span><span class="p">;</span><span class="w"> </span><span class="o">}</span>
+warn<span class="o">()</span><span class="w"> </span><span class="o">{</span><span class="w"> </span><span class="nb">printf</span><span class="w"> </span><span class="s1">'  [WARN] %s\n'</span><span class="w"> </span><span class="s2">"</span><span class="nv">$*</span><span class="s2">"</span><span class="p">;</span><span class="w"> </span><span class="o">}</span>
+<span class="c1"># 小节标题</span>
+sec<span class="o">()</span><span class="w">  </span><span class="o">{</span><span class="w"> </span><span class="nb">printf</span><span class="w"> </span><span class="s1">'%s\n'</span><span class="w"> </span><span class="s2">"</span><span class="nv">$*</span><span class="s2">"</span><span class="p">;</span><span class="w"> </span><span class="o">}</span>
+
+<span class="nv">HDR</span><span class="o">=</span><span class="s2">"==== post-update-check </span><span class="k">$(</span>date<span class="w"> </span><span class="s1">'+%F %T'</span><span class="k">)</span><span class="s2"> ===="</span>
+<span class="c1"># 整个脚本的输出统一走 tee，既上屏又留档</span>
+<span class="nb">exec</span><span class="w"> </span>&gt;<span class="w"> </span>&gt;<span class="o">(</span>tee<span class="w"> </span>-a<span class="w"> </span><span class="s2">"</span><span class="nv">$LOG</span><span class="s2">"</span><span class="o">)</span><span class="w"> </span><span class="m">2</span>&gt;<span class="p">&amp;</span><span class="m">1</span>
+<span class="nb">echo</span><span class="w"> </span><span class="s2">"</span><span class="nv">$HDR</span><span class="s2">"</span>
+
+<span class="c1"># 1) 有没有单元处于 failed 状态 —— 升级后最常见的坑（二进制换了、老配置不兼容）</span>
+sec<span class="w"> </span><span class="s2">"1) failed 单元"</span>
+<span class="nv">failed</span><span class="o">=</span><span class="k">$(</span>systemctl<span class="w"> </span>--failed<span class="w"> </span>--no-legend<span class="w"> </span>--no-pager<span class="w"> </span><span class="m">2</span>&gt;/dev/null<span class="w"> </span><span class="p">|</span><span class="w"> </span>awk<span class="w"> </span><span class="s1">'{print $1}'</span><span class="k">)</span>
+<span class="k">if</span><span class="w"> </span><span class="o">[</span><span class="w"> </span>-z<span class="w"> </span><span class="s2">"</span><span class="nv">$failed</span><span class="s2">"</span><span class="w"> </span><span class="o">]</span><span class="p">;</span><span class="w"> </span><span class="k">then</span>
+<span class="w">    </span>ok<span class="w"> </span><span class="s2">"没有 failed 单元"</span>
+<span class="k">else</span>
+<span class="w">    </span><span class="k">for</span><span class="w"> </span>u<span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="nv">$failed</span><span class="p">;</span><span class="w"> </span><span class="k">do</span><span class="w"> </span>bad<span class="w"> </span><span class="s2">"单元失败：</span><span class="nv">$u</span><span class="s2">（journalctl -u </span><span class="si">${</span><span class="nv">u</span><span class="si">}</span><span class="s2"> -n 50 看原因）"</span><span class="p">;</span><span class="w"> </span><span class="k">done</span>
+<span class="k">fi</span>
+
+<span class="c1"># 2) nginx 配置语法 —— 升级换了构建选项时，老配置里的指令可能直接不认识</span>
+sec<span class="w"> </span><span class="s2">"2) nginx 配置"</span>
+<span class="k">if</span><span class="w"> </span><span class="nb">command</span><span class="w"> </span>-v<span class="w"> </span>nginx<span class="w"> </span>&gt;/dev/null<span class="w"> </span><span class="m">2</span>&gt;<span class="p">&amp;</span><span class="m">1</span><span class="p">;</span><span class="w"> </span><span class="k">then</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="nv">out</span><span class="o">=</span><span class="k">$(</span>nginx<span class="w"> </span>-t<span class="w"> </span><span class="m">2</span>&gt;<span class="p">&amp;</span><span class="m">1</span><span class="k">)</span><span class="p">;</span><span class="w"> </span><span class="k">then</span>
+<span class="w">        </span>ok<span class="w"> </span><span class="s2">"nginx -t 通过（</span><span class="k">$(</span>nginx<span class="w"> </span>-v<span class="w"> </span><span class="m">2</span>&gt;<span class="p">&amp;</span><span class="m">1</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>sed<span class="w"> </span><span class="s1">'s#.*/##'</span><span class="k">)</span><span class="s2">）"</span>
+<span class="w">    </span><span class="k">else</span>
+<span class="w">        </span>bad<span class="w"> </span><span class="s2">"nginx -t 失败：</span><span class="k">$(</span><span class="nb">echo</span><span class="w"> </span><span class="s2">"</span><span class="nv">$out</span><span class="s2">"</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>tail<span class="w"> </span>-1<span class="k">)</span><span class="s2">"</span>
+<span class="w">    </span><span class="k">fi</span>
+<span class="w">    </span><span class="c1"># 正在跑的进程是不是新装的二进制：升级后没重启就会出现版本不一致</span>
+<span class="w">    </span><span class="c1"># 两边都取 epoch 秒再比：systemctl 用 --timestamp=unix（返回 @1796800221），</span>
+<span class="w">    </span><span class="c1"># rpm 用 %{INSTALLTIME} 原始值；不要用 %{INSTALLTIME:date}，那是本地化文本，date -d 解析不了中文</span>
+<span class="w">    </span><span class="nv">running_ts</span><span class="o">=</span><span class="k">$(</span>systemctl<span class="w"> </span>show<span class="w"> </span>nginx<span class="w"> </span>-p<span class="w"> </span>ExecMainStartTimestamp<span class="w"> </span>--timestamp<span class="o">=</span>unix<span class="w"> </span>--value<span class="w"> </span><span class="m">2</span>&gt;/dev/null<span class="w"> </span><span class="p">|</span><span class="w"> </span>tr<span class="w"> </span>-d<span class="w"> </span><span class="s1">'@'</span><span class="k">)</span>
+<span class="w">    </span><span class="nv">inst_ts</span><span class="o">=</span><span class="k">$(</span>rpm<span class="w"> </span>-q<span class="w"> </span>--qf<span class="w"> </span><span class="s1">'%{INSTALLTIME}\n'</span><span class="w"> </span>nginx<span class="w"> </span><span class="m">2</span>&gt;/dev/null<span class="w"> </span><span class="p">|</span><span class="w"> </span>head<span class="w"> </span>-1<span class="k">)</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="o">[</span><span class="w"> </span>-n<span class="w"> </span><span class="s2">"</span><span class="si">${</span><span class="nv">inst_ts</span><span class="k">:-</span><span class="si">}</span><span class="s2">"</span><span class="w"> </span><span class="o">]</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="o">[</span><span class="w"> </span>-n<span class="w"> </span><span class="s2">"</span><span class="si">${</span><span class="nv">running_ts</span><span class="k">:-</span><span class="si">}</span><span class="s2">"</span><span class="w"> </span><span class="o">]</span><span class="p">;</span><span class="w"> </span><span class="k">then</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="o">[</span><span class="w"> </span><span class="s2">"</span><span class="nv">$running_ts</span><span class="s2">"</span><span class="w"> </span>-lt<span class="w"> </span><span class="s2">"</span><span class="nv">$inst_ts</span><span class="s2">"</span><span class="w"> </span><span class="o">]</span><span class="p">;</span><span class="w"> </span><span class="k">then</span>
+<span class="w">            </span>warn<span class="w"> </span><span class="s2">"nginx 已升级但进程还是旧的（装于 </span><span class="k">$(</span>date<span class="w"> </span>-d<span class="w"> </span><span class="s2">"@</span><span class="nv">$inst_ts</span><span class="s2">"</span><span class="w"> </span><span class="s1">'+%F %T'</span><span class="k">)</span><span class="s2">，起于 </span><span class="k">$(</span>date<span class="w"> </span>-d<span class="w"> </span><span class="s2">"@</span><span class="nv">$running_ts</span><span class="s2">"</span><span class="w"> </span><span class="s1">'+%F %T'</span><span class="k">)</span><span class="s2">）→ systemctl restart nginx"</span>
+<span class="w">        </span><span class="k">else</span>
+<span class="w">            </span>ok<span class="w"> </span><span class="s2">"nginx 进程比安装时间新，跑的是当前二进制"</span>
+<span class="w">        </span><span class="k">fi</span>
+<span class="w">    </span><span class="k">else</span>
+<span class="w">        </span>warn<span class="w"> </span><span class="s2">"拿不到 nginx 安装/启动时间，跳过版本一致性检查"</span>
+<span class="w">    </span><span class="k">fi</span>
+<span class="k">else</span>
+<span class="w">    </span>warn<span class="w"> </span><span class="s2">"没装 nginx，跳过"</span>
+<span class="k">fi</span>
+
+<span class="c1"># 3) 关键单元是否活着 —— 覆盖那些"挂了但没人发现"的服务</span>
+sec<span class="w"> </span><span class="s2">"3) 关键单元状态"</span>
+<span class="k">for</span><span class="w"> </span>u<span class="w"> </span><span class="k">in</span><span class="w"> </span>docker<span class="w"> </span>containerd<span class="w"> </span>nginx<span class="w"> </span>sshd<span class="w"> </span><span class="se">\</span>
+<span class="w">         </span>mkdocs-serve.service<span class="w"> </span>mkdocs-admin.service<span class="w"> </span>mkdocs-editor.service<span class="w"> </span>mkdocs-versions.service<span class="w"> </span><span class="se">\</span>
+<span class="w">         </span>registry-multi-probe.timer<span class="w"> </span>docker-containers-shutdown.service<span class="p">;</span><span class="w"> </span><span class="k">do</span>
+<span class="w">    </span><span class="c1"># 单元不存在就跳过（不同机器装的组件不一样）</span>
+<span class="w">    </span>systemctl<span class="w"> </span>cat<span class="w"> </span><span class="s2">"</span><span class="nv">$u</span><span class="s2">"</span><span class="w"> </span>&gt;/dev/null<span class="w"> </span><span class="m">2</span>&gt;<span class="p">&amp;</span><span class="m">1</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="o">{</span><span class="w"> </span>warn<span class="w"> </span><span class="s2">"</span><span class="nv">$u</span><span class="s2"> 未安装，跳过"</span><span class="p">;</span><span class="w"> </span><span class="k">continue</span><span class="p">;</span><span class="w"> </span><span class="o">}</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span>systemctl<span class="w"> </span>is-active<span class="w"> </span>--quiet<span class="w"> </span><span class="s2">"</span><span class="nv">$u</span><span class="s2">"</span><span class="p">;</span><span class="w"> </span><span class="k">then</span>
+<span class="w">        </span>ok<span class="w"> </span><span class="s2">"</span><span class="nv">$u</span><span class="s2"> 处于 active"</span>
+<span class="w">    </span><span class="k">else</span>
+<span class="w">        </span>bad<span class="w"> </span><span class="s2">"</span><span class="nv">$u</span><span class="s2"> 不是 active（systemctl status </span><span class="nv">$u</span><span class="s2"> 查看）"</span>
+<span class="w">    </span><span class="k">fi</span>
+<span class="k">done</span>
+
+<span class="c1"># 4) docker 守护可用 + 容器是否都在</span>
+sec<span class="w"> </span><span class="s2">"4) docker 运行时"</span>
+<span class="k">if</span><span class="w"> </span><span class="nb">command</span><span class="w"> </span>-v<span class="w"> </span>docker<span class="w"> </span>&gt;/dev/null<span class="w"> </span><span class="m">2</span>&gt;<span class="p">&amp;</span><span class="m">1</span><span class="p">;</span><span class="w"> </span><span class="k">then</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span>docker<span class="w"> </span>info<span class="w"> </span>&gt;/dev/null<span class="w"> </span><span class="m">2</span>&gt;<span class="p">&amp;</span><span class="m">1</span><span class="p">;</span><span class="w"> </span><span class="k">then</span>
+<span class="w">        </span>ok<span class="w"> </span><span class="s2">"docker info 正常（服务端 </span><span class="k">$(</span>docker<span class="w"> </span>version<span class="w"> </span>--format<span class="w"> </span><span class="s1">'{{.Server.Version}}'</span><span class="w"> </span><span class="m">2</span>&gt;/dev/null<span class="k">)</span><span class="s2">）"</span>
+<span class="w">        </span><span class="c1"># 有 restart 策略却退出的容器 = 启动失败，必须报出来</span>
+<span class="w">        </span><span class="nv">down</span><span class="o">=</span><span class="k">$(</span>docker<span class="w"> </span>ps<span class="w"> </span>-a<span class="w"> </span>--filter<span class="w"> </span><span class="s1">'status=exited'</span><span class="w"> </span>--format<span class="w"> </span><span class="s1">'{{.Names}}'</span><span class="w"> </span><span class="m">2</span>&gt;/dev/null<span class="k">)</span>
+<span class="w">        </span><span class="nv">total</span><span class="o">=</span><span class="k">$(</span>docker<span class="w"> </span>ps<span class="w"> </span>-aq<span class="w"> </span><span class="m">2</span>&gt;/dev/null<span class="w"> </span><span class="p">|</span><span class="w"> </span>wc<span class="w"> </span>-l<span class="k">)</span>
+<span class="w">        </span><span class="nv">run</span><span class="o">=</span><span class="k">$(</span>docker<span class="w"> </span>ps<span class="w"> </span>-q<span class="w"> </span><span class="m">2</span>&gt;/dev/null<span class="w"> </span><span class="p">|</span><span class="w"> </span>wc<span class="w"> </span>-l<span class="k">)</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="o">[</span><span class="w"> </span>-n<span class="w"> </span><span class="s2">"</span><span class="nv">$down</span><span class="s2">"</span><span class="w"> </span><span class="o">]</span><span class="p">;</span><span class="w"> </span><span class="k">then</span>
+<span class="w">            </span>warn<span class="w"> </span><span class="s2">"有已退出容器：</span><span class="k">$(</span><span class="nb">echo</span><span class="w"> </span><span class="s2">"</span><span class="nv">$down</span><span class="s2">"</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>tr<span class="w"> </span><span class="s1">'\n'</span><span class="w"> </span><span class="s1">' '</span><span class="k">)</span><span class="s2">"</span>
+<span class="w">        </span><span class="k">else</span>
+<span class="w">            </span>ok<span class="w"> </span><span class="s2">"容器 </span><span class="nv">$run</span><span class="s2">/</span><span class="nv">$total</span><span class="s2"> 在运行，无异常退出"</span>
+<span class="w">        </span><span class="k">fi</span>
+<span class="w">    </span><span class="k">else</span>
+<span class="w">        </span>bad<span class="w"> </span><span class="s2">"docker daemon 不可用（systemctl status docker；daemon.json 语法用 dockerd --validate 验）"</span>
+<span class="w">    </span><span class="k">fi</span>
+<span class="k">else</span>
+<span class="w">    </span>warn<span class="w"> </span><span class="s2">"没装 docker，跳过"</span>
+<span class="k">fi</span>
+
+<span class="c1"># 5) 镜像加速代理健康检查 —— 代理挂了 docker 会回落直连，不容易被发现</span>
+sec<span class="w"> </span><span class="s2">"5) 镜像代理"</span>
+<span class="k">if</span><span class="w"> </span>curl<span class="w"> </span>-fsS<span class="w"> </span>--max-time<span class="w"> </span><span class="m">3</span><span class="w"> </span>http://127.0.0.1:5100/_health<span class="w"> </span>&gt;/dev/null<span class="w"> </span><span class="m">2</span>&gt;<span class="p">&amp;</span><span class="m">1</span><span class="p">;</span><span class="w"> </span><span class="k">then</span>
+<span class="w">    </span>ok<span class="w"> </span><span class="s2">"5100 代理健康：</span><span class="k">$(</span>curl<span class="w"> </span>-s<span class="w"> </span>--max-time<span class="w"> </span><span class="m">3</span><span class="w"> </span>http://127.0.0.1:5100/_health<span class="k">)</span><span class="s2">"</span>
+<span class="k">else</span>
+<span class="w">    </span>warn<span class="w"> </span><span class="s2">"5100 代理无响应（不影响拉取，但会退化成直连）"</span>
+<span class="k">fi</span>
+
+<span class="c1"># 6) 是否需要重启 —— 内核/glibc/systemd 这类升级只有重启才真正生效</span>
+sec<span class="w"> </span><span class="s2">"6) 是否需要重启"</span>
+<span class="k">if</span><span class="w"> </span><span class="nb">command</span><span class="w"> </span>-v<span class="w"> </span>needs-restarting<span class="w"> </span>&gt;/dev/null<span class="w"> </span><span class="m">2</span>&gt;<span class="p">&amp;</span><span class="m">1</span><span class="p">;</span><span class="w"> </span><span class="k">then</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span>needs-restarting<span class="w"> </span>-r<span class="w"> </span>&gt;/dev/null<span class="w"> </span><span class="m">2</span>&gt;<span class="p">&amp;</span><span class="m">1</span><span class="p">;</span><span class="w"> </span><span class="k">then</span>
+<span class="w">        </span>ok<span class="w"> </span><span class="s2">"不需要重启"</span>
+<span class="w">    </span><span class="k">else</span>
+<span class="w">        </span>warn<span class="w"> </span><span class="s2">"需要重启才生效（内核/glibc/systemd 已升级）→ 安排低峰期重启"</span>
+<span class="w">    </span><span class="k">fi</span>
+<span class="k">else</span>
+<span class="w">    </span>warn<span class="w"> </span><span class="s2">"没装 needs-restarting（dnf-plugins-core），跳过"</span>
+<span class="k">fi</span>
+
+<span class="c1"># 汇总：FAIL 数决定退出码</span>
+<span class="k">if</span><span class="w"> </span><span class="o">[</span><span class="w"> </span><span class="s2">"</span><span class="nv">$FAIL</span><span class="s2">"</span><span class="w"> </span>-eq<span class="w"> </span><span class="m">0</span><span class="w"> </span><span class="o">]</span><span class="p">;</span><span class="w"> </span><span class="k">then</span>
+<span class="w">    </span><span class="nb">echo</span><span class="w"> </span><span class="s2">"结论：全部检查通过"</span>
+<span class="w">    </span><span class="nb">exit</span><span class="w"> </span><span class="m">0</span>
+<span class="k">fi</span>
+<span class="nb">echo</span><span class="w"> </span><span class="s2">"结论：</span><span class="nv">$FAIL</span><span class="s2"> 项失败，需处理"</span>
+<span class="nb">exit</span><span class="w"> </span><span class="m">1</span>
+</code></pre></div>
+
+<h3 id="105-systemd">10.5 两个 systemd 单元<a class="headerlink" href="#105-systemd" title="Permanent link">&para;</a></h3>
+<div class="codehilite" data-lang="ini"><pre><span></span><code><span class="k">[Unit]</span>
+<span class="c1"># 由 post-update-check.path 触发：rpm 数据库一变就跑一次自检</span>
+<span class="c1"># 单独 start 也能用（手动复检）：systemctl start post-update-check.service</span>
+<span class="na">Description</span><span class="o">=</span><span class="s">系统升级后自检（dnf/rpm 事务结束后执行）</span>
+<span class="na">After</span><span class="o">=</span><span class="s">network-online.target</span>
+
+<span class="k">[Service]</span>
+<span class="c1"># oneshot：跑完即退出，不进常驻</span>
+<span class="na">Type</span><span class="o">=</span><span class="s">oneshot</span>
+<span class="c1"># rpm 事务期间 Packages.db 会被多次写入，先等几秒让本次事务彻底提交完</span>
+<span class="na">ExecStartPre</span><span class="o">=</span><span class="s">/bin/sleep 8</span>
+<span class="c1"># 自检脚本本身同时写 /var/log/post-update-check.log</span>
+<span class="na">ExecStart</span><span class="o">=</span><span class="s">/bin/bash /usr/local/sbin/post-update-check.sh</span>
+<span class="c1"># 给足时间：脚本里逐项检查，正常 3 秒内跑完</span>
+<span class="na">TimeoutStartSec</span><span class="o">=</span><span class="s">180</span>
+</code></pre></div>
+
+<div class="codehilite" data-lang="bash"><pre><span></span><code><span class="k">[Unit]</span>
+<span class="c1"># 监视 rpm 数据库：任何 dnf / rpm / microdnf 事务结束后，立刻触发一次升级后自检</span>
+<span class="c1"># 为什么用 path 而不是 dnf 插件：dnf 4.16 没有 post_transaction 钩子，</span>
+<span class="c1"># 而 path 单元与 dnf 版本无关，rpm 直接装包也能触发。</span>
+<span class="na">Description</span><span class="o">=</span><span class="s">监视 rpm 数据库变化，触发升级后自检</span>
+
+<span class="k">[Path]</span>
+<span class="c1"># ndb 后端的主索引库（rpm --eval '%{_dbpath}' 是 /var/lib/rpm）</span>
+<span class="c1"># 写完成即触发一次；连续多次写入会合并成一次，不会刷屏</span>
+<span class="na">PathChanged</span><span class="o">=</span><span class="s">/var/lib/rpm/Packages.db</span>
+<span class="c1"># 触发后启动的服务</span>
+<span class="na">Unit</span><span class="o">=</span><span class="s">post-update-check.service</span>
+
+<span class="k">[Install]</span>
+<span class="na">WantedBy</span><span class="o">=</span><span class="s">multi-user.target</span>
+</code></pre></div>
+
+<h3 id="106">10.6 安装<a class="headerlink" href="#106" title="Permanent link">&para;</a></h3>
+<div class="codehilite"><pre><span></span><code><span class="c1"># 1. 落地脚本与单元（三个文件内容见上两节）</span>
+install<span class="w"> </span>-m<span class="w"> </span><span class="m">0755</span><span class="w"> </span>post-update-check.sh<span class="w"> </span>/usr/local/sbin/post-update-check.sh
+install<span class="w"> </span>-m<span class="w"> </span><span class="m">0644</span><span class="w"> </span>post-update-check.service<span class="w"> </span>/etc/systemd/system/
+install<span class="w"> </span>-m<span class="w"> </span><span class="m">0644</span><span class="w"> </span>post-update-check.path<span class="w"> </span>/etc/systemd/system/
+
+<span class="c1"># 2. 语法自检：脚本用 bash -n，单元用 systemd-analyze verify</span>
+bash<span class="w"> </span>-n<span class="w"> </span>/usr/local/sbin/post-update-check.sh
+systemd-analyze<span class="w"> </span>verify<span class="w"> </span>/etc/systemd/system/post-update-check.path
+
+<span class="c1"># 3. 启用 path 单元（开机自启用 enable --now 一并完成），然后手动跑一次确认输出正常</span>
+systemctl<span class="w"> </span>daemon-reload
+systemctl<span class="w"> </span><span class="nb">enable</span><span class="w"> </span>--now<span class="w"> </span>post-update-check.path
+systemctl<span class="w"> </span>start<span class="w"> </span>post-update-check.service
+tail<span class="w"> </span>-30<span class="w"> </span>/var/log/post-update-check.log
+
+<span class="c1"># 4. 端到端验证：随便重装一个无害的包，看自检是否被自动触发</span>
+dnf<span class="w"> </span>-y<span class="w"> </span>reinstall<span class="w"> </span>tzdata
+sleep<span class="w"> </span><span class="m">12</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>journalctl<span class="w"> </span>-u<span class="w"> </span>post-update-check<span class="w"> </span>-n<span class="w"> </span><span class="m">20</span><span class="w"> </span>--no-pager
 </code></pre></div>
 
 
