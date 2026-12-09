@@ -67,6 +67,10 @@ systemctl cat docker | grep ExecStart
 openEuler 24.03 没有官方 docker-ce 源，直接用 CentOS/RHEL 9 的 el9 包，阿里云镜像站即可：
 
 ```bash
+#安装依赖
+dnf install -y yum-utils
+
+#添加yum源
 cat >/etc/yum.repos.d/docker-ce.repo <<'EOF'
 [docker-ce-stable]
 name=Docker CE Stable - aliyun
@@ -82,21 +86,43 @@ dnf clean all && dnf makecache
 #### 2.1.2 安装与启动
 
 ```bash
+#安装
 dnf -y install docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
 
+
+##配置镜像加速器（国内必配）
+mkdir -p /etc/docker
+cat > /etc/docker/daemon.json <<'EOF'
+{
+  "registry-mirrors": [
+    "https://docker.m.daocloud.io",
+    "https://dockerproxy.net"
+  ],
+  "insecure-registries": ["192.168.7.50:5000"]
+}
+EOF
+systemctl daemon-reload && systemctl restart docker
+# registry-mirrors：拉镜像走加速站；insecure-registries：私有仓库走HTTP
+
+
+#设置启动与开机自启，查看服务状态
 systemctl enable --now docker
 systemctl status docker --no-pager
 
+#查看版本
 docker version        # 客户端 + 服务端都要有输出
 docker compose version
 ```
 
 不需要 `--setopt` 装 docker.io 包，也不要用 openEuler 自带的 podman-docker 混装。
 
-#### 2.1.3 验证四件事
+#### 2.1.3 验证
 
 ```bash
+## 看 Registry Mirrors 是否生效
 docker info | grep -E 'Server Version|Storage Driver|Docker Root Dir|Cgroup Driver'
+
+## 能打出 Hello from Docker! = 全链路通
 docker run --rm hello-world
 docker run --rm -d --name t nginx:alpine && curl -sI http://127.0.0.1 | head -1 && docker rm -f t
 systemctl is-enabled docker
