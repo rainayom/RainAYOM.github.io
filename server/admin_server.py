@@ -1019,7 +1019,7 @@ def api_kb():
                 newest = max(newest, p.stat().st_mtime)
             except OSError:
                 pass
-        rows.append({"name": d.name, "files": len(files), "words": w,
+        rows.append({"name": d.name, "title": _kb_title(d), "files": len(files), "words": w,
                      "index": (d / "index.md").exists(),
                      "pages": (d / ".pages").exists(),
                      "mtime": time.strftime("%Y-%m-%d", time.localtime(newest)) if newest else "-"})
@@ -1103,6 +1103,191 @@ def kb_delete(name):
     shutil.move(str(d), str(dest))
     refs = _pages_update(name, None)   # 移除导航引用，避免 build --strict 报缺失
     return {"ok": True, "name": name, "moved_to": str(dest), "pages_refs": refs}
+
+
+# ---------------------------------------------------------------- 文件管理器
+# 面板里的「文件」页签靠这几个接口：列目录、移动/复制、删除、重命名、建目录。
+# 所有路径都用 docs 相对路径（和 /api/docs 的 rel 同一套），不碰 docs 之外的任何文件。
+FS_SKIP = {"images", "javascripts", "stylesheets", "backup", "site", "node_modules"}
+
+
+def _hsize(n: int) -> str:
+    """字节数转人看的单位。"""
+    if n < 1024:
+        return f"{n} B"
+    for unit in ("KB", "MB", "GB"):
+        n /= 1024.0
+        if n < 1024 or unit == "GB":
+            return f"{n:.1f} {unit}"
+    return f"{n:.1f} GB"
+
+
+def _kb_title(d: Path) -> str:
+    """.pages 里的 title 就是导航显示名，没有就用目录名。"""
+    pf = d / ".pages"
+    if pf.exists():
+        m = re.search(r"(?m)^title:\s*(.+?)\s*$", pf.read_text(encoding="utf-8", errors="ignore"))
+        if m:
+            return m.group(1).strip()
+    return d.name
+
+
+def kb_options() -> list[dict]:
+    """下拉框用：知识库（docs 一级目录）+ 显示名 + 篇数。"""
+    rows = []
+    for d in sorted(DOCS.iterdir(), key=lambda x: x.name):
+        if not d.is_dir() or d.name.startswith(".") or d.name in FS_SKIP:
+            continue
+        rows.append({"name": d.name, "title": _kb_title(d),
+                     "files": sum(1 for _ in d.rglob("*.md"))})
+    return rows
+
+
+def _fs_abs(rel: str) -> Path:
+    """docs 相对路径 → 绝对路径，挡住 ../ 越界。"""
+    rel = (rel or "").strip().lstrip("/")
+    if not rel:
+        raise ValueError("缺少路径")
+    p = (DOCS / rel).resolve()
+    if DOCS not in p.parents:
+        raise ValueError("路径越界")
+    return p
+
+
+def _dedupe(p: Path) -> Path:
+    """目标重名时自动编号：笔记.md → 笔记-2.md，目录同理。"""
+    suffix = p.suffix if p.is_file() else ""
+    stem = p.name[:-len(suffix)] if suffix else p.name
+    i = 2
+    while True:
+        cand = p.with_name(f"{stem}-{i}{suffix}")
+        if not cand.exists():
+            return cand
+        i += 1
+
+
+def fs_list(kb: str, sub: str = "") -> dict:
+    """列一个知识库（或其中一层子目录）下的内容。"""
+    base = (DOCS / (kb or "")).resolve()
+    if DOCS not in base.parents or not base.is_dir():
+        raise FileNotFoundError(kb or "（空）")
+    d = (base / sub).resolve() if sub else base
+    if d != base and base not in d.parents:
+        raise ValueError("路径越界")
+    if not d.is_dir():
+        raise ValueError("不是目录")
+    items = []
+    for c in d.iterdir():
+        if c.name.startswith("."):
+            continue  # .pages / .gitkeep 这类不展示
+        st = c.stat()
+        items.append({
+            "name": c.name,
+            "path": c.relative_to(DOCS).as_posix(),
+            "dir": c.is_dir(),
+            "md": sum(1 for _ in c.rglob("*.md")) if c.is_dir() else 0,
+            "size": "" if c.is_dir() else _hsize(st.st_size),
+            "mtime": time.strftime("%Y-%m-%d %H:%M", time.localtime(st.st_mtime)),
+        })
+    # 目录在前、名字升序，和资源管理器一致
+    items.sort(key=lambda x: (not x["dir"], x["name"].lower()))
+    return {"kb": kb, "sub": sub, "items": items, "kbs": kb_options()}
+
+
+def fs_transfer(srcs, dst: str, mode: str = "move") -> dict:
+    """把若干文件/目录移动或复制到目标目录（dst 是 docs 相对路径）。"""
+    if mode not in ("move", "copy"):
+        raise ValueError("mode 只能是 move 或 copy")
+    dst_dir = _fs_abs(dst)
+    if not dst_dir.is_dir():
+        raise ValueError("目标不是目录：" + dst)
+    done, skipped = [], []
+    for rel in srcs or []:
+        src = _fs_abs(rel)
+        if not src.exists():
+            skipped.append({"path": rel, "why": "不存在"})
+            continue
+        # 目录不能移进自己的子孙里
+        if src.is_dir() and (dst_dir == src or src in dst_dir.parents):
+            skipped.append({"path": rel, "why": "不能移进自己"})
+            continue
+        if mode == "move" and src.parent == dst_dir:
+            skipped.append({"path": rel, "why": "已经在目标目录"})
+            continue
+        target = dst_dir / src.name
+        if target.exists():
+            target = _dedupe(target)
+        try:
+            with LOCK:
+                if mode == "move":
+                    shutil.move(str(src), str(target))
+                elif src.is_dir():
+                    shutil.copytree(src, target)
+                else:
+                    shutil.copy2(src, target)
+        except OSError as e:
+            # 单个文件权限不足/磁盘满不该让整批失败，记下来返回给前端
+            skipped.append({"path": rel, "why": f"{type(e).__name__}: {e.strerror or e}"})
+            continue
+        done.append(target.relative_to(DOCS).as_posix())
+    return {"ok": True, "mode": mode, "dst": dst, "done": done, "skipped": skipped}
+
+
+def fs_delete(paths) -> dict:
+    """删除（先移进回收站 backup/admin/_deleted/fs-时间戳-名字，可人工找回）。"""
+    stamp = time.strftime("%Y%m%d-%H%M%S")
+    TRASH.mkdir(parents=True, exist_ok=True)
+    done, skipped = [], []
+    for rel in paths or []:
+        p = _fs_abs(rel)
+        if not p.exists():
+            skipped.append({"path": rel, "why": "不存在"})
+            continue
+        dest = TRASH / f"fs-{stamp}-{p.name}"
+        i = 2
+        while dest.exists():
+            dest = TRASH / f"fs-{stamp}-{i}-{p.name}"
+            i += 1
+        try:
+            with LOCK:
+                shutil.move(str(p), str(dest))
+        except OSError as e:
+            skipped.append({"path": rel, "why": f"{type(e).__name__}: {e.strerror or e}"})
+            continue
+        done.append(rel)
+    return {"ok": True, "deleted": done, "skipped": skipped}
+
+
+def fs_rename(rel: str, name: str) -> dict:
+    """原地改名；目录改名时同步改各 .pages 里的导航引用。"""
+    p = _fs_abs(rel)
+    if not p.exists():
+        raise FileNotFoundError(rel)
+    name = (name or "").strip()
+    if not name or "/" in name or "\\" in name or name.startswith("."):
+        raise ValueError("名称不合法")
+    dst = p.with_name(name)
+    if dst.exists():
+        raise ValueError("同名项已存在")
+    with LOCK:
+        p.rename(dst)
+    refs = _pages_update(p.name, name) if p.is_dir() else 0
+    return {"ok": True, "path": dst.relative_to(DOCS).as_posix(), "pages_refs": refs}
+
+
+def fs_mkdir(kb: str, sub: str, name: str) -> dict:
+    """在指定知识库/子目录下新建一个文件夹。"""
+    parent = _fs_abs(kb + ("/" + sub if sub else ""))
+    if not parent.is_dir():
+        raise ValueError("父目录不存在")
+    name = (name or "").strip()
+    if not name or "/" in name or "\\" in name or name.startswith("."):
+        raise ValueError("名称不合法")
+    d = parent / name
+    if d.exists():
+        raise ValueError("同名目录已存在")
+    d.mkdir()
+    return {"ok": True, "path": d.relative_to(DOCS).as_posix()}
 
 
 def api_backups():
@@ -1768,6 +1953,10 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(smb_state())
             if path == "/api/kb":
                 return self._json(api_kb())
+            if path == "/api/kbs":
+                return self._json(kb_options())
+            if path == "/api/fs":
+                return self._json(fs_list(q.get("kb", [""])[0], q.get("sub", [""])[0]))
             if path == "/api/backups":
                 return self._json(api_backups())
             if path == "/api/backup/download":
@@ -1868,6 +2057,14 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(kb_rename(b.get("old", ""), b.get("new", "")))
             if u.path == "/api/kb/delete":
                 return self._json(kb_delete(b.get("name", "")))
+            if u.path == "/api/fs/move":
+                return self._json(fs_transfer(b.get("srcs") or [], b.get("dst", ""), b.get("mode", "move")))
+            if u.path == "/api/fs/delete":
+                return self._json(fs_delete(b.get("paths") or []))
+            if u.path == "/api/fs/rename":
+                return self._json(fs_rename(b.get("path", ""), b.get("name", "")))
+            if u.path == "/api/fs/mkdir":
+                return self._json(fs_mkdir(b.get("kb", ""), b.get("sub", ""), b.get("name", "")))
             if u.path == "/api/restore":
                 return self._json(restore_backup(b.get("name", ""), b.get("mode", "docs")))
             if u.path == "/api/autopush":

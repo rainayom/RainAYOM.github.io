@@ -224,3 +224,41 @@ body[data-theme=light] .dlhead{background:linear-gradient(180deg,#eaf2ff,transpa
  .dlcols{gap:10px}
  .dlhead{padding:11px}
 }
+
+/* ---------- 文件管理器（双栏） ---------- */
+.fm{display:grid;grid-template-columns:minmax(0,1fr) 92px minmax(0,1fr);gap:12px;margin-top:12px;align-items:start}
+.fmpane{display:flex;flex-direction:column;min-height:420px}
+.fmbar{display:flex;gap:6px;align-items:center}
+.fmbar select{flex:1;min-width:0}
+.fmcrumb{font-size:12px;color:var(--dim);margin:8px 0 6px;display:flex;gap:4px;flex-wrap:wrap;align-items:center}
+.fmcrumb span{cursor:pointer;padding:1px 6px;border-radius:6px}
+.fmcrumb span:hover{background:rgba(127,127,127,.16);color:var(--fg)}
+.fmlist{flex:1;overflow:auto;border:1px solid var(--line);border-radius:8px;max-height:520px;background:var(--code)}
+.fmlist.over,.fmit.over{outline:2px dashed var(--acc);outline-offset:-3px}
+.fmit{display:grid;grid-template-columns:minmax(0,1fr) 72px 104px 26px;gap:8px;padding:6px 10px;font-size:13px;
+ border-bottom:1px solid var(--line);cursor:default;user-select:none}
+.fmit:last-child{border-bottom:0}
+.fmit:hover{background:rgba(127,127,127,.08)}
+.fmit.on{background:rgba(79,140,255,.18)}
+.fmit.drag{opacity:.5}
+.fmit .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fmit .nm .dim{color:var(--dim);font-size:12px}
+.fmit .sz,.fmit .tm{color:var(--dim);font-size:12px;text-align:right;white-space:nowrap}
+.fmmid{display:flex;flex-direction:column;gap:8px;padding-top:44px}
+.fmmid .btn{white-space:nowrap}
+.fmmenu{position:fixed;z-index:120;background:var(--panel);border:1px solid var(--line);border-radius:8px;
+ padding:4px;min-width:158px;box-shadow:0 10px 28px rgba(0,0,0,.32);font-size:13px}
+.fmmenu div{padding:6px 10px;border-radius:6px;cursor:pointer;color:var(--fg)}
+.fmmenu div:hover{background:rgba(127,127,127,.16)}
+.fmmenu div.danger{color:var(--bad)}
+@media (max-width:900px){.fm{grid-template-columns:1fr}.fmmid{flex-direction:row;padding-top:0;justify-content:center}}
+
+/* 行末「⋯」更多操作按钮 */
+.fmit .rowmenu{opacity:0;border:0;background:transparent;color:var(--fg,#c9d1d9);font-size:15px;line-height:1;cursor:pointer;padding:0 2px;border-radius:4px}
+.fmit:hover .rowmenu,.fmit.on .rowmenu{opacity:.75}
+.fmit .rowmenu:hover{opacity:1;background:rgba(127,127,127,.22)}
+/* 文件管理器页头：窄屏自动换行，标题不被挤压 */
+.fmcard .spread{flex-wrap:wrap;gap:8px;align-items:center}
+.fmcard .spread h3{white-space:nowrap;flex:0 0 auto}
+.fmcard .spread .row{flex:1 1 auto;min-width:0;flex-wrap:wrap}
+.fmcard .spread .muted{min-width:0}
