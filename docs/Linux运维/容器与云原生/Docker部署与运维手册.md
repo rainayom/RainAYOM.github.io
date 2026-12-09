@@ -38,6 +38,21 @@ tags:
 
 ## 二、安装
 
+三种装法，按场景选：
+
+| 方式 | 适用 | 优点 | 代价 |
+| --- | --- | --- | --- |
+| dnf 装 docker-ce | 能上网、要长期维护 | 升级一条命令，有依赖与 SELinux 策略 | 依赖仓库可用性 |
+| 二进制静态包 | 内网/离线、不能装 rpm 依赖 | 单文件、无依赖、想装哪个版本装哪个 | systemd 单元要手写，无自动升级 |
+| 源码编译 | 要改代码、要特定提交、要审计 | 完全可控，可打补丁 | 需要 Go 工具链，构建时间长，出问题自己扛 |
+
+三种方式**不要混装**：rpm 装的是 `/usr/bin/dockerd`，二进制与源码一般落 `/usr/local/bin/dockerd`，PATH 里 `/usr/local/bin` 优先，容易出现「systemctl 起的是 A，命令行敲的是 B」。用两条命令确认：
+
+```bash
+command -v dockerd; dockerd -v
+systemctl cat docker | grep ExecStart
+```
+
 ### 2.1 配置源
 
 openEuler 24.03 没有官方 docker-ce 源，直接用 CentOS/RHEL 9 的 el9 包，阿里云镜像站即可：
@@ -78,12 +93,181 @@ docker run --rm -d --name t nginx:alpine && curl -sI http://127.0.0.1 | head -1 
 systemctl is-enabled docker
 ```
 
-### 2.4 卸载
+### 2.4 二进制静态包安装（离线可用）
+
+官方把 dockerd、containerd、runc、ctr、docker-proxy、containerd-shim-runc-v2 全打进一个 tar 包，解压即用，不需要任何 rpm 依赖。7.130 实测该地址可达，`docker-29.10.1.tgz` 约 75 MB。
 
 ```bash
+VER=29.10.1
+ARCH=x86_64                       # aarch64 机器改成 aarch64
+
+# 官方源；国内可换阿里云静态镜像（内容一致）
+curl -fLO https://download.docker.com/linux/static/stable/${ARCH}/docker-${VER}.tgz
+# curl -fLO https://mirrors.aliyun.com/docker-ce/linux/static/stable/${ARCH}/docker-${VER}.tgz
+
+# 有 checksum 时务必核对：https://download.docker.com/linux/static/stable/${ARCH}/ 目录里的 .sha256
+sha256sum docker-${VER}.tgz
+
+tar xzf docker-${VER}.tgz          # 解出 docker/ 目录
+install -m 0755 docker/* /usr/local/bin/
+groupadd -f docker && usermod -aG docker "$USER"    # 普通用户免 sudo
+
+dockerd --version && containerd --version && runc --version
+```
+
+二进制包**不含 systemd 单元**，两个都要自己写。
+
+`/etc/systemd/system/containerd.service`：
+
+```ini
+[Unit]
+Description=containerd container runtime
+Documentation=https://containerd.io
+After=network.target local-fs.target
+
+[Service]
+ExecStartPre=-/sbin/modprobe overlay
+ExecStart=/usr/local/bin/containerd
+Type=notify
+Delegate=yes
+KillMode=process
+Restart=always
+RestartSec=5
+LimitNPROC=infinity
+LimitCORE=infinity
+LimitNOFILE=1048576
+TasksMax=infinity
+OOMScoreAdjust=-999
+
+[Install]
+WantedBy=multi-user.target
+```
+
+`/etc/systemd/system/docker.service`：
+
+```ini
+[Unit]
+Description=Docker Application Container Engine
+Documentation=https://docs.docker.com
+After=network-online.target containerd.service
+Wants=network-online.target
+Requires=containerd.service
+
+[Service]
+Type=notify
+ExecStart=/usr/local/bin/dockerd -H fd:// --containerd=/run/containerd/containerd.sock
+ExecReload=/bin/kill -s HUP $MAINPID
+TimeoutStartSec=0
+Restart=always
+RestartSec=2
+StartLimitBurst=3
+LimitNOFILE=1048576
+LimitNPROC=infinity
+LimitCORE=infinity
+TasksMax=infinity
+Delegate=yes
+KillMode=process
+OOMScoreAdjust=-500
+
+[Install]
+WantedBy=multi-user.target
+```
+
+启动与验证（daemon.json 用第三节那份，二进制版同样读 `/etc/docker/daemon.json`）：
+
+```bash
+mkdir -p /etc/docker && vi /etc/docker/daemon.json
+systemctl daemon-reload
+systemctl enable --now containerd docker
+systemctl status docker --no-pager
+docker info | grep -E 'Server Version|Storage Driver|Docker Root Dir'
+docker run --rm hello-world
+```
+
+注意事项：
+
+- 包内是静态链接的二进制，不依赖系统 glibc，但 **overlay2 与 iptables 仍靠内核**，`/sbin/modprobe overlay` 失败就是内核模块没装。
+- 没有 SELinux 策略、没有 dnf 记录，`rpm -qa | grep docker` 查不到，安全扫描与补丁管理要自己维护。
+- 升级 = 停服务 → 覆盖 `/usr/local/bin` 下的二进制 → `systemctl start`，镜像与容器数据保留在 `/var/lib/docker`。
+- 需要 compose 时单独放插件：`mkdir -p /usr/local/lib/docker/cli-plugins`，把 `docker-compose` 二进制丢进去并 `chmod +x`。
+
+### 2.5 源码编译安装
+
+只在「要改代码 / 要指定某个 commit / 要做代码审计」时用。要点：moby 只编出 `dockerd`，**运行时仍然需要 containerd 与 runc**，那两个从静态包取或 dnf 装 `containerd.io` 最省事。
+
+```bash
+# 1. 构建依赖（openEuler 仓库实测有这两个；glibc-static、device-mapper-devel 仓库里没有，
+#    所以走 dynbinary 动态链接，不走 static 构建）
+dnf -y install git make gcc gcc-c++ pkgconf-pkg-config btrfs-progs-devel libseccomp-devel
+
+# 2. Go 工具链：openEuler 24.03 仓库只有 go 1.21.4，moby 新版本要求更高（master 的 go.mod 是 go 1.26.8）
+curl -fLO https://go.dev/dl/go1.26.8.linux-amd64.tar.gz
+rm -rf /usr/local/go && tar -C /usr/local -xzf go1.26.8.linux-amd64.tar.gz
+export PATH=/usr/local/go/bin:$PATH
+go version
+
+# 3. 取源码（用 tag 而不是 master，便于复现；7.130 同版本为 29.10.1）
+mkdir -p /usr/src && cd /usr/src
+git clone --depth 1 --branch v29.10.1 https://github.com/moby/moby.git
+cd moby
+head -3 go.mod                      # 确认 go 指令版本 ≤ 本机版本
+
+# 4. 编译（moby 自带 vendor 目录，加 -mod=vendor 不联网；GOPROXY 只在国内网络下需要）
+export GOFLAGS=-mod=vendor
+export GOPROXY=https://goproxy.cn,direct
+go build -trimpath -ldflags "-s -w" -o /tmp/dockerd ./cmd/dockerd
+/tmp/dockerd --version
+
+# 5. 安装并接管
+install -m 0755 /tmp/dockerd /usr/local/bin/dockerd
+# containerd / runc 从静态包取一份即可
+install -m 0755 /path/to/docker/containerd /path/to/docker/runc /path/to/docker/ctr /usr/local/bin/
+systemctl daemon-reload && systemctl restart docker
+```
+
+命令行客户端（`docker` 命令本身）在另一个仓库：
+
+```bash
+cd /usr/src
+git clone --depth 1 --branch v29.10.1 https://github.com/docker/cli.git
+cd cli
+go build -trimpath -ldflags "-s -w" -o /tmp/docker ./cmd/docker
+install -m 0755 /tmp/docker /usr/local/bin/docker
+docker --version
+```
+
+几个容易踩的点：
+
+- 官方 `make binary` / `make dynbinary` 是**容器内构建**（buildkit 起容器编），本机还没装 docker 时用不了，属于「用 docker 构建 docker」；首次安装直接用上面的 `go build` 更省事，产物分别在 `bundles/binary-daemon/`、`bundles/dynbinary-daemon/`。
+- 直接 `go build` 出来的二进制版本号是 `dev`，因为 VERSION/GITCOMMIT 是 Makefile 注入的。要带版本号就自己加：`-X github.com/moby/moby/v2/dockerversion.Version=29.10.1`。
+- 交叉编译到 aarch64 用 `GOARCH=arm64`，但 cgo 相关（如 device-mapper）会失效，容器网络与存储基本可用。
+- 升级后要 `systemctl restart docker`，且 `live-restore` 只在「重启 dockerd」时保容器，编坏了回滚就把旧二进制放回去。
+
+### 2.6 三种方式的选择建议
+
+- **生产长期跑**：dnf（或内网自建 yum 镜像），升级、安全公告、依赖都有兜底。
+- **内网整机隔离、只求装上**：二进制静态包。7.130 这种能出网的最省事，装完和 rpm 版行为一致。
+- **要改 dockerd 行为、要审代码、要复现某个 commit**：源码编译。编完记得把 `containerd`/`runc` 一起对齐版本，否则 shim 与 daemon 版本错配会出现容器起不来。
+
+### 2.7 卸载
+
+按当初的安装方式选一条：
+
+```bash
+# A. dnf 安装
 systemctl disable --now docker
 dnf -y remove docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
 rm -rf /var/lib/docker /var/lib/containerd /etc/docker
+
+# B. 二进制 / 源码安装
+systemctl disable --now docker containerd
+rm -f /etc/systemd/system/docker.service /etc/systemd/system/containerd.service
+systemctl daemon-reload
+rm -f /usr/local/bin/{dockerd,docker,containerd,containerd-shim-runc-v2,ctr,runc,docker-proxy,docker-init}
+rm -rf /var/lib/docker /var/lib/containerd /etc/docker /usr/local/lib/docker
+
+# C. 混装过：先确认 systemctl 用的是哪一个，再删对应那份
+command -v dockerd; systemctl cat docker | grep ExecStart
 ```
 
 ## 三、daemon.json
