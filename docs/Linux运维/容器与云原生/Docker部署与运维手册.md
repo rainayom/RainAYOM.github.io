@@ -146,6 +146,10 @@ sha256sum docker-${VER}.tgz
 
 tar xzf docker-${VER}.tgz          # 解压 docker/ 目录
 install -m 0755 docker/* /usr/local/bin/
+#install -m 0755 docker/* /usr/local/bin/
+#        └ 权限  └ 源（glob 展开多个文件）  └ 目标目录（必须已存在）
+
+
 groupadd -f docker && usermod -aG docker "$USER"    # 普通用户免 sudo
 
 dockerd --version && containerd --version && runc --version
