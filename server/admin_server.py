@@ -1455,8 +1455,35 @@ def api_tag_docs() -> list:
 # ---------------------------------------------------------------- 语雀下载
 YUQUE_DIR = DOCS / "语雀下载"
 YQ_LOG = BACKUP / "yuque.log"
-YQ = {"running": False, "url": "", "dest": "", "lines": [], "ok": None, "t0": 0.0, "count": 0}
+YQ = {"running": False, "url": "", "dest": "", "lines": [], "ok": None,
+      "t0": 0.0, "count": 0, "done": 0, "total": 0}
 YQ_LOCK = threading.Lock()
+
+# 语雀脚本的进度线索：
+#   整库： "[2/4] 知识库《X》共 12 篇"  -> 总数；逐篇 "  [3/12] OK   xxx.md" -> 已完成
+#   单篇： "[2/4] 单篇模式…" 这类无缩进的阶段行，不算逐篇进度
+YQ_STEP = re.compile(r"^\s+\[(\d+)/(\d+)\]")
+YQ_TOTAL = re.compile(r"共\s*(\d+)\s*篇")
+
+
+def _yq_progress(line: str):
+    """从输出行里抽取 done/total，供前端画进度条。"""
+    m = YQ_STEP.match(line or "")
+    if m:
+        with YQ_LOCK:
+            YQ["done"] = int(m.group(1))
+            YQ["total"] = int(m.group(2))
+        return
+    m2 = YQ_TOTAL.search(line or "")
+    if m2:
+        with YQ_LOCK:
+            if not YQ["total"]:
+                YQ["total"] = int(m2.group(1))
+        return
+    if "单篇模式" in (line or ""):
+        with YQ_LOCK:
+            YQ["total"] = 1
+            YQ["done"] = 0
 
 
 def _yq_push(s: str):
@@ -1464,6 +1491,10 @@ def _yq_push(s: str):
         YQ["lines"].append((s or "").rstrip())
         if len(YQ["lines"]) > 600:
             del YQ["lines"][:-600]
+    try:
+        _yq_progress(s)
+    except Exception:  # noqa: BLE001
+        pass
 
 
 def normalize_docs(root: Path) -> dict:
@@ -1539,7 +1570,7 @@ def yuque_run(url: str, dest: str = "") -> dict:
         if YQ["running"]:
             raise ValueError("上一次下载还没结束")
         YQ.update({"running": True, "url": url, "dest": d, "lines": [], "ok": None,
-                   "t0": time.time(), "count": 0})
+                   "t0": time.time(), "count": 0, "done": 0, "total": 0})
     target.mkdir(parents=True, exist_ok=True)
     py = str(VENV / "bin" / "python") if (VENV / "bin" / "python").exists() else "python3"
 
@@ -1566,6 +1597,8 @@ def yuque_run(url: str, dest: str = "") -> dict:
             with YQ_LOCK:
                 YQ["running"] = False
                 YQ["ok"] = (rc == 0)
+                if YQ["total"] and rc == 0:
+                    YQ["done"] = YQ["total"]
                 lines = list(YQ["lines"])[-200:]
             try:
                 with open(YQ_LOG, "a", encoding="utf-8") as f:
@@ -1582,6 +1615,7 @@ def yuque_status() -> dict:
     with YQ_LOCK:
         return {"running": YQ["running"], "url": YQ["url"], "dest": YQ["dest"],
                 "ok": YQ["ok"], "count": YQ["count"],
+                "done": YQ["done"], "total": YQ["total"],
                 "elapsed": round((time.time() - YQ["t0"]) if YQ["t0"] else 0, 1),
                 "lines": list(YQ["lines"][-300:])}
 

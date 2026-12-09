@@ -1,8 +1,14 @@
 const CFG=window.CFG||{};
 const ME=CFG.me||{user:"admin",role:"admin"};
 const IS_ADMIN=ME.role==="admin";
-const TABS=[["overview","概览"],["docs","文档"],["files","文件"],["tags","标签"],["import","下载"],["kb","知识库"],["backup","备份"],["share","共享"]];
+const TABS=[["overview","概览"],["content","内容"],["tags","标签"],["import","下载"],["backup","备份"],["share","共享"]];
 let TAB="overview", CUR=null;
+/* ---------------- 「内容」分组：文档 / 文件 / 知识库 共用一个入口，左侧栏切换 ---------------- */
+const GRP=[["docs","文档","🗂"],["files","文件","📁"],["kb","知识库","📚"]];
+const GRPUI=Object.assign({tab:"docs",mode:"pin"},JSON.parse(localStorage.getItem("kb_grp")||"{}"));
+function saveGrp(){localStorage.setItem("kb_grp",JSON.stringify(GRPUI));}
+let CTAB=GRPUI.tab, GRPW=null;   // GRPW：分组内子页面写内容的容器，null 时写 #view
+const V=()=>({set innerHTML(h){(GRPW||$("#view")).innerHTML=h},get innerHTML(){return (GRPW||$("#view")).innerHTML}});
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("show");clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove("show"),2600);}
@@ -469,7 +475,7 @@ function drawGh(){
   };
 }
 $("#ghBtn").onclick=()=>openGh();
-function editDirty(){const ed=$("#ed");return TAB==="docs"&&ed&&!ed.disabled&&ed.value!==(window._saved||"")}
+function editDirty(){const ed=$("#ed");return TAB==="content"&&CTAB==="docs"&&ed&&!ed.disabled&&ed.value!==(window._saved||"")}
 async function doRefresh(auto){
   if(TAB!=="overview"||window._pushing)return;
   const b=$("#refreshBtn");if(b)b.classList.add("sp");
@@ -502,7 +508,34 @@ async function api(p,opt){const r=await fetch(p,{headers:{"Content-Type":"applic
  return r.headers.get("content-type").includes("json")?r.json():r.text();}
 function nav(){$("#nav").innerHTML=TABS.map(([k,t])=>`<button data-k="${k}" class="${k===TAB?"on":""}">${t}</button>`).join("");
  $("#nav").onclick=e=>{const k=e.target.dataset.k;if(k&&k!==TAB){TAB=k;nav();render();}};}
-function render(){nav();syncRefresh();({overview:vOverview,docs:vDocs,files:vFiles,tags:vTags,import:vImport,kb:vKb,backup:vBackup,share:vShare})[TAB]();}
+function render(){nav();syncRefresh();GRPW=null;
+ if(TAB==="content"){vContent();return}
+ ({overview:vOverview,tags:vTags,import:vImport,backup:vBackup,share:vShare})[TAB]();}
+
+/* 分组页：左侧栏（固定/悬浮/隐藏）+ 右侧子页面 */
+function vContent(){
+ const g=GRP.find(x=>x[0]===CTAB)||GRP[0]; CTAB=g[0]; GRPUI.tab=CTAB;
+ const pin=GRPUI.mode!=="float", hidden=GRPUI.mode==="hide";
+ GRPW=null;
+ $("#view").innerHTML=`<div class="grp m-${GRPUI.mode}" id="grp">
+  <aside class="grpnav" id="grpNav">
+   <div class="grpnav-h"><span class="ttl">内容</span>
+    <button class="gicon" id="grpPin" title="${pin?"切换为悬浮":"切换为固定"}">${pin?"📌":"🪟"}</button>
+    <button class="gicon" id="grpHide" title="隐藏左侧栏">‹</button></div>
+   ${GRP.map(([k,t,ic])=>`<button class="gbtn${k===CTAB?" on":""}" data-c="${k}"><span class="ic">${ic}</span><span>${t}</span></button>`).join("")}
+   <div class="grpnav-f">${hidden?"已隐藏":(pin?"已固定":"悬浮中")}</div>
+  </aside>
+  <div class="grpbody" id="grpBody"></div>
+  ${hidden?'<button class="grpshow" id="grpShow" title="显示左侧栏">☰</button>':""}
+ </div>`;
+ $("#grp").querySelectorAll(".gbtn").forEach(b=>b.onclick=()=>{
+  if(b.dataset.c===CTAB)return; CTAB=b.dataset.c; saveGrp(); vContent();});
+ $("#grpPin").onclick=()=>{GRPUI.mode=pin?"float":"pin";saveGrp();vContent()};
+ $("#grpHide").onclick=()=>{GRPUI.mode="hide";saveGrp();vContent()};
+ if($("#grpShow"))$("#grpShow").onclick=()=>{GRPUI.mode="pin";saveGrp();vContent()};
+ GRPW=$("#grpBody");
+ ({docs:vDocs,files:vFiles,kb:vKb})[CTAB]();
+}
 setInterval(()=>{$("#clock").textContent=new Date().toLocaleString("zh-CN",{hour12:false})},1000);
 
 /* ---------------- 概览（唯一带刷新/自动刷新的页面） ---------------- */
@@ -655,10 +688,10 @@ window.addEventListener("resize",()=>{clearTimeout(RZ);RZ=setTimeout(()=>{
   if($("#cCus")&&o.cus&&o.cus.length)drawChart($("#cCus"),o.cus,{zero:true,h:150,fmt:v=>v.toFixed(0)})}},200)});
 
 async function vOverview(){
- if(!window.SILENT)$("#view").innerHTML='<div class="muted">加载中…</div>';
+ if(!window.SILENT)V().innerHTML='<div class="muted">加载中…</div>';
  let d,h;
  try{[d,h]=await Promise.all([api("/api/status"),api(histUrl()).catch(()=>null)])}
- catch(e){$("#view").innerHTML=`<div class="card">加载失败：${esc(e.message)}</div>`;return}
+ catch(e){V().innerHTML=`<div class="card">加载失败：${esc(e.message)}</div>`;return}
  const P=(h&&h.points)||[];
  const GAP=(h&&h.gap)||60;
  const H0=d.host||{};
@@ -675,7 +708,7 @@ async function vOverview(){
     <button class="btn mini foldb" data-k="${k}">${folded(k)?"展开":"收起"}</button></div>
    <div class="sectbody">${body}</div></section>`;
  const zoomBtn=`<button class="btn zoomBtn" title="放大查看（Esc 退出）">⛶</button>`;
- $("#view").innerHTML=`
+ V().innerHTML=`
  <div class="row" style="margin-bottom:10px">
   ${linkHtml}
   <span style="flex:1"></span>
@@ -786,7 +819,7 @@ async function vOverview(){
 
 /* ---------------- 文档 ---------------- */
 async function vDocs(){
- $("#view").innerHTML=`<div class="card"><div class="row"><input type="search" id="q" placeholder="搜索路径，如 kylin 或 05-mall">
+ V().innerHTML=`<div class="card"><div class="row"><input type="search" id="q" placeholder="搜索路径，如 kylin 或 05-mall">
  <button class="btn" id="bn">新建</button><span class="muted" id="cnt"></span></div></div>
  <div class="split" style="margin-top:12px"><div class="card list" id="list"></div>
  <div class="card"><div class="spread"><div class="muted" id="dp">未选择文件</div>
@@ -817,11 +850,11 @@ async function vDocs(){
 
 /* ---------------- 标签 ---------------- */
 async function vTags(){
- if(!window.SILENT)$("#view").innerHTML='<div class="muted">加载中…</div>';
+ if(!window.SILENT)V().innerHTML='<div class="muted">加载中…</div>';
  const rows=await api("/api/tags");
  const docs=await api("/api/tag-docs");
  localStorage.setItem("kb_tags",JSON.stringify(rows));
- $("#view").innerHTML=`<div class="card"><div class="spread"><h3>标签统计（${rows.length} 个 · ${docs.length} 篇）</h3>
+ V().innerHTML=`<div class="card"><div class="spread"><h3>标签统计（${rows.length} 个 · ${docs.length} 篇）</h3>
   <span class="hint inline">点标签名可全局重命名；下面按篇改单篇标签</span></div>
   <table><thead><tr><th style="width:34%">标签</th><th style="width:10%">篇数</th><th>文件</th></tr></thead><tbody>
   ${rows.map(r=>`<tr><td><a href="#" data-tag="${esc(r.tag)}" style="color:#a9c4ff">${esc(r.tag)}</a></td>
@@ -862,7 +895,7 @@ const dlBusy=s=>!!(s&&s.running);
 function dlPill(kind,s){
  if(!s||(!s.running&&(s.ok===null||s.ok===undefined)))return `<span class="dot"></span><span>空闲</span>`;
  if(s.running){
-  const p=kind==="wx"?` ${s.done||0}/${s.total||"?"} 篇`:"";
+  const p=Number(s.total)?` ${s.done||0}/${s.total} 篇`:"";
   return `<span class="spin"></span><span>下载中${p} · ${s.elapsed||0}s</span>`;
  }
  if(s.ok)return `<span class="dot ok"></span><span>${kind==="wx"?"上次成功 · 目录共 ":"上次成功 · 共 "}${s.count||0} 篇</span>`;
@@ -881,7 +914,7 @@ async function vImport(){
  const optHtml=(val)=>kbs.map(k=>`<option value="${esc(k.name)}"${k.name===val?" selected":""}>${esc(k.title)}（${k.files} 篇）</option>`).join("")
    ||`<option value="${esc(val)}">${esc(val)}（新建）</option>`;
 
- $("#view").innerHTML=`
+ V().innerHTML=`
  <div class="card dlhead">
   <div class="dlhead-txt">
    <h2>文档下载</h2>
@@ -906,10 +939,11 @@ async function vImport(){
     <button class="btn" id="yqNewKb" title="新建知识库" ${anyBusy?"disabled":""}>＋</button>
     <button class="btn pri" id="yqGo" ${dlBusy(yq)?"disabled":""}>开始下载</button>
     <button class="btn" id="yqRef">刷新</button>
+    <span class="bar dlbar" title="进度"><i id="yqBar" style="width:${dlBar(yq)}%"></i></span><span class="dlpct" id="yqPct">${dlBar(yq)}%</span>
    </div>
    <pre class="log" id="yqLog">${esc((yq.lines||[]).join("\n")||"（还没有日志）")}</pre>
    <div class="dlfoot muted">整库会逐篇下载；单篇文档自动整理成 <code>文档名/index.md + assets/</code>，避免图片路径少一层。<br>
-    下完去「文件」页签可以把整篇拖到别的知识库。</div>
+    下完去「内容 → 文件」可以把整篇拖到别的知识库。</div>
   </section>
 
   <section class="card">
@@ -924,7 +958,7 @@ async function vImport(){
     <button class="btn" id="wxNewKb" title="新建知识库" ${anyBusy?"disabled":""}>＋</button>
     <button class="btn pri" id="wxGo" ${dlBusy(wx)?"disabled":""}>开始导入</button>
     <button class="btn" id="wxRef">刷新</button>
-    <span class="bar dlbar" title="进度"><i id="wxBar" style="width:${dlBar(wx)}%"></i></span>
+    <span class="bar dlbar" title="进度"><i id="wxBar" style="width:${dlBar(wx)}%"></i></span><span class="dlpct" id="wxPct">${dlBar(wx)}%</span>
    </div>
    <pre class="log" id="wxLog">${esc((wx.lines||[]).join("\n")||"（还没有日志）")}</pre>
    <div class="dlfoot muted">每篇存成 <code>标题/index.md</code> + 同级 <code>assets/</code>，还原标题层级、代码块、表格与列表，并写入 <code>title/author/date/source</code>。</div>
@@ -957,7 +991,7 @@ async function vImport(){
   if(!/yuque\.com/.test(url))return toast("请填语雀链接");
   $("#yqGo").disabled=true; lock(true);
   try{ await api("/api/yuque",{method:"POST",body:JSON.stringify({url,dest})});
-   toast("已开始下载，完成后在「文件」页签整理"); dlPoll(); }catch(e){ toast(e.message); $("#yqGo").disabled=false; lock(false); }
+   toast("已开始下载，完成后在「内容 → 文件」里整理"); dlPoll(); }catch(e){ toast(e.message); $("#yqGo").disabled=false; lock(false); }
  };
  $("#wxGo").onclick=async()=>{
   const urls=$("#wxUrl").value.trim(), dest=destOf("wxDest","wxSub");
@@ -965,7 +999,7 @@ async function vImport(){
   if(!/mp\.weixin\.qq\.com/.test(urls))return toast("链接要含 mp.weixin.qq.com");
   $("#wxGo").disabled=true; lock(true);
   try{ await api("/api/wechat",{method:"POST",body:JSON.stringify({urls,dest})});
-   toast("已开始导入，完成后在「文件」页签整理"); dlPoll(); }catch(e){ toast(e.message); $("#wxGo").disabled=false; lock(false); }
+   toast("已开始导入，完成后在「内容 → 文件」里整理"); dlPoll(); }catch(e){ toast(e.message); $("#wxGo").disabled=false; lock(false); }
  };
 
  if(anyBusy)dlPoll();
@@ -985,6 +1019,11 @@ function dlPoll(){
   if(py)py.innerHTML=`<b>语雀</b>${dlPill("yq",yq)}`;
   if(pw)pw.innerHTML=`<b>公众号</b>${dlPill("wx",wx)}`;
   const bar=$("#wxBar"); if(bar)bar.style.width=dlBar(wx)+"%";
+  const wp=$("#wxPct"); if(wp)wp.textContent=(wx.running&&!(Number(wx.total)||0))?"同步中":dlBar(wx)+"%";
+  const yp=$("#yqPct"); if(yp)yp.textContent=(yq.running&&!(Number(yq.total)||0))?"同步中":dlBar(yq)+"%";
+  const ybar=$("#yqBar"); if(ybar)ybar.style.width=dlBar(yq)+"%";
+  const ybs=$("#yqBar"); if(ybs){const b=ybs.parentElement;if(b)b.classList.toggle("ind",!!(yq.running&&!(Number(yq.total)||0)));}
+  const wbs=$("#wxBar"); if(wbs){const b=wbs.parentElement;if(b)b.classList.toggle("ind",!!(wx.running&&!(Number(wx.total)||0)));}
   const yb=$("#yqGo"), wb=$("#wxGo");
   if(yb)yb.disabled=dlBusy(yq); if(wb)wb.disabled=dlBusy(wx);
   if(dlBusy(yq)||dlBusy(wx)){dlPoll();return;}
@@ -996,7 +1035,7 @@ function dlPoll(){
 async function vKb(){
  const rows=await api("/api/kb");
  const tot=rows.reduce((a,b)=>({f:a.f+b.files,w:a.w+b.words}),{f:0,w:0});
- $("#view").innerHTML=`<div class="card"><div class="spread"><h3>知识库（${rows.length} 个 · ${tot.f} 篇 · ${tot.w.toLocaleString()} 字）</h3>
+ V().innerHTML=`<div class="card"><div class="spread"><h3>知识库（${rows.length} 个 · ${tot.f} 篇 · ${tot.w.toLocaleString()} 字）</h3>
   <div class="row"><button class="btn pri" id="kbNew">新建知识库</button>
   <button class="btn" id="kbRef">刷新</button></div></div>
  <table><thead><tr><th>知识库</th><th>篇数</th><th>字数</th><th>导航</th><th>最近更新</th><th style="width:270px">操作</th></tr></thead><tbody>
@@ -1018,7 +1057,7 @@ async function vKb(){
    toast("已创建："+n);vKb()}catch(e){toast(e.message)}};
 
  $("#view").querySelectorAll("button[data-add]").forEach(b=>b.onclick=()=>{
-  TAB="docs";nav();render();
+  CTAB="docs";GRPUI.tab="docs";saveGrp();TAB="content";nav();render();
   setTimeout(()=>{const q=$("#q");if(q){q.value=b.dataset.add;q.dispatchEvent(new Event("input"))}},60);});
 
  $("#view").querySelectorAll("button[data-rn]").forEach(b=>b.onclick=async()=>{
@@ -1041,7 +1080,7 @@ async function vBackup(){
  const rows=await api("/api/backups");
  const tot=rows.reduce((a,b)=>a+b.size,0);
  const kindTxt={kb:"常规",pre:"恢复前快照",up:"上传"};
- $("#view").innerHTML=`<div class="card"><div class="spread"><h3>整库备份（${rows.length} 份，共 ${tot.toFixed(1)} MB）</h3>
+ V().innerHTML=`<div class="card"><div class="spread"><h3>整库备份（${rows.length} 份，共 ${tot.toFixed(1)} MB）</h3>
   <div class="row"><button class="btn pri" id="mk">立即备份</button>
    <label class="btn" style="cursor:pointer">上传备份包<input type="file" id="up" accept=".gz,.tgz" class="hide"></label>
    <span class="muted">常规保留 15 份 · 快照保留 5 份</span></div></div>
@@ -1146,7 +1185,7 @@ async function vShare(){
  let d={shares:[],host:"",error:""};
  try{ d=await api("/api/smb"); }catch(e){ d.error=e.message; }
  const rows=d.shares||[];
- $("#view").innerHTML=`<div class="card"><div class="spread"><h3>共享新建向导（SMB）</h3>
+ V().innerHTML=`<div class="card"><div class="spread"><h3>共享新建向导（SMB）</h3>
   <span class="muted">服务器 ${esc(d.host||"?")}</span></div>
   <div class="hint" style="margin-top:8px">共享由 <code>kb-smb</code> 写入 <code>/etc/samba/kb-shares.conf</code> 并热重载 samba，
    不改 <code>smb.conf</code> 其它内容。账号沿用系统里的 Samba 用户（默认 <code>mdftp</code>）。</div>
@@ -1210,7 +1249,7 @@ let FM={L:{kb:"",sub:""},R:{kb:"",sub:""},sel:{L:new Set(),R:new Set()}};
 const kbOpts=(list,val)=>list.map(k=>`<option value="${esc(k.name)}"${k.name===val?" selected":""}>${esc(k.title)}（${k.files} 篇）</option>`).join("");
 
 async function vFiles(){
- $("#view").innerHTML=`
+ V().innerHTML=`
  <div class="card fmcard"><div class="spread"><h3>文件管理器</h3>
   <div class="row"><span class="muted">勾选左边要搬的文章/目录 → 「发送 →」或直接拖到右栏；右键有重命名、删除、新建文件夹</span>
   <button class="btn" id="fmRef">刷新</button></div></div></div>
@@ -1463,7 +1502,7 @@ async function refreshSide(side){
 
 /* 从文件管理器跳到「文档」页签并打开某篇 md */
 function openInDocs(path){
- TAB="docs";nav();render();
+ CTAB="docs";GRPUI.tab="docs";saveGrp();TAB="content";nav();render();
  let n=0;
  const t=setInterval(()=>{
   const el=[...document.querySelectorAll("#view #list div[data-p]")].find(d=>d.dataset.p===path);
