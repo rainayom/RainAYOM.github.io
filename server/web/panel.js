@@ -1,7 +1,7 @@
 const CFG=window.CFG||{};
 const ME=CFG.me||{user:"admin",role:"admin"};
 const IS_ADMIN=ME.role==="admin";
-const TABS=[["overview","概览"],["docs","文档"],["tags","标签"],["yuque","语雀"],["wechat","微信"],["kb","知识库"],["backup","备份"],["share","共享"]];
+const TABS=[["overview","概览"],["docs","文档"],["tags","标签"],["import","下载"],["kb","知识库"],["backup","备份"],["share","共享"]];
 let TAB="overview", CUR=null;
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -502,7 +502,7 @@ async function api(p,opt){const r=await fetch(p,{headers:{"Content-Type":"applic
  return r.headers.get("content-type").includes("json")?r.json():r.text();}
 function nav(){$("#nav").innerHTML=TABS.map(([k,t])=>`<button data-k="${k}" class="${k===TAB?"on":""}">${t}</button>`).join("");
  $("#nav").onclick=e=>{const k=e.target.dataset.k;if(k&&k!==TAB){TAB=k;nav();render();}};}
-function render(){nav();syncRefresh();({overview:vOverview,docs:vDocs,tags:vTags,yuque:vYuque,wechat:vWechat,kb:vKb,backup:vBackup,share:vShare})[TAB]();}
+function render(){nav();syncRefresh();({overview:vOverview,docs:vDocs,tags:vTags,import:vImport,kb:vKb,backup:vBackup,share:vShare})[TAB]();}
 setInterval(()=>{$("#clock").textContent=new Date().toLocaleString("zh-CN",{hour12:false})},1000);
 
 /* ---------------- 概览（唯一带刷新/自动刷新的页面） ---------------- */
@@ -856,76 +856,113 @@ async function vTags(){
   try{await api("/api/tags/set",{method:"POST",body:JSON.stringify({path:rel,tags})});
    toast(`已保存：${tags.join("、")||"（无标签）"}`);vTags()}catch(err){toast(err.message)}});
 }
+/* ---------------- 文档下载：语雀 + 公众号 合成一个页面 ---------------- */
+let DLT=0;
+const dlBusy=s=>!!(s&&s.running);
+function dlPill(kind,s){
+ if(!s||(!s.running&&(s.ok===null||s.ok===undefined)))return `<span class="dot"></span><span>空闲</span>`;
+ if(s.running){
+  const p=kind==="wx"?` ${s.done||0}/${s.total||"?"} 篇`:"";
+  return `<span class="spin"></span><span>下载中${p} · ${s.elapsed||0}s</span>`;
+ }
+ if(s.ok)return `<span class="dot ok"></span><span>${kind==="wx"?"上次成功 · 目录共 ":"上次成功 · 共 "}${s.count||0} 篇</span>`;
+ return `<span class="dot bad"></span><span>上次失败，看日志</span>`;
+}
+function dlBar(wx){const t=Number(wx.total)||0,d=Number(wx.done)||0;return t?Math.min(100,Math.round(d/t*100)):0}
 
-/* ---------------- 语雀下载 ---------------- */
-let YQT=0;
-async function vYuque(){
- let st={lines:[],running:false,dest:"语雀下载",url:""};
- try{ st=await api("/api/yuque/status"); }catch(e){}
- const state=st.running?`<span class="spin"></span> 正在下载 ${st.elapsed||0}s`
-   :(st.ok===null||st.ok===undefined?`<span class="muted">空闲</span>`
-   :(st.ok?`<span class="dot ok"></span>上次成功，共 ${st.count||0} 篇`:`<span class="dot bad"></span>上次失败，看下面日志`));
- $("#view").innerHTML=`<div class="card"><div class="spread"><h3>语雀下载</h3><span class="muted">${state}</span></div>
-  <div class="row" style="margin-top:10px">
-   <input type="text" id="yqUrl" placeholder="https://www.yuque.com/用户名/知识库[/文档]" value="${esc(st.url||"")}" style="flex:1;min-width:340px">
-   <input type="text" id="yqDest" value="${esc(st.dest||"语雀下载")}" style="width:180px" title="下载到 docs/ 下的子目录">
-   <button class="btn pri" id="yqGo" ${st.running?"disabled":""}>开始下载</button>
-   <button class="btn" id="yqRef">刷新</button>
+async function vImport(){
+ let yq={},wx={};
+ try{ [yq,wx]=await Promise.all([api("/api/yuque/status"),api("/api/wechat/status")]); }catch(e){}
+ const anyBusy=dlBusy(yq)||dlBusy(wx);
+ const yqSt=yq.dest||"语雀下载", wxSt=wx.dest||"微信文章";
+
+ $("#view").innerHTML=`
+ <div class="card dlhead">
+  <div class="dlhead-txt">
+   <h2>文档下载</h2>
+   <p class="muted">把语雀文档、微信公众号文章抓成本地 Markdown，落到 <code>docs/</code> 下的子目录，图片自动下载并本地化。下载完点右上角「🚀 推送到 GitHub」发布。</p>
   </div>
-  <pre class="log" id="yqLog" style="max-height:460px;margin-top:10px">${esc((st.lines||[]).join("\n")||"（还没有日志）")}</pre>
-  <div class="hint" style="margin-top:10px">下载到 <code>docs/</code> 下的子目录（默认 <code>语雀下载</code>），图片存到同级 <code>assets/</code>；
-  单篇文档会自动整理成 <code>文档名/index.md + assets/</code>，避免相对路径少一层导致图片打不开。下载完点右上「🚀 推送到 GitHub」发布。</div></div>`;
+  <div class="dlpills">
+   <span class="dlpill" id="pillYq"><b>语雀</b>${dlPill("yq",yq)}</span>
+   <span class="dlpill" id="pillWx"><b>公众号</b>${dlPill("wx",wx)}</span>
+  </div>
+ </div>
 
- if(st.running){clearTimeout(YQT);YQT=setTimeout(()=>{if(TAB==="yuque")vYuque()},2500);}
- $("#yqRef").onclick=vYuque;
+ <div class="dlcols">
+  <section class="card">
+   <div class="spread"><h3>语雀</h3><span class="muted">单链接 · 整库或单篇</span></div>
+   <div class="row dlrow">
+    <input type="text" id="yqUrl" placeholder="https://www.yuque.com/用户名/知识库[/文档]" value="${esc(yq.url||"")}" ${anyBusy?"disabled":""}>
+   </div>
+   <div class="row dlrow">
+    <label class="dllab">目标目录</label>
+    <input type="text" id="yqDest" value="${esc(yqSt)}" title="下载到 docs/ 下的子目录" style="width:150px" ${anyBusy?"disabled":""}>
+    <button class="btn pri" id="yqGo" ${dlBusy(yq)?"disabled":""}>开始下载</button>
+    <button class="btn" id="yqRef">刷新</button>
+   </div>
+   <pre class="log" id="yqLog">${esc((yq.lines||[]).join("\n")||"（还没有日志）")}</pre>
+   <div class="dlfoot muted">整库会逐篇下载；单篇文档自动整理成 <code>文档名/index.md + assets/</code>，避免图片路径少一层。</div>
+  </section>
+
+  <section class="card">
+   <div class="spread"><h3>微信公众号</h3><span class="muted">批量 · 一行一个，最多 20 篇</span></div>
+   <div class="row dlrow">
+    <textarea id="wxUrl" rows="4" placeholder="https://mp.weixin.qq.com/s/xxxxxxxx&#10;https://mp.weixin.qq.com/s/yyyyyyyy" ${anyBusy?"disabled":""}>${esc(dlBusy(wx)?(wx.url||""):"")}</textarea>
+   </div>
+   <div class="row dlrow">
+    <label class="dllab">目标目录</label>
+    <input type="text" id="wxDest" value="${esc(wxSt)}" title="下载到 docs/ 下的子目录" style="width:150px" ${anyBusy?"disabled":""}>
+    <button class="btn pri" id="wxGo" ${dlBusy(wx)?"disabled":""}>开始导入</button>
+    <button class="btn" id="wxRef">刷新</button>
+    <span class="bar dlbar" title="进度"><i id="wxBar" style="width:${dlBar(wx)}%"></i></span>
+   </div>
+   <pre class="log" id="wxLog">${esc((wx.lines||[]).join("\n")||"（还没有日志）")}</pre>
+   <div class="dlfoot muted">每篇存成 <code>标题/index.md</code> + 同级 <code>assets/</code>，还原标题层级、代码块、表格与列表，并写入 <code>title/author/date/source</code>。</div>
+  </section>
+ </div>`;
+
+ const lock=on=>["yqUrl","yqDest","wxUrl","wxDest"].forEach(id=>{const el=$("#"+id);if(el)el.disabled=on});
+
+ $("#yqRef").onclick=vImport;
+ $("#wxRef").onclick=vImport;
  $("#yqGo").onclick=async()=>{
   const url=$("#yqUrl").value.trim(), dest=$("#yqDest").value.trim()||"语雀下载";
   if(!/yuque\.com/.test(url))return toast("请填语雀链接");
-  try{ $("#yqGo").disabled=true; await api("/api/yuque",{method:"POST",body:JSON.stringify({url,dest})});
-   toast("已开始下载"); vYuque(); }catch(e){ toast(e.message); $("#yqGo").disabled=false; }
+  $("#yqGo").disabled=true; lock(true);
+  try{ await api("/api/yuque",{method:"POST",body:JSON.stringify({url,dest})});
+   toast("已开始下载"); dlPoll(); }catch(e){ toast(e.message); $("#yqGo").disabled=false; lock(false); }
  };
-}
-
-/* ---------------- 微信公众号文章 ---------------- */
-let WXT=0;
-async function vWechat(){
- let st={lines:[],running:false,dest:"微信文章",url:"",done:0,total:0};
- try{ st=await api("/api/wechat/status"); }catch(e){}
- const state=st.running?`<span class="spin"></span> 正在导入 ${st.done||0}/${st.total||"?"} 篇 · ${st.elapsed||0}s`
-   :(st.ok===null||st.ok===undefined?`<span class="muted">空闲</span>`
-   :(st.ok?`<span class="dot ok"></span>上次成功，目录内共 ${st.count||0} 篇`:`<span class="dot bad"></span>上次有失败，看下面日志`));
- $("#view").innerHTML=`<div class="card"><div class="spread"><h3>微信公众号文章</h3><span class="muted">${state}</span></div>
-  <div style="margin-top:10px">
-   <textarea id="wxUrl" rows="4" placeholder="粘贴公众号文章链接，一行一个，最多 20 篇&#10;https://mp.weixin.qq.com/s/xxxxxxxx" style="width:100%;box-sizing:border-box;height:110px;min-height:110px;font-family:ui-monospace,Consolas,monospace;resize:vertical">${esc(st.running?(st.url||""):"")}</textarea>
-  </div>
-  <div class="row" style="margin-top:10px">
-   <input type="text" id="wxDest" value="${esc(st.dest||"微信文章")}" title="下载到 docs/ 下的子目录" style="width:190px">
-   <button class="btn pri" id="wxGo" ${st.running?"disabled":""}>开始导入</button>
-   <button class="btn" id="wxRef">刷新</button>
-   <span class="muted">目标 = docs/ 下的子目录，留空则用「微信文章」</span>
-  </div>
-  <pre class="log" id="wxLog" style="max-height:420px;margin-top:10px">${esc((st.lines||[]).join("\n")||"（还没有日志）")}</pre>
-  <div class="hint" style="margin-top:10px">每篇存成 <code>docs/&lt;目录&gt;/文章标题/index.md</code> + 同级 <code>assets/</code>，图片自动下载本地化；
-  正文按原文结构还原标题、代码块（补被吞掉的空格）、表格、列表，并写入 <code>title/author/date/source</code> front-matter。
-  导入完点右上「🚀 推送到 GitHub」发布。</div></div>`;
-
- function pollWx(){
-  if(TAB!=="wechat")return;
-  api("/api/wechat/status").then(s=>{
-   const l=$("#wxLog"); if(l){l.textContent=(s.lines||[]).join("\n")||"（还没有日志）";l.scrollTop=l.scrollHeight;}
-   if(s.running){clearTimeout(WXT);WXT=setTimeout(pollWx,2500);}
-   else vWechat();
-  }).catch(()=>{clearTimeout(WXT);WXT=setTimeout(pollWx,5000);});
- }
- if(st.running){clearTimeout(WXT);WXT=setTimeout(pollWx,2500);}
- $("#wxRef").onclick=vWechat;
  $("#wxGo").onclick=async()=>{
   const urls=$("#wxUrl").value.trim(), dest=$("#wxDest").value.trim()||"微信文章";
   if(!urls)return toast("请先粘贴公众号链接");
   if(!/mp\.weixin\.qq\.com/.test(urls))return toast("链接要含 mp.weixin.qq.com");
-  try{ $("#wxGo").disabled=true; await api("/api/wechat",{method:"POST",body:JSON.stringify({urls,dest})});
-   toast("已开始导入"); vWechat(); }catch(e){ toast(e.message); $("#wxGo").disabled=false; }
+  $("#wxGo").disabled=true; lock(true);
+  try{ await api("/api/wechat",{method:"POST",body:JSON.stringify({urls,dest})});
+   toast("已开始导入"); dlPoll(); }catch(e){ toast(e.message); $("#wxGo").disabled=false; lock(false); }
  };
+
+ if(anyBusy)dlPoll();
+}
+
+/* 轮询：只就地更新日志/状态/进度，不重建页面，避免清掉已输入内容 */
+function dlPoll(){
+ clearTimeout(DLT);
+ DLT=setTimeout(async()=>{
+  if(TAB!=="import")return;
+  let yq={},wx={};
+  try{ [yq,wx]=await Promise.all([api("/api/yuque/status"),api("/api/wechat/status")]); }catch(e){}
+  const yl=$("#yqLog"), wl=$("#wxLog");
+  if(yl){yl.textContent=(yq.lines||[]).join("\n")||"（还没有日志）";yl.scrollTop=yl.scrollHeight;}
+  if(wl){wl.textContent=(wx.lines||[]).join("\n")||"（还没有日志）";wl.scrollTop=wl.scrollHeight;}
+  const py=$("#pillYq"), pw=$("#pillWx");
+  if(py)py.innerHTML=`<b>语雀</b>${dlPill("yq",yq)}`;
+  if(pw)pw.innerHTML=`<b>公众号</b>${dlPill("wx",wx)}`;
+  const bar=$("#wxBar"); if(bar)bar.style.width=dlBar(wx)+"%";
+  const yb=$("#yqGo"), wb=$("#wxGo");
+  if(yb)yb.disabled=dlBusy(yq); if(wb)wb.disabled=dlBusy(wx);
+  if(dlBusy(yq)||dlBusy(wx)){dlPoll();return;}
+  ["yqUrl","yqDest","wxUrl","wxDest"].forEach(id=>{const el=$("#"+id);if(el)el.disabled=false;});
+ },2500);
 }
 
 /* ---------------- 知识库管理 ---------------- */
