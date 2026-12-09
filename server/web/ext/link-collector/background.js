@@ -19,7 +19,9 @@ const subName = u => /mp\.weixin\.qq\.com/i.test(u) ? "微信"
 
 async function archiveMarks(urls) {
   const norm = u => String(u || "").replace(/\/+$/, "");
+  const base = u => norm(String(u || "").split("#")[0].split("?")[0]);
   const want = new Set((urls || []).map(norm).filter(Boolean));
+  const wantBase = new Set([...want].map(base));
   if (!want.size) return { ok: true, moved: 0, missing: 0, folder: "" };
 
   const tree = await chrome.bookmarks.getTree();
@@ -29,8 +31,10 @@ async function archiveMarks(urls) {
   const hits = [];
   const walk = nodes => {
     for (const n of nodes || []) {
-      if (n.url) { if (want.has(norm(n.url))) hits.push(n); }
-      else walk(n.children);
+      if (n.url) {
+        // 精确匹配优先；收藏时带了 ?utm 之类参数的，用去掉参数后的地址再对一次
+        if (want.has(norm(n.url)) || wantBase.has(base(n.url))) hits.push(n);
+      } else walk(n.children);
     }
   };
   walk(tree);

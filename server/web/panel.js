@@ -1582,15 +1582,23 @@ function flatMarks(tree){
  return out;
 }
 /* 下载完成归档后，让扩展把浏览器里对应的书签挪进「已归档文档 / 微信|语雀」 */
+async function extVersion(){
+ try{ const r=await extReq({type:"ping"},"ping",2500); return (r&&r.version)||""; }catch(e){ return ""; }
+}
 async function moveMarks(urls){
- if(!extInstalled()||!urls||!urls.length) return null;
+ if(!extInstalled()){ toast("没检测到扩展：刷新这个页面再试（书签只能由扩展来挪）"); return null; }
+ if(!urls||!urls.length) return null;
  try{
-  const r=await extReq({type:"archiveMarks",urls},"archiveMarks",9000);
-  if(!r||!r.ok){ if(r&&r.error) toast("书签没挪成："+r.error); return null; }
+  const r=await extReq({type:"archiveMarks",urls},"archiveMarks",12000);
+  if(!r||!r.ok){ toast("书签没挪成："+(r&&r.error||"扩展没给结果")); return null; }
   if(r.already) return r;
   if(r.moved) toast(`书签已移入「${r.folder||"已归档文档"}」· ${r.moved} 条${r.missing?`（${r.missing} 条本来没收藏）`:""}`);
+  else if(r.missing) toast(`${r.missing} 条在这台浏览器的收藏夹里找不到（可能没收藏过，或地址带参数不一样）`);
   return r;
- }catch(e){ return null; }
+ }catch(e){
+  toast("书签没挪成：扩展没响应，可能还是旧版本——去 edge://extensions 点「重新加载」再刷新本页");
+  return null;
+ }
 }
 const mkKind=u=>/yuque\.com/i.test(u)?"语雀":/mp\.weixin\.qq\.com/i.test(u)?"公众号":/\.md($|[?#])/i.test(u)?"md":"网页";
 async function vCollect(){
@@ -1666,6 +1674,7 @@ async function vCollect(){
   <div class="row" style="margin-top:9px">
    <button class="btn pri" id="mkAdd" disabled>加入待处理</button>
    <button class="btn" id="mkAddDl" disabled>加入并下载</button>
+   <button class="btn" id="mkTidy" title="把已下载文档对应的书签，挪进 书签栏/已归档文档">🧹 整理书签</button>
    <span class="muted" id="mkSel">未选</span>
   </div>
  </div>`:""}
@@ -1808,6 +1817,26 @@ async function vCollect(){
      const can=added.filter(u=>/语雀|公众号/.test(mkKind(u)));
      for(const u of can){ try{ await api("/api/links/download",{method:"POST",body:JSON.stringify({url:u})}) }catch(e){} }
      toast(can.length?`已提交 ${can.length} 条下载，其余 ${added.length-can.length} 条按记录处理`:"这些都是 md / 网页，只做记录，不能直接抓");
+     /* 盯到下载完 → 自动归档 → 再把书签挪进「已归档文档」 */
+     if(can.length){
+      dlPoll();
+      let n=0;
+      const t=setInterval(async()=>{
+       n++;
+       try{
+        const rr=await api("/api/links"); const its=rr.items||[];
+        const norm=s=>String(s||"").replace(/\/$/,"");
+        const done=can.every(u=>{ const h=its.find(x=>norm(x.url)===norm(u)); return h&&h.downloaded; });
+        if(done){
+         clearInterval(t);
+         await api("/api/links/archive",{method:"POST",body:JSON.stringify({urls:can,on:true})});
+         toast(`${can.length} 条下载完成，已归档`);
+         await moveMarks(can);
+         window._CLSHOW="pending"; reload();
+        }else if(n>90){ clearInterval(t); toast("部分还在后台下载，稍后点「整理已归档书签」补挪"); }
+       }catch(e){ clearInterval(t); }
+      },4000);
+     }
     }
     window._CLSHOW="pending"; reload();
    }catch(e){ toast(e.message) }
@@ -1815,6 +1844,27 @@ async function vCollect(){
   const b1=Q("#mkAdd"),b2=Q("#mkAddDl");
   if(b1)b1.onclick=()=>addMarks(false);
   if(b2)b2.onclick=()=>addMarks(true);
+  /* 手动补做：把「已归档」里那些文档的书签统一挪过去（以前下载过的也能补） */
+  const tb=Q("#mkTidy");
+  if(tb) tb.onclick=async()=>{
+   const us=(d.items||[]).filter(it=>it.downloaded).map(it=>it.url);
+   if(!us.length) return toast("还没有下载完成的文档");
+   tb.disabled=true; const old=tb.textContent; tb.textContent="整理中…";
+   const r=await moveMarks(us);
+   tb.disabled=false; tb.textContent=old;
+   if(r) toast(r.moved?`已归档 ${us.length} 条，书签移动 ${r.moved} 条${r.missing?`，${r.missing} 条没收藏`:""}`:`已归档 ${us.length} 条，书签没有需要移动的`);
+  };
+  /* 进页面补做一次：以前下载归档、但书签还没归位的，自动整理 */
+  if(!window._CLMK_TIDY){
+   window._CLMK_TIDY=true;
+   const us=(d.items||[]).filter(it=>it.downloaded).map(it=>it.url);
+   if(us.length) setTimeout(()=>{ moveMarks(us); },800);
+  }
+  extVersion().then(v=>{
+   const t=Q("#mkTip");
+   if(v&&t&&!/扩展 v/.test(t.textContent)) t.textContent+="（扩展 v"+v+"）";
+   if(v&&v.localeCompare("1.4.1","en")<0) toast(`扩展还是 v${v}：归档挪书签要 1.4.1，去 edge://extensions 点「重新加载」`);
+  });
   if(marks().length){ const w=Q("#mkWrap"); if(w)w.style.display=""; fillDirs(); renderMk(); }
  }
 

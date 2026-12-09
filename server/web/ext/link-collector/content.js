@@ -36,7 +36,9 @@
       });
     } else if (d.type === "ping") {
       chrome.runtime.sendMessage({ type: "kb:getCfg" }, function (r) {
-        reply({ id, type: "ping", ok: !!(r && r.ok), cfg: (r && r.cfg) || {} });
+        var ver = "";
+        try { ver = (chrome.runtime.getManifest() || {}).version || ""; } catch (e) {}
+        reply({ id, type: "ping", ok: !!(r && r.ok), cfg: (r && r.cfg) || {}, version: ver });
       });
     }
   });
