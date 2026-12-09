@@ -191,57 +191,173 @@ docker run --rm hello-world
 - 升级 = 停服务 → 覆盖 `/usr/local/bin` 下的二进制 → `systemctl start`，镜像与容器数据保留在 `/var/lib/docker`。
 - 需要 compose 时单独放插件：`mkdir -p /usr/local/lib/docker/cli-plugins`，把 `docker-compose` 二进制丢进去并 `chmod +x`。
 
-### 2.5 源码编译安装
+### 2.5 源码编译安装（要改代码 / 要指定 commit / 要审计）
 
-只在「要改代码 / 要指定某个 commit / 要做代码审计」时用。要点：moby 只编出 `dockerd`，**运行时仍然需要 containerd 与 runc**，那两个从静态包取或 dnf 装 `containerd.io` 最省事。
+参考 [第 28 课 Docker 平台安装部署](../../kylin/04-容器与云原生/28-Docker平台安装部署.md) 的组织方式，这一节按「清场 → 依赖 → 编译 → 装二进制 → 写 unit → 验证 → 排错」走一遍，照着敲就能出一份自己的 dockerd。
+
+!!! warning "先想清楚再动手"
+    源码编译只解决「dockerd 是我编的」这一件事。containerd、runc、docker 命令行客户端都不在 moby 仓库里，要另外准备；装完没有自动升级、没有 rpm 校验、SELinux 策略也没人管。生产环境优先 dnf，源码版只在要打补丁、要复现某个 commit、要做代码审计时用。
+
+**步骤 1｜清场：先拆掉会冲突的包**
+
+麒麟课第一句就是 `dnf remove docker podman runc`，这里同理——混装过 podman-docker 或老 docker.io 的机器，`/usr/bin/dockerd` 会抢在 `/usr/local/bin` 前面。
 
 ```bash
-# 1. 构建依赖（openEuler 仓库实测有这两个；glibc-static、device-mapper-devel 仓库里没有，
-#    所以走 dynbinary 动态链接，不走 static 构建）
-dnf -y install git make gcc gcc-c++ pkgconf-pkg-config btrfs-progs-devel libseccomp-devel
+dnf -y remove docker docker-client docker-common podman runc 2>/dev/null
+# 确认 PATH 里已经没有旧 dockerd
+command -v dockerd; command -v containerd; ls -l /usr/bin/dockerd 2>/dev/null
+```
 
-# 2. Go 工具链：openEuler 24.03 仓库只有 go 1.21.4，moby 新版本要求更高（master 的 go.mod 是 go 1.26.8）
+**步骤 2｜构建依赖**
+
+openEuler 24.03 仓库有 `btrfs-progs-devel`、`libseccomp-devel`；没有 `glibc-static`、`device-mapper-devel`，所以走 **dynbinary**（动态链接），不走 static。
+
+```bash
+dnf -y install git make gcc gcc-c++ pkgconf-pkg-config btrfs-progs-devel libseccomp-devel
+```
+
+**步骤 3｜Go 工具链**
+
+openEuler 仓库只有 go 1.21.4，moby 新版 `go.mod` 要求更高（v29 分支是 `go 1.26.8`），必须用官方包：
+
+```bash
 curl -fLO https://go.dev/dl/go1.26.8.linux-amd64.tar.gz
 rm -rf /usr/local/go && tar -C /usr/local -xzf go1.26.8.linux-amd64.tar.gz
 export PATH=/usr/local/go/bin:$PATH
-go version
+go version          # go version go1.26.8 linux/amd64
+```
 
-# 3. 取源码（用 tag 而不是 master，便于复现；7.130 同版本为 29.10.1）
+**步骤 4｜取源码（用 tag，不用 master）**
+
+```bash
 mkdir -p /usr/src && cd /usr/src
 git clone --depth 1 --branch v29.10.1 https://github.com/moby/moby.git
 cd moby
-head -3 go.mod                      # 确认 go 指令版本 ≤ 本机版本
-
-# 4. 编译（moby 自带 vendor 目录，加 -mod=vendor 不联网；GOPROXY 只在国内网络下需要）
-export GOFLAGS=-mod=vendor
-export GOPROXY=https://goproxy.cn,direct
-go build -trimpath -ldflags "-s -w" -o /tmp/dockerd ./cmd/dockerd
-/tmp/dockerd --version
-
-# 5. 安装并接管
-install -m 0755 /tmp/dockerd /usr/local/bin/dockerd
-# containerd / runc 从静态包取一份即可
-install -m 0755 /path/to/docker/containerd /path/to/docker/runc /path/to/docker/ctr /usr/local/bin/
-systemctl daemon-reload && systemctl restart docker
+head -3 go.mod      # 确认 require 的 go 版本 ≤ 本机版本
 ```
 
-命令行客户端（`docker` 命令本身）在另一个仓库：
+**步骤 5｜编译 dockerd**
+
+```bash
+export GOFLAGS=-mod=vendor          # 仓库自带 vendor，不联网也能编
+export GOPROXY=https://goproxy.cn,direct
+go build -trimpath -ldflags "-s -w" -o /tmp/dockerd ./cmd/dockerd
+/tmp/dockerd --version              # 不带 -X 时显示 dev
+```
+
+要带正确版本号就注入 `dockerversion`：
+
+```bash
+go build -trimpath \
+  -ldflags "-s -w -X github.com/moby/moby/v2/dockerversion.Version=29.10.1 -X github.com/moby/moby/v2/dockerversion.GitCommit=$(git rev-parse --short HEAD)" \
+  -o /tmp/dockerd ./cmd/dockerd
+```
+
+**步骤 6｜装二进制 + 写 systemd 单元**
+
+麒麟课二进制那节是 `cp docker/* /usr/bin/`，源码编译别跟着放 `/usr/bin`，统一落 `/usr/local/bin`，和 rpm 版天然隔离。
+
+```bash
+install -m 0755 /tmp/dockerd /usr/local/bin/dockerd
+# containerd / runc / ctr 从静态包里取一份，版本要对齐 dockerd
+install -m 0755 docker/containerd docker/runc docker/ctr /usr/local/bin/
+```
+
+两个单元文件（`/etc/systemd/system/`）：
+
+```ini
+# /etc/systemd/system/containerd.service
+[Unit]
+Description=containerd container runtime
+After=network.target local-fs.target
+
+[Service]
+ExecStartPre=-/sbin/modprobe overlay
+ExecStart=/usr/local/bin/containerd
+Type=notify
+Delegate=yes
+KillMode=process
+Restart=always
+RestartSec=5
+LimitNOFILE=1048576
+TasksMax=infinity
+OOMScoreAdjust=-999
+
+[Install]
+WantedBy=multi-user.target
+```
+
+```ini
+# /etc/systemd/system/docker.service
+[Unit]
+Description=Docker Application Container Engine
+After=network-online.target containerd.service
+Wants=network-online.target
+Requires=containerd.service
+
+[Service]
+Type=notify
+ExecStart=/usr/local/bin/dockerd -H fd:// --containerd=/run/containerd/containerd.sock
+ExecReload=/bin/kill -s HUP $MAINPID
+TimeoutStartSec=0
+Restart=always
+RestartSec=2
+LimitNOFILE=1048576
+TasksMax=infinity
+Delegate=yes
+KillMode=process
+OOMScoreAdjust=-500
+
+[Install]
+WantedBy=multi-user.target
+```
+
+```bash
+systemctl daemon-reload
+systemctl enable --now containerd docker
+systemctl cat docker | grep ExecStart     # 必须指向 /usr/local/bin/dockerd
+```
+
+**步骤 7｜编译命令行客户端（另一个仓库）并验证**
 
 ```bash
 cd /usr/src
 git clone --depth 1 --branch v29.10.1 https://github.com/docker/cli.git
 cd cli
-go build -trimpath -ldflags "-s -w" -o /tmp/docker ./cmd/docker
+GOFLAGS=-mod=vendor go build -trimpath -ldflags "-s -w" -o /tmp/docker ./cmd/docker
 install -m 0755 /tmp/docker /usr/local/bin/docker
-docker --version
 ```
 
-几个容易踩的点：
+```bash
+docker version                       # Client / Server 都有版本号
+docker info | grep -E 'Storage Driver|Cgroup Driver|Docker Root Dir'
+docker run --rm hello-world          # 能打出 Hello from Docker! 即全链路通
+```
 
-- 官方 `make binary` / `make dynbinary` 是**容器内构建**（buildkit 起容器编），本机还没装 docker 时用不了，属于「用 docker 构建 docker」；首次安装直接用上面的 `go build` 更省事，产物分别在 `bundles/binary-daemon/`、`bundles/dynbinary-daemon/`。
-- 直接 `go build` 出来的二进制版本号是 `dev`，因为 VERSION/GITCOMMIT 是 Makefile 注入的。要带版本号就自己加：`-X github.com/moby/moby/v2/dockerversion.Version=29.10.1`。
-- 交叉编译到 aarch64 用 `GOARCH=arm64`，但 cgo 相关（如 device-mapper）会失效，容器网络与存储基本可用。
-- 升级后要 `systemctl restart docker`，且 `live-restore` 只在「重启 dockerd」时保容器，编坏了回滚就把旧二进制放回去。
+**报错对照表（现象 → 原因 → 解决）**
+
+| 现象 | 原因 | 解决 |
+| --- | --- | --- |
+| `go: module requires Go >= 1.26.8` | 用了仓库自带 go 1.21.4 | 按步骤 3 装官方 Go，`export PATH=/usr/local/go/bin:$PATH` |
+| `pkg-config: seccomp` / `btrfs` 找不到 | 少 devel 包 | `dnf -y install libseccomp-devel btrfs-progs-devel` |
+| 编译通过，`systemctl start docker` 秒退 | containerd 没起或 socket 路径不对 | 先 `systemctl status containerd`，再核对 `--containerd=` 路径 |
+| `docker version` 报 `Cannot connect to the Docker daemon` | 客户端和服务端不是同一份/服务没起 | `systemctl start docker`；`command -v docker` 确认客户端位置 |
+| `systemctl cat docker` 里是 `/usr/bin/dockerd` | 旧 rpm 版还在，PATH 优先 | 回到步骤 1 清场，`rpm -q docker-ce` 确认卸干净 |
+| `docker version` 显示 `dev` | 没注入版本号 | 用步骤 5 的 `-X ...dockerversion.Version=...` 重编 |
+| 容器起不来，日志报 shim 版本不匹配 | containerd/runc 与 dockerd 版本错配 | 三个二进制同一版本来源，别混用旧静态包 |
+| `cgroup driver` 不一致告警 | 单元里没指定 | `daemon.json` 加 `"exec-opts": ["native.cgroupdriver=cgroupfs"]` |
+
+**回滚**：编坏了就把旧二进制放回去再 `systemctl restart docker`；`live-restore: true` 能让 restart 期间容器不断，但编到一半的 dockerd 不要直接替换正在跑的那份，先 `docker info` 留个版本记录。
+
+```bash
+# 回滚到 rpm 版
+systemctl disable --now docker containerd
+rm -f /usr/local/bin/{dockerd,docker,containerd,containerd-shim-runc-v2,ctr,runc,docker-proxy,docker-init}
+rm -f /etc/systemd/system/docker.service /etc/systemd/system/containerd.service
+systemctl daemon-reload
+dnf -y install docker-ce docker-ce-cli containerd.io
+systemctl enable --now docker
+```
 
 ### 2.6 三种方式的选择建议
 
