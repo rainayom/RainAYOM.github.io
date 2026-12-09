@@ -1578,7 +1578,18 @@
   <a href="#_7" class="md-nav__link">
     <span class="md-ellipsis">
       
-        七、脚本位置
+        七、脚本源码（完整内容）
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_8" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        八、脚本位置
       
     </span>
   </a>
@@ -4866,7 +4877,18 @@
   <a href="#_7" class="md-nav__link">
     <span class="md-ellipsis">
       
-        七、脚本位置
+        七、脚本源码（完整内容）
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_8" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        八、脚本位置
       
     </span>
   </a>
@@ -4930,8 +4952,8 @@
 
 
 <h1 id="docker">Docker 部署脚本：在线 / 二进制 / 离线一键安装<a class="headerlink" href="#docker" title="Permanent link">&para;</a></h1>
-<p>把手册里的三种装法（dnf 源、静态包、源码）压成一个可执行脚本 <code>install-docker.sh</code>：一条命令装完，自动写 <code>daemon.json</code>（默认接本机 5100 加速）、自动建 systemd 单元、自动验证。支持完全断网的机器。</p>
-<p>原理与手工步骤见 <a href="../Docker%E9%83%A8%E7%BD%B2%E4%B8%8E%E8%BF%90%E7%BB%B4%E6%89%8B%E5%86%8C/">Docker 部署与运维手册</a>，本文只讲脚本怎么用、怎么准备离线包、踩过哪些坑。</p>
+<p>把手册里的装法（dnf 源、静态包、离线包）压成一个可执行脚本 <code>install-docker.sh</code>：一条命令装完，自动写 <code>daemon.json</code>（默认接本机 5100 加速）、自动建 systemd 单元、自动验证。支持完全断网的机器。全文代码块的 <code>#</code> 行都是解释，命令照抄即可，脚本完整源码在第七节。</p>
+<p>原理与手工步骤见 <a href="../Docker%E9%83%A8%E7%BD%B2%E4%B8%8E%E8%BF%90%E7%BB%B4%E6%89%8B%E5%86%8C/">Docker 部署与运维手册</a>；镜像加速的原理见 <a href="../Docker%E9%95%9C%E5%83%8F%E5%8A%A0%E9%80%9F%E5%8D%95%E7%AB%AF%E5%8F%A3%E5%A4%9A%E4%BB%93%E5%BA%93%E4%BB%A3%E7%90%86/">Docker 镜像加速：单端口多仓库代理</a>。</p>
 <h2 id="_1">一、快速上手<a class="headerlink" href="#_1" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -4950,11 +4972,7 @@
 <td><code>./install-docker.sh --mode binary</code></td>
 </tr>
 <tr>
-<td>完全断网，带了 rpm 包</td>
-<td><code>./install-docker.sh --mode offline --pkg-dir /opt/docker-offline</code></td>
-</tr>
-<tr>
-<td>完全断网，带了静态包</td>
+<td>完全断网，带了 rpm 或静态包</td>
 <td><code>./install-docker.sh --mode offline --pkg-dir /opt/docker-offline</code></td>
 </tr>
 <tr>
@@ -4962,12 +4980,30 @@
 <td><code>./install-docker.sh --dry-run</code></td>
 </tr>
 <tr>
+<td>只装不启动（容器/CI 里）</td>
+<td><code>./install-docker.sh --no-start --skip-verify</code></td>
+</tr>
+<tr>
 <td>卸掉</td>
 <td><code>./install-docker.sh --uninstall</code>（加 <code>--purge</code> 连数据一起删）</td>
 </tr>
 </tbody>
 </table>
-<p>脚本自带 root 检查、架构识别（x86_64 / aarch64）、幂等判断：已装过会提示当前版本并给 5 秒反悔时间。</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code><span class="c1">#</span>
+<span class="c1"># 1. 给执行权限</span>
+chmod<span class="w"> </span>+x<span class="w"> </span>install-docker.sh
+
+<span class="c1"># 2. 先看帮助，确认参数</span>
+./install-docker.sh<span class="w"> </span>--help
+
+<span class="c1"># 3. 预演：只打印将要执行的命令，不做任何修改</span>
+./install-docker.sh<span class="w"> </span>--dry-run
+
+<span class="c1"># 4. 正式安装（默认 repo 模式：写阿里云 el9 源 + dnf 安装）</span>
+./install-docker.sh
+</code></pre></div>
+
+<p>脚本自带 root 检查、架构识别（x86_64 / aarch64）、幂等判断：已装过会先报出当前版本，给 5 秒反悔时间。</p>
 <h2 id="_2">二、参数<a class="headerlink" href="#_2" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -5035,28 +5071,60 @@
 </tr>
 </tbody>
 </table>
+<div class="codehilite" data-lang="bash"><pre><span></span><code><span class="c1">#</span>
+<span class="c1"># 常用组合：内网自建源 + 自定义数据盘 + 装 compose</span>
+./install-docker.sh<span class="w"> </span>--repo-base<span class="w"> </span>https://mirrors.corp.local/docker-ce/linux/centos/9/x86_64/stable/<span class="w"> </span><span class="se">\</span>
+<span class="w">                    </span>--data-root<span class="w"> </span>/data/docker<span class="w"> </span>--compose
+
+<span class="c1"># 不接本地代理，改用公网加速站（mirror-url 填 none 表示不写 registry-mirrors）</span>
+./install-docker.sh<span class="w"> </span>--mirror-url<span class="w"> </span>none
+
+<span class="c1"># 指定版本装二进制（静态包路径，避免 yum 源）</span>
+./install-docker.sh<span class="w"> </span>--mode<span class="w"> </span>binary<span class="w"> </span>--version<span class="w"> </span><span class="m">29</span>.10.1
+</code></pre></div>
+
 <h2 id="_3">三、准备离线包<a class="headerlink" href="#_3" title="Permanent link">&para;</a></h2>
 <h3 id="31-rpm">3.1 推荐：rpm 包（同版本同架构）<a class="headerlink" href="#31-rpm" title="Permanent link">&para;</a></h3>
 <p>在<strong>和离线机同版本同架构</strong>的联网机器上：</p>
-<div class="codehilite" data-lang="bash"><pre><span></span><code>dnf<span class="w"> </span>-y<span class="w"> </span>install<span class="w"> </span>dnf-plugins-core
+<div class="codehilite" data-lang="bash"><pre><span></span><code><span class="c1">#</span>
+<span class="c1"># 1. 装 dnf 的 download 插件</span>
+dnf<span class="w"> </span>-y<span class="w"> </span>install<span class="w"> </span>dnf-plugins-core
+
+<span class="c1"># 2. 建目录并进入</span>
 mkdir<span class="w"> </span>-p<span class="w"> </span>/tmp/docker-offline<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">cd</span><span class="w"> </span>/tmp/docker-offline
+
+<span class="c1"># 3. 下载整套包与全部依赖（--resolve 解依赖，--alldeps 连已装的也带上）</span>
 dnf<span class="w"> </span>download<span class="w"> </span>--resolve<span class="w"> </span>--alldeps<span class="w"> </span>--destdir<span class="w"> </span>/tmp/docker-offline<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>docker-ce<span class="w"> </span>docker-ce-cli<span class="w"> </span>containerd.io<span class="w"> </span>docker-buildx-plugin<span class="w"> </span>docker-compose-plugin
+
+<span class="c1"># 4. 打包，方便拷到离线机</span>
 tar<span class="w"> </span>czf<span class="w"> </span>docker-offline-29.10.1.tar.gz<span class="w"> </span>-C<span class="w"> </span>/tmp/docker-offline<span class="w"> </span>.
 </code></pre></div>
 
 <p>实测 size：<strong>171 个 rpm / 178 MB</strong>。</p>
 <p>复制到离线机后：</p>
-<div class="codehilite" data-lang="bash"><pre><span></span><code>mkdir<span class="w"> </span>-p<span class="w"> </span>/opt/docker-offline
+<div class="codehilite" data-lang="bash"><pre><span></span><code><span class="c1">#</span>
+<span class="c1"># 1. 解到固定目录</span>
+mkdir<span class="w"> </span>-p<span class="w"> </span>/opt/docker-offline
 tar<span class="w"> </span>xzf<span class="w"> </span>docker-offline-29.10.1.tar.gz<span class="w"> </span>-C<span class="w"> </span>/opt/docker-offline
+
+<span class="c1"># 2. 用离线模式安装（禁用所有远端源，只吃本地 rpm）</span>
 ./install-docker.sh<span class="w"> </span>--mode<span class="w"> </span>offline<span class="w"> </span>--pkg-dir<span class="w"> </span>/opt/docker-offline
 </code></pre></div>
 
 <h3 id="32">3.2 便携：静态包（跨版本更稳）<a class="headerlink" href="#32" title="Permanent link">&para;</a></h3>
-<div class="codehilite" data-lang="bash"><pre><span></span><code>curl<span class="w"> </span>-fL<span class="w"> </span>-O<span class="w"> </span>https://download.docker.com/linux/static/stable/x86_64/docker-29.10.1.tgz
+<div class="codehilite" data-lang="bash"><pre><span></span><code><span class="c1">#</span>
+<span class="c1"># 1. 下载官方静态包（约 75 MB，单文件）</span>
+curl<span class="w"> </span>-fL<span class="w"> </span>-O<span class="w"> </span>https://download.docker.com/linux/static/stable/x86_64/docker-29.10.1.tgz
+
+<span class="c1"># 2. 校验（官方目录里有同名 .sha256）</span>
+sha256sum<span class="w"> </span>docker-29.10.1.tgz
+
+<span class="c1"># 3. 放到离线目录，交给脚本处理（自动识别 tgz 走二进制分支）</span>
+mkdir<span class="w"> </span>-p<span class="w"> </span>/opt/docker-offline-bin<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>cp<span class="w"> </span>docker-29.10.1.tgz<span class="w"> </span>/opt/docker-offline-bin/
+./install-docker.sh<span class="w"> </span>--mode<span class="w"> </span>offline<span class="w"> </span>--pkg-dir<span class="w"> </span>/opt/docker-offline-bin
 </code></pre></div>
 
-<p>约 75 MB，单文件，不依赖 glibc 之外的系统包版本，拷过去直接 <code>--mode offline --pkg-dir &lt;目录&gt;</code> 即可。</p>
 <h2 id="_4">四、脚本干了什么<a class="headerlink" href="#_4" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -5123,15 +5191,471 @@ tar<span class="w"> </span>xzf<span class="w"> </span>docker-offline-29.10.1.tar
 </tr>
 </tbody>
 </table>
+<p>想自己复跑这套验证：</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code><span class="c1">#</span>
+<span class="c1"># 1. 准备一个同版本的干净容器，并断网（--network none）</span>
+docker<span class="w"> </span>run<span class="w"> </span>--rm<span class="w"> </span>--network<span class="w"> </span>none<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-v<span class="w"> </span>/root/scripts:/s:ro<span class="w"> </span>-v<span class="w"> </span>/tmp/docker-offline:/pkg:ro<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>openeuler/openeuler:24.03-lts-sp3<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>bash<span class="w"> </span>-c<span class="w"> </span><span class="s1">'bash /s/install-docker.sh --mode offline --pkg-dir /pkg --no-start --mirror-url none --skip-verify'</span>
+
+<span class="c1"># 2. 看结果：四个包是否装上、docker 版本是否可用</span>
+docker<span class="w"> </span>run<span class="w"> </span>--rm<span class="w"> </span>-v<span class="w"> </span>/root/scripts:/s:ro<span class="w"> </span>-v<span class="w"> </span>/root/scripts:/pkg:ro<span class="w"> </span>openeuler/openeuler:24.03-lts-sp3<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>bash<span class="w"> </span>-c<span class="w"> </span><span class="s1">'rpm -q docker-ce containerd.io; docker --version'</span>
+</code></pre></div>
+
 <h2 id="_6">六、踩过的坑<a class="headerlink" href="#_6" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong>离线 rpm 必须同 OS 版本</strong>。用 LTS-SP3 的包在 24.03-LTS 上装，dnf 会报 <code>would result in removing protected packages: python3-dnf</code>，因为要连带降级基础包。跨版本请改用静态包。</li>
 <li><strong>阿里云静态镜像版本滞后</strong>，目前只到 <code>docker-29.7.2</code>，要 29.10.1 得走 <code>download.docker.com</code>（偶尔 reset，脚本 <code>--retry 5 --retry-all-errors</code> 兜）。</li>
-<li><strong>离线 rpm 要加 <code>--nogpgcheck</code></strong>，否则缺 Docker 官方 GPG key 会直接失败。</li>
+<li><strong>离线 rpm 要加 <code>--nogpgcheck</code></strong>，否则缺 Docker 官方 GPG key 会直接失败（脚本里已内置）。</li>
 <li><strong>最小化/容器环境没有 systemd、groupadd、find</strong>，脚本对这三处都做了降级：跳过服务操作、跳过建组、用 glob 代替 <code>find</code>。真机不受影响。</li>
 <li><strong>已装 docker 的机器直接跑会覆盖</strong>，脚本只给 5 秒提示，不阻止——批量重装前先 <code>--dry-run</code> 看一遍。</li>
 </ul>
-<h2 id="_7">七、脚本位置<a class="headerlink" href="#_7" title="Permanent link">&para;</a></h2>
+<h2 id="_7">七、脚本源码（完整内容）<a class="headerlink" href="#_7" title="Permanent link">&para;</a></h2>
+<p>下面就是 <code>install-docker.sh</code> 的全部内容，可直接复制保存为文件（记得 <code>chmod +x</code>）。注释以 <code>#</code> 开头，说明每一步在做什么。</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code><span class="ch">#!/usr/bin/env bash</span>
+<span class="c1"># =============================================================================</span>
+<span class="c1"># install-docker.sh —— Docker 一键部署脚本（在线 / 二进制 / 完全离线）</span>
+<span class="c1">#</span>
+<span class="c1"># 适用：openEuler 24.03、Kylin V10、CentOS 7/Rocky 8+、Anolis 8（systemd + dnf/yum）</span>
+<span class="c1"># 用法：./install-docker.sh --help</span>
+<span class="c1">#</span>
+<span class="c1"># 三种模式</span>
+<span class="c1">#   repo     在线：写 docker-ce 源（默认阿里云 el9），dnf 安装</span>
+<span class="c1">#   binary   在线：下载官方静态包，解压到 /usr/local/bin，手写 systemd 单元</span>
+<span class="c1">#   offline  离线：从 --pkg-dir 取本地 rpm 或静态 tgz，全程不联网</span>
+<span class="c1">#</span>
+<span class="c1"># 示例</span>
+<span class="c1">#   ./install-docker.sh                                  # 在线 repo 装，默认加速 127.0.0.1:5100</span>
+<span class="c1">#   ./install-docker.sh --mode binary --version 29.10.1  # 静态包安装</span>
+<span class="c1">#   ./install-docker.sh --mode offline --pkg-dir /opt/docker-offline</span>
+<span class="c1">#   ./install-docker.sh --mirror-url none --data-root /data/docker --compose</span>
+<span class="c1">#   ./install-docker.sh --dry-run                        # 只打印，不执行</span>
+<span class="c1">#   ./install-docker.sh --uninstall [--purge]</span>
+<span class="c1"># =============================================================================</span>
+<span class="nb">set</span><span class="w"> </span>-Eeuo<span class="w"> </span>pipefail
+
+<span class="nv">VERSION_DEFAULT</span><span class="o">=</span><span class="s2">"29.10.1"</span>
+<span class="nv">REPO_BASE_DEFAULT</span><span class="o">=</span><span class="s2">"https://mirrors.aliyun.com/docker-ce/linux/centos/9/x86_64/stable/"</span>
+<span class="nv">STATIC_BASE_DEFAULT</span><span class="o">=</span><span class="s2">"https://download.docker.com/linux/static/stable"</span>
+<span class="nv">STATIC_FALLBACK</span><span class="o">=</span><span class="s2">"https://mirrors.aliyun.com/docker-ce/linux/static/stable"</span>
+<span class="nv">MIRROR_DEFAULT</span><span class="o">=</span><span class="s2">"http://127.0.0.1:5100"</span>
+
+<span class="nv">MODE</span><span class="o">=</span><span class="s2">"repo"</span>
+<span class="nv">PKG_DIR</span><span class="o">=</span><span class="s2">""</span>
+<span class="nv">VER</span><span class="o">=</span><span class="s2">"</span><span class="nv">$VERSION_DEFAULT</span><span class="s2">"</span>
+<span class="nv">MIRROR_URL</span><span class="o">=</span><span class="s2">"</span><span class="nv">$MIRROR_DEFAULT</span><span class="s2">"</span>
+<span class="nv">DATA_ROOT</span><span class="o">=</span><span class="s2">"/var/lib/docker"</span>
+<span class="nv">REPO_BASE</span><span class="o">=</span><span class="s2">"</span><span class="nv">$REPO_BASE_DEFAULT</span><span class="s2">"</span>
+<span class="nv">STATIC_BASE</span><span class="o">=</span><span class="s2">"</span><span class="nv">$STATIC_BASE_DEFAULT</span><span class="s2">"</span>
+<span class="nv">WITH_COMPOSE</span><span class="o">=</span><span class="m">0</span>
+<span class="nv">DO_START</span><span class="o">=</span><span class="m">1</span>
+<span class="nv">DRY</span><span class="o">=</span><span class="m">0</span>
+<span class="nv">DO_UNINSTALL</span><span class="o">=</span><span class="m">0</span>
+<span class="nv">PURGE</span><span class="o">=</span><span class="m">0</span>
+<span class="nv">SKIP_VERIFY</span><span class="o">=</span><span class="m">0</span>
+
+<span class="nv">C_R</span><span class="o">=</span><span class="s1">$'\033[31m'</span><span class="p">;</span><span class="w"> </span><span class="nv">C_G</span><span class="o">=</span><span class="s1">$'\033[32m'</span><span class="p">;</span><span class="w"> </span><span class="nv">C_Y</span><span class="o">=</span><span class="s1">$'\033[33m'</span><span class="p">;</span><span class="w"> </span><span class="nv">C_B</span><span class="o">=</span><span class="s1">$'\033[36m'</span><span class="p">;</span><span class="w"> </span><span class="nv">C_0</span><span class="o">=</span><span class="s1">$'\033[0m'</span>
+log<span class="o">()</span><span class="w">  </span><span class="o">{</span><span class="w"> </span><span class="nb">printf</span><span class="w"> </span><span class="s1">'%s[%s]%s %s\n'</span><span class="w"> </span><span class="s2">"</span><span class="nv">$C_G</span><span class="s2">"</span><span class="w"> </span><span class="s2">"</span><span class="k">$(</span>date<span class="w"> </span>+%H:%M:%S<span class="k">)</span><span class="s2">"</span><span class="w"> </span><span class="s2">"</span><span class="nv">$C_0</span><span class="s2">"</span><span class="w"> </span><span class="s2">"</span><span class="nv">$*</span><span class="s2">"</span><span class="p">;</span><span class="w"> </span><span class="o">}</span>
+warn<span class="o">()</span><span class="w"> </span><span class="o">{</span><span class="w"> </span><span class="nb">printf</span><span class="w"> </span><span class="s1">'%s[警告]%s %s\n'</span><span class="w"> </span><span class="s2">"</span><span class="nv">$C_Y</span><span class="s2">"</span><span class="w"> </span><span class="s2">"</span><span class="nv">$C_0</span><span class="s2">"</span><span class="w"> </span><span class="s2">"</span><span class="nv">$*</span><span class="s2">"</span><span class="w"> </span>&gt;<span class="p">&amp;</span><span class="m">2</span><span class="p">;</span><span class="w"> </span><span class="o">}</span>
+die<span class="o">()</span><span class="w">  </span><span class="o">{</span><span class="w"> </span><span class="nb">printf</span><span class="w"> </span><span class="s1">'%s[错误]%s %s\n'</span><span class="w"> </span><span class="s2">"</span><span class="nv">$C_R</span><span class="s2">"</span><span class="w"> </span><span class="s2">"</span><span class="nv">$C_0</span><span class="s2">"</span><span class="w"> </span><span class="s2">"</span><span class="nv">$*</span><span class="s2">"</span><span class="w"> </span>&gt;<span class="p">&amp;</span><span class="m">2</span><span class="p">;</span><span class="w"> </span><span class="nb">exit</span><span class="w"> </span><span class="m">1</span><span class="p">;</span><span class="w"> </span><span class="o">}</span>
+step<span class="o">()</span><span class="w"> </span><span class="o">{</span><span class="w"> </span><span class="nb">printf</span><span class="w"> </span><span class="s1">'\n%s==&gt; %s%s\n'</span><span class="w"> </span><span class="s2">"</span><span class="nv">$C_B</span><span class="s2">"</span><span class="w"> </span><span class="s2">"</span><span class="nv">$*</span><span class="s2">"</span><span class="w"> </span><span class="s2">"</span><span class="nv">$C_0</span><span class="s2">"</span><span class="p">;</span><span class="w"> </span><span class="o">}</span>
+
+usage<span class="o">()</span><span class="w"> </span><span class="o">{</span>
+<span class="w">  </span>cat<span class="w"> </span><span class="s">&lt;&lt;'EOF'</span>
+<span class="s">install-docker.sh —— Docker 一键部署脚本（在线 / 二进制 / 完全离线）</span>
+
+<span class="s">用法：./install-docker.sh [选项]</span>
+
+<span class="s">模式</span>
+<span class="s">  --mode repo        在线：写 docker-ce 源（默认阿里云 el9）并 dnf 安装（默认）</span>
+<span class="s">  --mode binary      在线：下载官方静态包解压到 /usr/local/bin，手写 systemd 单元</span>
+<span class="s">  --mode offline     离线：从 --pkg-dir 取本地 rpm 或静态 tgz，全程不联网</span>
+
+<span class="s">选项</span>
+<span class="s">  --pkg-dir DIR      离线包目录：含 docker-*.tgz，或一堆 *.rpm</span>
+<span class="s">  --version VER      版本号（binary/offline 用，默认 29.10.1）</span>
+<span class="s">  --mirror-url URL   registry-mirrors，默认 http://127.0.0.1:5100；填 none 不写</span>
+<span class="s">  --data-root DIR    数据目录，默认 /var/lib/docker</span>
+<span class="s">  --repo-base URL    自定义 dnf 源基址（内网镜像站用）</span>
+<span class="s">  --compose          额外安装 compose 插件</span>
+<span class="s">  --no-start         只安装，不启动服务</span>
+<span class="s">  --dry-run          只打印将要执行的命令，不做任何修改</span>
+<span class="s">  --skip-verify      装完不跑验证（容器/CI 里没有 systemd 时用）</span>
+<span class="s">  --uninstall        卸载（先探测当初怎么装的）</span>
+<span class="s">  --purge            卸载时连数据目录一起删（数据会没）</span>
+<span class="s">  -h, --help         本帮助</span>
+<span class="s">EOF</span>
+<span class="o">}</span>
+
+<span class="c1"># ------------------------------- 参数解析 ------------------------------------</span>
+<span class="k">while</span><span class="w"> </span><span class="o">[</span><span class="w"> </span><span class="nv">$#</span><span class="w"> </span>-gt<span class="w"> </span><span class="m">0</span><span class="w"> </span><span class="o">]</span><span class="p">;</span><span class="w"> </span><span class="k">do</span>
+<span class="w">  </span><span class="k">case</span><span class="w"> </span><span class="s2">"</span><span class="nv">$1</span><span class="s2">"</span><span class="w"> </span><span class="k">in</span>
+<span class="w">    </span>--mode<span class="o">)</span><span class="w">       </span><span class="nv">MODE</span><span class="o">=</span><span class="s2">"</span><span class="si">${</span><span class="nv">2</span><span class="p">:?--mode 需要参数</span><span class="si">}</span><span class="s2">"</span><span class="p">;</span><span class="w"> </span><span class="nb">shift</span><span class="w"> </span><span class="m">2</span><span class="w"> </span><span class="p">;;</span>
+<span class="w">    </span>--pkg-dir<span class="o">)</span><span class="w">    </span><span class="nv">PKG_DIR</span><span class="o">=</span><span class="s2">"</span><span class="si">${</span><span class="nv">2</span><span class="p">:?--pkg-dir 需要参数</span><span class="si">}</span><span class="s2">"</span><span class="p">;</span><span class="w"> </span><span class="nb">shift</span><span class="w"> </span><span class="m">2</span><span class="w"> </span><span class="p">;;</span>
+<span class="w">    </span>--version<span class="o">)</span><span class="w">    </span><span class="nv">VER</span><span class="o">=</span><span class="s2">"</span><span class="si">${</span><span class="nv">2</span><span class="p">:?--version 需要参数</span><span class="si">}</span><span class="s2">"</span><span class="p">;</span><span class="w"> </span><span class="nb">shift</span><span class="w"> </span><span class="m">2</span><span class="w"> </span><span class="p">;;</span>
+<span class="w">    </span>--mirror-url<span class="o">)</span><span class="w"> </span><span class="nv">MIRROR_URL</span><span class="o">=</span><span class="s2">"</span><span class="si">${</span><span class="nv">2</span><span class="p">:?--mirror-url 需要参数</span><span class="si">}</span><span class="s2">"</span><span class="p">;</span><span class="w"> </span><span class="nb">shift</span><span class="w"> </span><span class="m">2</span><span class="w"> </span><span class="p">;;</span>
+<span class="w">    </span>--data-root<span class="o">)</span><span class="w">  </span><span class="nv">DATA_ROOT</span><span class="o">=</span><span class="s2">"</span><span class="si">${</span><span class="nv">2</span><span class="p">:?--data-root 需要参数</span><span class="si">}</span><span class="s2">"</span><span class="p">;</span><span class="w"> </span><span class="nb">shift</span><span class="w"> </span><span class="m">2</span><span class="w"> </span><span class="p">;;</span>
+<span class="w">    </span>--repo-base<span class="o">)</span><span class="w">  </span><span class="nv">REPO_BASE</span><span class="o">=</span><span class="s2">"</span><span class="si">${</span><span class="nv">2</span><span class="p">:?--repo-base 需要参数</span><span class="si">}</span><span class="s2">"</span><span class="p">;</span><span class="w"> </span><span class="nb">shift</span><span class="w"> </span><span class="m">2</span><span class="w"> </span><span class="p">;;</span>
+<span class="w">    </span>--compose<span class="o">)</span><span class="w">    </span><span class="nv">WITH_COMPOSE</span><span class="o">=</span><span class="m">1</span><span class="p">;</span><span class="w"> </span><span class="nb">shift</span><span class="w"> </span><span class="p">;;</span>
+<span class="w">    </span>--no-start<span class="o">)</span><span class="w">   </span><span class="nv">DO_START</span><span class="o">=</span><span class="m">0</span><span class="p">;</span><span class="w"> </span><span class="nb">shift</span><span class="w"> </span><span class="p">;;</span>
+<span class="w">    </span>--dry-run<span class="o">)</span><span class="w">    </span><span class="nv">DRY</span><span class="o">=</span><span class="m">1</span><span class="p">;</span><span class="w"> </span><span class="nb">shift</span><span class="w"> </span><span class="p">;;</span>
+<span class="w">    </span>--skip-verify<span class="o">)</span><span class="w"> </span><span class="nv">SKIP_VERIFY</span><span class="o">=</span><span class="m">1</span><span class="p">;</span><span class="w"> </span><span class="nb">shift</span><span class="w"> </span><span class="p">;;</span>
+<span class="w">    </span>--uninstall<span class="o">)</span><span class="w">  </span><span class="nv">DO_UNINSTALL</span><span class="o">=</span><span class="m">1</span><span class="p">;</span><span class="w"> </span><span class="nb">shift</span><span class="w"> </span><span class="p">;;</span>
+<span class="w">    </span>--purge<span class="o">)</span><span class="w">      </span><span class="nv">PURGE</span><span class="o">=</span><span class="m">1</span><span class="p">;</span><span class="w"> </span><span class="nb">shift</span><span class="w"> </span><span class="p">;;</span>
+<span class="w">    </span>-h<span class="p">|</span>--help<span class="o">)</span><span class="w">    </span>usage<span class="p">;</span><span class="w"> </span><span class="nb">exit</span><span class="w"> </span><span class="m">0</span><span class="w"> </span><span class="p">;;</span>
+<span class="w">    </span>*<span class="o">)</span><span class="w">            </span>die<span class="w"> </span><span class="s2">"未知参数：</span><span class="nv">$1</span><span class="s2">（--help 看用法）"</span><span class="w"> </span><span class="p">;;</span>
+<span class="w">  </span><span class="k">esac</span>
+<span class="k">done</span>
+
+<span class="k">case</span><span class="w"> </span><span class="s2">"</span><span class="nv">$MODE</span><span class="s2">"</span><span class="w"> </span><span class="k">in</span><span class="w"> </span>repo<span class="p">|</span>binary<span class="p">|</span>offline<span class="o">)</span><span class="w"> </span><span class="p">;;</span><span class="w"> </span>*<span class="o">)</span><span class="w"> </span>die<span class="w"> </span><span class="s2">"--mode 只能是 repo / binary / offline"</span><span class="w"> </span><span class="p">;;</span><span class="w"> </span><span class="k">esac</span>
+<span class="o">[</span><span class="w"> </span><span class="s2">"</span><span class="nv">$MODE</span><span class="s2">"</span><span class="w"> </span><span class="o">=</span><span class="w"> </span>offline<span class="w"> </span><span class="o">]</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="o">[</span><span class="w"> </span>-z<span class="w"> </span><span class="s2">"</span><span class="nv">$PKG_DIR</span><span class="s2">"</span><span class="w"> </span><span class="o">]</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>die<span class="w"> </span><span class="s2">"offline 模式必须给 --pkg-dir"</span>
+
+<span class="c1"># ------------------------------- 基础环境 ------------------------------------</span>
+run<span class="o">()</span><span class="w"> </span><span class="o">{</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="o">[</span><span class="w"> </span><span class="s2">"</span><span class="nv">$DRY</span><span class="s2">"</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">1</span><span class="w"> </span><span class="o">]</span><span class="p">;</span><span class="w"> </span><span class="k">then</span><span class="w"> </span><span class="nb">printf</span><span class="w"> </span><span class="s1">'  %s[dry-run]%s %s\n'</span><span class="w"> </span><span class="s2">"</span><span class="nv">$C_Y</span><span class="s2">"</span><span class="w"> </span><span class="s2">"</span><span class="nv">$C_0</span><span class="s2">"</span><span class="w"> </span><span class="s2">"</span><span class="nv">$*</span><span class="s2">"</span><span class="p">;</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="m">0</span><span class="p">;</span><span class="w"> </span><span class="k">fi</span>
+<span class="w">  </span><span class="s2">"</span><span class="nv">$@</span><span class="s2">"</span>
+<span class="o">}</span>
+run_sh<span class="o">()</span><span class="w"> </span><span class="o">{</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="o">[</span><span class="w"> </span><span class="s2">"</span><span class="nv">$DRY</span><span class="s2">"</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">1</span><span class="w"> </span><span class="o">]</span><span class="p">;</span><span class="w"> </span><span class="k">then</span><span class="w"> </span><span class="nb">printf</span><span class="w"> </span><span class="s1">'  %s[dry-run]%s %s\n'</span><span class="w"> </span><span class="s2">"</span><span class="nv">$C_Y</span><span class="s2">"</span><span class="w"> </span><span class="s2">"</span><span class="nv">$C_0</span><span class="s2">"</span><span class="w"> </span><span class="s2">"</span><span class="nv">$*</span><span class="s2">"</span><span class="p">;</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="m">0</span><span class="p">;</span><span class="w"> </span><span class="k">fi</span>
+<span class="w">  </span>bash<span class="w"> </span>-c<span class="w"> </span><span class="s2">"</span><span class="nv">$*</span><span class="s2">"</span>
+<span class="o">}</span>
+
+need_root<span class="o">()</span><span class="w"> </span><span class="o">{</span><span class="w"> </span><span class="o">[</span><span class="w"> </span><span class="s2">"</span><span class="k">$(</span>id<span class="w"> </span>-u<span class="k">)</span><span class="s2">"</span><span class="w"> </span>-eq<span class="w"> </span><span class="m">0</span><span class="w"> </span><span class="o">]</span><span class="w"> </span><span class="o">||</span><span class="w"> </span>die<span class="w"> </span><span class="s2">"请用 root 运行（sudo -i 或 sudo </span><span class="nv">$0</span><span class="s2"> ...）"</span><span class="p">;</span><span class="w"> </span><span class="o">}</span>
+
+<span class="c1"># 没有 systemd 时（容器/CI）只跳过服务操作，不中断</span>
+<span class="nv">SC</span><span class="o">=</span><span class="m">1</span>
+svc<span class="o">()</span><span class="w"> </span><span class="o">{</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="o">[</span><span class="w"> </span><span class="s2">"</span><span class="nv">$SC</span><span class="s2">"</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">1</span><span class="w"> </span><span class="o">]</span><span class="p">;</span><span class="w"> </span><span class="k">then</span><span class="w"> </span>run<span class="w"> </span>systemctl<span class="w"> </span><span class="s2">"</span><span class="nv">$@</span><span class="s2">"</span>
+<span class="w">  </span><span class="k">else</span><span class="w"> </span>warn<span class="w"> </span><span class="s2">"没有 systemctl，跳过：systemctl </span><span class="nv">$*</span><span class="s2">"</span><span class="p">;</span><span class="w"> </span><span class="k">fi</span>
+<span class="o">}</span>
+
+detect_env<span class="o">()</span><span class="w"> </span><span class="o">{</span>
+<span class="w">  </span><span class="nv">ARCH_RAW</span><span class="o">=</span><span class="s2">"</span><span class="k">$(</span>uname<span class="w"> </span>-m<span class="k">)</span><span class="s2">"</span>
+<span class="w">  </span><span class="k">case</span><span class="w"> </span><span class="s2">"</span><span class="nv">$ARCH_RAW</span><span class="s2">"</span><span class="w"> </span><span class="k">in</span>
+<span class="w">    </span>x86_64<span class="p">|</span>amd64<span class="o">)</span><span class="w"> </span><span class="nv">ARCH_STATIC</span><span class="o">=</span><span class="s2">"x86_64"</span><span class="p">;</span><span class="w"> </span><span class="nv">ARCH_RPM</span><span class="o">=</span><span class="s2">"x86_64"</span><span class="p">;</span><span class="w"> </span><span class="nv">GOARCH</span><span class="o">=</span><span class="s2">"amd64"</span><span class="w"> </span><span class="p">;;</span>
+<span class="w">    </span>aarch64<span class="p">|</span>arm64<span class="o">)</span><span class="w"> </span><span class="nv">ARCH_STATIC</span><span class="o">=</span><span class="s2">"aarch64"</span><span class="p">;</span><span class="w"> </span><span class="nv">ARCH_RPM</span><span class="o">=</span><span class="s2">"aarch64"</span><span class="p">;</span><span class="w"> </span><span class="nv">GOARCH</span><span class="o">=</span><span class="s2">"arm64"</span><span class="w"> </span><span class="p">;;</span>
+<span class="w">    </span>*<span class="o">)</span><span class="w"> </span>die<span class="w"> </span><span class="s2">"不支持的架构：</span><span class="nv">$ARCH_RAW</span><span class="s2">"</span><span class="w"> </span><span class="p">;;</span>
+<span class="w">  </span><span class="k">esac</span>
+<span class="w">  </span><span class="nv">PKG_MGR</span><span class="o">=</span><span class="s2">""</span>
+<span class="w">  </span><span class="nb">command</span><span class="w"> </span>-v<span class="w"> </span>dnf<span class="w"> </span>&gt;/dev/null<span class="w"> </span><span class="m">2</span>&gt;<span class="p">&amp;</span><span class="m">1</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nv">PKG_MGR</span><span class="o">=</span><span class="s2">"dnf"</span>
+<span class="w">  </span><span class="o">[</span><span class="w"> </span>-z<span class="w"> </span><span class="s2">"</span><span class="nv">$PKG_MGR</span><span class="s2">"</span><span class="w"> </span><span class="o">]</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">command</span><span class="w"> </span>-v<span class="w"> </span>yum<span class="w"> </span>&gt;/dev/null<span class="w"> </span><span class="m">2</span>&gt;<span class="p">&amp;</span><span class="m">1</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nv">PKG_MGR</span><span class="o">=</span><span class="s2">"yum"</span>
+<span class="w">  </span><span class="o">[</span><span class="w"> </span><span class="s2">"</span><span class="nv">$MODE</span><span class="s2">"</span><span class="w"> </span>!<span class="o">=</span><span class="w"> </span>offline<span class="w"> </span><span class="o">]</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="o">[</span><span class="w"> </span>-z<span class="w"> </span><span class="s2">"</span><span class="nv">$PKG_MGR</span><span class="s2">"</span><span class="w"> </span><span class="o">]</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>die<span class="w"> </span><span class="s2">"找不到 dnf/yum"</span>
+<span class="w">  </span><span class="nb">command</span><span class="w"> </span>-v<span class="w"> </span>systemctl<span class="w"> </span>&gt;/dev/null<span class="w"> </span><span class="m">2</span>&gt;<span class="p">&amp;</span><span class="m">1</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="o">{</span><span class="w"> </span><span class="nv">SC</span><span class="o">=</span><span class="m">0</span><span class="p">;</span><span class="w"> </span>warn<span class="w"> </span><span class="s2">"没有 systemctl，脚本按容器环境继续（服务不会自动启动）"</span><span class="p">;</span><span class="w"> </span><span class="o">}</span>
+<span class="w">  </span>log<span class="w"> </span><span class="s2">"系统：</span><span class="k">$(</span>.<span class="w"> </span>/etc/os-release<span class="w"> </span><span class="m">2</span>&gt;/dev/null<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">echo</span><span class="w"> </span><span class="s2">"</span><span class="nv">$PRETTY_NAME</span><span class="s2">"</span><span class="k">)</span><span class="s2">  架构：</span><span class="nv">$ARCH_RAW</span><span class="s2">  包管理：</span><span class="si">${</span><span class="nv">PKG_MGR</span><span class="k">:-</span><span class="nv">无</span><span class="si">}</span><span class="s2">"</span>
+<span class="o">}</span>
+
+installed_kind<span class="o">()</span><span class="w"> </span><span class="o">{</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="o">[</span><span class="w"> </span>-x<span class="w"> </span>/usr/bin/dockerd<span class="w"> </span><span class="o">]</span><span class="p">;</span><span class="w"> </span><span class="k">then</span><span class="w"> </span><span class="nb">echo</span><span class="w"> </span>rpm<span class="p">;</span><span class="w"> </span><span class="k">return</span><span class="p">;</span><span class="w"> </span><span class="k">fi</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="o">[</span><span class="w"> </span>-x<span class="w"> </span>/usr/local/bin/dockerd<span class="w"> </span><span class="o">]</span><span class="p">;</span><span class="w"> </span><span class="k">then</span><span class="w"> </span><span class="nb">echo</span><span class="w"> </span>binary<span class="p">;</span><span class="w"> </span><span class="k">return</span><span class="p">;</span><span class="w"> </span><span class="k">fi</span>
+<span class="w">  </span><span class="nb">echo</span><span class="w"> </span>none
+<span class="o">}</span>
+
+<span class="c1"># ------------------------------- 写 daemon.json -------------------------------</span>
+write_daemon_json<span class="o">()</span><span class="w"> </span><span class="o">{</span>
+<span class="w">  </span>step<span class="w"> </span><span class="s2">"写入 /etc/docker/daemon.json"</span>
+<span class="w">  </span>run<span class="w"> </span>mkdir<span class="w"> </span>-p<span class="w"> </span>/etc/docker
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="o">[</span><span class="w"> </span>-f<span class="w"> </span>/etc/docker/daemon.json<span class="w"> </span><span class="o">]</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="o">[</span><span class="w"> </span><span class="s2">"</span><span class="nv">$DRY</span><span class="s2">"</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">0</span><span class="w"> </span><span class="o">]</span><span class="p">;</span><span class="w"> </span><span class="k">then</span>
+<span class="w">    </span>cp<span class="w"> </span>-a<span class="w"> </span>/etc/docker/daemon.json<span class="w"> </span><span class="s2">"/etc/docker/daemon.json.bak.</span><span class="k">$(</span>date<span class="w"> </span>+%Y%m%d%H%M%S<span class="k">)</span><span class="s2">"</span>
+<span class="w">    </span>log<span class="w"> </span><span class="s2">"已备份原 daemon.json"</span>
+<span class="w">  </span><span class="k">fi</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="o">[</span><span class="w"> </span><span class="s2">"</span><span class="nv">$DRY</span><span class="s2">"</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">1</span><span class="w"> </span><span class="o">]</span><span class="p">;</span><span class="w"> </span><span class="k">then</span>
+<span class="w">    </span><span class="nb">printf</span><span class="w"> </span><span class="s1">'  %s[dry-run]%s 合并写入 mirror=%s data-root=%s\n'</span><span class="w"> </span><span class="s2">"</span><span class="nv">$C_Y</span><span class="s2">"</span><span class="w"> </span><span class="s2">"</span><span class="nv">$C_0</span><span class="s2">"</span><span class="w"> </span><span class="s2">"</span><span class="nv">$MIRROR_URL</span><span class="s2">"</span><span class="w"> </span><span class="s2">"</span><span class="nv">$DATA_ROOT</span><span class="s2">"</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="m">0</span>
+<span class="w">  </span><span class="k">fi</span>
+<span class="w">  </span><span class="nb">command</span><span class="w"> </span>-v<span class="w"> </span>python3<span class="w"> </span>&gt;/dev/null<span class="w"> </span><span class="m">2</span>&gt;<span class="p">&amp;</span><span class="m">1</span><span class="w"> </span><span class="o">||</span><span class="w"> </span>die<span class="w"> </span><span class="s2">"缺少 python3，无法安全合并 daemon.json（dnf -y install python3）"</span>
+<span class="w">  </span><span class="nv">DK_MIRROR</span><span class="o">=</span><span class="s2">"</span><span class="nv">$MIRROR_URL</span><span class="s2">"</span><span class="w"> </span><span class="nv">DK_DATA</span><span class="o">=</span><span class="s2">"</span><span class="nv">$DATA_ROOT</span><span class="s2">"</span><span class="w"> </span>python3<span class="w"> </span>-<span class="w"> </span><span class="s">&lt;&lt;'PY'</span>
+<span class="s">import json, os</span>
+<span class="s">p = "/etc/docker/daemon.json"</span>
+<span class="s">cfg = {}</span>
+<span class="s">if os.path.exists(p):</span>
+<span class="s">    try:</span>
+<span class="s">        cfg = json.load(open(p, encoding="utf-8"))</span>
+<span class="s">    except Exception:</span>
+<span class="s">        cfg = {}</span>
+<span class="s">mirror = os.environ.get("DK_MIRROR", "").strip()</span>
+<span class="s">if mirror and mirror.lower() != "none":</span>
+<span class="s">    cfg["registry-mirrors"] = [mirror]</span>
+<span class="s">    cfg["insecure-registries"] = [mirror.replace("http://", "").replace("https://", "")]</span>
+<span class="s">cfg.setdefault("storage-driver", "overlay2")</span>
+<span class="s">if os.environ.get("DK_DATA"):</span>
+<span class="s">    cfg["data-root"] = os.environ["DK_DATA"]</span>
+<span class="s">cfg.setdefault("log-driver", "json-file")</span>
+<span class="s">cfg.setdefault("log-opts", {"max-size": "100m", "max-file": "3"})</span>
+<span class="s">cfg.setdefault("live-restore", True)</span>
+<span class="s">cfg.setdefault("default-ulimits", {"nofile": {"Name": "nofile", "Hard": 65535, "Soft": 65535}})</span>
+<span class="s">cfg.setdefault("max-concurrent-downloads", 12)</span>
+<span class="s">cfg.setdefault("max-concurrent-uploads", 5)</span>
+<span class="s">cfg.setdefault("exec-opts", ["native.cgroupdriver=cgroupfs"])</span>
+<span class="s">json.dump(cfg, open(p, "w", encoding="utf-8"), ensure_ascii=False, indent=2)</span>
+<span class="s">print("  daemon.json 已写入")</span>
+<span class="s">PY</span>
+<span class="w">  </span>python3<span class="w"> </span>-m<span class="w"> </span>json.tool<span class="w"> </span>/etc/docker/daemon.json<span class="w"> </span>&gt;/dev/null<span class="w"> </span><span class="o">||</span><span class="w"> </span>die<span class="w"> </span><span class="s2">"daemon.json 校验失败"</span>
+<span class="o">}</span>
+
+<span class="c1"># ------------------------------- 模式一：repo --------------------------------</span>
+install_repo<span class="o">()</span><span class="w"> </span><span class="o">{</span>
+<span class="w">  </span>step<span class="w"> </span><span class="s2">"在线安装（docker-ce 源）"</span>
+<span class="w">  </span><span class="nb">local</span><span class="w"> </span><span class="nv">repo_file</span><span class="o">=</span>/etc/yum.repos.d/docker-ce.repo
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="o">[</span><span class="w"> </span>-f<span class="w"> </span><span class="s2">"</span><span class="nv">$repo_file</span><span class="s2">"</span><span class="w"> </span><span class="o">]</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>grep<span class="w"> </span>-q<span class="w"> </span><span class="s1">'docker-ce-stable'</span><span class="w"> </span><span class="s2">"</span><span class="nv">$repo_file</span><span class="s2">"</span><span class="p">;</span><span class="w"> </span><span class="k">then</span>
+<span class="w">    </span>log<span class="w"> </span><span class="s2">"已存在 docker-ce 源，沿用"</span>
+<span class="w">  </span><span class="k">else</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="o">[</span><span class="w"> </span><span class="s2">"</span><span class="nv">$DRY</span><span class="s2">"</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">0</span><span class="w"> </span><span class="o">]</span><span class="p">;</span><span class="w"> </span><span class="k">then</span>
+<span class="w">      </span>cat<span class="w"> </span>&gt;<span class="s2">"</span><span class="nv">$repo_file</span><span class="s2">"</span><span class="w"> </span><span class="s">&lt;&lt;EOF</span>
+<span class="s">[docker-ce-stable]</span>
+<span class="s">name=Docker CE Stable</span>
+<span class="s">baseurl=${REPO_BASE}</span>
+<span class="s">enabled=1</span>
+<span class="s">gpgcheck=1</span>
+<span class="s">gpgkey=https://mirrors.aliyun.com/docker-ce/linux/centos/gpg</span>
+<span class="s">EOF</span>
+<span class="w">      </span>log<span class="w"> </span><span class="s2">"已写入 </span><span class="nv">$repo_file</span><span class="s2">"</span>
+<span class="w">    </span><span class="k">else</span>
+<span class="w">      </span>run_sh<span class="w"> </span><span class="s2">"写 </span><span class="nv">$repo_file</span><span class="s2">（baseurl=</span><span class="nv">$REPO_BASE</span><span class="s2">）"</span>
+<span class="w">    </span><span class="k">fi</span>
+<span class="w">  </span><span class="k">fi</span>
+<span class="w">  </span>run<span class="w"> </span><span class="s2">"</span><span class="nv">$PKG_MGR</span><span class="s2">"</span><span class="w"> </span>clean<span class="w"> </span>all<span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="nb">true</span>
+<span class="w">  </span>run<span class="w"> </span><span class="s2">"</span><span class="nv">$PKG_MGR</span><span class="s2">"</span><span class="w"> </span>-y<span class="w"> </span>makecache
+<span class="w">  </span><span class="nb">local</span><span class="w"> </span><span class="nv">pkgs</span><span class="o">=</span><span class="s2">"docker-ce docker-ce-cli containerd.io docker-buildx-plugin"</span>
+<span class="w">  </span><span class="o">[</span><span class="w"> </span><span class="s2">"</span><span class="nv">$WITH_COMPOSE</span><span class="s2">"</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">1</span><span class="w"> </span><span class="o">]</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nv">pkgs</span><span class="o">=</span><span class="s2">"</span><span class="nv">$pkgs</span><span class="s2"> docker-compose-plugin"</span>
+<span class="w">  </span>run<span class="w"> </span><span class="s2">"</span><span class="nv">$PKG_MGR</span><span class="s2">"</span><span class="w"> </span>-y<span class="w"> </span>install<span class="w"> </span><span class="nv">$pkgs</span>
+<span class="w">  </span>write_daemon_json
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="o">[</span><span class="w"> </span><span class="s2">"</span><span class="nv">$DO_START</span><span class="s2">"</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">1</span><span class="w"> </span><span class="o">]</span><span class="p">;</span><span class="w"> </span><span class="k">then</span><span class="w"> </span>svc<span class="w"> </span><span class="nb">enable</span><span class="w"> </span>--now<span class="w"> </span>docker<span class="p">;</span><span class="w"> </span><span class="k">fi</span>
+<span class="o">}</span>
+
+<span class="c1"># --------------------------- systemd 单元（二进制） --------------------------</span>
+write_units<span class="o">()</span><span class="w"> </span><span class="o">{</span>
+<span class="w">  </span>step<span class="w"> </span><span class="s2">"写入 systemd 单元"</span>
+<span class="w">  </span>run<span class="w"> </span>mkdir<span class="w"> </span>-p<span class="w"> </span>/etc/systemd/system
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="o">[</span><span class="w"> </span>!<span class="w"> </span>-f<span class="w"> </span>/etc/systemd/system/containerd.service<span class="w"> </span><span class="o">]</span><span class="p">;</span><span class="w"> </span><span class="k">then</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="o">[</span><span class="w"> </span><span class="s2">"</span><span class="nv">$DRY</span><span class="s2">"</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">0</span><span class="w"> </span><span class="o">]</span><span class="p">;</span><span class="w"> </span><span class="k">then</span>
+<span class="w">      </span>cat<span class="w"> </span>&gt;/etc/systemd/system/containerd.service<span class="w"> </span><span class="s">&lt;&lt;'EOF'</span>
+<span class="s">[Unit]</span>
+<span class="s">Description=containerd container runtime</span>
+<span class="s">Documentation=https://containerd.io</span>
+<span class="s">After=network.target local-fs.target</span>
+
+<span class="s">[Service]</span>
+<span class="s">ExecStartPre=-/sbin/modprobe overlay</span>
+<span class="s">ExecStart=/usr/local/bin/containerd</span>
+<span class="s">Type=notify</span>
+<span class="s">Delegate=yes</span>
+<span class="s">KillMode=process</span>
+<span class="s">Restart=always</span>
+<span class="s">RestartSec=5</span>
+<span class="s">LimitNPROC=infinity</span>
+<span class="s">LimitCORE=infinity</span>
+<span class="s">LimitNOFILE=1048576</span>
+<span class="s">TasksMax=infinity</span>
+<span class="s">OOMScoreAdjust=-999</span>
+
+<span class="s">[Install]</span>
+<span class="s">WantedBy=multi-user.target</span>
+<span class="s">EOF</span>
+<span class="w">    </span><span class="k">else</span>
+<span class="w">      </span>run_sh<span class="w"> </span><span class="s2">"写 /etc/systemd/system/containerd.service"</span>
+<span class="w">    </span><span class="k">fi</span>
+<span class="w">  </span><span class="k">else</span>
+<span class="w">    </span>log<span class="w"> </span><span class="s2">"containerd.service 已存在，跳过"</span>
+<span class="w">  </span><span class="k">fi</span>
+
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="o">[</span><span class="w"> </span>!<span class="w"> </span>-f<span class="w"> </span>/etc/systemd/system/docker.service<span class="w"> </span><span class="o">]</span><span class="p">;</span><span class="w"> </span><span class="k">then</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="o">[</span><span class="w"> </span><span class="s2">"</span><span class="nv">$DRY</span><span class="s2">"</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">0</span><span class="w"> </span><span class="o">]</span><span class="p">;</span><span class="w"> </span><span class="k">then</span>
+<span class="w">      </span>cat<span class="w"> </span>&gt;/etc/systemd/system/docker.service<span class="w"> </span><span class="s">&lt;&lt;'EOF'</span>
+<span class="s">[Unit]</span>
+<span class="s">Description=Docker Application Container Engine</span>
+<span class="s">Documentation=https://docs.docker.com</span>
+<span class="s">After=network-online.target containerd.service</span>
+<span class="s">Wants=network-online.target</span>
+<span class="s">Requires=containerd.service</span>
+
+<span class="s">[Service]</span>
+<span class="s">Type=notify</span>
+<span class="s">ExecStart=/usr/local/bin/dockerd -H fd:// --containerd=/run/containerd/containerd.sock</span>
+<span class="s">ExecReload=/bin/kill -s HUP $MAINPID</span>
+<span class="s">TimeoutStartSec=0</span>
+<span class="s">Restart=always</span>
+<span class="s">RestartSec=2</span>
+<span class="s">StartLimitBurst=3</span>
+<span class="s">LimitNOFILE=1048576</span>
+<span class="s">LimitNPROC=infinity</span>
+<span class="s">LimitCORE=infinity</span>
+<span class="s">TasksMax=infinity</span>
+<span class="s">Delegate=yes</span>
+<span class="s">KillMode=process</span>
+<span class="s">OOMScoreAdjust=-500</span>
+
+<span class="s">[Install]</span>
+<span class="s">WantedBy=multi-user.target</span>
+<span class="s">EOF</span>
+<span class="w">    </span><span class="k">else</span>
+<span class="w">      </span>run_sh<span class="w"> </span><span class="s2">"写 /etc/systemd/system/docker.service"</span>
+<span class="w">    </span><span class="k">fi</span>
+<span class="w">  </span><span class="k">else</span>
+<span class="w">    </span>log<span class="w"> </span><span class="s2">"docker.service 已存在，跳过"</span>
+<span class="w">  </span><span class="k">fi</span>
+<span class="w">  </span>svc<span class="w"> </span>daemon-reload
+<span class="o">}</span>
+
+<span class="c1"># ------------------------- 模式二：二进制静态包 -------------------------------</span>
+install_binary<span class="o">()</span><span class="w"> </span><span class="o">{</span>
+<span class="w">  </span>step<span class="w"> </span><span class="s2">"二进制静态包安装（docker-</span><span class="si">${</span><span class="nv">VER</span><span class="si">}</span><span class="s2">）"</span>
+<span class="w">  </span><span class="nb">local</span><span class="w"> </span><span class="nv">tgz</span><span class="o">=</span><span class="s2">"docker-</span><span class="si">${</span><span class="nv">VER</span><span class="si">}</span><span class="s2">.tgz"</span><span class="w"> </span>tmp
+<span class="w">  </span><span class="nv">tmp</span><span class="o">=</span><span class="s2">"</span><span class="k">$(</span>mktemp<span class="w"> </span>-d<span class="w"> </span>/tmp/docker-install.XXXXXX<span class="k">)</span><span class="s2">"</span>
+
+<span class="w">  </span><span class="nb">local</span><span class="w"> </span><span class="nv">got</span><span class="o">=</span><span class="s2">""</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="o">[</span><span class="w"> </span>-n<span class="w"> </span><span class="s2">"</span><span class="nv">$PKG_DIR</span><span class="s2">"</span><span class="w"> </span><span class="o">]</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="o">[</span><span class="w"> </span>-f<span class="w"> </span><span class="s2">"</span><span class="nv">$PKG_DIR</span><span class="s2">/</span><span class="nv">$tgz</span><span class="s2">"</span><span class="w"> </span><span class="o">]</span><span class="p">;</span><span class="w"> </span><span class="k">then</span>
+<span class="w">    </span><span class="nv">got</span><span class="o">=</span><span class="s2">"</span><span class="nv">$PKG_DIR</span><span class="s2">/</span><span class="nv">$tgz</span><span class="s2">"</span><span class="p">;</span><span class="w"> </span>log<span class="w"> </span><span class="s2">"使用本地包：</span><span class="nv">$got</span><span class="s2">"</span>
+<span class="w">  </span><span class="k">else</span>
+<span class="w">    </span><span class="nb">local</span><span class="w"> </span><span class="nv">url</span><span class="o">=</span><span class="s2">"</span><span class="si">${</span><span class="nv">STATIC_BASE</span><span class="si">}</span><span class="s2">/</span><span class="si">${</span><span class="nv">ARCH_STATIC</span><span class="si">}</span><span class="s2">/</span><span class="si">${</span><span class="nv">tgz</span><span class="si">}</span><span class="s2">"</span>
+<span class="w">    </span>log<span class="w"> </span><span class="s2">"下载 </span><span class="nv">$url</span><span class="s2">"</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span>!<span class="w"> </span>run<span class="w"> </span>curl<span class="w"> </span>-fL<span class="w"> </span>--retry<span class="w"> </span><span class="m">5</span><span class="w"> </span>--retry-all-errors<span class="w"> </span>--connect-timeout<span class="w"> </span><span class="m">10</span><span class="w"> </span>-o<span class="w"> </span><span class="s2">"</span><span class="nv">$tmp</span><span class="s2">/</span><span class="nv">$tgz</span><span class="s2">"</span><span class="w"> </span><span class="s2">"</span><span class="nv">$url</span><span class="s2">"</span><span class="w"> </span><span class="m">2</span>&gt;/dev/null<span class="p">;</span><span class="w"> </span><span class="k">then</span>
+<span class="w">      </span>warn<span class="w"> </span><span class="s2">"官方源失败，改用阿里云静态镜像（该镜像版本滞后，可能没有 </span><span class="si">${</span><span class="nv">VER</span><span class="si">}</span><span class="s2">）"</span>
+<span class="w">      </span>run<span class="w"> </span>curl<span class="w"> </span>-fL<span class="w"> </span>--retry<span class="w"> </span><span class="m">3</span><span class="w"> </span>--retry-all-errors<span class="w"> </span>--connect-timeout<span class="w"> </span><span class="m">10</span><span class="w"> </span>-o<span class="w"> </span><span class="s2">"</span><span class="nv">$tmp</span><span class="s2">/</span><span class="nv">$tgz</span><span class="s2">"</span><span class="w"> </span><span class="s2">"</span><span class="si">${</span><span class="nv">STATIC_FALLBACK</span><span class="si">}</span><span class="s2">/</span><span class="si">${</span><span class="nv">ARCH_STATIC</span><span class="si">}</span><span class="s2">/</span><span class="si">${</span><span class="nv">tgz</span><span class="si">}</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">        </span><span class="o">||</span><span class="w"> </span>die<span class="w"> </span><span class="s2">"静态包下载失败：</span><span class="nv">$tgz</span><span class="s2"> 在两个源都取不到。阿里云镜像只到 29.7.x，可换 --version 29.7.2，或在能联网的机器上下好再用 --pkg-dir 离线安装"</span>
+<span class="w">    </span><span class="k">fi</span>
+<span class="w">    </span><span class="nv">got</span><span class="o">=</span><span class="s2">"</span><span class="nv">$tmp</span><span class="s2">/</span><span class="nv">$tgz</span><span class="s2">"</span>
+<span class="w">  </span><span class="k">fi</span>
+
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="o">[</span><span class="w"> </span>-f<span class="w"> </span><span class="s2">"</span><span class="si">${</span><span class="nv">got</span><span class="si">}</span><span class="s2">.sha256"</span><span class="w"> </span><span class="o">]</span><span class="p">;</span><span class="w"> </span><span class="k">then</span>
+<span class="w">    </span><span class="o">(</span><span class="w"> </span><span class="nb">cd</span><span class="w"> </span><span class="s2">"</span><span class="k">$(</span>dirname<span class="w"> </span><span class="s2">"</span><span class="nv">$got</span><span class="s2">"</span><span class="k">)</span><span class="s2">"</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>sha256sum<span class="w"> </span>-c<span class="w"> </span><span class="s2">"</span><span class="k">$(</span>basename<span class="w"> </span><span class="s2">"</span><span class="nv">$got</span><span class="s2">"</span><span class="k">)</span><span class="s2">.sha256"</span><span class="w"> </span><span class="o">)</span><span class="w"> </span><span class="o">||</span><span class="w"> </span>die<span class="w"> </span><span class="s2">"sha256 校验失败"</span>
+<span class="w">    </span>log<span class="w"> </span><span class="s2">"sha256 校验通过"</span>
+<span class="w">  </span><span class="k">fi</span>
+
+<span class="w">  </span>run<span class="w"> </span>tar<span class="w"> </span>-C<span class="w"> </span><span class="s2">"</span><span class="nv">$tmp</span><span class="s2">"</span><span class="w"> </span>-xzf<span class="w"> </span><span class="s2">"</span><span class="nv">$got</span><span class="s2">"</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="o">[</span><span class="w"> </span><span class="s2">"</span><span class="nv">$DRY</span><span class="s2">"</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">0</span><span class="w"> </span><span class="o">]</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="o">[</span><span class="w"> </span>!<span class="w"> </span>-d<span class="w"> </span><span class="s2">"</span><span class="nv">$tmp</span><span class="s2">/docker"</span><span class="w"> </span><span class="o">]</span><span class="p">;</span><span class="w"> </span><span class="k">then</span><span class="w"> </span>die<span class="w"> </span><span class="s2">"包里没有 docker/ 目录，包损坏？"</span><span class="p">;</span><span class="w"> </span><span class="k">fi</span>
+<span class="w">  </span>run<span class="w"> </span>install<span class="w"> </span>-m<span class="w"> </span><span class="m">0755</span><span class="w"> </span><span class="s2">"</span><span class="nv">$tmp</span><span class="s2">"</span>/docker/*<span class="w"> </span>/usr/local/bin/
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="nb">command</span><span class="w"> </span>-v<span class="w"> </span>groupadd<span class="w"> </span>&gt;/dev/null<span class="w"> </span><span class="m">2</span>&gt;<span class="p">&amp;</span><span class="m">1</span><span class="p">;</span><span class="w"> </span><span class="k">then</span>
+<span class="w">    </span>run_sh<span class="w"> </span><span class="s2">"getent group docker &gt;/dev/null 2&gt;&amp;1 || groupadd docker"</span>
+<span class="w">  </span><span class="k">else</span>
+<span class="w">    </span>warn<span class="w"> </span><span class="s2">"系统里没有 groupadd，跳过 docker 组创建（不影响 root 使用）"</span>
+<span class="w">  </span><span class="k">fi</span>
+
+<span class="w">  </span>write_units
+<span class="w">  </span>write_daemon_json
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="o">[</span><span class="w"> </span><span class="s2">"</span><span class="nv">$WITH_COMPOSE</span><span class="s2">"</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">1</span><span class="w"> </span><span class="o">]</span><span class="p">;</span><span class="w"> </span><span class="k">then</span>
+<span class="w">    </span>step<span class="w"> </span><span class="s2">"安装 compose 插件"</span>
+<span class="w">    </span>run<span class="w"> </span>mkdir<span class="w"> </span>-p<span class="w"> </span>/usr/local/lib/docker/cli-plugins
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="o">[</span><span class="w"> </span><span class="s2">"</span><span class="nv">$DRY</span><span class="s2">"</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">0</span><span class="w"> </span><span class="o">]</span><span class="p">;</span><span class="w"> </span><span class="k">then</span>
+<span class="w">      </span>curl<span class="w"> </span>-fL<span class="w"> </span>--retry<span class="w"> </span><span class="m">3</span><span class="w"> </span>-o<span class="w"> </span>/usr/local/lib/docker/cli-plugins/docker-compose<span class="w"> </span><span class="se">\</span>
+<span class="w">        </span><span class="s2">"https://github.com/docker/compose/releases/latest/download/docker-compose-linux-</span><span class="si">${</span><span class="nv">ARCH_STATIC</span><span class="si">}</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">        </span><span class="o">||</span><span class="w"> </span>warn<span class="w"> </span><span class="s2">"compose 下载失败，可稍后手动放进 /usr/local/lib/docker/cli-plugins/"</span>
+<span class="w">      </span>chmod<span class="w"> </span>+x<span class="w"> </span>/usr/local/lib/docker/cli-plugins/docker-compose<span class="w"> </span><span class="m">2</span>&gt;/dev/null<span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="nb">true</span>
+<span class="w">    </span><span class="k">else</span>
+<span class="w">      </span>run_sh<span class="w"> </span><span class="s2">"下载 docker-compose 到 /usr/local/lib/docker/cli-plugins 并 chmod +x"</span>
+<span class="w">    </span><span class="k">fi</span>
+<span class="w">  </span><span class="k">fi</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="o">[</span><span class="w"> </span><span class="s2">"</span><span class="nv">$DO_START</span><span class="s2">"</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">1</span><span class="w"> </span><span class="o">]</span><span class="p">;</span><span class="w"> </span><span class="k">then</span>
+<span class="w">    </span>svc<span class="w"> </span><span class="nb">enable</span><span class="w"> </span>--now<span class="w"> </span>containerd
+<span class="w">    </span>svc<span class="w"> </span><span class="nb">enable</span><span class="w"> </span>--now<span class="w"> </span>docker
+<span class="w">  </span><span class="k">fi</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="o">[</span><span class="w"> </span><span class="s2">"</span><span class="nv">$DRY</span><span class="s2">"</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">0</span><span class="w"> </span><span class="o">]</span><span class="p">;</span><span class="w"> </span><span class="k">then</span><span class="w"> </span>rm<span class="w"> </span>-rf<span class="w"> </span><span class="s2">"</span><span class="nv">$tmp</span><span class="s2">"</span><span class="p">;</span><span class="w"> </span><span class="k">fi</span>
+<span class="o">}</span>
+
+<span class="c1"># ------------------------------ 模式三：离线 ---------------------------------</span>
+install_offline<span class="o">()</span><span class="w"> </span><span class="o">{</span>
+<span class="w">  </span>step<span class="w"> </span><span class="s2">"离线安装（</span><span class="nv">$PKG_DIR</span><span class="s2">）"</span>
+<span class="w">  </span><span class="o">[</span><span class="w"> </span>-d<span class="w"> </span><span class="s2">"</span><span class="nv">$PKG_DIR</span><span class="s2">"</span><span class="w"> </span><span class="o">]</span><span class="w"> </span><span class="o">||</span><span class="w"> </span>die<span class="w"> </span><span class="s2">"目录不存在：</span><span class="nv">$PKG_DIR</span><span class="s2">"</span>
+<span class="w">  </span><span class="nb">local</span><span class="w"> </span>tgz
+<span class="w">  </span><span class="nv">tgz</span><span class="o">=</span><span class="s2">"</span><span class="k">$(</span>ls<span class="w"> </span>-1<span class="w"> </span><span class="s2">"</span><span class="nv">$PKG_DIR</span><span class="s2">"</span>/docker-*.tgz<span class="w"> </span><span class="m">2</span>&gt;/dev/null<span class="w"> </span><span class="p">|</span><span class="w"> </span>sort<span class="w"> </span>-V<span class="w"> </span><span class="p">|</span><span class="w"> </span>tail<span class="w"> </span>-1<span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="nb">true</span><span class="k">)</span><span class="s2">"</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="o">[</span><span class="w"> </span>-n<span class="w"> </span><span class="s2">"</span><span class="nv">$tgz</span><span class="s2">"</span><span class="w"> </span><span class="o">]</span><span class="p">;</span><span class="w"> </span><span class="k">then</span>
+<span class="w">    </span>log<span class="w"> </span><span class="s2">"发现静态包 </span><span class="k">$(</span>basename<span class="w"> </span><span class="s2">"</span><span class="nv">$tgz</span><span class="s2">"</span><span class="k">)</span><span class="s2">，走二进制安装"</span>
+<span class="w">    </span><span class="nv">VER</span><span class="o">=</span><span class="s2">"</span><span class="k">$(</span>basename<span class="w"> </span><span class="s2">"</span><span class="nv">$tgz</span><span class="s2">"</span><span class="w"> </span>.tgz<span class="w"> </span><span class="p">|</span><span class="w"> </span>sed<span class="w"> </span><span class="s1">'s/^docker-//'</span><span class="k">)</span><span class="s2">"</span>
+<span class="w">    </span>install_binary
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="m">0</span>
+<span class="w">  </span><span class="k">fi</span>
+
+<span class="w">  </span><span class="nb">shopt</span><span class="w"> </span>-s<span class="w"> </span>nullglob
+<span class="w">  </span><span class="nb">local</span><span class="w"> </span><span class="nv">rpms</span><span class="o">=(</span><span class="s2">"</span><span class="nv">$PKG_DIR</span><span class="s2">"</span>/*.rpm<span class="o">)</span>
+<span class="w">  </span><span class="nb">shopt</span><span class="w"> </span>-u<span class="w"> </span>nullglob
+<span class="w">  </span><span class="o">[</span><span class="w"> </span><span class="s2">"</span><span class="si">${#</span><span class="nv">rpms</span><span class="p">[@]</span><span class="si">}</span><span class="s2">"</span><span class="w"> </span>-gt<span class="w"> </span><span class="m">0</span><span class="w"> </span><span class="o">]</span><span class="w"> </span><span class="o">||</span><span class="w"> </span>die<span class="w"> </span><span class="s2">"</span><span class="nv">$PKG_DIR</span><span class="s2"> 里既没有 docker-*.tgz，也没有 *.rpm"</span>
+
+<span class="w">  </span>log<span class="w"> </span><span class="s2">"发现 </span><span class="si">${#</span><span class="nv">rpms</span><span class="p">[@]</span><span class="si">}</span><span class="s2"> 个 rpm，直接用本地文件安装（禁用所有远端源）"</span>
+<span class="w">  </span>run<span class="w"> </span><span class="s2">"</span><span class="nv">$PKG_MGR</span><span class="s2">"</span><span class="w"> </span>-y<span class="w"> </span>--disablerepo<span class="o">=</span><span class="s1">'*'</span><span class="w"> </span>--nogpgcheck<span class="w"> </span>install<span class="w"> </span><span class="s2">"</span><span class="si">${</span><span class="nv">rpms</span><span class="p">[@]</span><span class="si">}</span><span class="s2">"</span>
+<span class="w">  </span>write_daemon_json
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="o">[</span><span class="w"> </span><span class="s2">"</span><span class="nv">$DO_START</span><span class="s2">"</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">1</span><span class="w"> </span><span class="o">]</span><span class="p">;</span><span class="w"> </span><span class="k">then</span><span class="w"> </span>svc<span class="w"> </span><span class="nb">enable</span><span class="w"> </span>--now<span class="w"> </span>docker<span class="p">;</span><span class="w"> </span><span class="k">fi</span>
+<span class="o">}</span>
+
+<span class="c1"># -------------------------------- 验证 --------------------------------------</span>
+verify<span class="o">()</span><span class="w"> </span><span class="o">{</span>
+<span class="w">  </span>step<span class="w"> </span><span class="s2">"验证"</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="o">[</span><span class="w"> </span><span class="s2">"</span><span class="nv">$DRY</span><span class="s2">"</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">1</span><span class="w"> </span><span class="o">]</span><span class="p">;</span><span class="w"> </span><span class="k">then</span>
+<span class="w">    </span><span class="nb">printf</span><span class="w"> </span><span class="s1">'  %s[dry-run]%s docker version / docker info / 容器自检\n'</span><span class="w"> </span><span class="s2">"</span><span class="nv">$C_Y</span><span class="s2">"</span><span class="w"> </span><span class="s2">"</span><span class="nv">$C_0</span><span class="s2">"</span><span class="p">;</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="m">0</span>
+<span class="w">  </span><span class="k">fi</span>
+<span class="w">  </span>sleep<span class="w"> </span><span class="m">2</span>
+<span class="w">  </span>docker<span class="w"> </span>version<span class="w"> </span>--format<span class="w"> </span><span class="s1">'  客户端 {{.Client.Version}}  服务端 {{.Server.Version}}'</span><span class="w"> </span><span class="o">||</span><span class="w"> </span>die<span class="w"> </span><span class="s2">"docker 命令不可用"</span>
+<span class="w">  </span>docker<span class="w"> </span>info<span class="w"> </span><span class="m">2</span>&gt;/dev/null<span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span>-E<span class="w"> </span><span class="s1">'Storage Driver|Cgroup Driver|Docker Root Dir|Registry Mirrors'</span><span class="w"> </span>-A1<span class="w"> </span><span class="p">|</span><span class="w"> </span>sed<span class="w"> </span><span class="s1">'s/^/  /'</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="nb">true</span>
+<span class="w">  </span><span class="nb">local</span><span class="w"> </span><span class="nv">net_ok</span><span class="o">=</span><span class="m">1</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="o">[</span><span class="w"> </span><span class="s2">"</span><span class="nv">$MODE</span><span class="s2">"</span><span class="w"> </span><span class="o">=</span><span class="w"> </span>offline<span class="w"> </span><span class="o">]</span><span class="p">;</span><span class="w"> </span><span class="k">then</span>
+<span class="w">    </span><span class="nv">net_ok</span><span class="o">=</span><span class="m">0</span>
+<span class="w">    </span>warn<span class="w"> </span><span class="s2">"离线模式：跳过 hello-world 拉取（镜像不在本地，属正常）"</span>
+<span class="w">  </span><span class="k">fi</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="o">[</span><span class="w"> </span><span class="s2">"</span><span class="nv">$net_ok</span><span class="s2">"</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">1</span><span class="w"> </span><span class="o">]</span><span class="p">;</span><span class="w"> </span><span class="k">then</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span>docker<span class="w"> </span>run<span class="w"> </span>--rm<span class="w"> </span>hello-world<span class="w"> </span>&gt;/dev/null<span class="w"> </span><span class="m">2</span>&gt;<span class="p">&amp;</span><span class="m">1</span><span class="p">;</span><span class="w"> </span><span class="k">then</span><span class="w"> </span>log<span class="w"> </span><span class="s2">"hello-world 运行正常"</span>
+<span class="w">    </span><span class="k">else</span><span class="w"> </span>warn<span class="w"> </span><span class="s2">"hello-world 未通过（镜像源不通时属正常，docker 本身可能没问题）"</span><span class="p">;</span><span class="w"> </span><span class="k">fi</span>
+<span class="w">  </span><span class="k">fi</span>
+<span class="w">  </span>log<span class="w"> </span><span class="s2">"完成。常用：systemctl status docker / journalctl -u docker -n 50"</span>
+<span class="o">}</span>
+
+<span class="c1"># ------------------------------- 卸载 ---------------------------------------</span>
+do_uninstall<span class="o">()</span><span class="w"> </span><span class="o">{</span>
+<span class="w">  </span>step<span class="w"> </span><span class="s2">"卸载"</span>
+<span class="w">  </span><span class="nb">local</span><span class="w"> </span>kind<span class="p">;</span><span class="w"> </span><span class="nv">kind</span><span class="o">=</span><span class="s2">"</span><span class="k">$(</span>installed_kind<span class="k">)</span><span class="s2">"</span>
+<span class="w">  </span>log<span class="w"> </span><span class="s2">"检测到安装方式：</span><span class="nv">$kind</span><span class="s2">"</span>
+<span class="w">  </span>svc<span class="w"> </span>disable<span class="w"> </span>--now<span class="w"> </span>docker<span class="w"> </span><span class="m">2</span>&gt;/dev/null<span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="nb">true</span>
+<span class="w">  </span><span class="k">case</span><span class="w"> </span><span class="s2">"</span><span class="nv">$kind</span><span class="s2">"</span><span class="w"> </span><span class="k">in</span>
+<span class="w">    </span>rpm<span class="o">)</span>
+<span class="w">      </span>run<span class="w"> </span><span class="s2">"</span><span class="nv">$PKG_MGR</span><span class="s2">"</span><span class="w"> </span>-y<span class="w"> </span>remove<span class="w"> </span>docker-ce<span class="w"> </span>docker-ce-cli<span class="w"> </span>containerd.io<span class="w"> </span>docker-buildx-plugin<span class="w"> </span>docker-compose-plugin<span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="nb">true</span><span class="w"> </span><span class="p">;;</span>
+<span class="w">    </span>binary<span class="o">)</span>
+<span class="w">      </span>svc<span class="w"> </span>disable<span class="w"> </span>--now<span class="w"> </span>containerd<span class="w"> </span><span class="m">2</span>&gt;/dev/null<span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="nb">true</span>
+<span class="w">      </span>run<span class="w"> </span>rm<span class="w"> </span>-f<span class="w"> </span>/etc/systemd/system/docker.service<span class="w"> </span>/etc/systemd/system/containerd.service
+<span class="w">      </span>svc<span class="w"> </span>daemon-reload<span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="nb">true</span>
+<span class="w">      </span>run<span class="w"> </span>rm<span class="w"> </span>-f<span class="w"> </span>/usr/local/bin/dockerd<span class="w"> </span>/usr/local/bin/docker<span class="w"> </span>/usr/local/bin/containerd<span class="w"> </span><span class="se">\</span>
+<span class="w">                </span>/usr/local/bin/containerd-shim-runc-v2<span class="w"> </span>/usr/local/bin/ctr<span class="w"> </span>/usr/local/bin/runc<span class="w"> </span><span class="se">\</span>
+<span class="w">                </span>/usr/local/bin/docker-proxy<span class="w"> </span>/usr/local/bin/docker-init<span class="w"> </span><span class="p">;;</span>
+<span class="w">    </span>*<span class="o">)</span><span class="w"> </span>warn<span class="w"> </span><span class="s2">"没检测到 docker"</span><span class="w"> </span><span class="p">;;</span>
+<span class="w">  </span><span class="k">esac</span>
+<span class="w">  </span>run<span class="w"> </span>rm<span class="w"> </span>-rf<span class="w"> </span>/etc/docker
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="o">[</span><span class="w"> </span><span class="s2">"</span><span class="nv">$PURGE</span><span class="s2">"</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">1</span><span class="w"> </span><span class="o">]</span><span class="p">;</span><span class="w"> </span><span class="k">then</span>
+<span class="w">    </span>warn<span class="w"> </span><span class="s2">"删除数据目录 </span><span class="nv">$DATA_ROOT</span><span class="s2"> 与 /var/lib/containerd（不可恢复）"</span>
+<span class="w">    </span>run<span class="w"> </span>rm<span class="w"> </span>-rf<span class="w"> </span><span class="s2">"</span><span class="nv">$DATA_ROOT</span><span class="s2">"</span><span class="w"> </span>/var/lib/containerd
+<span class="w">  </span><span class="k">else</span>
+<span class="w">    </span>log<span class="w"> </span><span class="s2">"保留数据目录 </span><span class="nv">$DATA_ROOT</span><span class="s2">（要一起删加 --purge）"</span>
+<span class="w">  </span><span class="k">fi</span>
+<span class="w">  </span>log<span class="w"> </span><span class="s2">"卸载完成"</span>
+<span class="o">}</span>
+
+<span class="c1"># -------------------------------- 主流程 ------------------------------------</span>
+main<span class="o">()</span><span class="w"> </span><span class="o">{</span>
+<span class="w">  </span>need_root
+<span class="w">  </span>detect_env
+<span class="w">  </span><span class="o">[</span><span class="w"> </span><span class="s2">"</span><span class="nv">$DO_UNINSTALL</span><span class="s2">"</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">1</span><span class="w"> </span><span class="o">]</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="o">{</span><span class="w"> </span>do_uninstall<span class="p">;</span><span class="w"> </span><span class="k">return</span><span class="p">;</span><span class="w"> </span><span class="o">}</span>
+
+<span class="w">  </span><span class="nb">local</span><span class="w"> </span>kind<span class="p">;</span><span class="w"> </span><span class="nv">kind</span><span class="o">=</span><span class="s2">"</span><span class="k">$(</span>installed_kind<span class="k">)</span><span class="s2">"</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="o">[</span><span class="w"> </span><span class="s2">"</span><span class="nv">$kind</span><span class="s2">"</span><span class="w"> </span>!<span class="o">=</span><span class="w"> </span>none<span class="w"> </span><span class="o">]</span><span class="p">;</span><span class="w"> </span><span class="k">then</span>
+<span class="w">    </span>warn<span class="w"> </span><span class="s2">"本机已安装 docker（方式：</span><span class="nv">$kind</span><span class="s2">，版本：</span><span class="k">$(</span>dockerd<span class="w"> </span>--version<span class="w"> </span><span class="m">2</span>&gt;/dev/null<span class="w"> </span><span class="p">|</span><span class="w"> </span>awk<span class="w"> </span><span class="s1">'{print $3}'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>tr<span class="w"> </span>-d<span class="w"> </span><span class="s1">','</span><span class="k">)</span><span class="s2">）"</span>
+<span class="w">    </span>warn<span class="w"> </span><span class="s2">"继续会覆盖安装。按 Ctrl+C 取消，或 5 秒后继续……"</span>
+<span class="w">    </span><span class="o">[</span><span class="w"> </span><span class="s2">"</span><span class="nv">$DRY</span><span class="s2">"</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">0</span><span class="w"> </span><span class="o">]</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>sleep<span class="w"> </span><span class="m">5</span>
+<span class="w">  </span><span class="k">fi</span>
+
+<span class="w">  </span><span class="k">case</span><span class="w"> </span><span class="s2">"</span><span class="nv">$MODE</span><span class="s2">"</span><span class="w"> </span><span class="k">in</span>
+<span class="w">    </span>repo<span class="o">)</span><span class="w">    </span>install_repo<span class="w"> </span><span class="p">;;</span>
+<span class="w">    </span>binary<span class="o">)</span><span class="w">  </span>install_binary<span class="w"> </span><span class="p">;;</span>
+<span class="w">    </span>offline<span class="o">)</span><span class="w"> </span>install_offline<span class="w"> </span><span class="p">;;</span>
+<span class="w">  </span><span class="k">esac</span>
+
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="o">[</span><span class="w"> </span><span class="s2">"</span><span class="nv">$SKIP_VERIFY</span><span class="s2">"</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">1</span><span class="w"> </span><span class="o">]</span><span class="p">;</span><span class="w"> </span><span class="k">then</span>
+<span class="w">    </span>log<span class="w"> </span><span class="s2">"已跳过验证（--skip-verify）"</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="m">0</span>
+<span class="w">  </span><span class="k">fi</span>
+<span class="w">  </span>verify
+<span class="o">}</span>
+
+main<span class="w"> </span><span class="s2">"</span><span class="nv">$@</span><span class="s2">"</span>
+</code></pre></div>
+
+<h2 id="_8">八、脚本位置<a class="headerlink" href="#_8" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
 <tr>
@@ -5154,9 +5678,13 @@ tar<span class="w"> </span>xzf<span class="w"> </span>docker-offline-29.10.1.tar
 </tr>
 </tbody>
 </table>
-<p>用法速查：</p>
-<div class="codehilite" data-lang="bash"><pre><span></span><code>chmod<span class="w"> </span>+x<span class="w"> </span>install-docker.sh
-./install-docker.sh<span class="w"> </span>--help
+<div class="codehilite" data-lang="bash"><pre><span></span><code><span class="c1">#</span>
+<span class="c1"># 从仓库正本复制一份到当前目录并赋予执行权限</span>
+cp<span class="w"> </span>/srv/mkdocs/repo/deploy/install-docker.sh<span class="w"> </span>.
+chmod<span class="w"> </span>+x<span class="w"> </span>install-docker.sh
+
+<span class="c1"># 校验语法（不改任何系统状态）</span>
+bash<span class="w"> </span>-n<span class="w"> </span>install-docker.sh<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">echo</span><span class="w"> </span>SYNTAX_OK
 </code></pre></div>
 
 
