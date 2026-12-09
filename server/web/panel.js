@@ -1532,6 +1532,11 @@ async function vCollect(){
  <div class="card extc">
   <div class="spread"><b>⚡ 一键抓当前所有标签</b>
    <span class="muted">装个浏览器扩展：工具栏点一下，把窗口里所有语雀/公众号标签全抓进来</span></div>
+  <div class="row" style="gap:8px;margin:9px 0 2px">
+   <a class="btn pri" href="https://github.com/rainayom/RainAYOM.github.io/raw/main/server/web/ext/link-collector.zip" target="_blank" rel="noopener">⬇ 去 GitHub 下载扩展</a>
+   <a class="btn" href="https://github.com/rainayom/RainAYOM.github.io/tree/main/server/web/ext/link-collector" target="_blank" rel="noopener">在 GitHub 看源码</a>
+   <span class="muted">解压 → 浏览器「加载已解压的扩展程序」选中 <code style="white-space:nowrap">link-collector</code> 文件夹</span>
+  </div>
   <div class="cdl"><span class="os">Windows</span><code>${esc(C_PS)}</code><button class="btn mini" data-cp="${esc(C_PS)}">复制</button></div>
   <div class="cdl"><span class="os">mac/Linux</span><code>${esc(C_SH)}</code><button class="btn mini" data-cp="${esc(C_SH)}">复制</button></div>
   <div class="muted" style="margin-top:6px">命令会从 GitHub 拉扩展并写好本面板地址与账号；装完在 <code>chrome://extensions</code> 打开「开发者模式」→「加载解压缩的扩展」，选中脚本提示的目录即可。之后工具栏 🗃 图标里点「加入并下载」。</div>
