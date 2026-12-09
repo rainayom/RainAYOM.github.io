@@ -299,6 +299,7 @@ body[data-theme=light] .gbtn.on{color:#2b5fd0}
  .grpnav-h{flex:0 0 auto}
  .grpnav-f{display:none}
  .grp.m-float .grpbody{margin-left:0}
+ .grpbody{align-self:stretch;width:auto;max-width:100%;min-width:0}
  .grpshow{top:auto;bottom:16px}
 }
 @media (max-width:900px){.grp.m-float .grpnav{position:static!important;box-shadow:none}}
@@ -353,3 +354,9 @@ table.cltab2 td:nth-child(4){white-space:nowrap}
 body[data-theme=light] .cdl code{background:#f4f6fa}
 .cdl .btn{flex:0 0 auto}
 @media (max-width:620px){.cdl{flex-wrap:wrap}.cdl .os{flex:0 0 auto}}
+/* 长命令不能把整页撑宽：容器允许收缩，代码块自己横向滚 */
+.grpbody{min-width:0}
+.grp,.extc,.extc .spread,.cdl,.cdl code{min-width:0}
+.extc .spread{flex-wrap:wrap}
+.cdl code{max-width:100%;white-space:pre-wrap;word-break:break-all;overflow:hidden}
+.clwrap{max-width:100%}
