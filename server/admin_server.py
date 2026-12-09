@@ -48,7 +48,28 @@ GIT_ENV = {**os.environ,
 LOCK = threading.Lock()
 FM = re.compile(r"\A---\s*\n(.*?)\n---\s*\n", re.S)
 USERS_FILE = BACKUP / "users.json"
+EXT_TOKEN_FILE = BACKUP / "ext_token"   # 浏览器扩展用的访问令牌（明文，面板可查看/重置）
 _token_lock = threading.Lock()
+
+
+def ext_token(create: bool = False) -> str:
+    """扩展令牌：首次调用时生成，存在 backup/admin/ext_token。"""
+    try:
+        t = EXT_TOKEN_FILE.read_text(encoding="utf-8").strip()
+        if t:
+            return t
+    except OSError:
+        pass
+    if not create:
+        return ""
+    t = secrets.token_hex(16)
+    try:
+        EXT_TOKEN_FILE.parent.mkdir(parents=True, exist_ok=True)
+        EXT_TOKEN_FILE.write_text(t, encoding="utf-8")
+        os.chmod(EXT_TOKEN_FILE, 0o644)
+    except OSError:
+        return ""
+    return t
 
 
 # ---------------------------------------------------------------- 账号
@@ -1747,6 +1768,10 @@ def _link_kind(url: str) -> str:
         return "语雀"
     if "mp.weixin.qq.com" in u:
         return "公众号"
+    if re.search(r"\.md($|[?#])", u):
+        return "md"
+    if re.match(r"^https?://", u):
+        return "网页"
     return ""
 
 
@@ -1861,7 +1886,7 @@ def links_download(url: str, dest: str = "") -> dict:
         return yuque_run(u, dest or "语雀下载")
     if kind == "公众号":
         return wechat_run(u, dest or "微信文章")
-    raise ValueError("只支持 yuque.com 或 mp.weixin.qq.com 链接")
+    raise ValueError("只有语雀 / 公众号链接能直接抓取；md、网页类链接先在清单里记录，需要正文时手动存成 Markdown 上传")
 
 
 # ---------------------------------------------------------------- 备份到 GitHub
@@ -2029,6 +2054,14 @@ class Handler(BaseHTTPRequestHandler):
 
     # --- 鉴权（多用户 + 角色）
     def _auth(self):
+        tk = (self.headers.get("X-KB-Token") or "").strip()
+        if tk:
+            cur = ext_token()
+            if cur and secrets.compare_digest(tk, cur):
+                self.me = {"user": "浏览器扩展", "role": "admin", "via": "token"}
+                return True
+            self.me = None
+            return False
         got = self.headers.get("Authorization", "")
         if not got.startswith("Basic "):
             return False
@@ -2060,7 +2093,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Cache-Control", "no-store")
         # 允许浏览器扩展（chrome-extension://）直接调接口：鉴权走 Authorization 头，不用 cookie
         self.send_header("Access-Control-Allow-Origin", "*")
-        self.send_header("Access-Control-Allow-Headers", "Authorization, Content-Type")
+        self.send_header("Access-Control-Allow-Headers", "Authorization, Content-Type, X-KB-Token")
         self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
         self.send_header("Access-Control-Max-Age", "600")
         for k, v in (extra or {}).items():
@@ -2098,13 +2131,26 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(404, "not found", "text/plain; charset=utf-8")
             return self._send(200, data, MIME.get(p.suffix.lower(), "application/octet-stream"))
         if not self._auth():
-            return self._send(401, "need auth", "text/plain; charset=utf-8",
-                              {"WWW-Authenticate": 'Basic realm="kb-admin"'})
+            # /api/* 被扩展调用：不带 WWW-Authenticate，免得浏览器弹原生登录框
+            extra = {} if path.startswith("/api/") else {"WWW-Authenticate": 'Basic realm="kb-admin"'}
+            return self._send(401, "need auth", "text/plain; charset=utf-8", extra)
         try:
             if path in ("/", "/index.html"):
                 return self._send(200, render_page(), "text/html; charset=utf-8")
             if path == "/api/boot.js":
                 return self._send(200, boot_js(self.me), "application/javascript; charset=utf-8")
+            if path == "/api/ext/info":
+                api = "http://" + (self.headers.get("Host") or f"127.0.0.1:{PORT}")
+                if self.me.get("role") != "admin":
+                    # 令牌是管理员权限，只读账号只给地址
+                    return self._json({"ok": True, "api": api, "token": "", "user": self.me.get("user", "")})
+                return self._json({"ok": True, "api": api, "token": ext_token(create=True),
+                                   "user": self.me.get("user", "")})
+            if path == "/api/ext/token":
+                if self.me.get("role") != "admin":
+                    return self._json({"error": "只读账号不能重置扩展令牌"}, 403)
+                EXT_TOKEN_FILE.unlink(missing_ok=True)
+                return self._json({"ok": True, "token": ext_token(create=True)})
             if path == "/logout":
                 return self._send(401, "<meta charset=utf-8><p>已退出，关闭提示框后刷新页面重新登录。</p>",
                                   "text/html; charset=utf-8",
@@ -2184,8 +2230,8 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         if not self._auth():
-            return self._send(401, "need auth", "text/plain; charset=utf-8",
-                              {"WWW-Authenticate": 'Basic realm="kb-admin"'})
+            extra = {} if self.path.startswith("/api/") else {"WWW-Authenticate": 'Basic realm="kb-admin"'}
+            return self._send(401, "need auth", "text/plain; charset=utf-8", extra)
         u = urllib.parse.urlparse(self.path)
         try:
             if u.path == "/api/restore/upload":

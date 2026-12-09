@@ -694,8 +694,8 @@ window.addEventListener("resize",()=>{clearTimeout(RZ);RZ=setTimeout(()=>{
 
 async function vOverview(){
  if(!window.SILENT)V().innerHTML='<div class="muted">加载中…</div>';
- let d,h;
- try{[d,h]=await Promise.all([api("/api/status"),api(histUrl()).catch(()=>null)])}
+ let d,h,ex;
+ try{[d,h]=await Promise.all([api("/api/status"),api(histUrl()).catch(()=>null)]);ex=await api("/api/ext/info").catch(()=>null)}
  catch(e){V().innerHTML=`<div class="card">加载失败：${esc(e.message)}</div>`;return}
  const P=(h&&h.points)||[];
  const GAP=(h&&h.gap)||60;
@@ -737,6 +737,17 @@ async function vOverview(){
    <div class="m"><b>磁盘 ${esc(d.disk.mount||"")}</b><span>${esc(d.disk.pct||"-")}</span><em>剩 ${esc(d.disk.avail||"-")}</em><i class="bar">${bar(parseFloat(d.disk.pct)||0)}</i></div>
    <div class="m"><b>服务</b><span>${okCnt}/${d.services.length}</span><em>在线单元</em><i class="bar">${bar(okCnt/d.services.length*100)}</i></div>
   </div>
+ </div>`)}
+ ${foldS("ext","扩展连接",`<div class="card">
+  <div class="spread"><h3 style="margin:0">浏览器扩展连这里</h3>
+   <span class="muted">扩展只需要「地址 + 令牌」，不用账号密码</span></div>
+  <div class="cdl"><span class="os">面板地址</span><code id="extApi">${esc(location.origin)}</code>
+   <button class="btn mini" id="extCpApi">复制</button></div>
+  <div class="cdl"><span class="os">扩展令牌</span><code id="extTk">••••••••••••••••</code>
+   <button class="btn mini" id="extEye">👁 显示</button>
+   <button class="btn mini" id="extCp">复制</button>
+   <button class="btn mini" id="extNew" title="旧令牌立即作废">重新生成</button></div>
+  <div class="muted" style="margin-top:6px">扩展 ⚙ 设置里粘这两项就能用，不再弹浏览器登录框。令牌等同管理员权限，只在你自己机器上用；换机器或泄露了再点「重新生成」。</div>
  </div>`)}
  ${foldS("charts","趋势图",`<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(320px,1fr))">
   <div class="card">${zoomBtn}
@@ -799,6 +810,19 @@ async function vOverview(){
  if($("#cCus")&&cusS.length)drawChart($("#cCus"),cusS,{zero:true,h:150,fmt:v=>v.toFixed(0)});
  window._ovData={svc:svcS,res:resS,doc:docS,cus:cusS};
  const plb=$("#btnPLog");if(plb)plb.onclick=openPushLog;
+ /* 扩展连接：令牌默认打码，点 👁 才显示 */
+ window._EXTK=(ex&&ex.token)||"";
+ const tkEl=$("#extTk"), eyeBtn=$("#extEye");
+ const showTk=on=>{if(!tkEl)return; tkEl.textContent=on?(window._EXTK||"（还没生成，点「重新生成」）"):"••••••••••••••••"; if(eyeBtn)eyeBtn.textContent=on?"🙈 隐藏":"👁 显示"};
+ if(eyeBtn) eyeBtn.onclick=()=>{const on=tkEl.dataset.on!=="1"; tkEl.dataset.on=on?"1":"0"; showTk(on)};
+ const cpT=async(txt,msgOk)=>{try{await navigator.clipboard.writeText(txt);banner("ok",msgOk)}catch(e){toast("复制失败，请手动选中")}};
+ const cpA=$("#extCpApi"); if(cpA) cpA.onclick=()=>cpT(location.origin,"面板地址已复制");
+ const cpK=$("#extCp"); if(cpK) cpK.onclick=()=>cpT(window._EXTK||"","扩展令牌已复制，粘到扩展 ⚙ 里即可");
+ const nw=$("#extNew"); if(nw) nw.onclick=async()=>{
+  if(!confirm("重新生成后，已装好的扩展要重新填一次令牌。继续？"))return;
+  try{const r=await api("/api/ext/token",{method:"POST",body:"{}"});window._EXTK=r.token||"";if(tkEl){tkEl.dataset.on="1";showTk(true)}banner("ok","新令牌已生成，扩展里的旧令牌已失效")}
+  catch(e){banner("bad","生成失败："+e.message)}
+ };
  $("#btnPush").onclick=async()=>{
   const b=$("#btnPush"),sp=$("#pushSpin"),tip=$("#pushTip");
   if(b.disabled)return;
@@ -1523,13 +1547,13 @@ async function vCollect(){
  const show=window._CLSHOW||"pending";
  const items=(d.items||[]).filter(it=>show==="archived"?it.archived:!it.archived);
  const rows=items.map(it=>`<tr>
-   <td class="cck"><input type="checkbox" class="clck" data-u="${esc(it.url)}"${it.downloaded?" disabled title=\"已下载，无需再下\"":""}></td>
+   <td class="cck"><input type="checkbox" class="clck" data-u="${esc(it.url)}" data-k="${esc(it.kind||"")}"${it.downloaded?" disabled title=\"已下载，无需再下\"":""}></td>
    <td class="cnm" title="${esc(it.name)}">${esc(it.name||"（未下载）")}</td>
    <td>${esc(it.kind||"")}</td>
    <td class="curl"><a href="${esc(it.url)}" target="_blank" rel="noopener" title="${esc(it.url)}">${esc(it.url)}</a></td>
    <td>${it.downloaded?`<span class="tag ok">已下载</span>`:`<span class="tag">未下载</span>`}</td>
    <td class="cact">
-    ${it.downloaded?"":`<button class="btn mini" data-dl="${esc(it.url)}">下载</button>`}
+    ${it.downloaded||!/语雀|公众号/.test(it.kind||"")?"":`<button class="btn mini" data-dl="${esc(it.url)}">下载</button>`}
     ${it.archived?`<button class="btn mini" data-unarch="${esc(it.url)}">移回待处理</button>`
                 :`<button class="btn mini" data-arch="${esc(it.url)}">归档</button>`}
     <button class="btn mini danger" data-del="${esc(it.url)}">删除</button>
@@ -1664,8 +1688,13 @@ async function vCollect(){
  cks().forEach(c=>c.onchange=syncSel);
  const btnDl=$("#clDlSel");
  if(btnDl) btnDl.onclick=async()=>{
-  const us=cks().filter(c=>c.checked&&!c.disabled).map(c=>c.dataset.u);
-  if(!us.length) return toast("先勾选要下载的文档");
+  const ticked=cks().filter(c=>c.checked&&!c.disabled);
+  const us=ticked.filter(c=>/语雀|公众号/.test(c.dataset.k||"")).map(c=>c.dataset.u);
+  if(!us.length){
+   if(ticked.length) return toast("选中的都是 md / 网页条目，只做记录，不能直接抓取");
+   return toast("先勾选要下载的文档");
+  }
+  if(us.length<ticked.length) toast(`另有 ${ticked.length-us.length} 条 md/网页条目只做记录，已跳过`);
   btnDl.disabled=true; btnDl.textContent="提交中…";
   let ok=0;
   for(const u of us){ try{ await api("/api/links/download",{method:"POST",body:JSON.stringify({url:u})}); ok++; }catch(e){} }
