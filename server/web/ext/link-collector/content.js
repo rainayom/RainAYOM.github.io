@@ -28,6 +28,12 @@
       chrome.runtime.sendMessage({ type: "kb:bookmarks" }, function (r) {
         reply({ id, type: "bookmarks", ok: !!(r && r.ok), tree: (r && r.tree) || [], error: (r && r.error) || "" });
       });
+    } else if (d.type === "archiveMarks") {
+      chrome.runtime.sendMessage({ type: "kb:archiveMarks", urls: d.urls || [] }, function (r) {
+        reply({ id, type: "archiveMarks", ok: !!(r && r.ok), moved: (r && r.moved) || 0,
+                missing: (r && r.missing) || 0, folder: (r && r.folder) || "",
+                error: (r && r.error) || "" });
+      });
     } else if (d.type === "ping") {
       chrome.runtime.sendMessage({ type: "kb:getCfg" }, function (r) {
         reply({ id, type: "ping", ok: !!(r && r.ok), cfg: (r && r.cfg) || {} });

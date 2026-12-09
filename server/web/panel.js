@@ -1581,6 +1581,17 @@ function flatMarks(tree){
  walk(tree,[]);
  return out;
 }
+/* 下载完成归档后，让扩展把浏览器里对应的书签挪进「已归档文档 / 微信|语雀」 */
+async function moveMarks(urls){
+ if(!extInstalled()||!urls||!urls.length) return null;
+ try{
+  const r=await extReq({type:"archiveMarks",urls},"archiveMarks",9000);
+  if(!r||!r.ok){ if(r&&r.error) toast("书签没挪成："+r.error); return null; }
+  if(r.already) return r;
+  if(r.moved) toast(`书签已移入「${r.folder||"已归档文档"}」· ${r.moved} 条${r.missing?`（${r.missing} 条本来没收藏）`:""}`);
+  return r;
+ }catch(e){ return null; }
+}
 const mkKind=u=>/yuque\.com/i.test(u)?"语雀":/mp\.weixin\.qq\.com/i.test(u)?"公众号":/\.md($|[?#])/i.test(u)?"md":"网页";
 async function vCollect(){
  const R=()=>GRPW||$("#view");
@@ -1638,7 +1649,7 @@ async function vCollect(){
 
  ${EXT?`<div class="card clmk" id="clMk">
   <div class="spread"><h3 style="margin:0">📁 从浏览器收藏夹导入</h3>
-   <span class="muted" id="mkTip">按文件夹挑，勾一条选一条；读的是本机浏览器书签，不联网</span></div>
+   <span class="muted" id="mkTip">按文件夹挑，勾一条选一条；下载归档后，对应书签会自动挪进「已归档文档 / 微信 · 语雀」</span></div>
   <div class="row mkrow">
    <button class="btn" id="mkLoad">读取收藏夹</button>
    <select id="mkDir" class="clq"><option value="">全部书签</option></select>
@@ -1868,6 +1879,7 @@ async function vCollect(){
      clearInterval(t);
      await api("/api/links/archive",{method:"POST",body:JSON.stringify({urls:us,on:true})});
      toast(`${us.length} 条下载完成，已移入「已归档」`);
+     moveMarks(us);
      reload();
     }else if(n>90){ clearInterval(t); toast("部分仍在后台下载，稍后点「刷新」可见"); reload(); }
    }catch(e){ clearInterval(t); reload(); }
@@ -1893,7 +1905,9 @@ async function vCollect(){
      if(hit&&hit.downloaded){
       clearInterval(t);
       await api("/api/links/archive",{method:"POST",body:JSON.stringify({urls:[u],on:true})});
-      toast("下载完成，已移入「已归档」"); reload();
+      toast("下载完成，已移入「已归档」");
+      moveMarks([u]);
+      reload();
      }else if(n>45){clearInterval(t); toast("仍在后台下载，稍后刷新可见"); reload();}
     }catch(e){clearInterval(t); reload();}
    },4000);
@@ -1901,7 +1915,7 @@ async function vCollect(){
  });
  R().querySelectorAll("button[data-arch]").forEach(b=>b.onclick=async()=>{
   try{await api("/api/links/archive",{method:"POST",body:JSON.stringify({urls:[b.dataset.arch],on:true})});
-   toast("已移入已归档");reload()}catch(e){toast(e.message)}});
+   toast("已移入已归档");moveMarks([b.dataset.arch]);reload()}catch(e){toast(e.message)}});
  R().querySelectorAll("button[data-unarch]").forEach(b=>b.onclick=async()=>{
   try{await api("/api/links/archive",{method:"POST",body:JSON.stringify({urls:[b.dataset.unarch],on:false})});
    toast("已移回待处理");window._CLSHOW="pending";reload()}catch(e){toast(e.message)}});
