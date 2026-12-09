@@ -534,7 +534,7 @@ function vContent(){
   ${hidden?'<button class="grpshow" id="grpShow" title="显示左侧栏">☰</button>':""}
  </div>`;
  $("#grp").querySelectorAll(".gbtn").forEach(b=>b.onclick=()=>{
-  if(b.dataset.c===CTAB)return; CTAB=b.dataset.c; saveGrp(); vContent();});
+  if(b.dataset.c===CTAB)return; CTAB=GRPUI.tab=b.dataset.c; saveGrp(); vContent();});
  $("#grpPin").onclick=()=>{GRPUI.mode=pin?"float":"pin";saveGrp();vContent()};
  $("#grpHide").onclick=()=>{GRPUI.mode="hide";saveGrp();vContent()};
  if($("#grpShow"))$("#grpShow").onclick=()=>{GRPUI.mode="pin";saveGrp();vContent()};
@@ -1508,6 +1508,7 @@ async function refreshSide(side){
 
 /* ---------------- 采集归档：链接排队 → 下载 → 归档收藏夹 ---------------- */
 async function vCollect(){
+ const R=()=>GRPW||$("#view");
  let d={items:[],pending:0,archived:0};
  try{ d=await api("/api/links"); }catch(e){}
  const show=window._CLSHOW||"pending";
@@ -1522,7 +1523,7 @@ async function vCollect(){
     ${it.archived?`<button class="btn mini" data-unarch="${esc(it.url)}">移回待处理</button>`
                 :`<button class="btn mini" data-arch="${esc(it.url)}">归档</button>`}
     <button class="btn mini danger" data-del="${esc(it.url)}">删除</button>
-   </td></tr>`).join("")||`<tr><td colspan="5" class="muted" style="padding:14px">这边还没有内容。把浏览器里打开的语雀/公众号标签页地址粘到上面即可。</td></tr>`;
+   </td></tr>`).join("")||`<tr><td colspan="5" class="muted" style="padding:14px">${show==="archived"?"收藏夹还是空的：把下载完成的条目点「归档」就会收到这里。":"这边还没有内容，把浏览器里打开的语雀/公众号标签页地址粘到上面即可。"}</td></tr>`;
 
  V().innerHTML=`
  <div class="card">
@@ -1572,17 +1573,34 @@ async function vCollect(){
  $("#clAddDl").onclick=()=>add(true);
  $("#clRef").onclick=reload;
  document.querySelectorAll(".cltab").forEach(b=>b.onclick=()=>{window._CLSHOW=b.dataset.s;reload()});
- V().querySelectorAll("button[data-dl]").forEach(b=>b.onclick=async()=>{
-  b.disabled=true;
-  try{await api("/api/links/download",{method:"POST",body:JSON.stringify({url:b.dataset.dl})});
-   toast("已开始下载");dlPoll();setTimeout(reload,4000)}catch(e){toast(e.message);b.disabled=false}});
- V().querySelectorAll("button[data-arch]").forEach(b=>b.onclick=async()=>{
+ R().querySelectorAll("button[data-dl]").forEach(b=>b.onclick=async()=>{
+  const u=b.dataset.dl; b.disabled=true; b.textContent="下载中…";
+  try{
+   await api("/api/links/download",{method:"POST",body:JSON.stringify({url:u})});
+   toast("已开始下载，完成后自动移入「已归档」");
+   dlPoll();
+   let n=0;
+   const t=setInterval(async()=>{
+    n++;
+    try{
+     const r=await api("/api/links");
+     const hit=(r.items||[]).find(x=>String(x.url).replace(/\/$/,"")===String(u).replace(/\/$/,""));
+     if(hit&&hit.downloaded){
+      clearInterval(t);
+      await api("/api/links/archive",{method:"POST",body:JSON.stringify({urls:[u],on:true})});
+      toast("下载完成，已移入「已归档」"); reload();
+     }else if(n>45){clearInterval(t); toast("仍在后台下载，稍后刷新可见"); reload();}
+    }catch(e){clearInterval(t); reload();}
+   },4000);
+  }catch(e){toast(e.message); b.disabled=false; b.textContent="下载";}
+ });
+ R().querySelectorAll("button[data-arch]").forEach(b=>b.onclick=async()=>{
   try{await api("/api/links/archive",{method:"POST",body:JSON.stringify({urls:[b.dataset.arch],on:true})});
    toast("已移入已归档");reload()}catch(e){toast(e.message)}});
- V().querySelectorAll("button[data-unarch]").forEach(b=>b.onclick=async()=>{
+ R().querySelectorAll("button[data-unarch]").forEach(b=>b.onclick=async()=>{
   try{await api("/api/links/archive",{method:"POST",body:JSON.stringify({urls:[b.dataset.unarch],on:false})});
-   toast("已移回待处理");reload()}catch(e){toast(e.message)}});
- V().querySelectorAll("button[data-del]").forEach(b=>b.onclick=async()=>{
+   toast("已移回待处理");window._CLSHOW="pending";reload()}catch(e){toast(e.message)}});
+ R().querySelectorAll("button[data-del]").forEach(b=>b.onclick=async()=>{
   if(!confirm("从清单里删除这条？\n\n"+b.dataset.del))return;
   try{await api("/api/links/delete",{method:"POST",body:JSON.stringify({urls:[b.dataset.del]})});
    toast("已删除");reload()}catch(e){toast(e.message)}});
