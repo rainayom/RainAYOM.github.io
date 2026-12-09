@@ -426,9 +426,57 @@ rm -rf /var/lib/docker /var/lib/containerd /etc/docker /usr/local/lib/docker
 command -v dockerd; systemctl cat docker | grep ExecStart
 ```
 
-## 三、daemon.json
+## 三、配置 daemon.json（镜像加速器）
 
-7.130 上 `/etc/docker/daemon.json` 的完整内容：
+`/etc/docker/daemon.json` 是 dockerd 的主配置入口，日常最常动的就是**镜像加速**这一项——国内不配，`docker pull` 基本就是超时。这一节先给能直接抄的最小配置，再给 7.130 上的完整版，最后是改完怎么验证。
+
+### 3.1 最小必配：镜像加速器
+
+**A. 有本地代理（7.130 的做法，推荐）**
+
+```bash
+mkdir -p /etc/docker
+cat > /etc/docker/daemon.json <<'EOF'
+{
+  "registry-mirrors": ["http://127.0.0.1:5100"],
+  "insecure-registries": ["127.0.0.1:5100"]
+}
+EOF
+systemctl daemon-reload && systemctl restart docker
+# registry-mirrors：拉镜像走加速站；insecure-registries：代理是明文 HTTP，必须放行
+
+docker info | grep -A2 'Registry Mirrors'      # 能看到 5100 即生效
+```
+
+**B. 没有本地代理，用公网加速站（临时/测试）**
+
+```bash
+mkdir -p /etc/docker
+cat > /etc/docker/daemon.json <<'EOF'
+{
+  "registry-mirrors": [
+    "https://docker.m.daocloud.io",
+    "https://dockerproxy.net"
+  ],
+  "insecure-registries": ["192.168.7.50:5000"]
+}
+EOF
+systemctl daemon-reload && systemctl restart docker
+```
+
+两个键的区别，别混：
+
+| 键 | 管什么 | 常见错误 |
+| --- | --- | --- |
+| `registry-mirrors` | **只对 docker.io 生效**，给官方 Hub 换一条更快的路 | 以为配了它就能拉 `gcr.io`/`ghcr.io`/`quay.io`，实际无效 |
+| `insecure-registries` | 允许用 **HTTP**（无 TLS）访问的仓库地址，私有仓库、本地代理都要放行 | 写成 `http://ip:port` 带协议头，正确写法是 `ip:port` |
+
+!!! tip "`systemctl daemon-reload` 是习惯动作"
+    只改 `daemon.json` 其实不需要 `daemon-reload`（它重载的是 unit 文件），`systemctl restart docker` 就够；但先 reload 再 restart 不会出错，脚本里一起写省得漏。
+
+### 3.2 7.130 上的完整配置
+
+除了加速，还压了日志、并发和 cgroup 驱动：
 
 ```json
 {
@@ -448,7 +496,7 @@ command -v dockerd; systemctl cat docker | grep ExecStart
 
 | 配置项 | 作用 | 注意 |
 | --- | --- | --- |
-| `registry-mirrors` | docker.io 镜像走本地代理 | **只对 docker.io 生效**，gcr/ghcr/quay/k8s 无效 |
+| `registry-mirrors` | docker.io 镜像走本地代理 | 只对 docker.io 生效，gcr/ghcr/quay/k8s 无效 |
 | `insecure-registries` | 允许 http 访问 5100 | 代理是明文 http，必须放行 |
 | `log-opts` | 单容器日志上限 100m × 3 | 不设会写爆磁盘 |
 | `data-root` | 数据目录 | 改之前先停容器，否则丢数据 |
@@ -457,15 +505,16 @@ command -v dockerd; systemctl cat docker | grep ExecStart
 | `max-concurrent-downloads` | 单镜像并发拉层数 12 | 内网代理场景提速明显 |
 | `exec-opts` | cgroupfs 驱动 | 与 k8s 的 systemd 驱动不一致时集群会有告警，单机无所谓 |
 
-改完必须：
+### 3.3 改完怎么确认生效
 
 ```bash
 python3 -m json.tool /etc/docker/daemon.json >/dev/null && echo JSON OK
 systemctl restart docker
 docker info | grep -A2 'Registry Mirrors'
+docker run --rm hello-world        # 能打出 Hello from Docker! 说明加速链路通
 ```
 
-**坑**：daemon.json 一个字符写错，docker 直接起不来，`journalctl -u docker -n 30` 只能看到 `unable to configure the Docker daemon`。养成先 `json.tool` 校验再重启的习惯。
+**坑**：daemon.json 一个字符写错，docker 直接起不来，`journalctl -u docker -n 30` 只能看到 `unable to configure the Docker daemon`。养成先 `json.tool` 校验再重启的习惯；真起不来就把备份的 `daemon.json.bak.*` 换回去，`systemctl restart docker` 立刻恢复。
 
 ## 四、镜像加速怎么用
 
