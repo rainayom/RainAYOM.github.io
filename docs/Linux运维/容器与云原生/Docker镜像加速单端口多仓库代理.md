@@ -9,7 +9,7 @@ tags:
 
 # Docker 镜像加速：单端口多仓库代理
 
-一台内网机器（192.168.7.130）上原本用 5000–5004 五个端口各代理一个仓库，改造成**一个端口 + 一个服务**：按路径前缀识别仓库、定时测速挑源、本地缓存加速。docker.io 透明可用，gcr/ghcr/quay/registry.k8s.io 用 `dpull` 拉取。
+一台内网机器（192.168.7.130）上原本用 5000–5004 五个端口各代理一个仓库，改造成**一个端口 + 一个服务**：按路径前缀识别仓库、定时测速挑源、本地缓存加速。docker.io 透明可用，gcr/ghcr/quay/registry.k8s.io 用 `dpull` 拉取。下面每个代码块的 `#` 行都是解释，照抄命令即可。
 
 ## 为什么要这么改
 
@@ -57,19 +57,20 @@ dpull gcr.io/xxx ─────────────────────
 ## 部署步骤
 
 ```bash
-# 1. 目录与脚本
+#
+# 1. 建目录、给脚本执行权限、把 dpull 装到 PATH
 mkdir -p /srv/registry-multi /var/log/registry-multi
 chmod +x /srv/registry-multi/*.py
 install -m 0755 /srv/registry-multi/dpull /usr/local/bin/dpull
 
-# 2. 生成配置（内部会 nginx -t 并 reload）
+# 2. 生成 nginx 配置（内部会先 nginx -t 校验，通过才 reload）
 python3 /srv/registry-multi/gen.py
 
-# 3. 测速定时器
+# 3. 启用测速定时器（开机 60s 首次，之后每 5 分钟重排源）
 systemctl daemon-reload
 systemctl enable --now registry-multi-probe.timer
 
-# 4. docker 指向本地代理
+# 4. 让 docker 指向本地代理：registry-mirrors 管 docker.io，insecure 放行明文 HTTP
 cat >/etc/docker/daemon.json <<'EOF'
 {
   "registry-mirrors": ["http://127.0.0.1:5100"],
@@ -85,14 +86,21 @@ cat >/etc/docker/daemon.json <<'EOF'
   "default-ulimits": {"nofile": {"Name": "nofile", "Hard": 65535, "Soft": 65535}}
 }
 EOF
+
+# 5. 重启 docker 使配置生效
 systemctl restart docker
 ```
 
 验活：
 
 ```bash
+#
+# 健康检查：返回端口与已生效的仓库数量即正常
 curl -s http://127.0.0.1:5100/_health
-# {"port":5100,"registries":5}
+# 期望输出： {"port":5100,"registries":5}
+
+# 看 nginx 是否监听 5100
+ss -ltnp | grep 5100
 ```
 
 ## 使用方法
@@ -100,6 +108,8 @@ curl -s http://127.0.0.1:5100/_health
 **docker.io 镜像** —— 不用改任何命令，docker 自动走 mirror：
 
 ```bash
+#
+# 走 5100 代理拉取，命令与平时完全一样
 docker pull nginx:alpine
 docker pull alpine:3.19
 ```
@@ -107,14 +117,17 @@ docker pull alpine:3.19
 **其他仓库** —— 用 `dpull`：
 
 ```bash
+#
+# 非 docker.io 仓库必须走 dpull，它会自动加仓库前缀
 dpull gcr.io/distroless/static-debian12:nonroot
 dpull registry.k8s.io/pause:3.9
 dpull ghcr.io/containerd/nerdctl:v1.7.6
 dpull quay.io/prometheus/busybox:latest
 
-# 带 digest
+# 带 digest 的镜像同样支持
 dpull gcr.io/distroless/static@sha256:xxxx
-# 透传 docker pull 参数
+
+# 透传 docker pull 参数，比如指定平台
 dpull --platform linux/amd64 registry.k8s.io/pause:3.9
 ```
 
@@ -135,9 +148,14 @@ dpull --platform linux/amd64 registry.k8s.io/pause:3.9
 缓存状态确认（同一 blob 请求两次）：
 
 ```bash
+#
+# 第一次请求某个 blob，响应头里应是 X-Cache-Status: MISS
 curl -sI -o /dev/null -D - http://127.0.0.1:5100/v2/registry.k8s.io/pause/blobs/sha256:xxx | grep -i x-cache
-# 第一次 X-Cache-Status: MISS
-# 第二次 X-Cache-Status: HIT
+# 输出：x-cache-status: MISS
+
+# 再请求一次同一路径，应变成 HIT，说明缓存生效
+curl -sI -o /dev/null -D - http://127.0.0.1:5100/v2/registry.k8s.io/pause/blobs/sha256:xxx | grep -i x-cache
+# 输出：x-cache-status: HIT
 ```
 
 ## 源的选择与换源
@@ -157,6 +175,19 @@ registry.k8s.io|k8s.nju.edu.cn,registry.k8s.io,k8s.dockerproxy.net|/v2/pause/man
 - 新增仓库：加一行 → 跑一次 `probe.py` 即可，nginx 配置会自动重建。
 - 只想重建配置不测速：`python3 /srv/registry-multi/gen.py`。
 
+```bash
+#
+# 加一个仓库：追加一行（仓库|候选源|测速路径）后触发重排
+echo 'docker.elastic.co|docker.elastic.co|/v2/elasticsearch/elasticsearch/manifests/8.13.0' >> /srv/registry-multi/mirrors.conf
+
+# 手动测速并重排（顺序变化才会重建 nginx 配置并 reload）
+python3 /srv/registry-multi/probe.py
+
+# 只看配置是否重建成功（不测速）
+python3 /srv/registry-multi/gen.py
+nginx -t
+```
+
 ## 排错
 
 | 现象 | 原因 | 处理 |
@@ -169,19 +200,23 @@ registry.k8s.io|k8s.nju.edu.cn,registry.k8s.io,k8s.dockerproxy.net|/v2/pause/man
 常用命令：
 
 ```bash
-# 当前选的是哪个源
+#
+# 看当前给某仓库选的是哪个源（每行第一个源就是当前最快的）
 grep '^gcr.io' /srv/registry-multi/mirrors.conf
 
-# 手动测某个源（必须带 Accept，否则 OCI index 会返回 404）
+# 手动测某个源（必须带 Accept，否则 OCI index 会返回 404 被误判为坏源）
 curl -s -o /dev/null -m 10 -w '%{http_code} %{time_total}\n' \
   -H 'Accept: application/vnd.oci.image.index.v1+json' \
   https://gcr.nju.edu.cn/v2/distroless/static-debian12/manifests/nonroot
 
-# 清缓存
+# 清缓存（换源后想立刻生效时可以清）
 rm -rf /var/cache/nginx/registry-multi/*
 
-# 测速日志
+# 看测速日志，确认每次重排的结果
 tail -20 /var/log/registry-multi/probe.log
+
+# 看 nginx 侧访问日志，确认请求打到哪个上游
+tail -20 /var/log/nginx/registry-multi.log
 ```
 
 **踩坑记录**（实施时真实遇到，改 `gen.py` 时注意）：
@@ -195,11 +230,28 @@ tail -20 /var/log/registry-multi/probe.log
 旧五端口方案文件仍在 `/root/scripts/registry-proxy-shell/`：
 
 ```bash
+#
+# 1. 停掉测速定时器
 systemctl disable --now registry-multi-probe.timer
+
+# 2. 删掉单端口生成的 nginx 配置
 rm -f /etc/nginx/conf.d/registry-multi.conf
-# daemon.json 里 registry-mirrors 改回 http://127.0.0.1:5000
+
+# 3. daemon.json 里把 registry-mirrors 改回 http://127.0.0.1:5000（改完重启 docker）
 systemctl restart docker
+
+# 4. 装回旧五端口方案
 cd /root/scripts/registry-proxy-shell && ./deploy.sh install
 ```
 
-daemon.json 备份在 `/root/backups/daemon.json.*`。
+daemon.json 备份在 `/root/backups/daemon.json.*`，需要时直接覆盖回来：
+
+```bash
+#
+# 列出可用备份
+ls -lt /root/backups/daemon.json.*
+
+# 换回指定备份并重启
+cp -a /root/backups/daemon.json.20261209 /etc/docker/daemon.json
+systemctl restart docker
+```

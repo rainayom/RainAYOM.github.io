@@ -9,9 +9,9 @@ tags:
 
 # Docker 部署与运维手册（openEuler 24.03）
 
-以 192.168.7.130 的实际环境为基线整理：从装 Docker、配 daemon.json、接镜像加速，到日常增删查改与排障，全部给可复制的命令。
+以 192.168.7.130 的实际环境为基线整理：从装 Docker、配 daemon.json、接镜像加速，到日常增删查改与排障，全部给可复制的命令。每个代码块里的 `#` 开头的行都是解释，照抄命令、不用抄解释。
 
-镜像加速的完整原理与多源测速机制见 [Docker 镜像加速：单端口多仓库代理](./Docker镜像加速单端口多仓库代理.md)，本文只给结论和用法。
+镜像加速的完整原理与多源测速机制见 [Docker 镜像加速：单端口多仓库代理](./Docker镜像加速单端口多仓库代理.md)；想一条命令装完，见 [Docker 部署脚本：在线 / 二进制 / 离线一键安装](./Docker部署脚本在线与离线安装.md)。
 
 ## 一、环境基线
 
@@ -40,37 +40,36 @@ tags:
 
 ## 二、安装
 
-二种装法，按场景选：
+两种装法，按场景选：
 
 | 方式 | 适用 | 优点 | 代价 |
 | --- | --- | --- | --- |
 | dnf 装 docker-ce | 能上网、要长期维护 | 升级一条命令，有依赖与 SELinux 策略 | 依赖仓库可用性 |
 | 二进制静态包 | 内网/离线、不能装 rpm 依赖 | 单文件、无依赖、想装哪个版本装哪个 | systemd 单元要手写，无自动升级 |
 
-二种方式**不要混装**：
-
-rpm 装的是 `/usr/bin/dockerd`，二进制与源码一般落 `/usr/local/bin/dockerd`，
-
-PATH 里 `/usr/local/bin` 优先，容易出现「systemctl 起的是 A，命令行敲的是 B」。
-
-**用两条命令确认：**
+两种方式**不要混装**：rpm 装的是 `/usr/bin/dockerd`，二进制落 `/usr/local/bin/dockerd`，而 PATH 里 `/usr/local/bin` 优先，容易出现「systemctl 起的是 A，命令行敲的是 B」。装完用两条命令确认：
 
 ```bash
+#
+# 1. 看命令行实际调用的是哪个二进制
 command -v dockerd; dockerd -v
+
+# 2. 看 systemd 启动的是哪一个（两者必须指向同一份）
 systemctl cat docker | grep ExecStart
 ```
 
-### 2.1 包管理器yum/dnf安装
+### 2.1 包管理器 yum/dnf 安装
 
-#### 2.1.1配置源
+#### 2.1.1 配置源
 
 openEuler 24.03 没有官方 docker-ce 源，直接用 CentOS/RHEL 9 的 el9 包，阿里云镜像站即可：
 
 ```bash
-#安装依赖
+#
+# 1. 装 yum-utils（提供 yum-config-manager，排查源问题时也用得上）
 dnf install -y yum-utils
 
-#添加yum源
+# 2. 手写 docker-ce 源文件（el9 = CentOS/RHEL 9 的包，openEuler 24.03 兼容）
 cat >/etc/yum.repos.d/docker-ce.repo <<'EOF'
 [docker-ce-stable]
 name=Docker CE Stable - aliyun
@@ -80,17 +79,21 @@ gpgcheck=1
 gpgkey=https://mirrors.aliyun.com/docker-ce/linux/centos/gpg
 EOF
 
+# 3. 清缓存并重建元数据，否则可能读到旧的包索引
 dnf clean all && dnf makecache
+
+# 4. 确认源可用（能列出 docker-ce 的版本号即正常）
+dnf list --showduplicates docker-ce | tail -5
 ```
 
 #### 2.1.2 安装与启动
 
 ```bash
-#安装
+#
+# 1. 装四个核心包：引擎、客户端、运行时、构建插件（compose 可选）
 dnf -y install docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
 
-
-##配置镜像加速器（国内必配）
+# 2. 配镜像加速（国内必配，不配基本拉不动；完整参数见第三节）
 mkdir -p /etc/docker
 cat > /etc/docker/daemon.json <<'EOF'
 {
@@ -101,31 +104,35 @@ cat > /etc/docker/daemon.json <<'EOF'
   "insecure-registries": ["192.168.7.50:5000"]
 }
 EOF
+
+# 3. 重载配置并启动（registry-mirrors 决定拉取走哪个加速站）
 systemctl daemon-reload && systemctl restart docker
-# registry-mirrors：拉镜像走加速站；insecure-registries：私有仓库走HTTP
 
-
-#设置启动与开机自启，查看服务状态
+# 4. 设开机自启，并确认服务是 running
 systemctl enable --now docker
 systemctl status docker --no-pager
 
-#查看版本
-docker version        # 客户端 + 服务端都要有输出
+# 5. 看版本：客户端与服务端都要有输出
+docker version
 docker compose version
 ```
 
-不需要 `--setopt` 装 docker.io 包，也不要用 openEuler 自带的 podman-docker 混装。
+不需要 `--setopt` 装 docker.io 包，也不要用 openEuler 自带的 podman-docker 混装——那套只是给 podman 套了个 docker 命令壳，行为和真 docker 不一致。
 
 #### 2.1.3 验证
 
 ```bash
-## 看 Registry Mirrors 是否生效
-docker info | grep -E 'Server Version|Storage Driver|Docker Root Dir|Cgroup Driver'
+#
+# 1. 看关键项是否生效（Registry Mirrors 里应出现配的加速站）
+docker info | grep -E 'Server Version|Storage Driver|Docker Root Dir|Cgroup Driver|Registry Mirrors' -A1
 
-## 能打出 Hello from Docker! = 全链路通
+# 2. 跑一次 hello-world：能打出 Hello from Docker! 说明 拉取→解压→运行 全链路通
 docker run --rm hello-world
 
+# 3. 起一个临时 nginx 验证端口映射，验完立刻删掉
 docker run --rm -d --name t nginx:alpine && curl -sI http://127.0.0.1 | head -1 && docker rm -f t
+
+# 4. 确认开机自启已生效（输出 enabled 才对）
 systemctl is-enabled docker
 ```
 
@@ -134,24 +141,28 @@ systemctl is-enabled docker
 官方把 dockerd、containerd、runc、ctr、docker-proxy、containerd-shim-runc-v2 全打进一个 tar 包，解压即用，不需要任何 rpm 依赖。7.130 实测该地址可达，`docker-29.10.1.tgz` 约 75 MB。
 
 ```bash
+#
+# 1. 定义版本与架构变量（aarch64 机器把 ARCH 改成 aarch64）
 VER=29.10.1
-ARCH=x86_64                       # aarch64 机器改成 aarch64
+ARCH=x86_64
 
-# 官方源；国内可换阿里云静态镜像（内容一致）
+# 2. 下载静态包：官方源优先；国内可换阿里云静态镜像（注意该镜像版本滞后）
 curl -fLO https://download.docker.com/linux/static/stable/${ARCH}/docker-${VER}.tgz
 # curl -fLO https://mirrors.aliyun.com/docker-ce/linux/static/stable/${ARCH}/docker-${VER}.tgz
 
-# 有 checksum 时务必核对：https://download.docker.com/linux/static/stable/${ARCH}/ 目录里的 .sha256
+# 3. 有 .sha256 文件时务必核对，防止下到半截的包（大小约 75 MB）
 sha256sum docker-${VER}.tgz
 
-tar xzf docker-${VER}.tgz          # 解压 docker/ 目录
+# 4. 解压出 docker/ 目录，里面是 8 个平铺的二进制
+tar xzf docker-${VER}.tgz
+
+# 5. 复制到 /usr/local/bin 并统一给 0755 权限（install 会先 unlink，可覆盖运行中的旧文件）
 install -m 0755 docker/* /usr/local/bin/
-#install -m 0755 docker/* /usr/local/bin/
-#        └ 权限  └ 源（glob 展开多个文件）  └ 目标目录（必须已存在）
 
+# 6. 建 docker 组，把当前用户加进去，普通用户才能免 sudo 用 docker
+groupadd -f docker && usermod -aG docker "$USER"
 
-groupadd -f docker && usermod -aG docker "$USER"    # 普通用户免 sudo
-
+# 7. 确认三个关键二进制的版本一致（dockerd / containerd / runc 版本错配会导致容器起不来）
 dockerd --version && containerd --version && runc --version
 ```
 
@@ -160,12 +171,14 @@ dockerd --version && containerd --version && runc --version
 `/etc/systemd/system/containerd.service`：
 
 ```ini
+# containerd 单元：dockerd 依赖它，必须先起
 [Unit]
 Description=containerd container runtime
 Documentation=https://containerd.io
 After=network.target local-fs.target
 
 [Service]
+# 先加载 overlay 内核模块，失败不阻断（- 前缀表示忽略错误）
 ExecStartPre=-/sbin/modprobe overlay
 ExecStart=/usr/local/bin/containerd
 Type=notify
@@ -173,10 +186,12 @@ Delegate=yes
 KillMode=process
 Restart=always
 RestartSec=5
+# 容器多时文件句柄容易打满，直接给到上限
 LimitNPROC=infinity
 LimitCORE=infinity
 LimitNOFILE=1048576
 TasksMax=infinity
+# 尽量不被 OOM killer 杀掉
 OOMScoreAdjust=-999
 
 [Install]
@@ -186,6 +201,7 @@ WantedBy=multi-user.target
 `/etc/systemd/system/docker.service`：
 
 ```ini
+# dockerd 单元：Requires=containerd.service 保证顺序
 [Unit]
 Description=Docker Application Container Engine
 Documentation=https://docs.docker.com
@@ -195,6 +211,7 @@ Requires=containerd.service
 
 [Service]
 Type=notify
+# -H fd:// 走 systemd socket 激活；--containerd 指到 containerd 的 sock
 ExecStart=/usr/local/bin/dockerd -H fd:// --containerd=/run/containerd/containerd.sock
 ExecReload=/bin/kill -s HUP $MAINPID
 TimeoutStartSec=0
@@ -216,46 +233,67 @@ WantedBy=multi-user.target
 启动与验证（daemon.json 用第三节那份，二进制版同样读 `/etc/docker/daemon.json`）：
 
 ```bash
+#
+# 1. 准备 daemon.json：可以直接抄第三节 3.1 的最小配置
 mkdir -p /etc/docker && vi /etc/docker/daemon.json
+
+# 2. 让 systemd 认识新写的两个单元
 systemctl daemon-reload
+
+# 3. 启动并设开机自启（containerd 在前，docker 在后）
 systemctl enable --now containerd docker
+
+# 4. 看服务状态，active (running) 才算成功
 systemctl status docker --no-pager
+
+# 5. 验证运行时与存储驱动
 docker info | grep -E 'Server Version|Storage Driver|Docker Root Dir'
+
+# 6. 跑 hello-world 做端到端验证
 docker run --rm hello-world
 ```
 
 注意事项：
 
-- 包内是静态链接的二进制，不依赖系统 glibc，但 **overlay2 与 iptables 仍靠内核**，`/sbin/modprobe overlay` 失败就是内核模块没装。
+- 包内是静态链接的二进制，不依赖系统 glibc，但 **overlay2 与 iptables 仍靠内核**，`modprobe overlay` 失败就是内核模块没装。
 - 没有 SELinux 策略、没有 dnf 记录，`rpm -qa | grep docker` 查不到，安全扫描与补丁管理要自己维护。
 - 升级 = 停服务 → 覆盖 `/usr/local/bin` 下的二进制 → `systemctl start`，镜像与容器数据保留在 `/var/lib/docker`。
-- 需要 compose 时单独放插件：`mkdir -p /usr/local/lib/docker/cli-plugins`，把 `docker-compose` 二进制丢进去并 `chmod +x`。
+- 需要 compose 时单独放插件：
 
+```bash
+# 建插件目录，把 docker-compose 二进制放进去并给执行权限
+mkdir -p /usr/local/lib/docker/cli-plugins
+install -m 0755 docker-compose /usr/local/lib/docker/cli-plugins/docker-compose
 
+# 验证插件被识别
+docker compose version
+```
 
-### 2.3 二种方式的选择建议
+### 2.3 两种方式的选择建议
 
 - **生产长期跑**：dnf（或内网自建 yum 镜像），升级、安全公告、依赖都有兜底。
 - **内网整机隔离、只求装上**：二进制静态包。7.130 这种能出网的最省事，装完和 rpm 版行为一致。
+- **要改代码、要指定 commit、要审计**：源码编译，步骤见 [第 28 课 Docker 平台安装部署](../../kylin/04-容器与云原生/28-Docker平台安装部署.md)，装完记得把 containerd/runc 版本一起对齐。
 
 ### 2.4 卸载
 
 按当初的安装方式选一条：
 
 ```bash
-# A. dnf 安装
+#
+# A. dnf 安装的卸载
 systemctl disable --now docker
 dnf -y remove docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
 rm -rf /var/lib/docker /var/lib/containerd /etc/docker
 
-# B. 二进制 / 源码安装
+# B. 二进制 / 源码安装的卸载
 systemctl disable --now docker containerd
 rm -f /etc/systemd/system/docker.service /etc/systemd/system/containerd.service
 systemctl daemon-reload
 rm -f /usr/local/bin/{dockerd,docker,containerd,containerd-shim-runc-v2,ctr,runc,docker-proxy,docker-init}
 rm -rf /var/lib/docker /var/lib/containerd /etc/docker /usr/local/lib/docker
 
-# C. 混装过：先确认 systemctl 用的是哪一个，再删对应那份
+# C. 混装过的：先确认 systemctl 用的是哪一份，再删对应目录，别两头都删
 command -v dockerd; systemctl cat docker | grep ExecStart
 ```
 
@@ -268,22 +306,30 @@ command -v dockerd; systemctl cat docker | grep ExecStart
 **A. 有本地代理（7.130 的做法，推荐）**
 
 ```bash
+#
+# 1. 建配置目录
 mkdir -p /etc/docker
+
+# 2. 写入最小配置：registry-mirrors 指向本机 5100 代理
 cat > /etc/docker/daemon.json <<'EOF'
 {
   "registry-mirrors": ["http://127.0.0.1:5100"],
   "insecure-registries": ["127.0.0.1:5100"]
 }
 EOF
-systemctl daemon-reload && systemctl restart docker
-# registry-mirrors：拉镜像走加速站；insecure-registries：代理是明文 HTTP，必须放行
 
-docker info | grep -A2 'Registry Mirrors'      # 能看到 5100 即生效
+# 3. 重载并重启（registry-mirrors：拉镜像走加速站；insecure-registries：代理是明文 HTTP，必须放行）
+systemctl daemon-reload && systemctl restart docker
+
+# 4. 验证：能看到 5100 即生效
+docker info | grep -A2 'Registry Mirrors'
 ```
 
 **B. 没有本地代理，用公网加速站（临时/测试）**
 
 ```bash
+#
+# 1. 建目录并写入公网加速配置
 mkdir -p /etc/docker
 cat > /etc/docker/daemon.json <<'EOF'
 {
@@ -294,7 +340,12 @@ cat > /etc/docker/daemon.json <<'EOF'
   "insecure-registries": ["192.168.7.50:5000"]
 }
 EOF
+
+# 2. 重启生效
 systemctl daemon-reload && systemctl restart docker
+
+# 3. 拉个小镜像验证加速是否可用
+docker pull alpine:3.19
 ```
 
 两个键的区别，别混：
@@ -311,7 +362,13 @@ systemctl daemon-reload && systemctl restart docker
 
 除了加速，还压了日志、并发和 cgroup 驱动：
 
-```json
+```bash
+#
+# 备份现有配置（改坏了能立刻换回来）
+cp -a /etc/docker/daemon.json /etc/docker/daemon.json.bak.$(date +%F-%H%M%S)
+
+# 写入完整配置
+cat > /etc/docker/daemon.json <<'EOF'
 {
   "registry-mirrors": ["http://127.0.0.1:5100"],
   "insecure-registries": ["127.0.0.1:5100"],
@@ -325,6 +382,7 @@ systemctl daemon-reload && systemctl restart docker
   "max-concurrent-uploads": 5,
   "exec-opts": ["native.cgroupdriver=cgroupfs"]
 }
+EOF
 ```
 
 | 配置项 | 作用 | 注意 |
@@ -341,15 +399,27 @@ systemctl daemon-reload && systemctl restart docker
 ### 3.3 改完怎么确认生效
 
 ```bash
-#检查
+#
+# 1. 先校验 JSON 语法，写错字符 docker 会直接起不来
 python3 -m json.tool /etc/docker/daemon.json >/dev/null && echo JSON OK
 
+# 2. 重启服务
 systemctl restart docker
+
+# 3. 看加速是否被读取
 docker info | grep -A2 'Registry Mirrors'
-docker run --rm hello-world        # 能打出 Hello from Docker! 说明加速链路通
+
+# 4. 跑个镜像确认链路通（能打出 Hello from Docker! 即 OK）
+docker run --rm hello-world
 ```
 
-**坑**：daemon.json 一个字符写错，docker 直接起不来，`journalctl -u docker -n 30` 只能看到 `unable to configure the Docker daemon`。养成先 `json.tool` 校验再重启的习惯；真起不来就把备份的 `daemon.json.bak.*` 换回去，`systemctl restart docker` 立刻恢复。
+**坑**：daemon.json 一个字符写错，docker 直接起不来，`journalctl -u docker -n 30` 只能看到 `unable to configure the Docker daemon`。养成先 `json.tool` 校验再重启的习惯；真起不来就把备份的 `daemon.json.bak.*` 换回去：
+
+```bash
+# 回滚：把最近一次备份换回来，再重启
+cp -a $(ls -t /etc/docker/daemon.json.bak.* | head -1) /etc/docker/daemon.json
+systemctl restart docker
+```
 
 ## 四、镜像加速怎么用
 
@@ -361,6 +431,16 @@ docker run --rm hello-world        # 能打出 Hello from Docker! 说明加速�
 | ghcr.io | `dpull ghcr.io/containerd/nerdctl:v1.7.6` | 同上 |
 | quay.io | `dpull quay.io/prometheus/busybox:latest` | 同上 |
 
+```bash
+#
+# docker.io 镜像：不用任何额外参数，自动走 registry-mirrors
+docker pull nginx:alpine
+
+# 非 docker.io 镜像：必须用 dpull 拼仓库前缀，否则报 denied
+dpull gcr.io/distroless/static:nonroot
+dpull registry.k8s.io/pause:3.9
+```
+
 非 docker.io 用 `docker pull` 会报 `denied`（路径没带前缀，被当 docker.io 处理）——这是最容易踩的一脚。
 
 代理本身是 nginx + `probe.py` 定时测速，换源、加仓库、排错见 [镜像加速那篇](./Docker镜像加速单端口多仓库代理.md)。
@@ -370,32 +450,65 @@ docker run --rm hello-world        # 能打出 Hello from Docker! 说明加速�
 ### 5.1 镜像
 
 ```bash
-docker images                          # 本地镜像
-docker pull nginx:1.25                 # 拉取
-docker tag nginx:1.25 nginx:stable     # 打标签
-docker push 192.168.7.130:5000/lab/nginx:1.25   # 推到私有仓库（如已部署 harbor/registry）
-docker rmi nginx:stable                # 删镜像（有容器引用时加 -f 或先删容器）
-docker image prune -a                  # 删除所有未被容器使用的镜像
-docker save -o nginx.tar nginx:1.25    # 导出（离线分发）
-docker load -i nginx.tar               # 导入
-docker history nginx:1.25              # 看分层
+#
+# 查看本地镜像
+docker images
+
+# 拉取镜像（docker.io 自动走加速）
+docker pull nginx:1.25
+
+# 打标签（改名前先备份一个 tag，方便回滚）
+docker tag nginx:1.25 nginx:stable
+
+# 推到私有仓库（前提是已部署 harbor / registry）
+docker push 192.168.7.130:5000/lab/nginx:1.25
+
+# 删镜像（有容器引用时会失败，先删容器或加 -f）
+docker rmi nginx:stable
+
+# 删除所有未被容器使用的镜像（回收空间用）
+docker image prune -a
+
+# 导出成 tar（离线分发）
+docker save -o nginx.tar nginx:1.25
+
+# 从 tar 导入
+docker load -i nginx.tar
+
+# 看镜像分层，定位哪一层把体积撑大
+docker history nginx:1.25
+
+# 看镜像的环境变量
 docker inspect nginx:1.25 --format '{{.Config.Env}}'
 ```
 
 ### 5.2 容器生命周期
 
 ```bash
+#
+# 起一个后台 nginx，映射 8080，挂只读目录，异常自动重启
 docker run -d --name web -p 8080:80 -v /data/web:/usr/share/nginx/html:ro \
   --restart unless-stopped nginx:1.25
 
-docker ps                              # 运行中
-docker ps -a                           # 含已停止
-docker start|stop|restart|kill web
-docker rm -f web                       # 强制删除运行中的容器
+# 只看运行中的容器
+docker ps
+
+# 含已停止的容器（排障必看）
+docker ps -a
+
+# 启停与强杀
+docker start web; docker stop web; docker restart web; docker kill web
+
+# 强制删除运行中的容器
+docker rm -f web
+
+# 改名
 docker rename web web2
 
-# 提交成镜像 / 导出容器文件系统
+# 把当前容器状态提交成镜像（快照式备份，别当常规手段）
 docker commit web web:snapshot
+
+# 导出容器文件系统（不含镜像层历史）
 docker export web -o web.tar
 ```
 
@@ -404,28 +517,54 @@ docker export web -o web.tar
 ### 5.3 观察与排障
 
 ```bash
+#
+# 实时跟日志，先看最近 100 行
 docker logs -f --tail 100 web
+
+# 只看最近 30 分钟的日志
 docker logs --since 30m web
-docker stats --no-stream               # CPU/内存/网络快照
-docker top web                         # 容器内进程
+
+# CPU / 内存 / 网络快照（不滚动）
+docker stats --no-stream
+
+# 容器内进程列表
+docker top web
+
+# 一次性看状态、退出码、是否被 OOM
 docker inspect web --format '{{.State.Status}} {{.State.ExitCode}} {{.State.OOMKilled}}'
+
+# 查容器 IP
 docker inspect web --format '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}'
+
+# 查端口映射关系
 docker port web
-docker diff web                        # 容器可写层相对镜像的改动
+
+# 容器可写层相对镜像改了哪些文件
+docker diff web
 ```
 
 ### 5.4 进容器与传文件
 
 ```bash
-docker exec -it web /bin/sh            # 无 bash 的镜像用 sh
-docker exec -u root -it web bash       # 指定用户
+#
+# 进容器交互式 shell（镜像没有 bash 时用 sh）
+docker exec -it web /bin/sh
+
+# 以 root 身份进（镜像默认用户权限不够时）
+docker exec -u root -it web bash
+
+# 从容器拷文件到宿主
 docker cp web:/etc/nginx/nginx.conf ./nginx.conf
+
+# 从宿主拷文件进容器（改配置后记得 reload）
 docker cp ./index.html web:/usr/share/nginx/html/
 ```
 
 ### 5.5 资源限制
 
 ```bash
+#
+# 限 CPU 1.5 核、内存 1g、进程数 200、句柄 65535、磁盘权重 300
 docker run -d --name api \
   --cpus 1.5 -m 1g --memory-swap 1g \
   --pids-limit 200 \
@@ -439,11 +578,23 @@ docker run -d --name api \
 ### 5.6 网络
 
 ```bash
+#
+# 列出网络
 docker network ls
+
+# 建自定义 bridge 网络（自带 DNS，容器名可互访）
 docker network create --subnet 172.28.0.0/16 appnet
+
+# 看网络详情（子网、网关、接了哪些容器）
 docker network inspect appnet
+
+# 起一个 redis 接到 appnet
 docker run -d --name db --network appnet redis:7
-docker run -d --name api --network appnet -p 8080:8080 myapi:1.0   # 同网络内用容器名互访
+
+# 同网络内直接用容器名访问，端口映射只给宿主要用时才加 -p
+docker run -d --name api --network appnet -p 8080:8080 myapi:1.0
+
+# 把已存在的容器接进网络
 docker network connect appnet web
 ```
 
@@ -452,12 +603,24 @@ docker network connect appnet web
 ### 5.7 存储卷
 
 ```bash
+#
+# 建卷
 docker volume create pgdata
+
+# 列出卷
 docker volume ls
+
+# 看卷的挂载点（数据实际在 /var/lib/docker/volumes/...）
 docker volume inspect pgdata
+
+# 用卷存数据库数据
 docker run -d --name pg -v pgdata:/var/lib/postgresql/data postgres:16
-docker volume rm pgdata                # 有容器占用时删不掉
-docker volume prune                    # 清理无用卷
+
+# 删卷（有容器占用时删不掉）
+docker volume rm pgdata
+
+# 清理无用卷（确认没有要保留的数据再执行）
+docker volume prune
 ```
 
 bind mount 与 volume 的选择：配置文件、代码用 bind mount（`-v /host/path:/ctr/path`，改完生效快）；数据库数据用 volume（性能与权限更省心）。
@@ -465,24 +628,50 @@ bind mount 与 volume 的选择：配置文件、代码用 bind mount（`-v /hos
 ### 5.8 Compose
 
 ```bash
-docker compose up -d                   # 后台起
+#
+# 后台起全部服务
+docker compose up -d
+
+# 看服务状态
 docker compose ps
+
+# 跟某个服务的日志
 docker compose logs -f --tail 50 svc
+
+# 进某个服务的容器
 docker compose exec svc sh
+
+# 重启单个服务
 docker compose restart svc
-docker compose down                    # 停并删容器/网络
-docker compose down -v                 # 连卷一起删（数据会没）
-docker compose pull && docker compose up -d   # 更新镜像
+
+# 停并删容器/网络（不动卷）
+docker compose down
+
+# 连卷一起删（数据会没，慎用）
+docker compose down -v
+
+# 更新镜像后重建
+docker compose pull && docker compose up -d
 ```
 
 ### 5.9 服务与守护进程
 
 ```bash
+#
+# 看服务状态
 systemctl status docker
-systemctl restart docker               # 开了 live-restore，容器不跟着重启
+
+# 重启（开了 live-restore，容器不跟着重启）
+systemctl restart docker
+
+# 看最近 100 行日志
 journalctl -u docker -n 100 --no-pager
+
+# 只看最近 10 分钟的错误
 journalctl -u docker --since '10 min ago' | grep -i error
-dockerd --validate --config-file /etc/docker/daemon.json   # 只校验配置
+
+# 只校验配置文件的语法，不启动服务（改 daemon.json 前的好习惯）
+dockerd --validate --config-file /etc/docker/daemon.json
 ```
 
 ## 六、日常运维实务
@@ -490,20 +679,38 @@ dockerd --validate --config-file /etc/docker/daemon.json   # 只校验配置
 ### 6.1 磁盘清理（按顺序做）
 
 ```bash
-docker system df                       # 先看占用分布
-docker container prune                 # 已停止的容器
-docker image prune -a                  # 无引用的镜像
-docker volume prune                    # 无引用的卷
-docker builder prune                   # 构建缓存
-docker system prune -a --volumes       # 一把梭（会删卷，慎用）
+#
+# 1. 先看占用分布，别上来就 prune
+docker system df
+
+# 2. 清已停止的容器
+docker container prune
+
+# 3. 清没有容器引用的镜像
+docker image prune -a
+
+# 4. 清无引用的卷（确认没有数据要留）
+docker volume prune
+
+# 5. 清构建缓存
+docker builder prune
+
+# 6. 一把梭（连卷一起删，慎用）
+docker system prune -a --volumes
 ```
 
 overlay2 占用大且 `system df` 显示正常时，多半是**已删容器/镜像的日志文件被进程占着**：
 
 ```bash
+#
+# 1. 看 overlay2 实际占了多少
 du -sh /var/lib/docker/overlay2
-lsof +L1 | grep deleted | head            # 看 deleted 但未释放的文件
-systemctl restart docker                  # 释放
+
+# 2. 找 deleted 但空间没释放的文件（进程还开着句柄）
+lsof +L1 | grep deleted | head
+
+# 3. 重启 docker 释放（容器会重启，选低峰期）
+systemctl restart docker
 ```
 
 ### 6.2 日志控制
@@ -511,6 +718,8 @@ systemctl restart docker                  # 释放
 全局在 daemon.json 里限（见第三节）。单容器临时改：
 
 ```bash
+#
+# 单容器限日志：单个文件 50m，最多 3 个
 docker run -d --log-opt max-size=50m --log-opt max-file=3 nginx:1.25
 ```
 
@@ -519,10 +728,11 @@ docker run -d --log-opt max-size=50m --log-opt max-file=3 nginx:1.25
 ### 6.3 备份与迁移
 
 ```bash
-# 镜像级
+#
+# 镜像级备份：导出成 tar 再传到目标机
 docker save -o app-1.0.tar app:1.0 && scp app-1.0.tar root@target:/root/
 
-# 容器级（含数据卷）
+# 容器级备份（含数据卷）：用临时 alpine 把卷打包到当前目录
 docker run --rm -v pgdata:/data -v $(pwd):/backup alpine \
   tar czf /backup/pgdata-$(date +%F).tar.gz -C /data .
 ```
@@ -530,9 +740,17 @@ docker run --rm -v pgdata:/data -v $(pwd):/backup alpine \
 ### 6.4 批量操作
 
 ```bash
-docker ps -q | xargs -r docker stop                 # 停全部
-docker ps -aq | xargs -r docker rm -f               # 删全部容器
-docker images -q | xargs -r docker rmi              # 删全部镜像
+#
+# 停全部运行中的容器
+docker ps -q | xargs -r docker stop
+
+# 删全部容器（含停止的）
+docker ps -aq | xargs -r docker rm -f
+
+# 删全部镜像（被引用的会失败，可加 -f）
+docker images -q | xargs -r docker rmi
+
+# 只删已退出的容器
 docker ps -a --filter 'status=exited' -q | xargs -r docker rm
 ```
 
@@ -541,7 +759,15 @@ docker ps -a --filter 'status=exited' -q | xargs -r docker rm
 容器默认 UTC。挂时区或设变量：
 
 ```bash
-docker run -d -e TZ=Asia/Shanghai -v /etc/localtime:/etc/localtime:ro nginx:1.25
+#
+# 方式一：传 TZ 变量（多数镜像支持）
+docker run -d -e TZ=Asia/Shanghai nginx:1.25
+
+# 方式二：直接挂宿主的 localtime（只读）
+docker run -d -v /etc/localtime:/etc/localtime:ro nginx:1.25
+
+# 验证容器内时间
+docker exec <容器名> date
 ```
 
 ## 七、排障对照表
@@ -562,6 +788,23 @@ docker run -d -e TZ=Asia/Shanghai -v /etc/localtime:/etc/localtime:ro nginx:1.25
 | 容器内访问不了外网 | 宿主转发或 DNS | `sysctl net.ipv4.ip_forward`、`/etc/resolv.conf` |
 | `no space left on device` | 数据盘满 | 按 6.1 清理；必要时迁 `data-root` |
 
+排障时这几条命令按顺序敲，基本能定位到是哪一层：
+
+```bash
+#
+# 1. 服务层：docker 本身是否活着
+systemctl is-active docker
+
+# 2. 配置层：daemon.json 能否被解析
+dockerd --validate --config-file /etc/docker/daemon.json
+
+# 3. 容器层：状态、退出码、是否 OOM
+docker inspect <容器名> --format '{{.State.Status}} {{.State.ExitCode}} {{.State.OOMKilled}}'
+
+# 4. 日志层：最近 50 行
+journalctl -u docker -n 50 --no-pager
+```
+
 ## 八、本机现状（截至 2026-12-09）
 
 容器：
@@ -578,8 +821,32 @@ docker run -d -e TZ=Asia/Shanghai -v /etc/localtime:/etc/localtime:ro nginx:1.25
 
 数据卷：`portainer_data`、`portainer_data_zh`。网络：仅默认 `bridge` / `host` / `none`，未建自定义网络。
 
-## 
+现场核对用：
+
+```bash
+#
+# 看容器与端口映射
+docker ps --format 'table {{.Names}}\t{{.Image}}\t{{.Ports}}\t{{.Status}}'
+
+# 看数据卷
+docker volume ls
+
+# 看网络
+docker network ls
+```
 
 ## 九、一条命令装完
 
 上面的手工步骤已经脚本化：[Docker 部署脚本：在线 / 二进制 / 离线一键安装](./Docker部署脚本在线与离线安装.md)。`./install-docker.sh` 一条命令覆盖 dnf 源安装、静态包安装、断网离线安装三条路径，装完自动写 daemon.json 并验证。
+
+```bash
+#
+# 1. 给执行权限
+chmod +x install-docker.sh
+
+# 2. 先 dry-run 看它准备做什么，不改任何东西
+./install-docker.sh --dry-run
+
+# 3. 确认无误后正式安装（默认 repo 模式）
+./install-docker.sh
+```
