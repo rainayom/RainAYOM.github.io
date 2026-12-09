@@ -2,11 +2,24 @@
   "manifest_version": 3,
   "name": "知识库链接采集器",
   "version": "1.0.0",
-  "description": "一键抓取当前浏览器里所有语雀/公众号标签页，送进知识库管理面板的「采集归档」，下载后自动归档。",
+  "description": "一键抓取当前浏览器所有语雀/公众号标签页，送进自建知识库面板的采集归档，下载后自动归档。",
+  "author": "rainayom",
+  "icons": {
+    "16": "icon16.png",
+    "32": "icon32.png",
+    "48": "icon48.png",
+    "128": "icon128.png"
+  },
   "permissions": ["tabs", "storage"],
   "host_permissions": ["http://*/*", "https://*/*"],
   "action": {
     "default_title": "抓取当前标签 → 采集归档",
+    "default_icon": {
+      "16": "icon16.png",
+      "32": "icon32.png",
+      "48": "icon48.png",
+      "128": "icon128.png"
+    },
     "default_popup": "popup.html"
   }
 }
