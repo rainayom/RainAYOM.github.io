@@ -340,3 +340,6 @@ table.cltab2 td.cact{white-space:nowrap;display:flex;gap:6px;flex-wrap:wrap}
 .tag.ok{border-color:rgba(46,194,126,.45);color:#2ec27e;background:rgba(46,194,126,.12)}
 table.cltab2 td:nth-child(2){white-space:nowrap;color:var(--dim)}
 table.cltab2 td:nth-child(4){white-space:nowrap}
+
+.gbtn{white-space:nowrap}
+@media (max-width:900px){.grpnav{overflow-x:auto;flex-wrap:nowrap}}
