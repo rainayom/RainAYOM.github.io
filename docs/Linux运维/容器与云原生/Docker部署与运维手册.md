@@ -47,14 +47,22 @@ tags:
 | dnf 装 docker-ce | 能上网、要长期维护 | 升级一条命令，有依赖与 SELinux 策略 | 依赖仓库可用性 |
 | 二进制静态包 | 内网/离线、不能装 rpm 依赖 | 单文件、无依赖、想装哪个版本装哪个 | systemd 单元要手写，无自动升级 |
 
-三种方式**不要混装**：rpm 装的是 `/usr/bin/dockerd`，二进制与源码一般落 `/usr/local/bin/dockerd`，PATH 里 `/usr/local/bin` 优先，容易出现「systemctl 起的是 A，命令行敲的是 B」。用两条命令确认：
+二种方式**不要混装**：
+
+rpm 装的是 `/usr/bin/dockerd`，二进制与源码一般落 `/usr/local/bin/dockerd`，
+
+PATH 里 `/usr/local/bin` 优先，容易出现「systemctl 起的是 A，命令行敲的是 B」。
+
+**用两条命令确认：**
 
 ```bash
 command -v dockerd; dockerd -v
 systemctl cat docker | grep ExecStart
 ```
 
-### 2.1 配置源
+### 2.1 包管理器yum/dnf安装
+
+#### 2.1.1配置源
 
 openEuler 24.03 没有官方 docker-ce 源，直接用 CentOS/RHEL 9 的 el9 包，阿里云镜像站即可：
 
@@ -71,7 +79,7 @@ EOF
 dnf clean all && dnf makecache
 ```
 
-### 2.2 安装与启动
+#### 2.1.2 安装与启动
 
 ```bash
 dnf -y install docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
@@ -85,7 +93,7 @@ docker compose version
 
 不需要 `--setopt` 装 docker.io 包，也不要用 openEuler 自带的 podman-docker 混装。
 
-### 2.3 验证四件事
+#### 2.1.3 验证四件事
 
 ```bash
 docker info | grep -E 'Server Version|Storage Driver|Docker Root Dir|Cgroup Driver'
