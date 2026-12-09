@@ -342,3 +342,14 @@ table.cltab2 td:nth-child(2){white-space:nowrap;color:var(--dim)}
 table.cltab2 td:nth-child(4){white-space:nowrap}
 
 .gbtn{white-space:nowrap}
+
+/* ---------- 采集页：扩展安装引导 ---------- */
+.extc{background:linear-gradient(180deg,rgba(79,140,255,.08),rgba(79,140,255,0))}
+.extc .spread b{font-size:13px}
+.cdl{display:flex;align-items:center;gap:8px;margin-top:8px}
+.cdl .os{flex:0 0 62px;font-size:11.5px;color:var(--dim)}
+.cdl code{flex:1;min-width:0;font-size:11.5px;padding:6px 8px;border-radius:8px;border:1px solid var(--line);
+ background:rgba(0,0,0,.28);overflow:auto;white-space:nowrap;line-height:1.5}
+body[data-theme=light] .cdl code{background:#f4f6fa}
+.cdl .btn{flex:0 0 auto}
+@media (max-width:620px){.cdl{flex-wrap:wrap}.cdl .os{flex:0 0 auto}}

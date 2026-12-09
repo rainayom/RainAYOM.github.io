@@ -1525,7 +1525,18 @@ async function vCollect(){
     <button class="btn mini danger" data-del="${esc(it.url)}">删除</button>
    </td></tr>`).join("")||`<tr><td colspan="5" class="muted" style="padding:14px">${show==="archived"?"收藏夹还是空的：把下载完成的条目点「归档」就会收到这里。":"这边还没有内容，把浏览器里打开的语雀/公众号标签页地址粘到上面即可。"}</td></tr>`;
 
+ const ORG=location.origin, RAW="https://raw.githubusercontent.com/rainayom/RainAYOM.github.io/main/server/web/ext";
+ const C_PS="& ([scriptblock]::Create((irm '"+RAW+"/install-link-collector.ps1'))) -Api '"+ORG+"' -User '"+ME.user+"' -Pass '你的密码'";
+ const C_SH="curl -fsSL "+RAW+"/install-link-collector.sh | bash -s -- --api "+ORG+" --user "+ME.user+" --pass '你的密码'";
  V().innerHTML=`
+ <div class="card extc">
+  <div class="spread"><b>⚡ 一键抓当前所有标签</b>
+   <span class="muted">装个浏览器扩展：工具栏点一下，把窗口里所有语雀/公众号标签全抓进来</span></div>
+  <div class="cdl"><span class="os">Windows</span><code>${esc(C_PS)}</code><button class="btn mini" data-cp="${esc(C_PS)}">复制</button></div>
+  <div class="cdl"><span class="os">mac/Linux</span><code>${esc(C_SH)}</code><button class="btn mini" data-cp="${esc(C_SH)}">复制</button></div>
+  <div class="muted" style="margin-top:6px">命令会从 GitHub 拉扩展并写好本面板地址与账号；装完在 <code>chrome://extensions</code> 打开「开发者模式」→「加载解压缩的扩展」，选中脚本提示的目录即可。之后工具栏 🗃 图标里点「加入并下载」。</div>
+ </div>
+
  <div class="card">
   <div class="spread"><h3>🗃 采集归档</h3>
    <span class="muted">粘贴链接 → 排队 → 点「下载」入库 → 自动/手动归档到收藏夹</span></div>
@@ -1573,6 +1584,8 @@ async function vCollect(){
  $("#clAddDl").onclick=()=>add(true);
  $("#clRef").onclick=reload;
  document.querySelectorAll(".cltab").forEach(b=>b.onclick=()=>{window._CLSHOW=b.dataset.s;reload()});
+ R().querySelectorAll("button[data-cp]").forEach(b=>b.onclick=async()=>{
+  try{await navigator.clipboard.writeText(b.dataset.cp);toast("安装命令已复制")}catch(e){toast("复制失败，请手动选中命令")}});
  R().querySelectorAll("button[data-dl]").forEach(b=>b.onclick=async()=>{
   const u=b.dataset.dl; b.disabled=true; b.textContent="下载中…";
   try{

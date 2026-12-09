@@ -2058,6 +2058,11 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store")
+        # 允许浏览器扩展（chrome-extension://）直接调接口：鉴权走 Authorization 头，不用 cookie
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("Access-Control-Allow-Headers", "Authorization, Content-Type")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+        self.send_header("Access-Control-Max-Age", "600")
         for k, v in (extra or {}).items():
             self.send_header(k, v)
         self.end_headers()
@@ -2072,6 +2077,10 @@ class Handler(BaseHTTPRequestHandler):
         if not n:
             return {}
         return json.loads(self.rfile.read(n).decode("utf-8") or "{}")
+
+    def do_OPTIONS(self):
+        """扩展的预检请求：只回 CORS 头，不校验凭据。"""
+        self._send(204, b"", "text/plain; charset=utf-8")
 
     def do_HEAD(self):
         self.do_GET()
@@ -2132,6 +2141,9 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(yuque_status())
             if path == "/api/wechat/status":
                 return self._json(wechat_status())
+            if path == "/api/links/ping":
+                return self._json({"ok": True, "app": "kb-admin", "links": len(links_list()["items"]),
+                                   "you": (self.me or {}).get("user", "")})
             if path == "/api/links":
                 return self._json(links_list())
             if path == "/api/backup/remote":

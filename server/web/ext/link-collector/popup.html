@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<style>
+  :root{--bg:#14161a;--card:#1b1e24;--line:#2b303a;--fg:#e6e8ec;--dim:#8b93a1;--pri:#4f8cff;--ok:#2ec27e;--warn:#e5a04a}
+  *{box-sizing:border-box}
+  body{margin:0;width:380px;background:var(--bg);color:var(--fg);
+    font:13px/1.5 -apple-system,"Segoe UI","Microsoft YaHei",system-ui,sans-serif}
+  header{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line)}
+  header h1{font-size:13.5px;margin:0;flex:1;font-weight:600}
+  .ico{border:1px solid var(--line);background:transparent;color:var(--dim);border-radius:7px;
+    width:26px;height:26px;cursor:pointer;font-size:13px;line-height:1}
+  .ico:hover{background:#242832;color:var(--fg)}
+  main{padding:10px 12px;max-height:430px;overflow:auto}
+  .stat{display:flex;gap:6px;align-items:center;color:var(--dim);font-size:12px;margin-bottom:8px}
+  .dot{width:7px;height:7px;border-radius:50%;background:var(--dim)}
+  .dot.on{background:var(--ok)} .dot.err{background:#e0544a}
+  ul{list-style:none;margin:0;padding:0}
+  li{display:flex;gap:8px;padding:7px 0;border-bottom:1px solid var(--line)}
+  li:last-child{border-bottom:0}
+  li label{display:flex;gap:8px;flex:1;min-width:0;cursor:pointer}
+  input[type=checkbox]{margin:3px 0 0;accent-color:var(--pri);flex:0 0 auto}
+  .tt{min-width:0;flex:1}
+  .tt b{display:block;font-weight:500;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tt i{display:block;font-style:normal;color:var(--dim);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tag{font-size:10.5px;padding:0 5px;border-radius:999px;border:1px solid var(--line);color:var(--dim);flex:0 0 auto;height:16px;line-height:14px;margin-top:2px}
+  .tag.y{border-color:#3f5f8f;color:#8ab4ff}
+  .tag.w{border-color:#5f4a2e;color:#e5a04a}
+  footer{padding:9px 12px 11px;border-top:1px solid var(--line);display:flex;gap:7px;flex-wrap:wrap}
+  button.pri,button.gh{font:inherit;font-size:12.5px;padding:6px 11px;border-radius:8px;cursor:pointer;border:1px solid var(--line)}
+  button.pri{background:var(--pri);border-color:var(--pri);color:#fff;font-weight:600}
+  button.gh{background:transparent;color:var(--fg)}
+  button.gh:hover{background:#242832}
+  button:disabled{opacity:.5;cursor:not-allowed}
+  .set{display:none;gap:6px;flex-direction:column;padding:10px 12px;border-bottom:1px solid var(--line)}
+  .set.on{display:flex}
+  .set input{border:1px solid var(--line);background:#111318;color:var(--fg);border-radius:7px;padding:5px 8px;font:inherit;font-size:12px}
+  .set .row{display:flex;gap:6px}
+  .set .row input{flex:1}
+  .hint{color:var(--dim);font-size:11px;line-height:1.45}
+  .msg{margin:0 12px 8px;font-size:12px;padding:6px 8px;border-radius:7px;display:none}
+  .msg.on{display:block}
+  .msg.ok{background:rgba(46,194,126,.12);color:#5fd6a2}
+  .msg.err{background:rgba(224,84,74,.12);color:#ff9a92}
+  a{color:#8ab4ff;text-decoration:none}
+</style>
+</head>
+<body>
+<header>
+  <h1>🗃 链接采集</h1>
+  <button class="ico" id="btnSet" title="设置面板地址与账号">⚙</button>
+  <button class="ico" id="btnRe" title="重新扫描标签">↻</button>
+</header>
+
+<div class="set" id="set">
+  <input id="api" placeholder="面板地址，如 http://192.168.7.130:8090">
+  <div class="row">
+    <input id="user" placeholder="账号">
+    <input id="pass" type="password" placeholder="密码">
+  </div>
+  <div class="row">
+    <button class="gh" id="btnSave">保存并测试</button>
+    <label class="hint" style="display:flex;align-items:center;gap:5px">
+      <input type="checkbox" id="allWin" style="margin:0">含全部窗口
+    </label>
+  </div>
+  <div class="hint">凭据只存在本机 chrome.storage，随请求以 Basic 头发给面板。</div>
+</div>
+
+<main>
+  <div class="stat"><span class="dot" id="dot"></span><span id="stat">正在扫描标签…</span></div>
+  <ul id="list"></ul>
+</main>
+
+<div class="msg" id="msg"></div>
+
+<footer>
+  <button class="pri" id="btnAdd">加入待处理</button>
+  <button class="gh" id="btnDl">加入并下载</button>
+  <button class="gh" id="btnPanel">打开面板</button>
+</footer>
+
+<script src="popup.js"></script>
+</body>
+</html>

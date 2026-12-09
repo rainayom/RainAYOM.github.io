@@ -1,0 +1,12 @@
+{
+  "manifest_version": 3,
+  "name": "知识库链接采集器",
+  "version": "1.0.0",
+  "description": "一键抓取当前浏览器里所有语雀/公众号标签页，送进知识库管理面板的「采集归档」，下载后自动归档。",
+  "permissions": ["tabs", "storage"],
+  "host_permissions": ["http://*/*", "https://*/*"],
+  "action": {
+    "default_title": "抓取当前标签 → 采集归档",
+    "default_popup": "popup.html"
+  }
+}
