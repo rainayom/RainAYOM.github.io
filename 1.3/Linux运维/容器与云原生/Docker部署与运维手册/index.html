@@ -1520,10 +1520,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#25" class="md-nav__link">
+  <a href="#25-commit" class="md-nav__link">
     <span class="md-ellipsis">
       
-        2.5 源码编译安装
+        2.5 源码编译安装（要改代码 / 要指定 commit / 要审计）
       
     </span>
   </a>
@@ -5090,10 +5090,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#25" class="md-nav__link">
+  <a href="#25-commit" class="md-nav__link">
     <span class="md-ellipsis">
       
-        2.5 源码编译安装
+        2.5 源码编译安装（要改代码 / 要指定 commit / 要审计）
       
     </span>
   </a>
@@ -5678,53 +5678,185 @@ docker<span class="w"> </span>run<span class="w"> </span>--rm<span class="w"> </
 <li>升级 = 停服务 → 覆盖 <code>/usr/local/bin</code> 下的二进制 → <code>systemctl start</code>，镜像与容器数据保留在 <code>/var/lib/docker</code>。</li>
 <li>需要 compose 时单独放插件：<code>mkdir -p /usr/local/lib/docker/cli-plugins</code>，把 <code>docker-compose</code> 二进制丢进去并 <code>chmod +x</code>。</li>
 </ul>
-<h3 id="25">2.5 源码编译安装<a class="headerlink" href="#25" title="Permanent link">&para;</a></h3>
-<p>只在「要改代码 / 要指定某个 commit / 要做代码审计」时用。要点：moby 只编出 <code>dockerd</code>，<strong>运行时仍然需要 containerd 与 runc</strong>，那两个从静态包取或 dnf 装 <code>containerd.io</code> 最省事。</p>
-<div class="codehilite" data-lang="bash"><pre><span></span><code><span class="c1"># 1. 构建依赖（openEuler 仓库实测有这两个；glibc-static、device-mapper-devel 仓库里没有，</span>
-<span class="c1">#    所以走 dynbinary 动态链接，不走 static 构建）</span>
-dnf<span class="w"> </span>-y<span class="w"> </span>install<span class="w"> </span>git<span class="w"> </span>make<span class="w"> </span>gcc<span class="w"> </span>gcc-c++<span class="w"> </span>pkgconf-pkg-config<span class="w"> </span>btrfs-progs-devel<span class="w"> </span>libseccomp-devel
-
-<span class="c1"># 2. Go 工具链：openEuler 24.03 仓库只有 go 1.21.4，moby 新版本要求更高（master 的 go.mod 是 go 1.26.8）</span>
-curl<span class="w"> </span>-fLO<span class="w"> </span>https://go.dev/dl/go1.26.8.linux-amd64.tar.gz
-rm<span class="w"> </span>-rf<span class="w"> </span>/usr/local/go<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>tar<span class="w"> </span>-C<span class="w"> </span>/usr/local<span class="w"> </span>-xzf<span class="w"> </span>go1.26.8.linux-amd64.tar.gz
-<span class="nb">export</span><span class="w"> </span><span class="nv">PATH</span><span class="o">=</span>/usr/local/go/bin:<span class="nv">$PATH</span>
-go<span class="w"> </span>version
-
-<span class="c1"># 3. 取源码（用 tag 而不是 master，便于复现；7.130 同版本为 29.10.1）</span>
-mkdir<span class="w"> </span>-p<span class="w"> </span>/usr/src<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">cd</span><span class="w"> </span>/usr/src
-git<span class="w"> </span>clone<span class="w"> </span>--depth<span class="w"> </span><span class="m">1</span><span class="w"> </span>--branch<span class="w"> </span>v29.10.1<span class="w"> </span>https://github.com/moby/moby.git
-<span class="nb">cd</span><span class="w"> </span>moby
-head<span class="w"> </span>-3<span class="w"> </span>go.mod<span class="w">                      </span><span class="c1"># 确认 go 指令版本 ≤ 本机版本</span>
-
-<span class="c1"># 4. 编译（moby 自带 vendor 目录，加 -mod=vendor 不联网；GOPROXY 只在国内网络下需要）</span>
-<span class="nb">export</span><span class="w"> </span><span class="nv">GOFLAGS</span><span class="o">=</span>-mod<span class="o">=</span>vendor
-<span class="nb">export</span><span class="w"> </span><span class="nv">GOPROXY</span><span class="o">=</span>https://goproxy.cn,direct
-go<span class="w"> </span>build<span class="w"> </span>-trimpath<span class="w"> </span>-ldflags<span class="w"> </span><span class="s2">"-s -w"</span><span class="w"> </span>-o<span class="w"> </span>/tmp/dockerd<span class="w"> </span>./cmd/dockerd
-/tmp/dockerd<span class="w"> </span>--version
-
-<span class="c1"># 5. 安装并接管</span>
-install<span class="w"> </span>-m<span class="w"> </span><span class="m">0755</span><span class="w"> </span>/tmp/dockerd<span class="w"> </span>/usr/local/bin/dockerd
-<span class="c1"># containerd / runc 从静态包取一份即可</span>
-install<span class="w"> </span>-m<span class="w"> </span><span class="m">0755</span><span class="w"> </span>/path/to/docker/containerd<span class="w"> </span>/path/to/docker/runc<span class="w"> </span>/path/to/docker/ctr<span class="w"> </span>/usr/local/bin/
-systemctl<span class="w"> </span>daemon-reload<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>systemctl<span class="w"> </span>restart<span class="w"> </span>docker
+<h3 id="25-commit">2.5 源码编译安装（要改代码 / 要指定 commit / 要审计）<a class="headerlink" href="#25-commit" title="Permanent link">&para;</a></h3>
+<p>参考 <a href="../../../kylin/04-%E5%AE%B9%E5%99%A8%E4%B8%8E%E4%BA%91%E5%8E%9F%E7%94%9F/28-Docker%E5%B9%B3%E5%8F%B0%E5%AE%89%E8%A3%85%E9%83%A8%E7%BD%B2/">第 28 课 Docker 平台安装部署</a> 的组织方式，这一节按「清场 → 依赖 → 编译 → 装二进制 → 写 unit → 验证 → 排错」走一遍，照着敲就能出一份自己的 dockerd。</p>
+<div class="admonition warning">
+<p class="admonition-title">先想清楚再动手</p>
+<p>源码编译只解决「dockerd 是我编的」这一件事。containerd、runc、docker 命令行客户端都不在 moby 仓库里，要另外准备；装完没有自动升级、没有 rpm 校验、SELinux 策略也没人管。生产环境优先 dnf，源码版只在要打补丁、要复现某个 commit、要做代码审计时用。</p>
+</div>
+<p><strong>步骤 1｜清场：先拆掉会冲突的包</strong></p>
+<p>麒麟课第一句就是 <code>dnf remove docker podman runc</code>，这里同理——混装过 podman-docker 或老 docker.io 的机器，<code>/usr/bin/dockerd</code> 会抢在 <code>/usr/local/bin</code> 前面。</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code>dnf<span class="w"> </span>-y<span class="w"> </span>remove<span class="w"> </span>docker<span class="w"> </span>docker-client<span class="w"> </span>docker-common<span class="w"> </span>podman<span class="w"> </span>runc<span class="w"> </span><span class="m">2</span>&gt;/dev/null
+<span class="c1"># 确认 PATH 里已经没有旧 dockerd</span>
+<span class="nb">command</span><span class="w"> </span>-v<span class="w"> </span>dockerd<span class="p">;</span><span class="w"> </span><span class="nb">command</span><span class="w"> </span>-v<span class="w"> </span>containerd<span class="p">;</span><span class="w"> </span>ls<span class="w"> </span>-l<span class="w"> </span>/usr/bin/dockerd<span class="w"> </span><span class="m">2</span>&gt;/dev/null
 </code></pre></div>
 
-<p>命令行客户端（<code>docker</code> 命令本身）在另一个仓库：</p>
+<p><strong>步骤 2｜构建依赖</strong></p>
+<p>openEuler 24.03 仓库有 <code>btrfs-progs-devel</code>、<code>libseccomp-devel</code>；没有 <code>glibc-static</code>、<code>device-mapper-devel</code>，所以走 <strong>dynbinary</strong>（动态链接），不走 static。</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code>dnf<span class="w"> </span>-y<span class="w"> </span>install<span class="w"> </span>git<span class="w"> </span>make<span class="w"> </span>gcc<span class="w"> </span>gcc-c++<span class="w"> </span>pkgconf-pkg-config<span class="w"> </span>btrfs-progs-devel<span class="w"> </span>libseccomp-devel
+</code></pre></div>
+
+<p><strong>步骤 3｜Go 工具链</strong></p>
+<p>openEuler 仓库只有 go 1.21.4，moby 新版 <code>go.mod</code> 要求更高（v29 分支是 <code>go 1.26.8</code>），必须用官方包：</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code>curl<span class="w"> </span>-fLO<span class="w"> </span>https://go.dev/dl/go1.26.8.linux-amd64.tar.gz
+rm<span class="w"> </span>-rf<span class="w"> </span>/usr/local/go<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>tar<span class="w"> </span>-C<span class="w"> </span>/usr/local<span class="w"> </span>-xzf<span class="w"> </span>go1.26.8.linux-amd64.tar.gz
+<span class="nb">export</span><span class="w"> </span><span class="nv">PATH</span><span class="o">=</span>/usr/local/go/bin:<span class="nv">$PATH</span>
+go<span class="w"> </span>version<span class="w">          </span><span class="c1"># go version go1.26.8 linux/amd64</span>
+</code></pre></div>
+
+<p><strong>步骤 4｜取源码（用 tag，不用 master）</strong></p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code>mkdir<span class="w"> </span>-p<span class="w"> </span>/usr/src<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">cd</span><span class="w"> </span>/usr/src
+git<span class="w"> </span>clone<span class="w"> </span>--depth<span class="w"> </span><span class="m">1</span><span class="w"> </span>--branch<span class="w"> </span>v29.10.1<span class="w"> </span>https://github.com/moby/moby.git
+<span class="nb">cd</span><span class="w"> </span>moby
+head<span class="w"> </span>-3<span class="w"> </span>go.mod<span class="w">      </span><span class="c1"># 确认 require 的 go 版本 ≤ 本机版本</span>
+</code></pre></div>
+
+<p><strong>步骤 5｜编译 dockerd</strong></p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code><span class="nb">export</span><span class="w"> </span><span class="nv">GOFLAGS</span><span class="o">=</span>-mod<span class="o">=</span>vendor<span class="w">          </span><span class="c1"># 仓库自带 vendor，不联网也能编</span>
+<span class="nb">export</span><span class="w"> </span><span class="nv">GOPROXY</span><span class="o">=</span>https://goproxy.cn,direct
+go<span class="w"> </span>build<span class="w"> </span>-trimpath<span class="w"> </span>-ldflags<span class="w"> </span><span class="s2">"-s -w"</span><span class="w"> </span>-o<span class="w"> </span>/tmp/dockerd<span class="w"> </span>./cmd/dockerd
+/tmp/dockerd<span class="w"> </span>--version<span class="w">              </span><span class="c1"># 不带 -X 时显示 dev</span>
+</code></pre></div>
+
+<p>要带正确版本号就注入 <code>dockerversion</code>：</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code>go<span class="w"> </span>build<span class="w"> </span>-trimpath<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-ldflags<span class="w"> </span><span class="s2">"-s -w -X github.com/moby/moby/v2/dockerversion.Version=29.10.1 -X github.com/moby/moby/v2/dockerversion.GitCommit=</span><span class="k">$(</span>git<span class="w"> </span>rev-parse<span class="w"> </span>--short<span class="w"> </span>HEAD<span class="k">)</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-o<span class="w"> </span>/tmp/dockerd<span class="w"> </span>./cmd/dockerd
+</code></pre></div>
+
+<p><strong>步骤 6｜装二进制 + 写 systemd 单元</strong></p>
+<p>麒麟课二进制那节是 <code>cp docker/* /usr/bin/</code>，源码编译别跟着放 <code>/usr/bin</code>，统一落 <code>/usr/local/bin</code>，和 rpm 版天然隔离。</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code>install<span class="w"> </span>-m<span class="w"> </span><span class="m">0755</span><span class="w"> </span>/tmp/dockerd<span class="w"> </span>/usr/local/bin/dockerd
+<span class="c1"># containerd / runc / ctr 从静态包里取一份，版本要对齐 dockerd</span>
+install<span class="w"> </span>-m<span class="w"> </span><span class="m">0755</span><span class="w"> </span>docker/containerd<span class="w"> </span>docker/runc<span class="w"> </span>docker/ctr<span class="w"> </span>/usr/local/bin/
+</code></pre></div>
+
+<p>两个单元文件（<code>/etc/systemd/system/</code>）：</p>
+<div class="codehilite" data-lang="ini"><pre><span></span><code><span class="c1"># /etc/systemd/system/containerd.service</span>
+<span class="k">[Unit]</span>
+<span class="na">Description</span><span class="o">=</span><span class="s">containerd container runtime</span>
+<span class="na">After</span><span class="o">=</span><span class="s">network.target local-fs.target</span>
+
+<span class="k">[Service]</span>
+<span class="na">ExecStartPre</span><span class="o">=</span><span class="s">-/sbin/modprobe overlay</span>
+<span class="na">ExecStart</span><span class="o">=</span><span class="s">/usr/local/bin/containerd</span>
+<span class="na">Type</span><span class="o">=</span><span class="s">notify</span>
+<span class="na">Delegate</span><span class="o">=</span><span class="s">yes</span>
+<span class="na">KillMode</span><span class="o">=</span><span class="s">process</span>
+<span class="na">Restart</span><span class="o">=</span><span class="s">always</span>
+<span class="na">RestartSec</span><span class="o">=</span><span class="s">5</span>
+<span class="na">LimitNOFILE</span><span class="o">=</span><span class="s">1048576</span>
+<span class="na">TasksMax</span><span class="o">=</span><span class="s">infinity</span>
+<span class="na">OOMScoreAdjust</span><span class="o">=</span><span class="s">-999</span>
+
+<span class="k">[Install]</span>
+<span class="na">WantedBy</span><span class="o">=</span><span class="s">multi-user.target</span>
+</code></pre></div>
+
+<div class="codehilite" data-lang="ini"><pre><span></span><code><span class="c1"># /etc/systemd/system/docker.service</span>
+<span class="k">[Unit]</span>
+<span class="na">Description</span><span class="o">=</span><span class="s">Docker Application Container Engine</span>
+<span class="na">After</span><span class="o">=</span><span class="s">network-online.target containerd.service</span>
+<span class="na">Wants</span><span class="o">=</span><span class="s">network-online.target</span>
+<span class="na">Requires</span><span class="o">=</span><span class="s">containerd.service</span>
+
+<span class="k">[Service]</span>
+<span class="na">Type</span><span class="o">=</span><span class="s">notify</span>
+<span class="na">ExecStart</span><span class="o">=</span><span class="s">/usr/local/bin/dockerd -H fd:// --containerd=/run/containerd/containerd.sock</span>
+<span class="na">ExecReload</span><span class="o">=</span><span class="s">/bin/kill -s HUP $MAINPID</span>
+<span class="na">TimeoutStartSec</span><span class="o">=</span><span class="s">0</span>
+<span class="na">Restart</span><span class="o">=</span><span class="s">always</span>
+<span class="na">RestartSec</span><span class="o">=</span><span class="s">2</span>
+<span class="na">LimitNOFILE</span><span class="o">=</span><span class="s">1048576</span>
+<span class="na">TasksMax</span><span class="o">=</span><span class="s">infinity</span>
+<span class="na">Delegate</span><span class="o">=</span><span class="s">yes</span>
+<span class="na">KillMode</span><span class="o">=</span><span class="s">process</span>
+<span class="na">OOMScoreAdjust</span><span class="o">=</span><span class="s">-500</span>
+
+<span class="k">[Install]</span>
+<span class="na">WantedBy</span><span class="o">=</span><span class="s">multi-user.target</span>
+</code></pre></div>
+
+<div class="codehilite" data-lang="bash"><pre><span></span><code>systemctl<span class="w"> </span>daemon-reload
+systemctl<span class="w"> </span><span class="nb">enable</span><span class="w"> </span>--now<span class="w"> </span>containerd<span class="w"> </span>docker
+systemctl<span class="w"> </span>cat<span class="w"> </span>docker<span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span>ExecStart<span class="w">     </span><span class="c1"># 必须指向 /usr/local/bin/dockerd</span>
+</code></pre></div>
+
+<p><strong>步骤 7｜编译命令行客户端（另一个仓库）并验证</strong></p>
 <div class="codehilite" data-lang="bash"><pre><span></span><code><span class="nb">cd</span><span class="w"> </span>/usr/src
 git<span class="w"> </span>clone<span class="w"> </span>--depth<span class="w"> </span><span class="m">1</span><span class="w"> </span>--branch<span class="w"> </span>v29.10.1<span class="w"> </span>https://github.com/docker/cli.git
 <span class="nb">cd</span><span class="w"> </span>cli
-go<span class="w"> </span>build<span class="w"> </span>-trimpath<span class="w"> </span>-ldflags<span class="w"> </span><span class="s2">"-s -w"</span><span class="w"> </span>-o<span class="w"> </span>/tmp/docker<span class="w"> </span>./cmd/docker
+<span class="nv">GOFLAGS</span><span class="o">=</span>-mod<span class="o">=</span>vendor<span class="w"> </span>go<span class="w"> </span>build<span class="w"> </span>-trimpath<span class="w"> </span>-ldflags<span class="w"> </span><span class="s2">"-s -w"</span><span class="w"> </span>-o<span class="w"> </span>/tmp/docker<span class="w"> </span>./cmd/docker
 install<span class="w"> </span>-m<span class="w"> </span><span class="m">0755</span><span class="w"> </span>/tmp/docker<span class="w"> </span>/usr/local/bin/docker
-docker<span class="w"> </span>--version
 </code></pre></div>
 
-<p>几个容易踩的点：</p>
-<ul>
-<li>官方 <code>make binary</code> / <code>make dynbinary</code> 是<strong>容器内构建</strong>（buildkit 起容器编），本机还没装 docker 时用不了，属于「用 docker 构建 docker」；首次安装直接用上面的 <code>go build</code> 更省事，产物分别在 <code>bundles/binary-daemon/</code>、<code>bundles/dynbinary-daemon/</code>。</li>
-<li>直接 <code>go build</code> 出来的二进制版本号是 <code>dev</code>，因为 VERSION/GITCOMMIT 是 Makefile 注入的。要带版本号就自己加：<code>-X github.com/moby/moby/v2/dockerversion.Version=29.10.1</code>。</li>
-<li>交叉编译到 aarch64 用 <code>GOARCH=arm64</code>，但 cgo 相关（如 device-mapper）会失效，容器网络与存储基本可用。</li>
-<li>升级后要 <code>systemctl restart docker</code>，且 <code>live-restore</code> 只在「重启 dockerd」时保容器，编坏了回滚就把旧二进制放回去。</li>
-</ul>
+<div class="codehilite" data-lang="bash"><pre><span></span><code>docker<span class="w"> </span>version<span class="w">                       </span><span class="c1"># Client / Server 都有版本号</span>
+docker<span class="w"> </span>info<span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span>-E<span class="w"> </span><span class="s1">'Storage Driver|Cgroup Driver|Docker Root Dir'</span>
+docker<span class="w"> </span>run<span class="w"> </span>--rm<span class="w"> </span>hello-world<span class="w">          </span><span class="c1"># 能打出 Hello from Docker! 即全链路通</span>
+</code></pre></div>
+
+<p><strong>报错对照表（现象 → 原因 → 解决）</strong></p>
+<table>
+<thead>
+<tr>
+<th>现象</th>
+<th>原因</th>
+<th>解决</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>go: module requires Go &gt;= 1.26.8</code></td>
+<td>用了仓库自带 go 1.21.4</td>
+<td>按步骤 3 装官方 Go，<code>export PATH=/usr/local/go/bin:$PATH</code></td>
+</tr>
+<tr>
+<td><code>pkg-config: seccomp</code> / <code>btrfs</code> 找不到</td>
+<td>少 devel 包</td>
+<td><code>dnf -y install libseccomp-devel btrfs-progs-devel</code></td>
+</tr>
+<tr>
+<td>编译通过，<code>systemctl start docker</code> 秒退</td>
+<td>containerd 没起或 socket 路径不对</td>
+<td>先 <code>systemctl status containerd</code>，再核对 <code>--containerd=</code> 路径</td>
+</tr>
+<tr>
+<td><code>docker version</code> 报 <code>Cannot connect to the Docker daemon</code></td>
+<td>客户端和服务端不是同一份/服务没起</td>
+<td><code>systemctl start docker</code>；<code>command -v docker</code> 确认客户端位置</td>
+</tr>
+<tr>
+<td><code>systemctl cat docker</code> 里是 <code>/usr/bin/dockerd</code></td>
+<td>旧 rpm 版还在，PATH 优先</td>
+<td>回到步骤 1 清场，<code>rpm -q docker-ce</code> 确认卸干净</td>
+</tr>
+<tr>
+<td><code>docker version</code> 显示 <code>dev</code></td>
+<td>没注入版本号</td>
+<td>用步骤 5 的 <code>-X ...dockerversion.Version=...</code> 重编</td>
+</tr>
+<tr>
+<td>容器起不来，日志报 shim 版本不匹配</td>
+<td>containerd/runc 与 dockerd 版本错配</td>
+<td>三个二进制同一版本来源，别混用旧静态包</td>
+</tr>
+<tr>
+<td><code>cgroup driver</code> 不一致告警</td>
+<td>单元里没指定</td>
+<td><code>daemon.json</code> 加 <code>"exec-opts": ["native.cgroupdriver=cgroupfs"]</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong>回滚</strong>：编坏了就把旧二进制放回去再 <code>systemctl restart docker</code>；<code>live-restore: true</code> 能让 restart 期间容器不断，但编到一半的 dockerd 不要直接替换正在跑的那份，先 <code>docker info</code> 留个版本记录。</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code><span class="c1"># 回滚到 rpm 版</span>
+systemctl<span class="w"> </span>disable<span class="w"> </span>--now<span class="w"> </span>docker<span class="w"> </span>containerd
+rm<span class="w"> </span>-f<span class="w"> </span>/usr/local/bin/<span class="o">{</span>dockerd,docker,containerd,containerd-shim-runc-v2,ctr,runc,docker-proxy,docker-init<span class="o">}</span>
+rm<span class="w"> </span>-f<span class="w"> </span>/etc/systemd/system/docker.service<span class="w"> </span>/etc/systemd/system/containerd.service
+systemctl<span class="w"> </span>daemon-reload
+dnf<span class="w"> </span>-y<span class="w"> </span>install<span class="w"> </span>docker-ce<span class="w"> </span>docker-ce-cli<span class="w"> </span>containerd.io
+systemctl<span class="w"> </span><span class="nb">enable</span><span class="w"> </span>--now<span class="w"> </span>docker
+</code></pre></div>
+
 <h3 id="26">2.6 三种方式的选择建议<a class="headerlink" href="#26" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong>生产长期跑</strong>：dnf（或内网自建 yum 镜像），升级、安全公告、依赖都有兜底。</li>
