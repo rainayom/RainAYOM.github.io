@@ -341,7 +341,9 @@ systemctl daemon-reload && systemctl restart docker
 ### 3.3 改完怎么确认生效
 
 ```bash
+#检查
 python3 -m json.tool /etc/docker/daemon.json >/dev/null && echo JSON OK
+
 systemctl restart docker
 docker info | grep -A2 'Registry Mirrors'
 docker run --rm hello-world        # 能打出 Hello from Docker! 说明加速链路通
@@ -576,13 +578,8 @@ docker run -d -e TZ=Asia/Shanghai -v /etc/localtime:/etc/localtime:ro nginx:1.25
 
 数据卷：`portainer_data`、`portainer_data_zh`。网络：仅默认 `bridge` / `host` / `none`，未建自定义网络。
 
-## 九、变更记录
+## 
 
-| 日期 | 变更 |
-| --- | --- |
-| 2026-12-02 | 安装 docker-ce 29.x（el9 源），数据目录 `/var/lib/docker` |
-| 2026-12-09 | 镜像加速从五端口（5000–5004）改为单端口 5100 + 测速；daemon.json 加并发与日志限制 |
-
-## 十、一条命令装完
+## 九、一条命令装完
 
 上面的手工步骤已经脚本化：[Docker 部署脚本：在线 / 二进制 / 离线一键安装](./Docker部署脚本在线与离线安装.md)。`./install-docker.sh` 一条命令覆盖 dnf 源安装、静态包安装、断网离线安装三条路径，装完自动写 daemon.json 并验证。
