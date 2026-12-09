@@ -218,7 +218,7 @@ async function testConn() {
   if (!hasCred()) {
     $("#dot").className = "dot err";
     $("#set").classList.add("on");
-    return "还没填令牌：面板「运行监控 → 扩展连接」里复制，粘到 ⚙ 设置里即可，不用账号密码";
+    return "还没填令牌：打开一次知识库面板会自动同步过来；也可以从面板「运行监控 → 扩展连接」复制过来粘上";
   }
   try {
     const r = await api("/api/links/ping");

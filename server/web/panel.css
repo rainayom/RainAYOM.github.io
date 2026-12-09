@@ -352,6 +352,16 @@ table.cltab2 input[type=checkbox]:disabled{cursor:not-allowed;opacity:.4}
 .clbar .btn{flex:0 0 auto}
 .clbar .muted{flex:0 0 auto}
 
+/* 采集页：从浏览器收藏夹导入 */
+.clmk .mkrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px}
+.clmk .mkrow .btn{flex:0 0 auto}
+.clmk select.clq{flex:0 1 260px;padding:7px 9px;border-radius:9px;border:1px solid var(--line);
+ background:rgba(0,0,0,.28);color:inherit;font:inherit;font-size:13px}
+body[data-theme=light] .clmk select.clq{background:#f4f6fa}
+.clmk #mkWrap{max-height:340px;overflow:auto;margin-top:10px;border:1px solid var(--line);border-radius:10px}
+.clmk #mkWrap table{margin:0}
+.clmk #mkCnt{flex:0 0 auto}
+
 .gbtn{white-space:nowrap}
 
 /* ---------- 采集页：扩展安装引导 ---------- */

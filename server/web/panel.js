@@ -1535,11 +1535,63 @@ async function refreshSide(side){
 function extInstalled(){
  try{ return document.documentElement.getAttribute("data-kb-link-collector")==="1"; }catch(e){ return false; }
 }
+/* 与扩展通信：content.js 做桥，postMessage 进出 */
+function extReq(payload,waitType,ms){
+ return new Promise((res,rej)=>{
+  const id="kb"+Math.random().toString(36).slice(2,9);
+  const on=e=>{
+   if(e.source!==window)return;
+   const d=e.data;
+   if(!d||d.src!=="kb-ext"||d.type!==waitType||d.id!==id)return;
+   window.removeEventListener("message",on); res(d);
+  };
+  window.addEventListener("message",on);
+  setTimeout(()=>{window.removeEventListener("message",on);rej(new Error("扩展没回应：刷新这个页面，或到扩展管理页点「重新加载」"))},ms||8000);
+  window.postMessage(Object.assign({src:"kb-panel",id},payload),"*");
+ });
+}
+/* 面板把地址 + 令牌下发给扩展，之后扩展就不用账号密码了 */
+window._EXTK_SENT=window._EXTK_SENT||false;
+async function extSyncToken(force){
+ if(!extInstalled()) return null;
+ if(window._EXTK_SENT&&!force) return null;
+ try{
+  const info=await api("/api/ext/info");
+  if(!info||!info.token) return null;
+  const r=await extReq({type:"setToken",token:info.token,api:info.api},"setToken",3000).catch(()=>null);
+  if(r&&r.ok){ window._EXTK_SENT=true; return info; }
+ }catch(e){}
+ return null;
+}
+/* 收藏夹树 → 扁平清单 */
+function flatMarks(tree){
+ const out=[],seen=new Set();
+ const walk=(nodes,path)=>{
+  for(const n of nodes||[]){
+   if(n&&n.url){
+    const u=n.url;
+    if(seen.has(u))continue;
+    seen.add(u);
+    out.push({url:u,title:n.title||u,path:path.filter(Boolean).join(" / ")||"其它"});
+   }else if(n){
+    walk(n.children,path.concat(n.title||""));
+   }
+  }
+ };
+ walk(tree,[]);
+ return out;
+}
+const mkKind=u=>/yuque\.com/i.test(u)?"语雀":/mp\.weixin\.qq\.com/i.test(u)?"公众号":/\.md($|[?#])/i.test(u)?"md":"网页";
 async function vCollect(){
  const R=()=>GRPW||$("#view");
  let d={items:[],pending:0,archived:0};
  try{ d=await api("/api/links"); }catch(e){}
  const EXT=extInstalled();
+ /* 扩展的 content.js 可能比本脚本晚一点点执行，稍后再判断一次，免得收藏夹卡不出现 */
+ if(!EXT&&!window._EXT_RECHECK){
+  window._EXT_RECHECK=true;
+  setTimeout(()=>{ if(extInstalled()) vCollect(); },700);
+ }
  if(window._CLEX===undefined){
   const keep=localStorage.getItem("clExtOpen");
   window._CLEX = keep===null ? !EXT : keep==="1";
@@ -1567,7 +1619,7 @@ async function vCollect(){
  <div class="card extc${folded?" folded":""}${EXT?" ready":""}">
   <div class="spread exthead">
    <b>⚡ 一键抓当前所有标签</b>
-   <span class="muted">${EXT?"扩展已装好：点工具栏 🗃 图标，一次把窗口里所有语雀/公众号标签抓进来":"装个浏览器扩展：工具栏点一下，把窗口里所有语雀/公众号标签全抓进来"}</span>
+   <span class="muted">${EXT?"扩展已装好：下面可直接读收藏夹，点工具栏 🗃 图标可抓窗口里的标签":"装个浏览器扩展：工具栏点一下，把窗口里所有语雀/公众号标签全抓进来"}</span>
    ${EXT?`<button class="btn mini extgrow" id="clExtToggle" title="展开/收起安装说明">${folded?"展开 ▾":"收起 ▲"}</button>`
         :`<span class="tag">未检测到扩展</span>`}
   </div>
@@ -1583,6 +1635,29 @@ async function vCollect(){
    <div class="muted" style="margin-top:6px">命令会从 GitHub 拉扩展并写好本面板地址与账号；装完在 <code>chrome://extensions</code> 打开「开发者模式」→「加载解压缩的扩展」，选中脚本提示的目录即可。之后工具栏 🗃 图标里点「加入并下载」。</div>
   </div>
  </div>
+
+ ${EXT?`<div class="card clmk" id="clMk">
+  <div class="spread"><h3 style="margin:0">📁 从浏览器收藏夹导入</h3>
+   <span class="muted" id="mkTip">按文件夹挑，勾一条选一条；读的是本机浏览器书签，不联网</span></div>
+  <div class="row mkrow">
+   <button class="btn" id="mkLoad">读取收藏夹</button>
+   <select id="mkDir" class="clq"><option value="">全部书签</option></select>
+   <input id="mkQ" class="clq" type="search" placeholder="搜索标题 / 地址">
+   <span class="muted" id="mkCnt"></span>
+  </div>
+  <div class="clwrap" id="mkWrap" style="display:none">
+   <table class="cltab2">
+    <thead><tr><th class="cck"><input type="checkbox" id="mkAll" title="全选当前列出的条目"></th>
+     <th>标题</th><th>来源</th><th>地址</th></tr></thead>
+    <tbody id="mkBody"></tbody>
+   </table>
+  </div>
+  <div class="row" style="margin-top:9px">
+   <button class="btn pri" id="mkAdd" disabled>加入待处理</button>
+   <button class="btn" id="mkAddDl" disabled>加入并下载</button>
+   <span class="muted" id="mkSel">未选</span>
+  </div>
+ </div>`:""}
 
  <div class="card">
   <div class="spread"><h3>🗃 采集归档</h3>
@@ -1650,6 +1725,87 @@ async function vCollect(){
   localStorage.setItem("clExtOpen",folded?"0":"1");
   tg.textContent=folded?"展开 ▾":"收起 ▲";
  };
+
+ /* 收藏夹导入（只在检测到扩展时出现） */
+ if(EXT){
+  extSyncToken();
+  const Q=s=>R().querySelector(s);
+  const marks=()=>window._CLMARKS||[];
+  const inDir=m=>{const d=(Q("#mkDir")||{}).value||"";return !d||m.path===d||m.path.indexOf(d+" / ")===0};
+  const pick=()=>[...R().querySelectorAll(".mkck")].filter(c=>c.checked).map(c=>c.dataset.u);
+  const syncMk=()=>{
+   const n=pick().length;
+   const s=Q("#mkSel"); if(s)s.textContent=n?`已选 ${n} 条`:"未选";
+   const b1=Q("#mkAdd"),b2=Q("#mkAddDl");
+   if(b1)b1.disabled=!n; if(b2)b2.disabled=!n;
+   const all=Q("#mkAll"),vis=[...R().querySelectorAll(".mkck")];
+   if(all){ all.checked=vis.length>0&&vis.every(c=>c.checked); all.indeterminate=vis.some(c=>c.checked)&&!all.checked; }
+  };
+  const renderMk=()=>{
+   const body=Q("#mkBody"); if(!body)return;
+   const qq=((Q("#mkQ")||{}).value||"").trim().toLowerCase();
+   const list=marks().filter(m=>inDir(m)&&(!qq||(m.title+" "+m.url).toLowerCase().indexOf(qq)>=0));
+   body.innerHTML=list.map(m=>`<tr>
+     <td class="cck"><input type="checkbox" class="mkck" data-u="${esc(m.url)}"></td>
+     <td class="cnm" title="${esc(m.title)}">${esc(m.title)}</td>
+     <td>${esc(mkKind(m.url))}</td>
+     <td class="curl"><a href="${esc(m.url)}" target="_blank" rel="noopener" title="${esc(m.url)}">${esc(m.url)}</a></td>
+    </tr>`).join("")||`<tr><td colspan="4" class="muted" style="padding:12px">这个范围里没有书签${qq?"（清空搜索再看）":""}</td></tr>`;
+   body.querySelectorAll(".mkck").forEach(c=>c.onchange=syncMk);
+   const cnt=Q("#mkCnt"); if(cnt)cnt.textContent=`显示 ${list.length} / ${marks().length}`;
+   syncMk();
+  };
+  const fillDirs=()=>{
+   const sel=Q("#mkDir"); if(!sel)return;
+   const cnt={};
+   marks().forEach(m=>{
+    const ps=m.path.split(" / ");
+    for(let i=1;i<=ps.length;i++){ const k=ps.slice(0,i).join(" / "); cnt[k]=(cnt[k]||0)+1; }
+   });
+   const cur=sel.value;
+   const keys=Object.keys(cnt).sort((a,b)=>a.localeCompare(b,"zh"));
+   sel.innerHTML=`<option value="">全部书签（${marks().length}）</option>`+
+    keys.map(k=>`<option value="${esc(k)}">${esc(k)}（${cnt[k]}）</option>`).join("");
+   if(cur&&cnt[cur])sel.value=cur;
+   sel.onchange=renderMk;
+  };
+  const ld=Q("#mkLoad");
+  if(ld) ld.onclick=async()=>{
+   const old=ld.textContent; ld.disabled=true; ld.textContent="读取中…";
+   try{
+    const r=await extReq({type:"bookmarks"},"bookmarks");
+    if(!r.ok) throw new Error(r.error||"扩展没给数据");
+    window._CLMARKS=flatMarks(r.tree);
+    const w=Q("#mkWrap"); if(w)w.style.display="";
+    fillDirs(); renderMk();
+    const t=Q("#mkTip"); if(t)t.textContent=`读到 ${marks().length} 条书签：选文件夹，或直接搜关键字`;
+   }catch(e){ toast(e.message) }
+   finally{ ld.disabled=false; ld.textContent=old }
+  };
+  const mq=Q("#mkQ"); if(mq)mq.oninput=renderMk;
+  const ma=Q("#mkAll"); if(ma)ma.onchange=()=>{
+   R().querySelectorAll(".mkck").forEach(c=>c.checked=ma.checked);
+   syncMk();
+  };
+  const addMarks=async wantDl=>{
+   const us=pick(); if(!us.length)return toast("先勾选要加入的条目");
+   try{
+    const r=await api("/api/links/add",{method:"POST",body:JSON.stringify({urls:us.join("\n")})});
+    const added=r.added||[],skipped=r.skipped||[];
+    toast(`加入 ${added.length} 条${skipped.length?`，跳过 ${skipped.length} 条（已在清单里）`:""}`);
+    if(wantDl&&added.length){
+     const can=added.filter(u=>/语雀|公众号/.test(mkKind(u)));
+     for(const u of can){ try{ await api("/api/links/download",{method:"POST",body:JSON.stringify({url:u})}) }catch(e){} }
+     toast(can.length?`已提交 ${can.length} 条下载，其余 ${added.length-can.length} 条按记录处理`:"这些都是 md / 网页，只做记录，不能直接抓");
+    }
+    window._CLSHOW="pending"; reload();
+   }catch(e){ toast(e.message) }
+  };
+  const b1=Q("#mkAdd"),b2=Q("#mkAddDl");
+  if(b1)b1.onclick=()=>addMarks(false);
+  if(b2)b2.onclick=()=>addMarks(true);
+  if(marks().length){ const w=Q("#mkWrap"); if(w)w.style.display=""; fillDirs(); renderMk(); }
+ }
 
  /* 勾选 / 搜索 / 全选 / 批量下载 */
  const cks=()=>[...R().querySelectorAll(".clck")];
