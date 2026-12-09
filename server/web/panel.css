@@ -342,4 +342,3 @@ table.cltab2 td:nth-child(2){white-space:nowrap;color:var(--dim)}
 table.cltab2 td:nth-child(4){white-space:nowrap}
 
 .gbtn{white-space:nowrap}
-@media (max-width:900px){.grpnav{overflow-x:auto;flex-wrap:nowrap}}
