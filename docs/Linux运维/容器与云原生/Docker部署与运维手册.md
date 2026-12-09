@@ -124,6 +124,7 @@ docker info | grep -E 'Server Version|Storage Driver|Docker Root Dir|Cgroup Driv
 
 ## 能打出 Hello from Docker! = 全链路通
 docker run --rm hello-world
+
 docker run --rm -d --name t nginx:alpine && curl -sI http://127.0.0.1 | head -1 && docker rm -f t
 systemctl is-enabled docker
 ```
@@ -143,7 +144,7 @@ curl -fLO https://download.docker.com/linux/static/stable/${ARCH}/docker-${VER}.
 # 有 checksum 时务必核对：https://download.docker.com/linux/static/stable/${ARCH}/ 目录里的 .sha256
 sha256sum docker-${VER}.tgz
 
-tar xzf docker-${VER}.tgz          # 解出 docker/ 目录
+tar xzf docker-${VER}.tgz          # 解压 docker/ 目录
 install -m 0755 docker/* /usr/local/bin/
 groupadd -f docker && usermod -aG docker "$USER"    # 普通用户免 sudo
 
