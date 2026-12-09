@@ -850,3 +850,257 @@ chmod +x install-docker.sh
 # 3. 确认无误后正式安装（默认 repo 模式）
 ./install-docker.sh
 ```
+
+## 十、系统升级与升级后自检
+
+升级本身不是问题，问题是**升级后老进程还在跑、老配置没人验**。2026-12-09 的教训：`dnf update` 把 nginx 从 1.24.0-15 升到 -20，新包不再编译 `http_stub_status_module`，而 `/etc/nginx/conf.d/nginx_status.conf` 里还写着 `stub_status`。升级当时 nginx 进程用的是老二进制，一切正常；直到重启才发现 `nginx.service` 起不来，连带 5100 镜像加速代理一起消失。
+
+所以把"升级后自检"做成**自动触发**：任何 dnf / rpm 事务结束，自检脚本就跑一遍，当场把问题指出来，而不是等下一次重启。
+
+### 10.1 升级流程：三步
+
+```bash
+# 1. 先看这次会动哪些包（只查不装），确认变更范围可接受
+dnf check-update
+
+# 2. 正式升级；只想打安全补丁就把 update 换成 update --security，变更面更小
+dnf -y update
+
+# 3. 升级结束约 10 秒后自检自动执行；想立刻看结果就手动触发一次
+systemctl start post-update-check.service
+
+# 看这次自检的完整报告
+tail -30 /var/log/post-update-check.log
+
+# 看历史上每次升级后自检的留存（journal 里也有）
+journalctl -u post-update-check --no-pager | tail -40
+```
+
+有 `[FAIL]` 就逐条处理再复检；只有 `[WARN]` 里的"需要重启才生效"时，安排低峰期重启即可（重启前确认关机钩子在位：`systemctl is-active docker-containers-shutdown.service`）。
+
+### 10.2 触发链路
+
+```
+dnf / rpm / microdnf 事务
+        │  写 /var/lib/rpm/Packages.db
+        ▼
+post-update-check.path（PathChanged 监视）
+        │  触发
+        ▼
+post-update-check.service（oneshot，先 sleep 8 等事务落盘）
+        │
+        ▼
+/usr/local/sbin/post-update-check.sh
+        │  6 项检查
+        ▼
+/var/log/post-update-check.log + journalctl -u post-update-check
+```
+
+为什么不用 dnf 插件：openEuler 的 dnf 4.16 只有 `pre_transaction` / `transaction` 钩子，**没有 `post_transaction`**。实测插件能被正确加载（`Loaded plugins:` 里能看到），但拿不到"事务执行完"的时机，等于没触发。path 单元与 dnf 版本无关，`rpm -i` 直接装包也会触发，更稳。
+
+### 10.3 六项检查与处置
+
+| 检查项 | 检查内容 | 出现 FAIL/WARN 怎么处理 |
+| --- | --- | --- |
+| 1. failed 单元 | `systemctl --failed` | `journalctl -u <单元> -n 50` 看原因；多半是二进制换了、老配置不兼容 |
+| 2. nginx 配置 | `nginx -t` + 进程是否比安装时间新 | 配置报错就改配置；进程旧就 `systemctl restart nginx` |
+| 3. 关键单元 | docker / containerd / nginx / sshd / 文档站 / 测速定时器 / 关机钩子 | 不是 active 就 `systemctl status` 看退出码 |
+| 4. docker 运行时 | `docker info` + 容器退出情况 | daemon 挂了先验 `daemon.json` 语法；容器退出看 `docker logs` |
+| 5. 镜像代理 | `127.0.0.1:5100/_health` | 代理挂了 docker 会回落直连，不容易发现，优先修 |
+| 6. 是否需要重启 | `needs-restarting -r` | 内核/glibc/systemd 升级只有重启生效，选窗口重启 |
+
+### 10.4 自检脚本
+
+装在 `/usr/local/sbin/post-update-check.sh`，可直接手动执行，输出同时写 `/var/log/post-update-check.log`：
+
+```bash
+#!/usr/bin/env bash
+# post-update-check.sh —— 系统升级后自检
+#
+# 为什么要它：dnf 升级会换掉二进制和默认配置，但正在跑的老进程不会重启。
+# 2026-12-09 就踩过一次：nginx 从 1.24.0-15 升到 -20，新包没编译 http_stub_status_module，
+# 而 /etc/nginx/conf.d/nginx_status.conf 里还写着 stub_status。
+# 升级当时 nginx 进程跑的还是老二进制，一切正常，直到重启才暴露：
+# 开机 nginx 起不来 → 5100 镜像加速代理一起消失。
+#
+# 规则：每次装/升/删包之后立刻跑这个脚本，别等下一次重启才发现。
+# 触发方式：
+#   · 自动：post-update-check.path 监视 rpm 数据库，任何 dnf/rpm 事务结束后自动触发
+#   · 手动：bash /usr/local/sbin/post-update-check.sh
+set -u
+
+# 报告同时写文件与屏幕（systemd 触发时屏幕那部分进 journal）
+LOG=/var/log/post-update-check.log
+
+# 失败计数：任何一项 FAIL 都以非 0 退出，方便脚本/监控判断
+FAIL=0
+ok()   { printf '  [PASS] %s\n' "$*"; }
+bad()  { printf '  [FAIL] %s\n' "$*"; FAIL=$((FAIL + 1)); }
+warn() { printf '  [WARN] %s\n' "$*"; }
+# 小节标题
+sec()  { printf '%s\n' "$*"; }
+
+HDR="==== post-update-check $(date '+%F %T') ===="
+# 整个脚本的输出统一走 tee，既上屏又留档
+exec > >(tee -a "$LOG") 2>&1
+echo "$HDR"
+
+# 1) 有没有单元处于 failed 状态 —— 升级后最常见的坑（二进制换了、老配置不兼容）
+sec "1) failed 单元"
+failed=$(systemctl --failed --no-legend --no-pager 2>/dev/null | awk '{print $1}')
+if [ -z "$failed" ]; then
+    ok "没有 failed 单元"
+else
+    for u in $failed; do bad "单元失败：$u（journalctl -u ${u} -n 50 看原因）"; done
+fi
+
+# 2) nginx 配置语法 —— 升级换了构建选项时，老配置里的指令可能直接不认识
+sec "2) nginx 配置"
+if command -v nginx >/dev/null 2>&1; then
+    if out=$(nginx -t 2>&1); then
+        ok "nginx -t 通过（$(nginx -v 2>&1 | sed 's#.*/##')）"
+    else
+        bad "nginx -t 失败：$(echo "$out" | tail -1)"
+    fi
+    # 正在跑的进程是不是新装的二进制：升级后没重启就会出现版本不一致
+    # 两边都取 epoch 秒再比：systemctl 用 --timestamp=unix（返回 @1796800221），
+    # rpm 用 %{INSTALLTIME} 原始值；不要用 %{INSTALLTIME:date}，那是本地化文本，date -d 解析不了中文
+    running_ts=$(systemctl show nginx -p ExecMainStartTimestamp --timestamp=unix --value 2>/dev/null | tr -d '@')
+    inst_ts=$(rpm -q --qf '%{INSTALLTIME}\n' nginx 2>/dev/null | head -1)
+    if [ -n "${inst_ts:-}" ] && [ -n "${running_ts:-}" ]; then
+        if [ "$running_ts" -lt "$inst_ts" ]; then
+            warn "nginx 已升级但进程还是旧的（装于 $(date -d "@$inst_ts" '+%F %T')，起于 $(date -d "@$running_ts" '+%F %T')）→ systemctl restart nginx"
+        else
+            ok "nginx 进程比安装时间新，跑的是当前二进制"
+        fi
+    else
+        warn "拿不到 nginx 安装/启动时间，跳过版本一致性检查"
+    fi
+else
+    warn "没装 nginx，跳过"
+fi
+
+# 3) 关键单元是否活着 —— 覆盖那些"挂了但没人发现"的服务
+sec "3) 关键单元状态"
+for u in docker containerd nginx sshd \
+         mkdocs-serve.service mkdocs-admin.service mkdocs-editor.service mkdocs-versions.service \
+         registry-multi-probe.timer docker-containers-shutdown.service; do
+    # 单元不存在就跳过（不同机器装的组件不一样）
+    systemctl cat "$u" >/dev/null 2>&1 || { warn "$u 未安装，跳过"; continue; }
+    if systemctl is-active --quiet "$u"; then
+        ok "$u 处于 active"
+    else
+        bad "$u 不是 active（systemctl status $u 查看）"
+    fi
+done
+
+# 4) docker 守护可用 + 容器是否都在
+sec "4) docker 运行时"
+if command -v docker >/dev/null 2>&1; then
+    if docker info >/dev/null 2>&1; then
+        ok "docker info 正常（服务端 $(docker version --format '{{.Server.Version}}' 2>/dev/null)）"
+        # 有 restart 策略却退出的容器 = 启动失败，必须报出来
+        down=$(docker ps -a --filter 'status=exited' --format '{{.Names}}' 2>/dev/null)
+        total=$(docker ps -aq 2>/dev/null | wc -l)
+        run=$(docker ps -q 2>/dev/null | wc -l)
+        if [ -n "$down" ]; then
+            warn "有已退出容器：$(echo "$down" | tr '\n' ' ')"
+        else
+            ok "容器 $run/$total 在运行，无异常退出"
+        fi
+    else
+        bad "docker daemon 不可用（systemctl status docker；daemon.json 语法用 dockerd --validate 验）"
+    fi
+else
+    warn "没装 docker，跳过"
+fi
+
+# 5) 镜像加速代理健康检查 —— 代理挂了 docker 会回落直连，不容易被发现
+sec "5) 镜像代理"
+if curl -fsS --max-time 3 http://127.0.0.1:5100/_health >/dev/null 2>&1; then
+    ok "5100 代理健康：$(curl -s --max-time 3 http://127.0.0.1:5100/_health)"
+else
+    warn "5100 代理无响应（不影响拉取，但会退化成直连）"
+fi
+
+# 6) 是否需要重启 —— 内核/glibc/systemd 这类升级只有重启才真正生效
+sec "6) 是否需要重启"
+if command -v needs-restarting >/dev/null 2>&1; then
+    if needs-restarting -r >/dev/null 2>&1; then
+        ok "不需要重启"
+    else
+        warn "需要重启才生效（内核/glibc/systemd 已升级）→ 安排低峰期重启"
+    fi
+else
+    warn "没装 needs-restarting（dnf-plugins-core），跳过"
+fi
+
+# 汇总：FAIL 数决定退出码
+if [ "$FAIL" -eq 0 ]; then
+    echo "结论：全部检查通过"
+    exit 0
+fi
+echo "结论：$FAIL 项失败，需处理"
+exit 1
+```
+
+### 10.5 两个 systemd 单元
+
+```ini
+[Unit]
+# 由 post-update-check.path 触发：rpm 数据库一变就跑一次自检
+# 单独 start 也能用（手动复检）：systemctl start post-update-check.service
+Description=系统升级后自检（dnf/rpm 事务结束后执行）
+After=network-online.target
+
+[Service]
+# oneshot：跑完即退出，不进常驻
+Type=oneshot
+# rpm 事务期间 Packages.db 会被多次写入，先等几秒让本次事务彻底提交完
+ExecStartPre=/bin/sleep 8
+# 自检脚本本身同时写 /var/log/post-update-check.log
+ExecStart=/bin/bash /usr/local/sbin/post-update-check.sh
+# 给足时间：脚本里逐项检查，正常 3 秒内跑完
+TimeoutStartSec=180
+```
+
+```ini
+[Unit]
+# 监视 rpm 数据库：任何 dnf / rpm / microdnf 事务结束后，立刻触发一次升级后自检
+# 为什么用 path 而不是 dnf 插件：dnf 4.16 没有 post_transaction 钩子，
+# 而 path 单元与 dnf 版本无关，rpm 直接装包也能触发。
+Description=监视 rpm 数据库变化，触发升级后自检
+
+[Path]
+# ndb 后端的主索引库（rpm --eval '%{_dbpath}' 是 /var/lib/rpm）
+# 写完成即触发一次；连续多次写入会合并成一次，不会刷屏
+PathChanged=/var/lib/rpm/Packages.db
+# 触发后启动的服务
+Unit=post-update-check.service
+
+[Install]
+WantedBy=multi-user.target
+```
+
+### 10.6 安装
+
+```bash
+# 1. 落地脚本与单元（三个文件内容见上两节）
+install -m 0755 post-update-check.sh /usr/local/sbin/post-update-check.sh
+install -m 0644 post-update-check.service /etc/systemd/system/
+install -m 0644 post-update-check.path /etc/systemd/system/
+
+# 2. 语法自检：脚本用 bash -n，单元用 systemd-analyze verify
+bash -n /usr/local/sbin/post-update-check.sh
+systemd-analyze verify /etc/systemd/system/post-update-check.path
+
+# 3. 启用 path 单元（开机自启用 enable --now 一并完成），然后手动跑一次确认输出正常
+systemctl daemon-reload
+systemctl enable --now post-update-check.path
+systemctl start post-update-check.service
+tail -30 /var/log/post-update-check.log
+
+# 4. 端到端验证：随便重装一个无害的包，看自检是否被自动触发
+dnf -y reinstall tzdata
+sleep 12 && journalctl -u post-update-check -n 20 --no-pager
+```
