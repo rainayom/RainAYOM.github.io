@@ -93,10 +93,10 @@ curl -fsSL https://raw.githubusercontent.com/rainayom/RainAYOM.github.io/main/se
 
 面板「采集归档」页顶部也有这两条命令，按当前面板地址和登录账号自动拼好，点「复制」即可。
 
-不想敲命令也可以直接下包：面板「采集归档」页顶部有 **「⬇ 去 GitHub 下载扩展」** 按钮，下载 [link-collector.zip](https://github.com/rainayom/RainAYOM.github.io/raw/main/server/web/ext/link-collector.zip)（约 6 KB，含安装说明），解压后在 `chrome://extensions` 选「加载已解压的扩展程序」指向 `link-collector` 目录，再在扩展 ⚙ 里填面板地址和账号。
+不想敲命令也可以直接下包：面板「采集归档」页顶部有 **「⬇ 去 GitHub 下载扩展」** 按钮，下载 [link-collector.zip](https://github.com/rainayom/RainAYOM.github.io/raw/main/server/web/ext/link-collector.zip)（约 16 KB，含 4 个尺寸图标与安装说明），解压后在 `chrome://extensions` 选「加载已解压的扩展程序」指向 `link-collector` 目录，再在扩展 ⚙ 里填面板地址和账号。
 面板内网也能直接取：`http://192.168.7.130:8090/static/ext/link-collector.zip`。
 
-脚本做四件事：从 GitHub 拉 `server/web/ext/link-collector/` 的 `manifest.json`、`popup.html`、`popup.js` 到本地目录 → 把面板地址 / 账号写进 `config.json`（首次打开扩展就不用再填）→ 请求 `/api/links/ping` 探连通性 → 打开浏览器扩展页并把安装目录复制到剪贴板。
+脚本做四件事：从 GitHub 拉 `server/web/ext/link-collector/` 的 `manifest.json`、`popup.html`、`popup.js`、`content.js` 到本地目录 → 把面板地址 / 账号写进 `config.json`（首次打开扩展就不用再填）→ 请求 `/api/links/ping` 探连通性 → 打开浏览器扩展页并把安装目录复制到剪贴板。
 
 **最后一步必须手点**：浏览器不允许脚本代替你开启开发者模式或加载扩展。
 `chrome://extensions`（Edge 是 `edge://extensions`）→ 右上角「开发者模式」→「加载已解压的扩展程序」→ 选中脚本打印的目录（默认 `~/kb-link-collector`，Windows 是 `%USERPROFILE%\kb-link-collector`）。
@@ -122,6 +122,19 @@ curl -fsSL https://raw.githubusercontent.com/rainayom/RainAYOM.github.io/main/se
 - 顶部 ⚙ 改面板地址、账号、密码，勾「含全部窗口」可以把所有窗口的标签一起扫。
 - 「打开面板」直接跳 `http://…:8090/`。
 
+### 面板与扩展联动（v1.1.0）
+
+扩展带一个几十字节的 `content.js`，只在页面 `<html>` 上打一个标记 `data-kb-link-collector="1"`，不读内容、不发请求。面板据此判断「扩展装了没有」：
+
+- **装了**：采集归档页顶部那张「⚡ 一键抓当前所有标签」引导卡自动收起成一行绿条（`扩展已装好：点工具栏 🗃 图标…`），右上角「展开 ▾」随时把安装命令放出来；未装则展开显示下载按钮与一行命令。
+- **没装**：卡片保持展开，附带「商店搜索安装 / 去 GitHub 下载 / 看源码」三个按钮和 Windows / mac 两行命令。
+
+采集归档的表格同时加了批量操作：
+
+- 每行一个勾选框（已下载的置灰不可选，避免重复抓），表头一个**全选**（只作用于当前筛选出来的行）。
+- 搜索框按 文档名称 / 地址 / 来源 实时过滤，右侧显示 `显示 N / M`；过滤时隐藏行的勾选会被清掉，保证「勾了的都是看得见的」。
+- 搜索框右侧「⬇ 下载选中」批量提交 `/api/links/download`，每 4 秒轮询一次，全部落库后自动归档并刷新。
+
 ### 涉及接口
 
 | 方法 | 路径 | 说明 |
@@ -142,5 +155,6 @@ curl -fsSL https://raw.githubusercontent.com/rainayom/RainAYOM.github.io/main/se
 | 列表空但浏览器明明开着文章 | 域名不在白名单 | 只收 `yuque.com` 与 `mp.weixin.qq.com`；其他站点要改 `popup.js` 里的 `RE` |
 | 采集完面板里没有 | 采集页没刷新 | 面板「采集归档」点「刷新」 |
 | 装完图标不出现 | 没固定到工具栏 | 扩展页详情里「固定」，或点拼图图标 |
+| 扩展装了但面板还显示「未检测到扩展」 | 页面是装扩展之前打开的，`content.js` 没注入 | 刷新面板页（`Ctrl+R`）；仍不行就在 `edge://extensions` 点一次「重新加载」 |
 
 卸载：`chrome://extensions` 里移除扩展，再删掉安装目录即可，面板侧数据在 `links.json`，与扩展无关。

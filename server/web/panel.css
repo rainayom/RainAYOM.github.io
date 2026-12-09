@@ -339,8 +339,18 @@ table.cltab2 td.cact{white-space:nowrap;display:flex;gap:6px;flex-wrap:wrap}
 .tag{display:inline-block;font-size:11.5px;padding:1px 7px;border-radius:999px;
  border:1px solid var(--line);color:var(--dim)}
 .tag.ok{border-color:rgba(46,194,126,.45);color:#2ec27e;background:rgba(46,194,126,.12)}
-table.cltab2 td:nth-child(2){white-space:nowrap;color:var(--dim)}
-table.cltab2 td:nth-child(4){white-space:nowrap}
+table.cltab2 td:nth-child(3){white-space:nowrap;color:var(--dim)}
+table.cltab2 td:nth-child(5){white-space:nowrap}
+
+/* 勾选列 + 工具条 */
+table.cltab2 th.cck,table.cltab2 td.cck{width:34px;padding:8px 4px 8px 10px;text-align:center}
+table.cltab2 td.cck{vertical-align:middle}
+table.cltab2 input[type=checkbox]{width:15px;height:15px;accent-color:var(--acc);cursor:pointer;vertical-align:middle;margin:0}
+table.cltab2 input[type=checkbox]:disabled{cursor:not-allowed;opacity:.4}
+.clbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px}
+.clq{flex:1 1 220px;width:auto;min-width:0;font-size:13px}
+.clbar .btn{flex:0 0 auto}
+.clbar .muted{flex:0 0 auto}
 
 .gbtn{white-space:nowrap}
 
@@ -360,3 +370,14 @@ body[data-theme=light] .cdl code{background:#f4f6fa}
 .extc .spread{flex-wrap:wrap}
 .cdl code{max-width:100%;white-space:pre-wrap;word-break:break-all;overflow:hidden}
 .clwrap{max-width:100%}
+
+/* ---------- 采集页：扩展已装 → 引导卡折叠 ---------- */
+.extc .exthead{align-items:center;gap:10px}
+.extc .exthead b{flex:0 0 auto}
+.extc .exthead .muted{flex:1 1 auto;min-width:0}
+.extc .extgrow{flex:0 0 auto}
+.extc .extbody{margin-top:2px}
+.extc.folded{background:linear-gradient(180deg,rgba(46,194,126,.10),rgba(46,194,126,0));
+ border-color:rgba(46,194,126,.35)}
+.extc.folded .extbody{display:none}
+.extc.folded .exthead{padding:1px 0}

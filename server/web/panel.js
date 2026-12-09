@@ -1507,13 +1507,23 @@ async function refreshSide(side){
 }
 
 /* ---------------- 采集归档：链接排队 → 下载 → 归档收藏夹 ---------------- */
+/* 扩展是否已装：靠 content.js 在 <html> 上打的标记判断 */
+function extInstalled(){
+ try{ return document.documentElement.getAttribute("data-kb-link-collector")==="1"; }catch(e){ return false; }
+}
 async function vCollect(){
  const R=()=>GRPW||$("#view");
  let d={items:[],pending:0,archived:0};
  try{ d=await api("/api/links"); }catch(e){}
+ const EXT=extInstalled();
+ if(window._CLEX===undefined){
+  const keep=localStorage.getItem("clExtOpen");
+  window._CLEX = keep===null ? !EXT : keep==="1";
+ }
  const show=window._CLSHOW||"pending";
  const items=(d.items||[]).filter(it=>show==="archived"?it.archived:!it.archived);
  const rows=items.map(it=>`<tr>
+   <td class="cck"><input type="checkbox" class="clck" data-u="${esc(it.url)}"${it.downloaded?" disabled title=\"已下载，无需再下\"":""}></td>
    <td class="cnm" title="${esc(it.name)}">${esc(it.name||"（未下载）")}</td>
    <td>${esc(it.kind||"")}</td>
    <td class="curl"><a href="${esc(it.url)}" target="_blank" rel="noopener" title="${esc(it.url)}">${esc(it.url)}</a></td>
@@ -1523,23 +1533,31 @@ async function vCollect(){
     ${it.archived?`<button class="btn mini" data-unarch="${esc(it.url)}">移回待处理</button>`
                 :`<button class="btn mini" data-arch="${esc(it.url)}">归档</button>`}
     <button class="btn mini danger" data-del="${esc(it.url)}">删除</button>
-   </td></tr>`).join("")||`<tr><td colspan="5" class="muted" style="padding:14px">${show==="archived"?"收藏夹还是空的：把下载完成的条目点「归档」就会收到这里。":"这边还没有内容，把浏览器里打开的语雀/公众号标签页地址粘到上面即可。"}</td></tr>`;
+   </td></tr>`).join("")||`<tr><td colspan="6" class="muted" style="padding:14px">${show==="archived"?"收藏夹还是空的：把下载完成的条目点「归档」就会收到这里。":"这边还没有内容，点工具栏 🗃 图标抓一次，或把语雀/公众号地址粘到上面。"}</td></tr>`;
 
  const ORG=location.origin, RAW="https://raw.githubusercontent.com/rainayom/RainAYOM.github.io/main/server/web/ext";
  const C_PS="& ([scriptblock]::Create((irm '"+RAW+"/install-link-collector.ps1'))) -Api '"+ORG+"' -User '"+ME.user+"' -Pass '你的密码'";
  const C_SH="curl -fsSL "+RAW+"/install-link-collector.sh | bash -s -- --api "+ORG+" --user "+ME.user+" --pass '你的密码'";
+ const folded=EXT&&!window._CLEX;
  V().innerHTML=`
- <div class="card extc">
-  <div class="spread"><b>⚡ 一键抓当前所有标签</b>
-   <span class="muted">装个浏览器扩展：工具栏点一下，把窗口里所有语雀/公众号标签全抓进来</span></div>
-  <div class="row" style="gap:8px;margin:9px 0 2px">
-   <a class="btn pri" href="https://github.com/rainayom/RainAYOM.github.io/raw/main/server/web/ext/link-collector.zip" target="_blank" rel="noopener">⬇ 去 GitHub 下载扩展</a>
-   <a class="btn" href="https://github.com/rainayom/RainAYOM.github.io/tree/main/server/web/ext/link-collector" target="_blank" rel="noopener">在 GitHub 看源码</a>
-   <span class="muted">解压 → 浏览器「加载已解压的扩展程序」选中 <code style="white-space:nowrap">link-collector</code> 文件夹</span>
+ <div class="card extc${folded?" folded":""}${EXT?" ready":""}">
+  <div class="spread exthead">
+   <b>⚡ 一键抓当前所有标签</b>
+   <span class="muted">${EXT?"扩展已装好：点工具栏 🗃 图标，一次把窗口里所有语雀/公众号标签抓进来":"装个浏览器扩展：工具栏点一下，把窗口里所有语雀/公众号标签全抓进来"}</span>
+   ${EXT?`<button class="btn mini extgrow" id="clExtToggle" title="展开/收起安装说明">${folded?"展开 ▾":"收起 ▲"}</button>`
+        :`<span class="tag">未检测到扩展</span>`}
   </div>
-  <div class="cdl"><span class="os">Windows</span><code>${esc(C_PS)}</code><button class="btn mini" data-cp="${esc(C_PS)}">复制</button></div>
-  <div class="cdl"><span class="os">mac/Linux</span><code>${esc(C_SH)}</code><button class="btn mini" data-cp="${esc(C_SH)}">复制</button></div>
-  <div class="muted" style="margin-top:6px">命令会从 GitHub 拉扩展并写好本面板地址与账号；装完在 <code>chrome://extensions</code> 打开「开发者模式」→「加载解压缩的扩展」，选中脚本提示的目录即可。之后工具栏 🗃 图标里点「加入并下载」。</div>
+  <div class="extbody">
+   <div class="row" style="gap:8px;margin:9px 0 2px">
+    <a class="btn pri" href="https://github.com/rainayom/RainAYOM.github.io/raw/main/server/web/ext/link-collector.zip" target="_blank" rel="noopener">⬇ 去 GitHub 下载扩展</a>
+    <a class="btn" href="https://github.com/rainayom/RainAYOM.github.io/tree/main/server/web/ext/link-collector" target="_blank" rel="noopener">在 GitHub 看源码</a>
+    <a class="btn" href="https://microsoftedge.microsoft.com/addons/Microsoft-Edge-Extensions-Home" target="_blank" rel="noopener">商店搜索安装</a>
+    <span class="muted">解压 → 浏览器「加载已解压的扩展程序」选中 <code style="white-space:nowrap">link-collector</code> 文件夹</span>
+   </div>
+   <div class="cdl"><span class="os">Windows</span><code>${esc(C_PS)}</code><button class="btn mini" data-cp="${esc(C_PS)}">复制</button></div>
+   <div class="cdl"><span class="os">mac/Linux</span><code>${esc(C_SH)}</code><button class="btn mini" data-cp="${esc(C_SH)}">复制</button></div>
+   <div class="muted" style="margin-top:6px">命令会从 GitHub 拉扩展并写好本面板地址与账号；装完在 <code>chrome://extensions</code> 打开「开发者模式」→「加载解压缩的扩展」，选中脚本提示的目录即可。之后工具栏 🗃 图标里点「加入并下载」。</div>
+  </div>
  </div>
 
  <div class="card">
@@ -1564,9 +1582,18 @@ async function vCollect(){
    </div>
    <span class="muted">「是否已下载」靠扫 docs 里 md 的来源网址判断，不会重复下</span>
   </div>
+  <div class="clbar">
+   <input id="clQ" class="clq" type="search" placeholder="搜索文档名称 / 地址 / 来源" value="${esc(window._CLQ||"")}">
+   <button class="btn mini" id="clDlSel" disabled>⬇ 下载选中</button>
+   <span class="muted" id="clSel">未选</span>
+   <span class="muted" id="clCnt" style="margin-left:auto"></span>
+  </div>
   <div class="clwrap">
    <table class="cltab2">
-    <thead><tr><th>文档名称</th><th>来源</th><th>文档地址</th><th>是否下载</th><th>操作</th></tr></thead>
+    <thead><tr>
+     <th class="cck"><input type="checkbox" id="clAll" title="全选当前列出的文档"></th>
+     <th>文档名称</th><th>来源</th><th>文档地址</th><th>是否下载</th><th>操作</th>
+    </tr></thead>
     <tbody>${rows}</tbody>
    </table>
   </div>
@@ -1589,6 +1616,81 @@ async function vCollect(){
  $("#clAddDl").onclick=()=>add(true);
  $("#clRef").onclick=reload;
  document.querySelectorAll(".cltab").forEach(b=>b.onclick=()=>{window._CLSHOW=b.dataset.s;reload()});
+
+ /* 扩展装了就把安装说明收起来，右上角可展开 */
+ const tg=$("#clExtToggle");
+ if(tg) tg.onclick=()=>{
+  const card=tg.closest(".extc");
+  const folded=card.classList.toggle("folded");
+  window._CLEX=!folded;
+  localStorage.setItem("clExtOpen",folded?"0":"1");
+  tg.textContent=folded?"展开 ▾":"收起 ▲";
+ };
+
+ /* 勾选 / 搜索 / 全选 / 批量下载 */
+ const cks=()=>[...R().querySelectorAll(".clck")];
+ const visRows=()=>[...R().querySelectorAll("table.cltab2 tbody tr")].filter(tr=>tr.querySelector(".clck")&&tr.style.display!=="none");
+ const syncSel=()=>{
+  const all=cks(), vis=visRows().map(tr=>tr.querySelector(".clck")).filter(c=>!c.disabled);
+  const on=vis.filter(c=>c.checked);
+  const box=$("#clAll");
+  if(box){ box.checked=vis.length>0&&on.length===vis.length; box.indeterminate=on.length>0&&on.length<vis.length; box.disabled=!vis.length; }
+  const n=all.filter(c=>c.checked).length;
+  const s=$("#clSel"); if(s) s.textContent=n?`已选 ${n} 条`:"未选";
+  const b=$("#clDlSel"); if(b) b.disabled=!n;
+ };
+ const applyQ=()=>{
+  const q=(($("#clQ")||{}).value||"").trim().toLowerCase();
+  let n=0;
+  [...R().querySelectorAll("table.cltab2 tbody tr")].forEach(tr=>{
+   if(!tr.querySelector(".clck")) return;
+   const hit=!q||tr.innerText.toLowerCase().includes(q);
+   tr.style.display=hit?"":"none";
+   const c=tr.querySelector(".clck");
+   if(!hit&&c) c.checked=false;
+   if(hit) n++;
+  });
+  const cnt=$("#clCnt"); if(cnt) cnt.textContent=`显示 ${n} / ${items.length}`;
+  syncSel();
+ };
+ const q=$("#clQ");
+ if(q) q.oninput=()=>{ window._CLQ=q.value; applyQ(); };
+ const allBox=$("#clAll");
+ if(allBox) allBox.onchange=()=>{
+  const on=allBox.checked;
+  visRows().forEach(tr=>{ const c=tr.querySelector(".clck"); if(c&&!c.disabled) c.checked=on; });
+  syncSel();
+ };
+ cks().forEach(c=>c.onchange=syncSel);
+ const btnDl=$("#clDlSel");
+ if(btnDl) btnDl.onclick=async()=>{
+  const us=cks().filter(c=>c.checked&&!c.disabled).map(c=>c.dataset.u);
+  if(!us.length) return toast("先勾选要下载的文档");
+  btnDl.disabled=true; btnDl.textContent="提交中…";
+  let ok=0;
+  for(const u of us){ try{ await api("/api/links/download",{method:"POST",body:JSON.stringify({url:u})}); ok++; }catch(e){} }
+  btnDl.textContent=`⬇ 下载选中`;
+  toast(ok?`已提交 ${ok} 条，下载完自动移入「已归档」`:"提交失败，看下服务端日志");
+  dlPoll();
+  let n=0;
+  const t=setInterval(async()=>{
+   n++;
+   try{
+    const r=await api("/api/links"); const its=r.items||[];
+    const norm=s=>String(s||"").replace(/\/$/,"");
+    const done=us.every(u=>{ const h=its.find(x=>norm(x.url)===norm(u)); return h&&h.downloaded; });
+    if(done){
+     clearInterval(t);
+     await api("/api/links/archive",{method:"POST",body:JSON.stringify({urls:us,on:true})});
+     toast(`${us.length} 条下载完成，已移入「已归档」`);
+     reload();
+    }else if(n>90){ clearInterval(t); toast("部分仍在后台下载，稍后点「刷新」可见"); reload(); }
+   }catch(e){ clearInterval(t); reload(); }
+  },4000);
+ };
+ applyQ();
+ cks().forEach(c=>{ if(c.disabled) c.checked=false; });
+ syncSel();
  R().querySelectorAll("button[data-cp]").forEach(b=>b.onclick=async()=>{
   try{await navigator.clipboard.writeText(b.dataset.cp);toast("安装命令已复制")}catch(e){toast("复制失败，请手动选中命令")}});
  R().querySelectorAll("button[data-dl]").forEach(b=>b.onclick=async()=>{
