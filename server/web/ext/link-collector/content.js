@@ -230,6 +230,21 @@
   }
 
   /* 这一页是不是被本地面板点名要下载：是就转 Markdown 存本地 */
+  /* 本地面板点名要这一页（独立版）：不看嗅探判定，直接把正文转 Markdown 存本地 */
+  function pageWant() {
+    var u = location.href.split("#")[0];
+    return new Promise(function (res) {
+      sendBg({ type: "kb:localWant", url: u }, function (r) { res(r || {}); });
+    }).then(function (r) {
+      if (!r || !r.want) return null;
+      var p = pageMd();
+      if (!p.md || p.md.length < 40) return { ok: false, error: "正文太短（" + (p.md || "").length + " 字）" };
+      return new Promise(function (res) {
+        sendBg({ type: "kb:localSave", url: u, title: p.title, md: p.md, kind: "网页" }, function (x) { res(x || {}); });
+      });
+    });
+  }
+
   function localTick(hit) {
     return new Promise(function (res) {
       sendBg({ type: "kb:localWant", url: hit.url }, function (r) { res(r || {}); });
@@ -302,13 +317,26 @@
     busy = true;
     var hit = null;
     try { hit = sniff(); } catch (e) { hit = null; }
-    if (!hit) { busy = false; return; }
 
     getCfg().then(function (c) {
       // 白名单：面板自己、服务器站点这些不采集
-      if (skipHit(hit.url, c.skip)) return null;
+      if (skipHit(location.href, c.skip)) return null;
 
-      // 本地面板点名要下载（独立版）：先把这一页转成 Markdown 存到本地
+      // 面板点名要这一页（独立版）：优先于嗅探判定
+      return pageWant().then(function (saved) {
+        if (saved && saved.ok) {
+          chip("已保存到本地（" + (saved.chars || 0) + " 字）" +
+            '<br><span style="opacity:.7">' + esc(saved.path || "") + '</span>');
+          return { ok: true };
+        }
+        if (!hit) return null;
+        return afterHit(c, hit);
+      });
+    }).catch(function () {
+      /* 面板没开、网络不通就安静退场 */
+    }).then(function () { busy = false; });
+
+    function afterHit(c, hit) {
       return localTick(hit).then(function (saved) {
         if (saved && saved.ok) {
           chip("已保存到本地：" + esc(hit.why) + "（" + (saved.chars || 0) + " 字）" +
@@ -327,6 +355,7 @@
         if (c.sent.indexOf(hit.url) >= 0) return null;
         return serverFlow(c);
       });
+    }
 
       function serverFlow(c) {
         // .md / GitHub 文档：让后台直接把原文推上去（服务器常常连不上 GitHub）
@@ -368,9 +397,6 @@
           });
         }
       }
-    }).catch(function () {
-      /* 面板没开、网络不通就安静退场 */
-    }).then(function () { busy = false; });
   }
 
   // 页面可能还在渲染，晚一点再看；同一页只跑一次
