@@ -17,6 +17,7 @@
 from __future__ import annotations
 
 import base64
+import datetime
 import hashlib
 import hmac
 import json
@@ -1734,6 +1735,142 @@ def wechat_status() -> dict:
                 "lines": list(WX["lines"][-300:])}
 
 
+# ---------------------------------------------------------------- 网页 / GitHub md 抓取
+# 普通网页抓正文转 Markdown；github blob 地址自动换 raw；.md 地址直取原文。
+WEB_LOG = BACKUP / "web.log"
+WEBJOB = {"running": False, "url": "", "dest": "", "lines": [], "ok": None,
+       "t0": 0.0, "count": 0, "done": 0, "total": 0}
+WEBJOB_LOCK = threading.Lock()
+
+
+def _web_push(s: str):
+    with WEBJOB_LOCK:
+        WEBJOB["lines"].append((s or "").rstrip())
+        if len(WEBJOB["lines"]) > 600:
+            del WEBJOB["lines"][-600:]
+
+
+def web_run(urls, dest: str = "") -> dict:
+    raw = [u for u in (urls if isinstance(urls, list) else re.split(r"[\s,，]+", urls or "")) if u]
+    if not raw:
+        raise ValueError("请先给出网页地址")
+    if len(raw) > 30:
+        raise ValueError("一次最多 30 条")
+    bad = [u for u in raw if not re.match(r"^https?://", u)]
+    if bad:
+        raise ValueError("不是 http(s) 地址：%s" % bad[0][:90])
+    d = (dest or "网页下载").strip().strip("/") or "网页下载"
+    target = (DOCS / d).resolve()
+    if DOCS not in target.parents and target != DOCS:
+        raise ValueError("目标目录越界")
+    script = Path(__file__).resolve().parent / "vendor" / "web_md.py"
+    if not script.is_file():
+        raise FileNotFoundError("缺少 server/vendor/web_md.py")
+    with WEBJOB_LOCK:
+        if WEBJOB["running"]:
+            raise ValueError("上一次网页抓取还没结束")
+        WEBJOB.update({"running": True, "url": raw[0], "dest": d, "lines": [], "ok": None,
+                    "t0": time.time(), "count": 0, "done": 0, "total": len(raw)})
+    target.mkdir(parents=True, exist_ok=True)
+    py = str(VENV / "bin" / "python") if (VENV / "bin" / "python").exists() else "python3"
+
+    def worker():
+        ok_all = True
+        try:
+            for i, u in enumerate(raw, 1):
+                _web_push("")
+                _web_push("======== %d/%d  %s" % (i, len(raw), u))
+                try:
+                    cmd = [py, "-u", str(script), u, str(target)]
+                    p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                         text=True, encoding="utf-8", errors="replace",
+                                         cwd=str(REPO))
+                    for line in p.stdout:
+                        _web_push(line)
+                    if p.wait() != 0:
+                        ok_all = False
+                except Exception as e:  # noqa: BLE001
+                    ok_all = False
+                    _web_push("异常：%r" % (e,))
+                with WEBJOB_LOCK:
+                    WEBJOB["done"] = i
+            n = sum(1 for x in target.rglob("*/index.md"))
+            _web_push("")
+            _web_push("共 %d 条，%s；%s 下现有 %d 篇" %
+                      (len(raw), "全部成功" if ok_all else "有失败，看上面对应段落", d, n))
+        except Exception as e:  # noqa: BLE001
+            ok_all = False
+            _web_push("异常：%r" % (e,))
+        finally:
+            with WEBJOB_LOCK:
+                WEBJOB["running"] = False
+                WEBJOB["ok"] = ok_all
+                WEBJOB["count"] = sum(1 for x in target.rglob("*/index.md"))
+                lines = list(WEBJOB["lines"])[-200:]
+            try:
+                with open(WEB_LOG, "a", encoding="utf-8") as f:
+                    f.write("\n[%s] %d 条\n" % (time.strftime("%Y-%m-%d %H:%M:%S"), len(raw)))
+                    f.write("\n".join(lines) + "\n")
+            except OSError:
+                pass
+
+    threading.Thread(target=worker, daemon=True).start()
+    return {"ok": True, "started": True, "dest": d, "total": len(raw)}
+
+
+def web_status() -> dict:
+    with WEBJOB_LOCK:
+        return {"running": WEBJOB["running"], "url": WEBJOB["url"], "dest": WEBJOB["dest"],
+                "ok": WEBJOB["ok"], "count": WEBJOB["count"],
+                "done": WEBJOB["done"], "total": WEBJOB["total"],
+                "elapsed": round((time.time() - WEBJOB["t0"]) if WEBJOB["t0"] else 0, 1),
+                "lines": list(WEBJOB["lines"][-300:])}
+
+
+def _slug_web(t: str, url: str = "") -> str:
+    s = re.sub(r"[\\/:*?\"<>|\r\n\t]+", " ", (t or "").strip())
+    s = re.sub(r"\s+", "-", s).strip("-. ")
+    if not s:
+        s = (urllib.parse.urlparse(url).path.rsplit("/", 2)[-2:] and
+             "-".join([x for x in urllib.parse.urlparse(url).path.rsplit("/", 2)[-2:] if x]))
+    s = s.strip("-. ") or "未命名"
+    return s[:80]
+
+
+def web_upload(url: str, title: str = "", md: str = "", dest: str = "") -> dict:
+    """浏览器端把 Markdown 原文推上来（服务器访问不了 GitHub 时的兜底）。
+
+    扩展在页面里取到 raw 文本后调这里，直接落盘成 docs/<dest>/<标题>/index.md，
+    front matter 带 source:，于是采集归档里立刻显示「已下载」。
+    """
+    u = _norm_url(url)
+    if not re.match(r"^https?://", u):
+        raise ValueError("不是 http(s) 地址")
+    body = (md or "").replace("\r\n", "\n").strip()
+    if len(body) < 40:
+        raise ValueError("正文太短（%d 字），不落盘" % len(body))
+    d = (dest or "网页下载").strip().strip("/") or "网页下载"
+    target = (DOCS / d).resolve()
+    if DOCS not in target.parents and target != DOCS:
+        raise ValueError("目标目录越界")
+    t = re.sub(r"\s+", " ", (title or "")).strip()
+    if not t:
+        m = re.search(r"^#\s+(.+)$", body, re.M)
+        t = m.group(1).strip() if m else (u.rsplit("/", 1)[-1] or u)
+    outdir = target / _slug_web(t, u)
+    outdir.mkdir(parents=True, exist_ok=True)
+    lines = ["---", "title: %s" % t.replace("\n", " "),
+             "source: %s" % u,
+             "date: %s" % datetime.date.today().isoformat(),
+             "from: 浏览器扩展", "---", ""]
+    (outdir / "index.md").write_text("\n".join(lines) + body + "\n", encoding="utf-8")
+    _SRC_CACHE["t"] = 0.0  # 让「已下载」立刻刷新
+    rel = (outdir / "index.md").relative_to(DOCS).as_posix()
+    _web_push("浏览器直传: %s → %s（%d 字）" % (u, rel, len(body)))
+    links_add(u)
+    return {"ok": True, "path": rel, "chars": len(body), "title": t}
+
+
 # ---------------------------------------------------------------- 链接采集 / 归档
 # 采集来的链接（语雀/公众号）在这里排队：待处理 → 下载 → 归档（收藏夹）。
 # 「是否已下载」不靠人工标记：直接扫 docs 里 md 的 front-matter/正文里的来源网址，
@@ -1803,6 +1940,10 @@ def _source_index() -> dict:
                     if line.startswith("# "):
                         title = line[2:].strip()
                         break
+            # 网页 / md 抓下来的文档用 front matter 的 source 记来源
+            ms = re.search(r"^source:\s*(\S+)", head, re.M)
+            if ms:
+                idx.setdefault(_norm_url(ms.group(1)), {"path": rel, "title": title})
             for u in url_re.findall(head):
                 idx[_norm_url(u)] = {"path": rel, "title": title}
     except OSError:
@@ -1886,7 +2027,9 @@ def links_download(url: str, dest: str = "") -> dict:
         return yuque_run(u, dest or "语雀下载")
     if kind == "公众号":
         return wechat_run(u, dest or "微信文章")
-    raise ValueError("只有语雀 / 公众号链接能直接抓取；md、网页类链接先在清单里记录，需要正文时手动存成 Markdown 上传")
+    if kind in ("md", "网页"):
+        return web_run([u], dest or "网页下载")
+    raise ValueError("只支持 http(s) 链接：语雀 / 公众号 / .md / 普通网页")
 
 
 # ---------------------------------------------------------------- 备份到 GitHub
@@ -2187,6 +2330,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(yuque_status())
             if path == "/api/wechat/status":
                 return self._json(wechat_status())
+            if path == "/api/web/status":
+                return self._json(web_status())
             if path == "/api/links/ping":
                 return self._json({"ok": True, "app": "kb-admin", "links": len(links_list()["items"]),
                                    "you": (self.me or {}).get("user", "")})
@@ -2292,6 +2437,9 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(links_update(b.get("urls") or [], remove=True))
             if u.path == "/api/links/download":
                 return self._json(links_download(b.get("url", ""), b.get("dest", "")))
+            if u.path == "/api/web/upload":
+                return self._json(web_upload(b.get("url", ""), b.get("title", ""),
+                                              b.get("md", ""), b.get("dest", "")))
             if u.path == "/api/backup/push":
                 return self._json(backup_push(b.get("name", "")))
             if u.path == "/api/backup/pull":

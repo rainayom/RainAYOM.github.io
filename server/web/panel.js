@@ -1624,7 +1624,7 @@ async function vCollect(){
    <td class="curl"><a href="${esc(it.url)}" target="_blank" rel="noopener" title="${esc(it.url)}">${esc(it.url)}</a></td>
    <td>${it.downloaded?`<span class="tag ok">已下载</span>`:`<span class="tag">未下载</span>`}</td>
    <td class="cact">
-    ${it.downloaded||!/语雀|公众号/.test(it.kind||"")?"":`<button class="btn mini" data-dl="${esc(it.url)}">下载</button>`}
+    ${it.downloaded?"":`<button class="btn mini" data-dl="${esc(it.url)}">下载</button>`}
     ${it.archived?`<button class="btn mini" data-unarch="${esc(it.url)}">移回待处理</button>`
                 :`<button class="btn mini" data-arch="${esc(it.url)}">归档</button>`}
     <button class="btn mini danger" data-del="${esc(it.url)}">删除</button>
@@ -1689,7 +1689,7 @@ async function vCollect(){
    <button class="btn pri" id="clAdd">加入待处理</button>
    <button class="btn" id="clAddDl">加入并立即下载</button>
    <button class="btn" id="clRef">刷新</button>
-   <span class="muted" id="clTip">只收 yuque.com / mp.weixin.qq.com 的链接，重复的会自动跳过</span>
+   <span class="muted" id="clTip">语雀 / 公众号 / .md / 普通网页都能收：网页会抓正文转成 Markdown，重复的自动跳过</span>
   </div>
  </div>
 
@@ -1814,9 +1814,9 @@ async function vCollect(){
     const added=r.added||[],skipped=r.skipped||[];
     toast(`加入 ${added.length} 条${skipped.length?`，跳过 ${skipped.length} 条（已在清单里）`:""}`);
     if(wantDl&&added.length){
-     const can=added.filter(u=>/语雀|公众号/.test(mkKind(u)));
+     const can=added.slice();
      for(const u of can){ try{ await api("/api/links/download",{method:"POST",body:JSON.stringify({url:u})}) }catch(e){} }
-     toast(can.length?`已提交 ${can.length} 条下载，其余 ${added.length-can.length} 条按记录处理`:"这些都是 md / 网页，只做记录，不能直接抓");
+     toast(`已提交 ${can.length} 条下载`);
      /* 盯到下载完 → 自动归档 → 再把书签挪进「已归档文档」 */
      if(can.length){
       dlPoll();
@@ -1906,12 +1906,12 @@ async function vCollect(){
  const btnDl=$("#clDlSel");
  if(btnDl) btnDl.onclick=async()=>{
   const ticked=cks().filter(c=>c.checked&&!c.disabled);
-  const us=ticked.filter(c=>/语雀|公众号/.test(c.dataset.k||"")).map(c=>c.dataset.u);
+  const us=ticked.map(c=>c.dataset.u);
   if(!us.length){
-   if(ticked.length) return toast("选中的都是 md / 网页条目，只做记录，不能直接抓取");
+   
    return toast("先勾选要下载的文档");
   }
-  if(us.length<ticked.length) toast(`另有 ${ticked.length-us.length} 条 md/网页条目只做记录，已跳过`);
+  
   btnDl.disabled=true; btnDl.textContent="提交中…";
   let ok=0;
   for(const u of us){ try{ await api("/api/links/download",{method:"POST",body:JSON.stringify({url:u})}); ok++; }catch(e){} }

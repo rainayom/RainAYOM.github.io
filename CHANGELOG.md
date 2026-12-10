@@ -1,3 +1,13 @@
+## 未发布 — 2026-12-10（扩展 v1.5.0：浏览网页自动嗅探 → 采集归档）
+
+- **打开网页就自动嗅探**：命中 GitHub 的 `.md`、`raw.githubusercontent` 原文、任意 `.md` 结尾的地址、语雀、公众号，或者带文章容器、正文 ≥1200 字且有标题的内页，扩展自动把这条链接送进「采集归档 → 待处理」，右下角弹一条提示（9 秒消失，带「打开采集归档 →」）；同一地址只送一次（本地记最近 800 条）。
+- **`.md` / GitHub 文档走浏览器直传**：服务器连 GitHub 时好时坏，扩展改为在浏览器里取到 Markdown 原文，`POST /api/web/upload` 直接落盘成 `docs/网页下载/<标题>/index.md`（front matter 带 `source:`），采集归档里立刻显示「已下载」，不用再点下载。浏览器取不到原文才回退成「只记链接」。
+- **普通网页可转 Markdown**：新增 `server/vendor/web_md.py`（零依赖标准库），GitHub 链接换 raw、仓库首页取 README，其余抓 HTML → 选正文（article > main > 正文类容器 > body）→ 转 Markdown（标题/段落/列表/代码块/引用/链接/图片/表格，跳过导航与页脚）。产物同样是 `<目标目录>/<标题>/index.md`。
+- **后端新增网页任务**：`POST /api/links/download` 对 `md / 网页` 走 `web_run`（串行、日志 `backup/web.log`），`GET /api/web/status` 看进度；GitHub 直连失败自动换 jsdelivr 镜像重试。
+- **面板放开限制**：采集归档里所有未下载条目都能点「下载」，批量下载不再只挑语雀/公众号；提示文案改为「语雀 / 公众号 / .md / 普通网页都能收：网页会抓正文转成 Markdown」。
+- 扩展版本 1.5.0（`manifest` 新增 `host_permissions`，供后台取 Markdown 原文）。
+- `server/vendor/web_md.py` 顺带修掉与模块级 `WEB`（静态目录变量）撞名的问题，网页任务状态改用 `WEBJOB`。
+
 ## 未发布 — 2026-12-09（扩展 v1.2.0：免登录 + 收藏夹导入）
 
 - **扩展不用再登密码**：新增扩展令牌（`X-KB-Token`，32 位十六进制，存 `backup/admin/ext_token`）；面板新增「扩展连接」卡（地址 / 令牌掩码 + 👁 显示 + 复制 + 重新生成）。`/api/*` 的 401 去掉 `WWW-Authenticate`，扩展连不上只报错，不再弹浏览器原生登录框。

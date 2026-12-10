@@ -61,8 +61,47 @@ async function archiveMarks(urls) {
   return { ok: true, moved: 0, missing: want.size, folder: "已归档文档" };
 }
 
+const rawFor = u => {
+  const m = String(u || "").match(/^https?:\/\/github\.com\/([^/]+)\/([^/]+)\/blob\/([^/]+)\/(.+)$/i);
+  if (!m) return u;
+  return "https://raw.githubusercontent.com/" + m[1] + "/" + m[2] + "/" + m[3] + "/" + m[4].split(/[?#]/)[0];
+};
+
+/* 浏览器替服务器取一段 Markdown 原文，直接推到面板（服务器连不上 GitHub 时的兜底） */
+async function pushMd(url, title) {
+  const st = await chrome.storage.local.get(["api", "token"]);
+  const api = String(st.api || "").replace(/\/+$/, "");
+  if (!api || !st.token) return { ok: false, error: "还没配面板地址或令牌" };
+  const raw = rawFor(url);
+  const cands = [raw, raw.replace("raw.githubusercontent.com", "raw.gitmirror.com")];
+  let text = "";
+  for (const c of cands) {
+    try {
+      const r = await fetch(c, { credentials: "omit" });
+      if (!r.ok) continue;
+      const t = await r.text();
+      if (t && t.trim().length > 40) { text = t; break; }
+    } catch (e) {}
+  }
+  if (!text) return { ok: false, error: "取不到 Markdown 原文" };
+  const r2 = await fetch(api + "/api/web/upload", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-KB-Token": st.token },
+    body: JSON.stringify({ url, title: title || "", md: text })
+  });
+  const j = await r2.json().catch(() => ({}));
+  if (!r2.ok || !j.ok) return { ok: false, error: j.error || ("面板返回 " + r2.status) };
+  return { ok: true, path: j.path || "", chars: j.chars || text.length };
+}
+
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   const d = msg || {};
+  if (d.type === "kb:pushMd") {
+    pushMd(d.url, d.title)
+      .then(r => sendResponse(r))
+      .catch(e => sendResponse({ ok: false, error: String(e && e.message || e) }));
+    return true;
+  }
   if (d.type === "kb:archiveMarks") {
     archiveMarks(d.urls)
       .then(r => sendResponse(r))

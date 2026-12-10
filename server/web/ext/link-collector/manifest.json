@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "知识库链接采集器",
-  "version": "1.4.1",
-  "description": "一键抓取当前浏览器所有语雀/公众号标签页，或按文件夹批量导入浏览器收藏夹，送进自建知识库面板的采集归档。",
+  "version": "1.5.0",
+  "description": "自动嗅探正在浏览的 .md / GitHub 文档 / 语雀 / 公众号 / 正文页面并送进知识库采集归档；也能一键抓全部标签页、按文件夹导入收藏夹。",
   "author": "rainayom",
   "icons": {
     "16": "icon16.png",
@@ -32,4 +32,5 @@
     "default_popup": "popup.html"
   }
 }
+
 
