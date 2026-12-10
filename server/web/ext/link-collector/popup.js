@@ -3,7 +3,16 @@
  */
 const DEF = { api: "http://192.168.7.130:8090", user: "admin", pass: "" };
 const DEF_SKIP = ["192.168.7.130", "localhost", "127.0.0.1"];
+const DEF_DIR = "知识库采集";
+const normDir = v => {
+  const d = String(v || "").replace(/\\/g, "/").replace(/^[\/\s]+|[\/\s]+$/g, "").replace(/\/{2,}/g, "/");
+  return d && d.length <= 60 ? d : DEF_DIR;
+};
 const RE = /^https?:\/\/(?:[^/]+\.)?(?:yuque\.com|mp\.weixin\.qq\.com)\//i;
+const VER = (function () {
+  try { return (chrome.runtime.getManifest() || {}).version || "1.6.0"; } catch (e) { return "1.6.0"; }
+})();
+const DL_URL = "https://github.com/rainayom/RainAYOM.github.io/raw/main/server/web/ext/link-collector.zip";
 
 let cfg = Object.assign({}, DEF);
 let skip = DEF_SKIP.slice();  // 不采集的站点
@@ -13,6 +22,10 @@ let picked = new Set();
 let marks = [];               // 全部书签
 let folderPath = "";          // "" = 全部
 let q = "";
+let paused = false;           // 采集是否暂停
+let serverPaused = null;      // 面板侧的暂停状态（服务端为准）
+let serverOk = false;         // 服务器面板是否可用；不可用就走独立版（本地保存）
+let localN = 0;               // 本地清单条数
 
 const $ = s => document.querySelector(s);
 
@@ -43,9 +56,13 @@ async function loadCfg() {
 }
 function saveCfg() {
   const skip = ($("#skip").value || "").split(/[,，\s]+/).map(s => s.trim()).filter(Boolean);
+  const dir = normDir($("#dir").value);
+  if ($("#dir")) $("#dir").value = dir;
+  const tip = $("#dirTip");
+  if (tip) tip.textContent = dir;
   return chrome.storage.local.set({
     api: cfg.api, user: cfg.user, pass: cfg.pass, token: cfg.token, allWin: $("#allWin").checked,
-    kbSkip: skip.length ? skip : DEF_SKIP
+    kbSkip: skip.length ? skip : DEF_SKIP, dir
   });
 }
 
@@ -64,6 +81,90 @@ async function ensureToken() {
       if ($("#token")) $("#token").value = cfg.token;
     }
   } catch (e) { /* 面板老版本没有这个接口，忽略 */ }
+}
+
+/* ---------- 暂停 / 开启采集 ---------- */
+function paintPause() {
+  const b = $("#btnPause"), bar = $("#pausedBar");
+  if (b) {
+    b.textContent = paused ? "▶ 开启" : "⏸ 暂停";
+    b.title = paused ? "开启采集：打开网页时自动收进面板" : "暂停采集：浏览器里打开网页时不再自动收进面板";
+    b.classList.toggle("on", paused);
+  }
+  if (bar) bar.classList.toggle("on", paused);
+  const add = $("#btnAdd"), dl = $("#btnDl");
+  if (add) add.disabled = paused || add.dataset.n === "0";
+  if (dl) dl.disabled = paused || dl.dataset.n === "0";
+}
+async function setPaused(on, pushServer) {
+  paused = !!on;
+  try { await chrome.storage.local.set({ paused }); } catch (e) {}
+  paintPause();
+  if (pushServer !== false && hasCred()) {
+    try { const r = await api("/api/collect/pause", { method: "POST", body: JSON.stringify({ on: paused }) });
+          serverPaused = !!(r && r.paused); } catch (e) {}
+  }
+  return paused;
+}
+
+/* ---------- 版本 / 更新提示 ---------- */
+function cmpVer(a, b) {
+  const pa = String(a || "").split(".").map(n => parseInt(n, 10) || 0);
+  const pb = String(b || "").split(".").map(n => parseInt(n, 10) || 0);
+  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+    const x = pa[i] || 0, y = pb[i] || 0;
+    if (x !== y) return x > y ? 1 : -1;
+  }
+  return 0;
+}
+function showUpdate(latest, panelVer) {
+  const box = $("#upd"), txt = $("#updTxt");
+  if (!box || !txt) return;
+  if (latest && cmpVer(latest, VER) > 0) {
+    box.classList.add("on");
+    txt.innerHTML = `发现新版本 <b>v${esc(latest)}</b>（当前 v${esc(VER)}），` +
+      `<a href="${DL_URL}" target="_blank" rel="noopener">点这里下载更新</a>，` +
+      `然后在 edge://extensions 点「重新加载」。`;
+    return;
+  }
+  if (panelVer && cmpVer(panelVer, VER) > 0) {
+    box.classList.add("on");
+    txt.innerHTML = `面板已是 <b>v${esc(panelVer)}</b>，扩展还是 v${esc(VER)}：` +
+      `<a href="${DL_URL}" target="_blank" rel="noopener">下载新版扩展</a> 后到 edge://extensions 点「重新加载」。`;
+    return;
+  }
+  box.classList.remove("on");
+}
+
+/* ---------- 独立版：本地面板 + 本地加入 ---------- */
+function openLocal() {
+  try { chrome.tabs.create({ url: chrome.runtime.getURL("panel.html") }); }
+  catch (e) { msg("打不开本地面板：" + (e.message || e), false); }
+}
+function bgMsg(m) {
+  return new Promise(res => {
+    try {
+      chrome.runtime.sendMessage(m, r => {
+        const err = chrome.runtime.lastError;
+        res(err ? { ok: false, error: err.message } : (r || { ok: false }));
+      });
+    } catch (e) { res({ ok: false, error: String(e && e.message || e) }); }
+  });
+}
+function paintMode(text, kind) {
+  const d = $("#modeDot"), t = $("#modeTxt");
+  if (d) d.className = "mdot " + (kind || "");
+  if (t) t.textContent = text;
+}
+async function localAddLinks(urls, withDownload) {
+  const r = await bgMsg({ type: "kb:localAdd", urls });
+  const added = (r && r.added) || [];
+  if (!added.length) { localN = ((await bgMsg({ type: "kb:localList" })).items || []).length; paintMode(`独立版 · 本地已收 ${localN} 条（都在清单里了）`, "loc"); return; }
+  if (withDownload) for (const u of added) await bgMsg({ type: "kb:localDownload", url: u, title: u });
+  localN = ((await bgMsg({ type: "kb:localList" })).items || []).length;
+  const done = localN;
+  paintMode(`独立版 · 本地已收 ${done} 条${withDownload ? "，正在转换保存" : ""}`, "loc");
+  msg(`已收进本机清单 ${added.length} 条${withDownload ? "，正在后台转 Markdown 保存到下载目录" : ""}（点「本地面板」看进度）`, true);
 }
 
 /* ---------- 面板接口 ---------- */
@@ -165,7 +266,10 @@ function paint(statText) {
 
   $("#btnAdd").textContent = `加入待处理${on ? "（" + on + "）" : ""}`;
   $("#btnDl").textContent = `加入并下载${on ? "（" + on + "）" : ""}`;
-  $("#btnAdd").disabled = $("#btnDl").disabled = on === 0;
+  $("#btnAdd").dataset.n = String(on);
+  $("#btnDl").dataset.n = String(on);
+  $("#btnAdd").disabled = $("#btnDl").disabled = on === 0 || paused;
+  paintPause();
   $("#btnDl").style.display = mode === "marks" ? "none" : "";
 
   $("#list").innerHTML = vis.length ? vis.map(r => `
@@ -209,11 +313,19 @@ function msg(text, ok) {
 
 /* ---------- 动作 ---------- */
 async function addLinks(withDownload) {
+  if (paused) return msg("采集已暂停：先点右上角「▶ 开启」", false);
   const urls = rows.filter(r => picked.has(r.url)).map(r => r.url);
   if (!urls.length) return msg("先勾选要采集的条目", false);
   $("#btnAdd").disabled = $("#btnDl").disabled = true;
+  if (!serverOk) {          /* 独立版：直接进本机清单 / 本地转换 */
+    try { await localAddLinks(urls, withDownload); }
+    catch (e) { msg("失败：" + (e.message || e), false); }
+    finally { $("#btnAdd").disabled = $("#btnDl").disabled = false; paint(); }
+    return;
+  }
   try {
     const r = await api("/api/links/add", { method: "POST", body: JSON.stringify({ urls: urls.join("\n") }) });
+    if (r && r.paused) { serverPaused = true; paused = true; paintPause(); throw new Error(r.error || "采集已暂停"); }
     const added = r.added || [], skipped = r.skipped || [];
     let text = `已加入 ${added.length} 条` + (skipped.length ? `，跳过 ${skipped.length} 条（重复或无效）` : "");
     if (withDownload && added.length) {
@@ -234,18 +346,35 @@ async function addLinks(withDownload) {
 
 async function testConn() {
   $("#dot").className = "dot";
+  const host = String(cfg.api || "").replace(/^https?:\/\//, "");
   if (!hasCred()) {
-    $("#dot").className = "dot err";
-    $("#set").classList.add("on");
-    return "还没填令牌：打开一次知识库面板会自动同步过来；也可以从面板「运行监控 → 扩展连接」复制过来粘上";
+    serverOk = false;
+    $("#dot").className = "dot on";
+    localN = ((await bgMsg({ type: "kb:localList" })).items || []).length;
+    paintMode(`独立版 · 本地保存（未连服务器）· 已收 ${localN} 条`, "loc");
+    return "独立版：不连服务器，点「加入」就收进本机清单，「加入并下载」直接转 Markdown 存本地";
   }
   try {
     const r = await api("/api/links/ping");
+    serverOk = true;
     $("#dot").className = "dot on";
-    return `已连接 · 清单现有 ${r.links} 条`;
+    /* 版本对齐：面板那边期望的扩展版本比本机新 → 顶部提示更新 */
+    showUpdate(r.ext_ver, r.ver);
+    /* 暂停状态以面板为准（面板点了暂停，这里跟着变） */
+    if (typeof r.paused === "boolean" && r.paused !== paused) {
+      serverPaused = r.paused;
+      paused = r.paused;
+      try { await chrome.storage.local.set({ paused }); } catch (e) {}
+      paintPause();
+    } else if (typeof r.paused === "boolean") serverPaused = r.paused;
+    paintMode(`服务器版 · 已连接 ${host} · 清单 ${r.links} 条${paused ? " · 已暂停" : ""}`, "srv");
+    return `已连接 · 清单现有 ${r.links} 条${paused ? " · 采集已暂停" : ""}`;
   } catch (e) {
-    $("#dot").className = "dot err";
-    return "连不上面板：" + e.message;
+    serverOk = false;
+    $("#dot").className = "dot on";
+    localN = ((await bgMsg({ type: "kb:localList" })).items || []).length;
+    paintMode(`独立版 · 连不上面板，改用本地保存 · 已收 ${localN} 条`, "off");
+    return "连不上面板，已自动切到独立版（本地保存）";
   }
 }
 
@@ -272,14 +401,21 @@ async function setMode(m) {
 
 /* ---------- 启动 ---------- */
 (async function init() {
+  const elVer = $("#ver");
+  if (elVer) elVer.textContent = "v" + VER;
   cfg = await loadCfg();
   skip = ((await chrome.storage.local.get("kbSkip")).kbSkip || DEF_SKIP).map(String);
+  paused = !!(await chrome.storage.local.get("paused")).paused;
+  paintPause();
   $("#api").value = cfg.api;
   $("#skip").value = skip.join(", ");
   $("#token").value = cfg.token || "";
   $("#user").value = cfg.user;
   $("#pass").value = cfg.pass;
   $("#allWin").checked = !!(await chrome.storage.local.get("allWin")).allWin;
+  const curDir = normDir((await chrome.storage.local.get("dir")).dir);
+  if ($("#dir")) $("#dir").value = curDir;
+  if ($("#dirTip")) $("#dirTip").textContent = curDir;
   await ensureToken();
   $("#token").value = cfg.token || "";
 
@@ -292,12 +428,20 @@ async function setMode(m) {
     skip = ($("#skip").value || "").split(/[,，\s]+/).map(s => s.trim()).filter(Boolean);
     if (!skip.length) { skip = DEF_SKIP.slice(); $("#skip").value = skip.join(", "); }
     await saveCfg();
-    if ((await testConn()).startsWith("已连接")) { $("#set").classList.remove("on"); paint(); }
+    if ((await testConn()).indexOf("已连接") === 0) { $("#set").classList.remove("on"); paint(); }
   };
   $("#btnRe").onclick = () => setMode(mode);
+  $("#btnPause").onclick = () => setPaused(!paused);
+  const rb = $("#btnResume");
+  if (rb) rb.onclick = () => setPaused(false);
   $("#btnAdd").onclick = () => addLinks(false);
   $("#btnDl").onclick = () => addLinks(true);
-  $("#btnPanel").onclick = () => chrome.tabs.create({ url: base() + "/" });
+  /* 面板入口：连上服务器就开服务器面板，否则开内嵌的本地面板 */
+  $("#btnPanel").onclick = () => { if (serverOk) chrome.tabs.create({ url: base() + "/" }); else openLocal(); };
+  const lb = $("#btnLocal");
+  if (lb) lb.onclick = openLocal;
+  const lp = $("#btnLocalPanel");
+  if (lp) lp.onclick = openLocal;
   $("#allWin").onchange = async () => { await saveCfg(); paint(await scanTabs().then(r => `${r.note}，其中 ${rows.length} 条语雀/公众号`)); };
 
   $("#mTabs").onclick = () => setMode("tabs");

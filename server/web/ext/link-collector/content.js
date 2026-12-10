@@ -56,6 +56,10 @@
         reply({ id: id, type: "archiveMarks", ok: !!r.ok, moved: r.moved || 0,
                 missing: r.missing || 0, folder: r.folder || "", error: r.error || "" });
       });
+    } else if (d.type === "setPause") {
+      sendBg({ type: "kb:setPause", on: !!d.on }, function (r) {
+        reply({ id: id, type: "setPause", ok: !!r.ok, paused: !!r.paused, error: r.error || "" });
+      });
     } else if (d.type === "ping") {
       sendBg({ type: "kb:getCfg" }, function (r) {
         reply({ id: id, type: "ping", ok: !!r.ok, cfg: r.cfg || {}, version: VER, error: r.error || "" });
@@ -136,6 +140,125 @@
 
   var DEF_SKIP = ["192.168.7.130", "localhost", "127.0.0.1"];
 
+  /* ---------------- 独立版：本页转 Markdown（不经过服务器） ---------------- */
+  function mdInline(node) {
+    var s = "";
+    var kids = node.childNodes || [];
+    for (var i = 0; i < kids.length; i++) {
+      var n = kids[i];
+      if (n.nodeType === 3) { s += n.nodeValue.replace(/\s+/g, " "); continue; }
+      if (n.nodeType !== 1) continue;
+      var t = n.tagName.toLowerCase();
+      if (t === "strong" || t === "b") s += "**" + mdInline(n).trim() + "**";
+      else if (t === "em" || t === "i") s += "*" + mdInline(n).trim() + "*";
+      else if (t === "code") s += "`" + String(n.textContent || "").trim() + "`";
+      else if (t === "br") s += "\n";
+      else if (t === "a") {
+        var h = n.getAttribute("href") || "";
+        var tx = mdInline(n).trim();
+        s += (h && !/^javascript:/i.test(h)) ? "[" + tx + "](" + h + ")" : tx;
+      } else if (t === "img") {
+        var src = n.getAttribute("src") || n.getAttribute("data-src") || "";
+        if (src && src.indexOf("data:") !== 0) s += "![" + (n.getAttribute("alt") || "") + "](" + src + ")";
+      } else s += mdInline(n);
+    }
+    return s.replace(/[ \t]+/g, " ").replace(/\u00a0/g, " ");
+  }
+
+  function mdBlocks(el, out) {
+    var kids = el.childNodes || [];
+    for (var i = 0; i < kids.length; i++) {
+      var n = kids[i];
+      if (n.nodeType === 3) { var tt = n.nodeValue.trim(); if (tt) out.push(tt); continue; }
+      if (n.nodeType !== 1) continue;
+      var t = n.tagName.toLowerCase();
+      if (/^(script|style|noscript|svg|iframe|nav|footer|aside|form|button|input|select|textarea)$/.test(t)) continue;
+      if (/^h[16]$/.test(t)) {
+        var h = mdInline(n).trim();
+        if (h) out.push(new Array(parseInt(t[1], 10) + 1).join("#") + " " + h + "\n");
+        continue;
+      }
+      if (t === "p") { var p = mdInline(n).trim(); if (p) out.push(p + "\n"); continue; }
+      if (t === "pre") {
+        var code = n.querySelector("code") || n;
+        var ct = String(code.textContent || "").replace(/\s+$/, "");
+        if (ct) out.push("```\n" + ct + "\n```\n");
+        continue;
+      }
+      if (t === "blockquote") {
+        var q = mdInline(n).trim();
+        if (q) out.push("> " + q.replace(/\n+/g, "\n> ") + "\n");
+        continue;
+      }
+      if (t === "hr") { out.push("---\n"); continue; }
+      if (t === "ul" || t === "ol") {
+        var idx = 1, lis = n.children || [];
+        for (var j = 0; j < lis.length; j++) {
+          if ((lis[j].tagName || "").toLowerCase() !== "li") continue;
+          var lx = mdInline(lis[j]).replace(/\s+/g, " ").trim();
+          if (lx) out.push((t === "ol" ? (idx++) + "." : "-") + " " + lx);
+        }
+        out.push("");
+        continue;
+      }
+      if (t === "table") {
+        var trs = n.querySelectorAll("tr");
+        if (trs.length) {
+          var rows = [];
+          for (var r = 0; r < trs.length; r++) {
+            var cells = trs[r].querySelectorAll("th,td"), line = [];
+            for (var c = 0; c < cells.length; c++) line.push(mdInline(cells[c]).replace(/\|/g, "\\|").trim());
+            rows.push("| " + line.join(" | ") + " |");
+            if (r === 0) rows.push("|" + new Array(cells.length + 1).join(" --- |"));
+          }
+          out.push(rows.join("\n") + "\n");
+        }
+        continue;
+      }
+      mdBlocks(n, out);
+    }
+  }
+
+  function pageMd() {
+    var pick = document.querySelector(
+      "#js_content, article, main, .markdown-body, .article-content, .post-content, .entry-content, .content-body"
+    ) || document.body;
+    var out = [];
+    try { mdBlocks(pick, out); } catch (e) {}
+    var body = out.join("\n").replace(/\n{3,}/g, "\n\n").trim();
+    return { title: String(document.title || "").trim(), md: body };
+  }
+
+  /* 这一页是不是被本地面板点名要下载：是就转 Markdown 存本地 */
+  function localTick(hit) {
+    return new Promise(function (res) {
+      sendBg({ type: "kb:localWant", url: hit.url }, function (r) { res(r || {}); });
+    }).then(function (r) {
+      if (!r || !r.want) return null;
+      var p = pageMd();
+      if (!p.md || p.md.length < 40) return { ok: false, error: "正文太短（" + (p.md || "").length + " 字）" };
+      return new Promise(function (res) {
+        sendBg({ type: "kb:localSave", url: hit.url, title: p.title, md: p.md, kind: hit.kind }, function (x) { res(x || {}); });
+      });
+    });
+  }
+  function localCollect(hit, c) {
+    return new Promise(function (res) {
+      sendBg({ type: "kb:localAdd", urls: [hit.url], kind: hit.kind, title: document.title || hit.url },
+        function (r) { res(r || {}); });
+    }).then(function (r) {
+      if (!r || !r.ok || !(r.added || []).length) return null;
+      return markSent(hit.url, c.sent).then(function () {
+        chip("已收进本地面板：" + esc(hit.why) +
+          '<br><span style="opacity:.7">独立版 · 链接只存在这台电脑</span>' +
+          '<br><a id="' + CHIP_ID + '-local" style="color:#8fb4ff;cursor:pointer">打开本地面板 →</a>');
+        var a = document.getElementById(CHIP_ID + "-local");
+        if (a) a.onclick = function () { sendBg({ type: "kb:openLocal" }, function () {}); };
+        return { ok: true };
+      });
+    });
+  }
+
   function skipHit(u, list) {
     var s = String(u || "").toLowerCase();
     if (!s) return false;
@@ -152,17 +275,19 @@
 
   function getCfg() {
     try {
-      return chrome.storage.local.get(["api", "token", "kbSent", "kbSkip"]).then(function (st) {
+      return chrome.storage.local.get(["api", "token", "kbSent", "kbSkip", "paused", "localAuto"]).then(function (st) {
         return {
           api: String(st.api || "").replace(/\/+$/, ""),
           token: st.token || "",
           sent: Array.isArray(st.kbSent) ? st.kbSent : [],
-          skip: Array.isArray(st.kbSkip) && st.kbSkip.length ? st.kbSkip : DEF_SKIP
+          skip: Array.isArray(st.kbSkip) && st.kbSkip.length ? st.kbSkip : DEF_SKIP,
+          paused: !!st.paused,
+          localAuto: st.localAuto !== false
         };
       });
     } catch (e) {
       /* 扩展刚被重载时，旧标签页里的 chrome.* 会失效，安静返回空配置 */
-      return Promise.resolve({ api: "", token: "", sent: [], skip: DEF_SKIP });
+      return Promise.resolve({ api: "", token: "", sent: [], skip: DEF_SKIP, paused: false, localAuto: true });
     }
   }
 
@@ -180,49 +305,68 @@
     if (!hit) { busy = false; return; }
 
     getCfg().then(function (c) {
-      // 没连面板、或者在面板自己身上，就不打扰
-      if (!c.api || !c.token || location.origin === c.api) return null;
-      if (c.sent.indexOf(hit.url) >= 0) return null;
       // 白名单：面板自己、服务器站点这些不采集
       if (skipHit(hit.url, c.skip)) return null;
 
-      // .md / GitHub 文档：让后台直接把原文推上去（服务器常常连不上 GitHub）
-      if (hit.kind === "md") {
-        return new Promise(function (res) {
-          sendBg({ type: "kb:pushMd", url: hit.url, title: document.title }, function (r) { res(r || {}); });
-        }).then(function (r) {
-          if (!r || !r.ok) return false;
-          return markSent(hit.url, c.sent).then(function () {
-            chip("原文已入库：" + esc(hit.why) + "（" + (r.chars || 0) + " 字）" +
-              '<br><span style="opacity:.7">' + esc(r.path || "") + '</span>' +
-              '<br><a id="' + CHIP_ID + '-go" href="' + esc(c.api) + '" style="color:#8fb4ff">打开采集归档 →</a>', c.api);
-          });
-        }).catch(function () { return false; }).then(function (done) {
-          if (done) return null;
-          return addOnly();
-        });
-      }
-      return addOnly();
+      // 本地面板点名要下载（独立版）：先把这一页转成 Markdown 存到本地
+      return localTick(hit).then(function (saved) {
+        if (saved && saved.ok) {
+          chip("已保存到本地：" + esc(hit.why) + "（" + (saved.chars || 0) + " 字）" +
+            '<br><span style="opacity:.7">' + esc(saved.path || "") + '</span>');
+          return { ok: true };
+        }
 
-      function addOnly() {
-        return fetch(c.api + "/api/links/add", {
-          method: "POST",
-          headers: { "Content-Type": "application/json", "X-KB-Token": c.token },
-          body: JSON.stringify({ urls: hit.url })
-        }).then(function (r) {
-          return r.json().catch(function () { return {}; }).then(function (j) {
-            if (!r.ok) {
-              chip("采集器：面板返回 " + r.status + "，令牌可能失效。" +
-                '<a id="' + CHIP_ID + '-go" href="' + esc(c.api) + '" style="color:#8fb4ff">去面板看看 →</a>', c.api);
-              return null;
-            }
-            var added = (j.added || []).length;
+        // 没连面板、或者在面板自己身上：独立版直接收进本机清单
+        if (!c.api || !c.token || location.origin === c.api) {
+          if (!c.localAuto || c.paused) return null;
+          if (c.sent.indexOf(hit.url) >= 0) return null;
+          return localCollect(hit, c);
+        }
+        // 已暂停采集：什么都不收，也不弹提示
+        if (c.paused) return null;
+        if (c.sent.indexOf(hit.url) >= 0) return null;
+        return serverFlow(c);
+      });
+
+      function serverFlow(c) {
+        // .md / GitHub 文档：让后台直接把原文推上去（服务器常常连不上 GitHub）
+        if (hit.kind === "md") {
+          return new Promise(function (res) {
+            sendBg({ type: "kb:pushMd", url: hit.url, title: document.title }, function (r) { res(r || {}); });
+          }).then(function (r) {
+            if (!r || !r.ok) return false;
             return markSent(hit.url, c.sent).then(function () {
-              chip("已收进待处理：" + esc(hit.why) + (added ? "" : "（清单里已经有了）") +
+              chip("原文已入库：" + esc(hit.why) + "（" + (r.chars || 0) + " 字）" +
+                '<br><span style="opacity:.7">' + esc(r.path || "") + '</span>' +
                 '<br><a id="' + CHIP_ID + '-go" href="' + esc(c.api) + '" style="color:#8fb4ff">打开采集归档 →</a>', c.api);
             });
+          }).catch(function () { return false; }).then(function (done) {
+            if (done) return null;
+            return addOnly();
           });
-        });
+        }
+        return addOnly();
+
+        function addOnly() {
+          return fetch(c.api + "/api/links/add", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "X-KB-Token": c.token },
+            body: JSON.stringify({ urls: hit.url })
+          }).then(function (r) {
+            return r.json().catch(function () { return {}; }).then(function (j) {
+              if (!r.ok) {
+                chip("采集器：面板返回 " + r.status + "，令牌可能失效。" +
+                  '<a id="' + CHIP_ID + '-go" href="' + esc(c.api) + '" style="color:#8fb4ff">去面板看看 →</a>', c.api);
+                return null;
+              }
+              var added = (j.added || []).length;
+              return markSent(hit.url, c.sent).then(function () {
+                chip("已收进待处理：" + esc(hit.why) + (added ? "" : "（清单里已经有了）") +
+                  '<br><a id="' + CHIP_ID + '-go" href="' + esc(c.api) + '" style="color:#8fb4ff">打开采集归档 →</a>', c.api);
+              });
+            });
+          });
+        }
       }
     }).catch(function () {
       /* 面板没开、网络不通就安静退场 */

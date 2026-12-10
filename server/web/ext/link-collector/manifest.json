@@ -1,8 +1,9 @@
 {
   "manifest_version": 3,
   "name": "知识库链接采集器",
-  "version": "1.5.2",
-  "description": "自动嗅探正在浏览的 .md / GitHub 文档 / 语雀 / 公众号 / 正文页面并送进知识库采集归档；也能一键抓全部标签页、按文件夹导入收藏夹。",
+  "version": "1.7.1",
+  "version_name": "1.7.1",
+  "description": "独立可用的知识库采集器：浏览时自动嗅探 .md / GitHub 文档 / 语雀 / 公众号 / 正文页，在浏览器里直接转 Markdown 存到本地，也能接自建面板；支持标签页批量抓取、收藏夹导入、白名单和暂停采集。",
   "author": "rainayom",
   "icons": {
     "16": "icon16.png",
@@ -10,13 +11,28 @@
     "48": "icon48.png",
     "128": "icon128.png"
   },
-  "permissions": ["tabs", "storage", "bookmarks"],
-  "host_permissions": ["http://*/*", "https://*/*"],
-  "background": { "service_worker": "background.js" },
+  "permissions": [
+    "tabs",
+    "storage",
+    "bookmarks",
+    "downloads"
+  ],
+  "host_permissions": [
+    "http://*/*",
+    "https://*/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
   "content_scripts": [
     {
-      "matches": ["http://*/*", "https://*/*"],
-      "js": ["content.js"],
+      "matches": [
+        "http://*/*",
+        "https://*/*"
+      ],
+      "js": [
+        "content.js"
+      ],
       "run_at": "document_end",
       "all_frames": false
     }
@@ -32,5 +48,3 @@
     "default_popup": "popup.html"
   }
 }
-
-

@@ -36,11 +36,14 @@ function banner(kind,msg){
   clearTimeout(BT);BT=setTimeout(()=>b.classList.remove("show"),4200);
 }
 
-/* ---------------- 外观（仅明暗，配色用默认） ---------------- */
+/* ---------------- 外观（默认明亮白底，可切回暗色） ---------------- */
 let UI=JSON.parse(localStorage.getItem("kb_ui")||"{}");
+/* v1.6.0 起默认白色主题：老用户存过 dark 的，也一起切一次（之后各自的切换仍然生效） */
+if(UI.skin!=="light1"){UI.skin="light1";UI.theme="light";localStorage.setItem("kb_ui",JSON.stringify(UI));}
 function applyUI(){
-  document.body.dataset.theme=UI.theme||"dark";
-  $("#themeBtn").textContent=(UI.theme==="light")?"☀️":"🌙";
+  document.body.dataset.theme=UI.theme||"light";
+  $("#themeBtn").textContent=(UI.theme==="light")?"🌙":"☀️";
+  $("#themeBtn").title=(UI.theme==="light")?"切到暗色":"切到明亮";
 }
 function saveUI(){localStorage.setItem("kb_ui",JSON.stringify(UI));applyUI();}
 $("#themeBtn").onclick=()=>{UI.theme=(UI.theme==="light")?"dark":"light";saveUI();render();};
@@ -57,6 +60,71 @@ function applyCfg(){
   const sel=$("#refreshSel");if(sel)sel.value=String(UI.refresh);
 }
 applyCfg();
+
+/* ---------------- 版本号 + 暂停采集 ---------------- */
+const PVER=String(CFG.ver||"");
+const XVER=String(CFG.extVer||CFG.ver||"");
+let PAUSED=!!CFG.paused;
+function cmpVer(a,b){
+ const pa=String(a||"").split(".").map(n=>parseInt(n,10)||0);
+ const pb=String(b||"").split(".").map(n=>parseInt(n,10)||0);
+ for(let i=0;i<Math.max(pa.length,pb.length);i++){
+  const x=pa[i]||0,y=pb[i]||0; if(x!==y)return x>y?1:-1;
+ }
+ return 0;
+}
+function paintVer(){
+ const b=$("#pver"); if(!b)return;
+ b.textContent="v"+(PVER||"?");
+ b.title="面板 v"+(PVER||"?")+"　期望扩展 v"+(XVER||"?");
+}
+function paintPause(){
+ const b=$("#pauseBtn"); if(!b)return;
+ b.textContent=PAUSED?"▶":"⏸";
+ b.classList.toggle("on",PAUSED);
+ b.title=PAUSED?"采集已暂停 · 点这里开启采集":"采集进行中 · 点这里暂停采集（扩展嗅探也会停）";
+ const st=$("#clState");
+ if(st){
+  st.className="clstate "+(PAUSED?"pz":"run");
+  st.innerHTML=PAUSED
+   ?`<span class="st" style="color:#a96a00">⏸ 采集已暂停</span><span class="muted">扩展打开网页不再自动收链接，手动「加入待处理」也会被拒绝</span>
+     <button class="btn mini" id="clResume" style="margin-left:auto">▶ 开始采集</button>`
+   :`<span class="st" style="color:var(--ok)">● 采集进行中</span><span class="muted">浏览到语雀 / 公众号 / .md / 正文页会自动收进待处理</span>
+     <button class="btn mini" id="clPause" style="margin-left:auto">⏸ 暂停采集</button>`;
+  const r=$("#clResume"), p=$("#clPause");
+  if(r)r.onclick=()=>togglePause(false);
+  if(p)p.onclick=()=>togglePause(true);
+ }
+}
+async function togglePause(on){
+ const want=(on===undefined)?!PAUSED:!!on;
+ try{
+  const r=await api("/api/collect/pause",{method:"POST",body:JSON.stringify({on:want})});
+  PAUSED=!!r.paused; CFG.paused=PAUSED;
+  paintPause();
+  /* 让扩展也立刻跟上（不用等它下次打开面板同步） */
+  if(extInstalled()) extReq({type:"setPause",on:PAUSED},"setPause",2500).catch(()=>{});
+  toast(PAUSED?"已暂停采集：扩展嗅探也停了":"已开启采集");
+ }catch(e){toast("切换失败："+e.message)}
+}
+function checkExtVer(v){
+ if(!v||!XVER)return;
+ const el=$("#pver");
+ if(cmpVer(v,XVER)<0){
+  if(el){ el.classList.add("old"); el.textContent="v"+(PVER||"?")+" · 扩展 v"+v;
+          el.title=`扩展还是 v${v}，期望 v${XVER}：到 edge://extensions 点「重新加载」`; }
+  toast(`扩展 v${v} 偏旧（期望 v${XVER}）：到 edge://extensions 点「重新加载」`);
+ }else if(el&&el.classList.contains("old")){
+  el.classList.remove("old"); paintVer();
+ }
+}
+function initVerPause(){
+ paintVer(); paintPause();
+ const b=$("#pauseBtn"); if(b) b.onclick=()=>togglePause();
+ /* 面板被扩展调用前先对一次版本；扩展比期望旧就提示 */
+ extVersion().then(checkExtVer);
+}
+initVerPause();
 /* ---------------- 刷新 + 时间范围（Grafana 风格） ---------------- */
 let RT=null;
 function refreshLabel(){return UI.refresh>=60?"1 分钟":(UI.refresh||0)+" 秒"}
@@ -1705,6 +1773,7 @@ async function vCollect(){
  <div class="card">
   <div class="spread"><h3>🗃 采集归档</h3>
    <span class="muted">粘贴链接 → 排队 → 点「下载」入库 → 自动/手动归档到收藏夹</span></div>
+  <div class="clstate ${PAUSED?"pz":"run"}" id="clState"></div>
   <div class="row dlrow" style="align-items:flex-start">
    <textarea id="clUrls" rows="3" placeholder="把浏览器当前标签页的地址粘进来，一行一个（也支持一次粘一串）&#10;https://www.yuque.com/xxx/yyy&#10;https://mp.weixin.qq.com/s/zzz"></textarea>
   </div>
@@ -1752,6 +1821,7 @@ async function vCollect(){
   if(!urls)return toast("先粘贴链接");
   try{
    const r=await api("/api/links/add",{method:"POST",body:JSON.stringify({urls})});
+   if(r&&r.paused){ PAUSED=true; paintPause(); return toast(r.error||"采集已暂停，先点 ▶ 开启采集"); }
    const ok=(r.added||[]).length;
    toast(`加入 ${ok} 条${(r.skipped||[]).length?`，跳过 ${r.skipped.length} 条（重复或不支持）`:""}`);
    if(thenDl&&ok)for(const u of r.added){try{await api("/api/links/download",{method:"POST",body:JSON.stringify({url:u})})}catch(e){}}
@@ -1762,6 +1832,7 @@ async function vCollect(){
  $("#clAdd").onclick=()=>add(false);
  $("#clAddDl").onclick=()=>add(true);
  $("#clRef").onclick=reload;
+ paintPause();   /* 采集状态条 + 顶部暂停图标同步 */
  $("#clSkipSave").onclick=async()=>{
   const v=$("#clSkip").value.trim();
   if(!v)return toast("白名单不能为空");
@@ -1850,6 +1921,7 @@ async function vCollect(){
    const us=pick(); if(!us.length)return toast("先勾选要加入的条目");
    try{
     const r=await api("/api/links/add",{method:"POST",body:JSON.stringify({urls:us.join("\n")})});
+    if(r&&r.paused){ PAUSED=true; paintPause(); return toast(r.error||"采集已暂停，先点 ▶ 开启采集"); }
     const added=r.added||[],skipped=r.skipped||[];
     toast(`加入 ${added.length} 条${skipped.length?`，跳过 ${skipped.length} 条（已在清单里）`:""}`);
     if(wantDl&&added.length){
@@ -1900,6 +1972,7 @@ async function vCollect(){
    if(us.length) setTimeout(()=>{ moveMarks(us); },800);
   }
   extVersion().then(v=>{
+   checkExtVer(v);
    const t=Q("#mkTip");
    if(v&&t&&!/扩展 v/.test(t.textContent)) t.textContent+="（扩展 v"+v+"）";
    if(v&&v.localeCompare("1.4.1","en")<0) toast(`扩展还是 v${v}：归档挪书签要 1.4.1，去 edge://extensions 点「重新加载」`);

@@ -1,14 +1,18 @@
 :root{--bg:#0f1115;--panel:#171a21;--line:#262b36;--fg:#d7dce5;--dim:#8b93a3;--acc:#4f8cff;--code:#0b0d12;--ok:#2ec27e;--warn:#e5a50a;--bad:#e01b24}
-body[data-theme=light]{--bg:#f5f7fb;--panel:#fff;--line:#e1e6ef;--fg:#1f2430;--dim:#667085;--code:#f0f3f8;--ok:#12805c;--warn:#a06a00;--bad:#c01c28}
-body[data-theme=light] tr:hover td{background:#f2f5fa}
-body[data-theme=light] nav button.on{background:#e8eefc;color:#1b3a75;border-color:#d3ddf2}
-body[data-theme=light] .list div:hover,body[data-theme=light] .list div.on{background:#e8eefc;color:#12233f}
-body[data-theme=light] .tag{background:#e7efff;color:#2a54a8}
+/* 明亮主题（默认）：纯白底 + 浅灰分隔线，hover 有明确反馈 */
+body[data-theme=light]{--bg:#ffffff;--panel:#ffffff;--line:#e4e9f2;--fg:#1b2230;--dim:#67708a;
+ --acc:#2f6fed;--code:#f5f8fd;--ok:#0f8a5c;--warn:#a96a00;--bad:#cf2d2d;--hover:#f2f6ff;--on:#e8f0ff}
+body[data-theme=light] tr:hover td{background:#f7faff}
+body[data-theme=light] nav button.on{background:#e8f0ff;color:#1b46a8;border-color:#c9daff}
+body[data-theme=light] .list div:hover,body[data-theme=light] .list div.on{background:#e8f0ff;color:#12305f}
+body[data-theme=light] .tag{background:#eef4ff;color:#2a54a8}
 body[data-theme=light] input[type=text],body[data-theme=light] input[type=search],body[data-theme=light] textarea{background:#fff}
 body[data-theme=light] .btn{background:#fff}
 body[data-theme=light] .btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
-body[data-theme=light] .btn.danger{color:#c01c28}
-body[data-theme=light] .btn:hover{border-color:var(--acc)}
+body[data-theme=light] .btn.danger{color:#cf2d2d}
+body[data-theme=light] .btn:hover{border-color:var(--acc);background:#f6f9ff}
+body[data-theme=light] .btn.pri:hover{background:#235ad0;border-color:#235ad0}
+body[data-theme=light] .btn.danger:hover{background:#fdf2f2;border-color:#e79b9b}
 body[data-theme=light] .toast{background:#fff}
 body[data-theme=light] select{background:#fff}
 *{box-sizing:border-box}
@@ -395,4 +399,44 @@ body[data-theme=light] .cdl code{background:#f4f6fa}
 /* 采集归档：已入库文档标题可点开 */
 .clopen{color:#7fb2ff;text-decoration:none;font-weight:500}
 .clopen:hover{text-decoration:underline}
+body[data-theme=light] .clopen{color:#1e56c8}
+body[data-theme=light] .clopen:hover{color:#16449f}
+
+/* ---------- v1.6.0：版本徽标 / 暂停采集 / 更明确的按钮反馈 ---------- */
+body[data-theme=light] .tag.ok{border-color:rgba(15,138,92,.45);color:#0f8a5c;background:#eafaf2}
+body[data-theme=light] .umenu .mi.danger{color:#cf2d2d}
+body[data-theme=light] .dlhead{background:linear-gradient(180deg,#f2f7ff,transparent)}
+
+.ver{font-size:11.5px;color:var(--acc);background:rgba(79,140,255,.12);border:1px solid rgba(79,140,255,.28);
+ border-radius:999px;padding:1px 8px;line-height:17px;white-space:nowrap;font-variant-numeric:tabular-nums}
+body[data-theme=light] .ver{background:#eef4ff;border-color:#cfdfff;color:#1e56c8}
+.ver.old{color:#a96a00;background:rgba(229,165,10,.14);border-color:rgba(229,165,10,.4)}
+body[data-theme=light] .ver.old{color:#a96a00;background:#fff7e6;border-color:#f0d8a8}
+
+/* 暂停采集按钮 */
+.btn.pause{display:inline-flex;align-items:center;gap:6px}
+.btn.pause.on{background:#fff4e0;border-color:#f0c887;color:#a96a00}
+.btn.pause.on:hover{background:#ffeacc;border-color:#e0ac5c}
+body[data-theme=dark] .btn.pause.on{background:#3a2f16;border-color:#6b5426;color:#e5b45a}
+
+/* 采集状态条 */
+.clstate{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:6px;padding:8px 11px;
+ border:1px solid var(--line);border-radius:9px;background:var(--code);font-size:12.5px}
+.clstate .st{font-weight:600}
+.clstate.run{border-color:rgba(15,138,92,.3)}
+.clstate.pz{border-color:#f0c887;background:#fffaf1}
+body[data-theme=light] .clstate.pz{background:#fffaf1}
+body[data-theme=light] .clstate{background:#fafcff}
+
+/* 通用交互反馈：hover 抬一层、按下回落、键盘聚焦有描边 */
+.btn,.cltab,.mtab,select,input,textarea{transition:background .15s,border-color .15s,color .15s,box-shadow .15s,transform .08s}
+.btn:active:not(:disabled){transform:translateY(1px);box-shadow:none}
+.btn:focus-visible,nav button:focus-visible,.cltab:focus-visible,select:focus-visible,
+input:focus-visible,textarea:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+nav button:active{transform:translateY(1px)}
+.cltab:hover{border-color:var(--acc)}
+table.cltab2 tbody tr:hover td{background:var(--hover)}
+body[data-theme=light] table.cltab2 tbody tr:hover td{background:#f7faff}
+.fmit:hover{background:var(--hover)}
+.gbtn:active,.gicon:active{transform:translateY(1px)}
 

@@ -50,7 +50,37 @@ LOCK = threading.Lock()
 FM = re.compile(r"\A---\s*\n(.*?)\n---\s*\n", re.S)
 USERS_FILE = BACKUP / "users.json"
 EXT_TOKEN_FILE = BACKUP / "ext_token"   # 浏览器扩展用的访问令牌（明文，面板可查看/重置）
+PAUSE_FILE = BACKUP / "collect_pause.json"   # 「暂停采集」开关：暂停后拒绝新的采集入库
+APP_VER = "1.7.1"          # 面板版本号（前端 header 显示）
+EXT_VER = "1.7.1"          # 期望的扩展版本号（扩展 v 比它小就提示更新）
 _token_lock = threading.Lock()
+
+
+def collect_paused() -> bool:
+    """采集是否被手动暂停。"""
+    try:
+        d = json.loads(PAUSE_FILE.read_text(encoding="utf-8"))
+        return bool(isinstance(d, dict) and d.get("on"))
+    except (OSError, ValueError):
+        return False
+
+
+def set_collect_paused(on: bool) -> dict:
+    PAUSE_FILE.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        old = json.loads(PAUSE_FILE.read_text(encoding="utf-8"))
+        if not isinstance(old, dict):
+            old = {}
+    except (OSError, ValueError):
+        old = {}
+    old["on"] = bool(on)
+    old["at"] = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    PAUSE_FILE.write_text(json.dumps(old, ensure_ascii=False, indent=1), encoding="utf-8")
+    try:
+        os.chmod(PAUSE_FILE, 0o644)
+    except OSError:
+        pass
+    return {"ok": True, "paused": bool(on), "at": old["at"], "ver": APP_VER, "ext_ver": EXT_VER}
 
 
 def ext_token(create: bool = False) -> str:
@@ -1846,6 +1876,8 @@ def web_upload(url: str, title: str = "", md: str = "", dest: str = "") -> dict:
     u = _norm_url(url)
     if not re.match(r"^https?://", u):
         raise ValueError("不是 http(s) 地址")
+    if collect_paused():
+        raise ValueError("采集已暂停：面板右上角点 ▶ 开启采集后再试")
     if skip_hit(u):
         raise ValueError("这条在白名单里，不采集：%s" % u)
     body = (md or "").replace("\r\n", "\n").strip()
@@ -2040,6 +2072,9 @@ def links_list() -> dict:
 
 
 def links_add(urls: str) -> dict:
+    if collect_paused():
+        return {"ok": False, "paused": True, "error": "采集已暂停（面板右上角 ⏸ 可重新开启）",
+                "added": [], "skipped": []}
     raw = [x for x in re.split(r"[\s,，、]+", urls or "") if x]
     with LINKS_LOCK:
         d = _links_load()
@@ -2350,9 +2385,11 @@ class Handler(BaseHTTPRequestHandler):
                 api = "http://" + (self.headers.get("Host") or f"127.0.0.1:{PORT}")
                 if self.me.get("role") != "admin":
                     # 令牌是管理员权限，只读账号只给地址
-                    return self._json({"ok": True, "api": api, "token": "", "user": self.me.get("user", "")})
+                    return self._json({"ok": True, "api": api, "token": "", "user": self.me.get("user", ""),
+                                       "ver": APP_VER, "ext_ver": EXT_VER, "paused": collect_paused()})
                 return self._json({"ok": True, "api": api, "token": ext_token(create=True),
-                                   "user": self.me.get("user", "")})
+                                   "user": self.me.get("user", ""),
+                                   "ver": APP_VER, "ext_ver": EXT_VER, "paused": collect_paused()})
             if path == "/api/ext/token":
                 if self.me.get("role") != "admin":
                     return self._json({"error": "只读账号不能重置扩展令牌"}, 403)
@@ -2398,9 +2435,15 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(web_status())
             if path == "/api/links/skip":
                 return self._json(link_skip_get())
+            if path == "/api/collect/pause":
+                return self._json({"ok": True, "paused": collect_paused(), "ver": APP_VER, "ext_ver": EXT_VER})
+            if path == "/api/ver":
+                return self._json({"ok": True, "ver": APP_VER, "ext_ver": EXT_VER,
+                                   "paused": collect_paused()})
             if path == "/api/links/ping":
                 return self._json({"ok": True, "app": "kb-admin", "links": len(links_list()["items"]),
-                                   "you": (self.me or {}).get("user", "")})
+                                   "you": (self.me or {}).get("user", ""),
+                                   "ver": APP_VER, "ext_ver": EXT_VER, "paused": collect_paused()})
             if path == "/api/links":
                 return self._json(links_list())
             if path == "/api/backup/remote":
@@ -2508,6 +2551,11 @@ class Handler(BaseHTTPRequestHandler):
                                               b.get("md", ""), b.get("dest", "")))
             if u.path == "/api/links/skip":
                 return self._json(link_skip_set(b.get("hosts", "")))
+            if u.path == "/api/collect/pause":
+                on = b.get("on")
+                if on is None:
+                    on = not collect_paused()
+                return self._json(set_collect_paused(bool(on)))
             if u.path == "/api/backup/push":
                 return self._json(backup_push(b.get("name", "")))
             if u.path == "/api/backup/pull":
@@ -2584,6 +2632,9 @@ def boot_js(me) -> bytes:
     """把设置与当前账号注入成 window.CFG，页面不再依赖模板替换。"""
     cfg = load_settings()
     cfg["me"] = me
+    cfg["ver"] = APP_VER
+    cfg["extVer"] = EXT_VER
+    cfg["paused"] = collect_paused()
     raw = json.dumps(cfg, ensure_ascii=True).replace("</", "<\\/")
     return ("window.CFG=" + raw + ";").encode("utf-8")
 
