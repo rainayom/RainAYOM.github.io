@@ -18,28 +18,47 @@
     try { return (chrome.runtime.getManifest() || {}).version || ""; } catch (e) { return ""; }
   })();
 
+  /* 后台发消息的安全包装：扩展被重载后，旧标签页里的 content script 会失去 runtime，
+   直接 sendMessage 会抛 "Extension context invalidated"；这里统一吞掉并回 ok:false，不往控制台抛错。 */
+  function sendBg(msg, cb) {
+    var done = false;
+    var once = function (r) { if (done) return; done = true; try { cb(r || {}); } catch (e) {} };
+    try {
+      if (!chrome || !chrome.runtime || !chrome.runtime.id) {
+        once({ ok: false, error: "扩展已更新，请刷新本页" });
+        return;
+      }
+      chrome.runtime.sendMessage(msg, function (r) {
+        var err = "";
+        try { err = chrome.runtime.lastError ? chrome.runtime.lastError.message || "" : ""; } catch (e) {}
+        once(err ? { ok: false, error: err } : (r || { ok: false }));
+      });
+    } catch (e) {
+      once({ ok: false, error: String((e && e.message) || e) });
+    }
+  }
+
   window.addEventListener("message", function (ev) {
     if (ev.source !== window) return;
     var d = ev.data;
     if (!d || d.src !== "kb-panel") return;
     var id = d.id || "";
     if (d.type === "setToken") {
-      chrome.runtime.sendMessage({ type: "kb:setToken", token: d.token, api: d.api, skip: d.skip }, function (r) {
-        reply({ id: id, type: "setToken", ok: !!(r && r.ok), cfg: (r && r.cfg) || {} });
+      sendBg({ type: "kb:setToken", token: d.token, api: d.api, skip: d.skip }, function (r) {
+        reply({ id: id, type: "setToken", ok: !!r.ok, cfg: r.cfg || {}, error: r.error || "" });
       });
     } else if (d.type === "bookmarks") {
-      chrome.runtime.sendMessage({ type: "kb:bookmarks" }, function (r) {
-        reply({ id: id, type: "bookmarks", ok: !!(r && r.ok), tree: (r && r.tree) || [], error: (r && r.error) || "" });
+      sendBg({ type: "kb:bookmarks" }, function (r) {
+        reply({ id: id, type: "bookmarks", ok: !!r.ok, tree: r.tree || [], error: r.error || "" });
       });
     } else if (d.type === "archiveMarks") {
-      chrome.runtime.sendMessage({ type: "kb:archiveMarks", urls: d.urls || [] }, function (r) {
-        reply({ id: id, type: "archiveMarks", ok: !!(r && r.ok), moved: (r && r.moved) || 0,
-                missing: (r && r.missing) || 0, folder: (r && r.folder) || "",
-                error: (r && r.error) || "" });
+      sendBg({ type: "kb:archiveMarks", urls: d.urls || [] }, function (r) {
+        reply({ id: id, type: "archiveMarks", ok: !!r.ok, moved: r.moved || 0,
+                missing: r.missing || 0, folder: r.folder || "", error: r.error || "" });
       });
     } else if (d.type === "ping") {
-      chrome.runtime.sendMessage({ type: "kb:getCfg" }, function (r) {
-        reply({ id: id, type: "ping", ok: !!(r && r.ok), cfg: (r && r.cfg) || {}, version: VER });
+      sendBg({ type: "kb:getCfg" }, function (r) {
+        reply({ id: id, type: "ping", ok: !!r.ok, cfg: r.cfg || {}, version: VER, error: r.error || "" });
       });
     }
   });
@@ -132,20 +151,25 @@
   }
 
   function getCfg() {
-    return chrome.storage.local.get(["api", "token", "kbSent", "kbSkip"]).then(function (st) {
-      return {
-        api: String(st.api || "").replace(/\/+$/, ""),
-        token: st.token || "",
-        sent: Array.isArray(st.kbSent) ? st.kbSent : [],
-        skip: Array.isArray(st.kbSkip) && st.kbSkip.length ? st.kbSkip : DEF_SKIP
-      };
-    });
+    try {
+      return chrome.storage.local.get(["api", "token", "kbSent", "kbSkip"]).then(function (st) {
+        return {
+          api: String(st.api || "").replace(/\/+$/, ""),
+          token: st.token || "",
+          sent: Array.isArray(st.kbSent) ? st.kbSent : [],
+          skip: Array.isArray(st.kbSkip) && st.kbSkip.length ? st.kbSkip : DEF_SKIP
+        };
+      });
+    } catch (e) {
+      /* 扩展刚被重载时，旧标签页里的 chrome.* 会失效，安静返回空配置 */
+      return Promise.resolve({ api: "", token: "", sent: [], skip: DEF_SKIP });
+    }
   }
 
   function markSent(u, sent) {
     var arr = sent.filter(function (x) { return x !== u; });
     arr.push(u);
-    return chrome.storage.local.set({ kbSent: arr.slice(-800) });
+    try { return chrome.storage.local.set({ kbSent: arr.slice(-800) }); } catch (e) { return Promise.resolve(); }
   }
 
   function run() {
@@ -165,8 +189,7 @@
       // .md / GitHub 文档：让后台直接把原文推上去（服务器常常连不上 GitHub）
       if (hit.kind === "md") {
         return new Promise(function (res) {
-          chrome.runtime.sendMessage({ type: "kb:pushMd", url: hit.url, title: document.title },
-            function (r) { res(r || {}); });
+          sendBg({ type: "kb:pushMd", url: hit.url, title: document.title }, function (r) { res(r || {}); });
         }).then(function (r) {
           if (!r || !r.ok) return false;
           return markSent(hit.url, c.sent).then(function () {

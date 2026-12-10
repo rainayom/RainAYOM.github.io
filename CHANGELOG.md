@@ -1,3 +1,11 @@
+## 未发布 — 2026-12-10（扩展 v1.5.2：修掉扩展页「错误」提示）
+
+- 现象：`edge://extensions` 里「知识库链接采集器」出现 **错误** 按钮，服务工作进程显示「不活动」。
+- 原因：扩展目录里的文件已经换成 1.5.0/1.5.1，但浏览器里还挂着旧的 content script。旧脚本所在标签页的 `chrome.runtime` 已失效，`chrome.runtime.sendMessage(...)` 与 `chrome.storage.local.get(...)` 直接抛 `Extension context invalidated`，被 Edge 记成扩展错误。
+- 修法（`content.js`）：新增 `sendBg()` 统一包装后台消息——先判 `chrome.runtime.id`，用 `chrome.runtime.lastError` 吸收失败，异常一律转成 `{ok:false,error:"扩展已更新，请刷新本页"}` 回给面板，不再往控制台抛错；`getCfg()` / `markSent()` 也加了 try/catch，扩展重载瞬间只安静返回空配置。
+- 顺带：面板「采集归档」拿到 `ok:false` 时会显示「扩展没响应：…刷新本页」，不再只是无反应。
+- 扩展版本 1.5.2；重载后版本号会从 1.5.0 变成 1.5.2，可据此确认重载生效。
+
 ## 未发布 — 2026-12-10（扩展 v1.5.1：采集白名单 + 文档标题可点开）
 
 - **白名单：服务器自己的站点不再被采集**。面板「采集归档」粘贴框下面新增一行 `🚫 不采集的站点`，默认 `192.168.7.130, localhost, 127.0.0.1`，可改成域名（含子域）、`*.example.com` 或整段地址前缀。三层都拦：扩展嗅探直接跳过（`content.js` / `popup.js` 的标签页与收藏夹列表也会过滤）、面板「从浏览器收藏夹导入」过滤、后端 `/api/links/add` 与 `/api/links/download`、`/api/web/upload` 一律拒绝（错误信息：「这条在白名单里，不采集」）。
