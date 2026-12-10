@@ -24,7 +24,7 @@
     if (!d || d.src !== "kb-panel") return;
     var id = d.id || "";
     if (d.type === "setToken") {
-      chrome.runtime.sendMessage({ type: "kb:setToken", token: d.token, api: d.api }, function (r) {
+      chrome.runtime.sendMessage({ type: "kb:setToken", token: d.token, api: d.api, skip: d.skip }, function (r) {
         reply({ id: id, type: "setToken", ok: !!(r && r.ok), cfg: (r && r.cfg) || {} });
       });
     } else if (d.type === "bookmarks") {
@@ -115,12 +115,29 @@
     return null;
   }
 
+  var DEF_SKIP = ["192.168.7.130", "localhost", "127.0.0.1"];
+
+  function skipHit(u, list) {
+    var s = String(u || "").toLowerCase();
+    if (!s) return false;
+    var h = "";
+    try { h = new URL(s).hostname.toLowerCase(); } catch (e) {}
+    return (list && list.length ? list : DEF_SKIP).some(function (x) {
+      x = String(x || "").trim().toLowerCase();
+      if (!x) return false;
+      if (x.indexOf("*.") === 0) return h.slice(-(x.length - 1)) === x.slice(1);
+      if (x.indexOf("://") >= 0) return s.indexOf(x) === 0;
+      return h === x || h.slice(-(x.length + 1)) === "." + x || s.indexOf(x) === 0;
+    });
+  }
+
   function getCfg() {
-    return chrome.storage.local.get(["api", "token", "kbSent"]).then(function (st) {
+    return chrome.storage.local.get(["api", "token", "kbSent", "kbSkip"]).then(function (st) {
       return {
         api: String(st.api || "").replace(/\/+$/, ""),
         token: st.token || "",
-        sent: Array.isArray(st.kbSent) ? st.kbSent : []
+        sent: Array.isArray(st.kbSent) ? st.kbSent : [],
+        skip: Array.isArray(st.kbSkip) && st.kbSkip.length ? st.kbSkip : DEF_SKIP
       };
     });
   }
@@ -142,6 +159,8 @@
       // 没连面板、或者在面板自己身上，就不打扰
       if (!c.api || !c.token || location.origin === c.api) return null;
       if (c.sent.indexOf(hit.url) >= 0) return null;
+      // 白名单：面板自己、服务器站点这些不采集
+      if (skipHit(hit.url, c.skip)) return null;
 
       // .md / GitHub 文档：让后台直接把原文推上去（服务器常常连不上 GitHub）
       if (hit.kind === "md") {

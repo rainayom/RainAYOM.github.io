@@ -391,3 +391,8 @@ body[data-theme=light] .cdl code{background:#f4f6fa}
  border-color:rgba(46,194,126,.35)}
 .extc.folded .extbody{display:none}
 .extc.folded .exthead{padding:1px 0}
+
+/* 采集归档：已入库文档标题可点开 */
+.clopen{color:#7fb2ff;text-decoration:none;font-weight:500}
+.clopen:hover{text-decoration:underline}
+

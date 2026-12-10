@@ -79,7 +79,8 @@
       <input type="checkbox" id="allWin" style="margin:0">含全部窗口
     </label>
   </div>
-  <div class="hint">填令牌就不用账号密码；令牌只存在本机 chrome.storage，随请求以 <code>X-KB-Token</code> 头发给面板。</div>
+  <input id="skip" placeholder="不采集的站点，逗号分隔：192.168.7.130, localhost">
+  <div class="hint">填令牌就不用账号密码；令牌只存在本机 chrome.storage，随请求以 <code>X-KB-Token</code> 头发给面板。<br>白名单里的站点（默认含服务器 192.168.7.130 与本机）打开时不会被嗅探、也不会被采集。</div>
 </div>
 
 <div class="mode">

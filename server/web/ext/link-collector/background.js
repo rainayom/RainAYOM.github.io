@@ -118,6 +118,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     const patch = {};
     if (d.token) patch.token = String(d.token);
     if (d.api) patch.api = String(d.api);
+    if (Array.isArray(d.skip) && d.skip.length) patch.kbSkip = d.skip.map(String);
     chrome.storage.local.set(patch)
       .then(() => sendResponse({ ok: true, cfg: patch }))
       .catch(e => sendResponse({ ok: false, error: String(e && e.message || e) }));

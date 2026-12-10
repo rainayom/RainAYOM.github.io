@@ -507,6 +507,26 @@ function siteUrl(p){
   const base=CFG.site_base||"https://rainayom.github.io/";
   return base+"latest/"+(parts?parts+"/":"");
 }
+/* ---------------- 采集白名单 ---------------- */
+window._SKIP=["192.168.7.130","localhost","127.0.0.1"];
+function skipHit(u){
+ const s=String(u||"").toLowerCase(); if(!s)return false;
+ let h=""; try{h=new URL(s).hostname.toLowerCase()}catch(e){}
+ return (window._SKIP||[]).some(x=>{x=String(x||"").toLowerCase(); if(!x)return false;
+   if(x.startsWith("*."))return h.endsWith(x.slice(1));
+   if(x.includes("://"))return s.startsWith(x);
+   return h===x||h.endsWith("."+x)||s.startsWith(x);});
+}
+async function loadSkip(){try{const r=await api("/api/links/skip");if(r&&Array.isArray(r.hosts)&&r.hosts.length)window._SKIP=r.hosts}catch(e){}return window._SKIP;}
+
+/* ---------------- 已入库文档 -> 本机站点页面地址 ---------------- */
+function docPageUrl(p){
+ let s=String(p||"").replace(/\.md$/,"");
+ if(s.endsWith("/index"))s=s.slice(0,-6); else if(s==="index")s="";
+ const parts=s.split("/").filter(Boolean).map(encodeURIComponent).join("/");
+ return location.protocol+"//"+location.hostname+":8000/"+(parts?parts+"/":"");
+}
+
 async function api(p,opt){const r=await fetch(p,{headers:{"Content-Type":"application/json"},...opt});
  if(!r.ok){let e={};try{e=await r.json()}catch{};throw new Error(e.error||r.status+" "+r.statusText)}
  return r.headers.get("content-type").includes("json")?r.json():r.text();}
@@ -1558,7 +1578,7 @@ async function extSyncToken(force){
  try{
   const info=await api("/api/ext/info");
   if(!info||!info.token) return null;
-  const r=await extReq({type:"setToken",token:info.token,api:info.api},"setToken",3000).catch(()=>null);
+  const r=await extReq({type:"setToken",token:info.token,api:info.api,skip:window._SKIP||[]},"setToken",3000).catch(()=>null);
   if(r&&r.ok){ window._EXTK_SENT=true; return info; }
  }catch(e){}
  return null;
@@ -1605,6 +1625,7 @@ async function vCollect(){
  const R=()=>GRPW||$("#view");
  let d={items:[],pending:0,archived:0};
  try{ d=await api("/api/links"); }catch(e){}
+ await loadSkip();
  const EXT=extInstalled();
  /* 扩展的 content.js 可能比本脚本晚一点点执行，稍后再判断一次，免得收藏夹卡不出现 */
  if(!EXT&&!window._EXT_RECHECK){
@@ -1619,7 +1640,9 @@ async function vCollect(){
  const items=(d.items||[]).filter(it=>show==="archived"?it.archived:!it.archived);
  const rows=items.map(it=>`<tr>
    <td class="cck"><input type="checkbox" class="clck" data-u="${esc(it.url)}" data-k="${esc(it.kind||"")}"${it.downloaded?" disabled title=\"已下载，无需再下\"":""}></td>
-   <td class="cnm" title="${esc(it.name)}">${esc(it.name||"（未下载）")}</td>
+   <td class="cnm" title="${esc(it.name)}">${it.downloaded&&it.path
+      ?`<a class="clopen" href="${esc(docPageUrl(it.path))}" target="_blank" rel="noopener" title="打开文档页面：${esc(it.path)}">${esc(it.name||"（未命名）")} ↗</a>`
+      :esc(it.name||"（未下载）")}</td>
    <td>${esc(it.kind||"")}</td>
    <td class="curl"><a href="${esc(it.url)}" target="_blank" rel="noopener" title="${esc(it.url)}">${esc(it.url)}</a></td>
    <td>${it.downloaded?`<span class="tag ok">已下载</span>`:`<span class="tag">未下载</span>`}</td>
@@ -1691,6 +1714,11 @@ async function vCollect(){
    <button class="btn" id="clRef">刷新</button>
    <span class="muted" id="clTip">语雀 / 公众号 / .md / 普通网页都能收：网页会抓正文转成 Markdown，重复的自动跳过</span>
   </div>
+  <div class="row" style="margin-top:6px;align-items:center">
+   <span class="muted" title="这些站点/地址一律不采集，扩展嗅探也会跳过">🚫 不采集的站点</span>
+   <input id="clSkip" class="clq" style="flex:1;min-width:220px" placeholder="192.168.7.130, localhost, 127.0.0.1" value="${esc((window._SKIP||[]).join(", "))}">
+   <button class="btn mini" id="clSkipSave">保存白名单</button>
+  </div>
  </div>
 
  <div class="card" style="margin-top:12px">
@@ -1734,6 +1762,17 @@ async function vCollect(){
  $("#clAdd").onclick=()=>add(false);
  $("#clAddDl").onclick=()=>add(true);
  $("#clRef").onclick=reload;
+ $("#clSkipSave").onclick=async()=>{
+  const v=$("#clSkip").value.trim();
+  if(!v)return toast("白名单不能为空");
+  try{
+   const r=await api("/api/links/skip",{method:"POST",body:JSON.stringify({hosts:v})});
+   window._SKIP=r.hosts||[];
+   $("#clSkip").value=window._SKIP.join(", ");
+   toast("白名单已保存："+window._SKIP.join("、"));
+   reload();
+  }catch(e){toast("保存失败："+e.message)}
+ };
  document.querySelectorAll(".cltab").forEach(b=>b.onclick=()=>{window._CLSHOW=b.dataset.s;reload()});
 
  /* 扩展装了就把安装说明收起来，右上角可展开 */
@@ -1795,7 +1834,7 @@ async function vCollect(){
    try{
     const r=await extReq({type:"bookmarks"},"bookmarks");
     if(!r.ok) throw new Error(r.error||"扩展没给数据");
-    window._CLMARKS=flatMarks(r.tree);
+    window._CLMARKS=flatMarks(r.tree).filter(m=>!skipHit(m.url));
     const w=Q("#mkWrap"); if(w)w.style.display="";
     fillDirs(); renderMk();
     const t=Q("#mkTip"); if(t)t.textContent=`读到 ${marks().length} 条书签：选文件夹，或直接搜关键字`;

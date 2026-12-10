@@ -2,9 +2,11 @@
  * 都送往面板 /api/links/add，默认只入「待处理」。
  */
 const DEF = { api: "http://192.168.7.130:8090", user: "admin", pass: "" };
+const DEF_SKIP = ["192.168.7.130", "localhost", "127.0.0.1"];
 const RE = /^https?:\/\/(?:[^/]+\.)?(?:yuque\.com|mp\.weixin\.qq\.com)\//i;
 
 let cfg = Object.assign({}, DEF);
+let skip = DEF_SKIP.slice();  // 不采集的站点
 let mode = "tabs";            // tabs | marks
 let rows = [];                // [{url,title,kind,folder}]
 let picked = new Set();
@@ -13,6 +15,21 @@ let folderPath = "";          // "" = 全部
 let q = "";
 
 const $ = s => document.querySelector(s);
+
+/* 白名单命中判定（与 content.js / 面板保持一致） */
+function skipHit(u) {
+  const s = String(u || "").toLowerCase();
+  if (!s) return false;
+  let h = "";
+  try { h = new URL(s).hostname.toLowerCase(); } catch (e) {}
+  return skip.some(x => {
+    x = String(x || "").trim().toLowerCase();
+    if (!x) return false;
+    if (x.startsWith("*.")) return h.endsWith(x.slice(1));
+    if (x.includes("://")) return s.startsWith(x);
+    return h === x || h.endsWith("." + x) || s.startsWith(x);
+  });
+}
 
 /* ---------- 配置 ---------- */
 async function loadCfg() {
@@ -25,8 +42,10 @@ async function loadCfg() {
   return Object.assign({}, cfg);
 }
 function saveCfg() {
+  const skip = ($("#skip").value || "").split(/[,，\s]+/).map(s => s.trim()).filter(Boolean);
   return chrome.storage.local.set({
-    api: cfg.api, user: cfg.user, pass: cfg.pass, token: cfg.token, allWin: $("#allWin").checked
+    api: cfg.api, user: cfg.user, pass: cfg.pass, token: cfg.token, allWin: $("#allWin").checked,
+    kbSkip: skip.length ? skip : DEF_SKIP
   });
 }
 
@@ -81,7 +100,7 @@ async function scanTabs() {
     const u = (t.url || "").split("#")[0];
     if (!RE.test(u + "/")) continue;
     const k = u.replace(/\/+$/, "");
-    if (seen.has(k)) continue;
+    if (seen.has(k) || skipHit(u)) continue;
     seen.add(k);
     rows.push({ url: u, title: t.title || u, kind: kindOf(u), folder: "" });
   }
@@ -96,7 +115,7 @@ async function loadMarks() {
   (function walk(node, path) {
     for (const n of (node.children || [])) {
       if (n.url) {
-        if (/^https?:/i.test(n.url)) out.push({ url: n.url, title: n.title || n.url, folder: path });
+        if (/^https?:/i.test(n.url) && !skipHit(n.url)) out.push({ url: n.url, title: n.title || n.url, folder: path });
       } else {
         const p = path ? path + "/" + n.title : n.title;
         flds.push({ path: p });
@@ -254,7 +273,9 @@ async function setMode(m) {
 /* ---------- 启动 ---------- */
 (async function init() {
   cfg = await loadCfg();
+  skip = ((await chrome.storage.local.get("kbSkip")).kbSkip || DEF_SKIP).map(String);
   $("#api").value = cfg.api;
+  $("#skip").value = skip.join(", ");
   $("#token").value = cfg.token || "";
   $("#user").value = cfg.user;
   $("#pass").value = cfg.pass;
@@ -268,6 +289,8 @@ async function setMode(m) {
     cfg.token = $("#token").value.trim();
     cfg.user = $("#user").value.trim() || DEF.user;
     cfg.pass = $("#pass").value;
+    skip = ($("#skip").value || "").split(/[,，\s]+/).map(s => s.trim()).filter(Boolean);
+    if (!skip.length) { skip = DEF_SKIP.slice(); $("#skip").value = skip.join(", "); }
     await saveCfg();
     if ((await testConn()).startsWith("已连接")) { $("#set").classList.remove("on"); paint(); }
   };

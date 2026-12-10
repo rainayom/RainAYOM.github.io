@@ -1846,6 +1846,8 @@ def web_upload(url: str, title: str = "", md: str = "", dest: str = "") -> dict:
     u = _norm_url(url)
     if not re.match(r"^https?://", u):
         raise ValueError("不是 http(s) 地址")
+    if skip_hit(u):
+        raise ValueError("这条在白名单里，不采集：%s" % u)
     body = (md or "").replace("\r\n", "\n").strip()
     if len(body) < 40:
         raise ValueError("正文太短（%d 字），不落盘" % len(body))
@@ -1878,6 +1880,66 @@ def web_upload(url: str, title: str = "", md: str = "", dest: str = "") -> dict:
 LINKS_FILE = BACKUP / "links.json"
 LINKS_LOCK = threading.Lock()
 _SRC_CACHE = {"t": 0.0, "m": {}}
+# 白名单：这些站点/地址一律不采集（服务器自己、本机面板等）
+SKIP_FILE = BACKUP / "admin" / "link_skip.json"
+DEF_SKIP = ["192.168.7.130", "localhost", "127.0.0.1"]
+
+
+def link_skip_get() -> dict:
+    hosts = None
+    try:
+        raw = json.loads(SKIP_FILE.read_text(encoding="utf-8"))
+        if isinstance(raw, list):
+            hosts = [str(x).strip() for x in raw if str(x).strip()]
+    except (OSError, ValueError):
+        hosts = None
+    if not hosts:
+        hosts = list(DEF_SKIP)
+    return {"ok": True, "hosts": hosts}
+
+
+def link_skip_set(hosts) -> dict:
+    if isinstance(hosts, str):
+        hosts = re.split(r"[\s,，、]+", hosts)
+    out = []
+    for x in (hosts or []):
+        x = str(x or "").strip().lower().rstrip("/")
+        if not x or x in out:
+            continue
+        out.append(x)
+    if not out:
+        raise ValueError("白名单不能为空：至少要留一条，否则面板自己的页面也会被采集")
+    SKIP_FILE.parent.mkdir(parents=True, exist_ok=True)
+    SKIP_FILE.write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
+    return {"ok": True, "hosts": out}
+
+
+def skip_hit(url: str) -> bool:
+    """命中白名单：按域名（含子域）或整段地址前缀比。"""
+    u = str(url or "").strip().lower()
+    if not u:
+        return False
+    try:
+        host = (urllib.parse.urlparse(u).hostname or "").lower()
+    except ValueError:
+        host = ""
+    for x in link_skip_get()["hosts"]:
+        x = str(x).lower()
+        if not x:
+            continue
+        if x.startswith("*."):
+            if host.endswith(x[1:]):
+                return True
+            continue
+        if "://" in x:
+            if u.startswith(x):
+                return True
+            continue
+        if host == x or host.endswith("." + x):
+            return True
+        if u.startswith(x):
+            return True
+    return False
 
 
 def _links_load() -> dict:
@@ -1988,7 +2050,7 @@ def links_add(urls: str) -> dict:
             if not u:
                 continue
             kind = _link_kind(u)
-            if not kind or u in have:
+            if not kind or u in have or skip_hit(u):
                 skipped.append(u)
                 continue
             d["items"].insert(0, {"url": u, "kind": kind, "name": "", "archived": False,
@@ -2022,6 +2084,8 @@ def links_update(urls: list, archived=None, remove: bool = False) -> dict:
 def links_download(url: str, dest: str = "") -> dict:
     """按链接类型分发到已有的语雀/公众号下载任务。"""
     u = _norm_url(url)
+    if skip_hit(u):
+        raise ValueError("这条在白名单里，不采集：%s" % u)
     kind = _link_kind(u)
     if kind == "语雀":
         return yuque_run(u, dest or "语雀下载")
@@ -2332,6 +2396,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(wechat_status())
             if path == "/api/web/status":
                 return self._json(web_status())
+            if path == "/api/links/skip":
+                return self._json(link_skip_get())
             if path == "/api/links/ping":
                 return self._json({"ok": True, "app": "kb-admin", "links": len(links_list()["items"]),
                                    "you": (self.me or {}).get("user", "")})
@@ -2440,6 +2506,8 @@ class Handler(BaseHTTPRequestHandler):
             if u.path == "/api/web/upload":
                 return self._json(web_upload(b.get("url", ""), b.get("title", ""),
                                               b.get("md", ""), b.get("dest", "")))
+            if u.path == "/api/links/skip":
+                return self._json(link_skip_set(b.get("hosts", "")))
             if u.path == "/api/backup/push":
                 return self._json(backup_push(b.get("name", "")))
             if u.path == "/api/backup/pull":
