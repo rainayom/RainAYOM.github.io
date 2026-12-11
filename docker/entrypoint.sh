@@ -36,14 +36,33 @@ fi
 # ---- SSH 部署密钥（面板里硬编码 /var/lib/mkdocs/.ssh/github_deploy2）
 SSH_DIR="$HOME/.ssh"
 mkdir -p "$SSH_DIR"
+chmod 700 "$SSH_DIR" 2>/dev/null || true
+# 没有 config 就补一份，指向部署密钥（挂载为只读时跳过写入）
+if [ -f "$SSH_DIR/github_deploy2" ] && [ ! -f "$SSH_DIR/config" ]; then
+  cat > "$SSH_DIR/config" 2>/dev/null <<'EOF' || true
+Host github.com
+  HostName github.com
+  User git
+  IdentityFile ~/.ssh/github_deploy2
+  IdentitiesOnly yes
+  StrictHostKeyChecking accept-new
+EOF
+fi
 if [ -f "$SSH_DIR/github_deploy2" ]; then
-  chmod 700 "$SSH_DIR"
-  chmod 600 "$SSH_DIR/github_deploy2"
+  chmod 600 "$SSH_DIR/github_deploy2" 2>/dev/null || true
+  [ -f "$SSH_DIR/config" ] && chmod 600 "$SSH_DIR/config" 2>/dev/null || true
+  # 系统级 known_hosts：sudo 之后 HOME 变成 /root 也能校验主机
+  mkdir -p /etc/ssh && ssh-keyscan -t rsa,ecdsa,ed25519 github.com >> /etc/ssh/ssh_known_hosts 2>/dev/null || true
   ssh-keyscan -t rsa,ecdsa,ed25519 github.com >> "$SSH_DIR/known_hosts" 2>/dev/null || true
-  chmod 600 "$SSH_DIR/known_hosts" 2>/dev/null || true
+  chmod 644 /etc/ssh/ssh_known_hosts 2>/dev/null || true
+  # 面板「一键发布」走 sudo，HOME=/root：把同一套密钥链过去
+  mkdir -p /root/.ssh && chmod 700 /root/.ssh
+  for f in config github_deploy2 known_hosts; do
+    [ -e "$SSH_DIR/$f" ] && ln -sf "$SSH_DIR/$f" "/root/.ssh/$f"
+  done
   echo "[kb] 已加载 GitHub 部署密钥（push 到 origin 可用）"
 else
-  echo "[kb] 未发现部署密钥：面板可读文档，但「一键发布 / 自动推送」无法 push 到 GitHub"
+  echo "[kb] 未发现部署密钥 secrets/github_deploy2：面板可读文档，但「一键发布 / 自动推送」无法 push 到 GitHub"
 fi
 
 # ---- 面板 HTTP Basic 口令：首行 user:pass
