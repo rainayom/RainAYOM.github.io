@@ -8,7 +8,7 @@ exclude_docs: |
   微信专辑/**
   微信文章/
   网页下载/
-site_dir: site
+site_dir: site-pub
 theme:
   name: material
   custom_dir: overrides
