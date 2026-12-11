@@ -2,5 +2,7 @@ title: 管理面板
 nav:
   - index.md
   - panel.md
+  - pages.md
+  - archive.md
   - github.md
   - users.md

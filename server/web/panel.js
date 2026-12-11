@@ -1,14 +1,47 @@
+/* ============ 面板内核：共用工具、路由、主题、设置、下载轮询 ============
+   每个页面是一个独立文件（web/pages/xxx.js），靠 <script> 按需加载，
+   页面里只写自己的 UI 逻辑，改一页不影响别的页面。
+   新增页面：在 pages/ 下放一个 js，第一行写元信息即可被自动发现：
+     // @page key=storage title=存储 icon=📦 order=60 group=
+   group 留空 = 顶部一级页；group=content = 归到「内容中心」左侧栏。            */
 const CFG=window.CFG||{};
 const ME=CFG.me||{user:"admin",role:"admin"};
 const IS_ADMIN=ME.role==="admin";
-const TABS=[["overview","运行监控","📊"],["content","内容中心","📚"],["tags","标签","🏷"],["backup","备份","💾"],["share","共享","🔗"]];
+let PAGES=[];            /* 服务器下发的页面清单 [{key,title,icon,group,file,order}] */
+let TABS=[];             /* PAGES 里的一级页（group 为空），用于顶栏 */
+const __PAGES={};        /* 已注册的实现：{key:{render}} */
+const __LOADED={};       /* 已注入的脚本文件，避免重复加载 */
+function kbRegister(o){ if(o&&o.key) __PAGES[o.key]=o; }
 /* 页签记忆：刷新后停在原来那一页 */
 const NAVUI=Object.assign({tab:"overview"},JSON.parse(localStorage.getItem("kb_nav")||"{}"));
-let TAB=TABS.some(t=>t[0]===NAVUI.tab)?NAVUI.tab:"overview", CUR=null;
+let TAB=NAVUI.tab||"overview", CUR=null;
 function saveNav(t){NAVUI.tab=t||TAB;localStorage.setItem("kb_nav",JSON.stringify(NAVUI));}
 function goTab(k){if(!k)return;TAB=k;saveNav(k);nav();render();}
+/* 按需加载某个页面：只注入那一个 js，页面之间互不影响 */
+function ensurePage(key){
+ return new Promise(res=>{
+  if(!key)return res(null);
+  if(__PAGES[key])return res(__PAGES[key]);
+  const meta=PAGES.find(p=>p.key===key);
+  if(!meta||!meta.file){return res(null)}
+  if(__LOADED[meta.file])return res(__PAGES[key]||null);
+  __LOADED[meta.file]=1;
+  const s=document.createElement("script");
+  s.src="/static/pages/"+meta.file+"?v="+encodeURIComponent(CFG.ver||"");
+  s.onload=()=>res(__PAGES[key]||null);
+  s.onerror=()=>{delete __LOADED[meta.file];res(null)};
+  document.head.appendChild(s);
+ });
+}
+async function loadPagesMeta(){
+ try{ const r=await api("/api/panel/pages"); PAGES=(r&&r.pages)||[]; }catch(e){ PAGES=[]; }
+ TABS=PAGES.filter(p=>!p.group).sort((a,b)=>(a.order||0)-(b.order||0))
+   .map(p=>({key:p.key,title:p.title,icon:p.icon}));
+ if(!TABS.some(t=>t.key===TAB)) TAB=(TABS[0]||{}).key||"overview";
+}
 /* ---------------- 「内容」分组：文档 / 文件 / 知识库 共用一个入口，左侧栏切换 ---------------- */
-const GRP=[["docs","文档","🗂"],["files","文件","📁"],["kb","知识库","📚"],["yq","语雀下载","🐦"],["wx","微信下载","💬"],["collect","采集归档","🗃"]];
+const grpList=()=>PAGES.filter(p=>p.group==="content").sort((a,b)=>(a.order||0)-(b.order||0))
+  .map(p=>[p.key,p.title,p.icon]);
 const GRPUI=Object.assign({tab:"docs",mode:"pin"},JSON.parse(localStorage.getItem("kb_grp")||"{}"));
 function saveGrp(){localStorage.setItem("kb_grp",JSON.stringify(GRPUI));}
 let CTAB=GRPUI.tab, GRPW=null;   // GRPW：分组内子页面写内容的容器，null 时写 #view
@@ -598,15 +631,27 @@ function docPageUrl(p){
 async function api(p,opt){const r=await fetch(p,{headers:{"Content-Type":"application/json"},...opt});
  if(!r.ok){let e={};try{e=await r.json()}catch{};throw new Error(e.error||r.status+" "+r.statusText)}
  return r.headers.get("content-type").includes("json")?r.json():r.text();}
-function nav(){$("#nav").innerHTML=TABS.map(([k,t,ic])=>`<button data-k="${k}" class="${k===TAB?"on":""}" title="${t}"><span class="nic">${ic||""}</span><span>${t}</span></button>`).join("");
+/* 顶栏项：一级页 + 一个「内容中心」（把 group=content 的那些页收进去） */
+function navList(){
+ const out=TABS.slice();
+ if(grpList().length) out.splice(Math.min(1,out.length),0,{key:"content",title:"内容中心",icon:"📚"});
+ return out;
+}
+function nav(){$("#nav").innerHTML=navList().map(({key:k,title:t,icon:ic})=>`<button data-k="${k}" class="${k===TAB?"on":""}" title="${t}"><span class="nic">${ic||""}</span><span>${t}</span></button>`).join("");
  $("#nav").onclick=e=>{const b=e.target.closest("button[data-k]");const k=b&&b.dataset.k;
   if(k&&k!==TAB){goTab(k);}};}
-function render(){nav();syncRefresh();GRPW=null;
+/* 渲染当前页：先按需加载该页脚本，再交给它自己画 */
+async function render(){nav();syncRefresh();GRPW=null;
  if(TAB==="content"){vContent();return}
- ({overview:vOverview,tags:vTags,import:()=>vImport(),backup:vBackup,share:vShare})[TAB]();}
+ const page=await ensurePage(TAB);
+ if(page&&page.render)page.render();
+ else V().innerHTML='<div class="card"><b>页面没加载出来</b><div class="muted" style="margin-top:6px">检查 web/pages/ 下有没有 '+esc(TAB)+'.js，或刷新重试。</div></div>';
+}
 
 /* 分组页：左侧栏（固定/悬浮/隐藏）+ 右侧子页面 */
-function vContent(){
+async function vContent(){
+ const GRP=grpList();
+ if(!GRP.length){$("#view").innerHTML='<div class="muted">还没有分组页面</div>';return}
  const g=GRP.find(x=>x[0]===CTAB)||GRP[0]; CTAB=g[0]; GRPUI.tab=CTAB;
  const pin=GRPUI.mode!=="float", hidden=GRPUI.mode==="hide";
  GRPW=null;
@@ -627,389 +672,23 @@ function vContent(){
  $("#grpHide").onclick=()=>{GRPUI.mode="hide";saveGrp();vContent()};
  if($("#grpShow"))$("#grpShow").onclick=()=>{GRPUI.mode="pin";saveGrp();vContent()};
  GRPW=$("#grpBody");
- ({docs:vDocs,files:vFiles,kb:vKb,yq:()=>vImport("yq"),wx:()=>vImport("wx"),collect:vCollect})[CTAB]();
+ const page=await ensurePage(CTAB);
+ if(page&&page.render)page.render();
+ else if(GRPW)GRPW.innerHTML='<div class="muted">这个子页面没加载出来：'+esc(CTAB)+'</div>';
+}
+/* 页面/子页面之间跳转（供其他页面调用，例如概览「查看明细」→ 存储页） */
+async function goPage(key,sub){
+ if(sub){CTAB=sub;GRPUI.tab=sub;saveGrp();TAB="content";saveNav("content");nav();await vContent();return}
+ TAB=key;saveNav(key);nav();await render();
 }
 setInterval(()=>{$("#clock").textContent=new Date().toLocaleString("zh-CN",{hour12:false})},1000);
 
-/* ---------------- 概览（唯一带刷新/自动刷新的页面） ---------------- */
 function fmtB(b){b=Number(b)||0;return b>=1048576?(b/1048576).toFixed(1)+" MB":b>=1024?(b/1024).toFixed(0)+" KB":b+" B"}
-/* 服务单元 → 中文标识（面板里不再直接暴露 unit 名） */
-const SVC_CN={
- "mkdocs-serve.service":"文档站点",
- "mkdocs-versions.service":"版本服务",
- "mkdocs-editor.service":"网页编辑器",
- "mkdocs-admin.service":"管理面板",
- "mkdocs-autopush.timer":"自动发布（5 分钟）",
- "mkdocs-autopush-hourly.timer":"全量发布（每小时）",
- "mkdocs-autopush.service":"自动发布任务",
- "mkdocs-autopush-hourly.service":"全量发布任务",
- "smb.service":"文件共享 SMB",
- "nginx.service":"Nginx 网关"};
-/* 未登记的单元也能显示：去掉 mkdocs- 前缀与后缀，定时器补个「定时器」 */
-const svcName=n=>SVC_CN[n]||(n.replace(/^mkdocs-/,"").replace(/\.(service|timer)$/,"")
- +(n.endsWith(".timer")?" 定时器":""));
-/* 手册链接：面板里凡是需要解释的地方都指到线上指南对应小节 */
 function MURL(page,anchor){
   const base=(CFG.site_base||"https://rainayom.github.io/").replace(/\/?$/,"/");
   return base+"latest/admin-guide/"+page+(anchor?"#"+anchor:"");
 }
-function drawChart(host,series,opt){
- if(!host)return;opt=opt||{};
- const acc=getComputedStyle(document.body).getPropertyValue("--acc").trim()||"#4f8cff";
- series=(series||[]).filter(s=>s&&s.pts&&s.pts.length);
- const pts=series.flatMap(s=>s.pts||[]);
- if(pts.length<2){host.innerHTML='<div class="muted" style="padding:34px 0;text-align:center">采样中：每 1 分钟 1 点，满 2 点后出曲线</div>';return}
- const W=Math.max(240,host.clientWidth||520),H=opt.h||150,P={l:46,r:14,t:14,b:20};
- const iw=Math.max(40,W-P.l-P.r),ih=H-P.t-P.b;
- const vals=pts.map(p=>p.v);let min=Math.min(...vals),max=Math.max(...vals);
- if(opt.zero)min=0;
- if(max<=min)max=min+Math.max(1,Math.abs(min)*0.1);
- if(opt.snap)max=Math.ceil(max/opt.snap)*opt.snap;   /* 服务数这类整数指标：轴顶取整，刻度不出现 7.5 */
- const ts=pts.map(p=>p.t),t0=Math.min(...ts),t1=Math.max(...ts);
- const X=t=>P.l+(t-t0)/((t1-t0)||1)*iw,Y=v=>P.t+ih-(v-min)/(max-min)*ih;
- const hhmm=t=>new Date(t*1000).toLocaleTimeString("zh-CN",{hour:"2-digit",minute:"2-digit",hour12:false});
- const spanH=(t1-t0)/3600;
- const tickTxt=t=>spanH>6
-   ?`${String(new Date(t*1000).getMonth()+1).padStart(2,"0")}-${String(new Date(t*1000).getDate()).padStart(2,"0")} ${hhmm(t)}`
-   :hhmm(t);
- const fullTime=t=>new Date(t*1000).toLocaleString("zh-CN",{month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:false});
- let s=`<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}">`;
- for(let i=0;i<=3;i++){const y=P.t+ih*i/3,v=max-(max-min)*i/3;
-  s+=`<line x1="${P.l}" y1="${y.toFixed(1)}" x2="${W-P.r}" y2="${y.toFixed(1)}" stroke="currentColor" stroke-opacity=".10"/>`;
-  s+=`<text x="${P.l-8}" y="${(y+3.5).toFixed(1)}" text-anchor="end" font-size="10" fill="currentColor" fill-opacity=".5">${opt.fmt?opt.fmt(v):v.toFixed(0)}</text>`}
- [[t0,0,"start"],[(t0+t1)/2,.5,"middle"],[t1,1,"end"]].forEach(([t,f,an])=>{
-  s+=`<text x="${(P.l+f*iw).toFixed(1)}" y="${H-4}" text-anchor="${an}" font-size="10" fill="currentColor" fill-opacity=".5">${tickTxt(t)}</text>`});
- series.forEach(se=>{
-  const col=se.color||acc;
-  const d=se.pts.map((p,i)=>(i?"L":"M")+X(p.t).toFixed(1)+" "+Y(p.v).toFixed(1)).join(" ");
-  s+=`<path d="${d} L${X(se.pts[se.pts.length-1].t).toFixed(1)} ${P.t+ih} L${X(se.pts[0].t).toFixed(1)} ${P.t+ih} Z" fill="${col}" fill-opacity=".10"/>`;
-  s+=`<path d="${d}" fill="none" stroke="${col}" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>`;
-  const last=se.pts[se.pts.length-1];
-  s+=`<circle cx="${X(last.t).toFixed(1)}" cy="${Y(last.v).toFixed(1)}" r="3" fill="${col}"/>`});
- s+=`<g class="hxg" style="display:none"><line class="hxl" y1="${P.t}" y2="${P.t+ih}" stroke="currentColor" stroke-opacity=".35" stroke-dasharray="3 3"/>`;
- series.forEach(se=>{s+=`<circle class="hxc" r="3.4" fill="${se.color||acc}" stroke="#fff" stroke-width="1" stroke-opacity=".8"/>`});
- s+=`</g><rect class="hxr" x="${P.l}" y="${P.t}" width="${iw}" height="${ih}" fill="transparent" style="cursor:crosshair"/>`;
- s+="</svg>";
- if(series.length>1){
-  s+='<div class="legend">'+series.map(se=>`<span><i style="background:${se.color||acc}"></i>${esc(se.name||"")}</span>`).join("")+"</div>";
- }
- host.innerHTML=s;
- host._series=series;host._opt=opt;   /* 放大/缩小时按这份数据重画 */
- if(host._h0==null)host._h0=opt.h||150;
- /* 悬停读数：竖线 + 每条曲线最近点 + 浮层（时间与具体数值） */
- const svg=host.querySelector("svg"),g=host.querySelector(".hxg"),rect=host.querySelector(".hxr");
- if(!svg||!g||!rect)return;
- const tip=document.createElement("div");tip.className="ctip";host.appendChild(tip);
- const fmtOf=se=>se.fmt||opt.fmt||(v=>String(Math.round(v*100)/100));
- const svgNS="http://www.w3.org/2000/svg";
- const line=g.querySelector(".hxl"),dots=[...g.querySelectorAll(".hxc")];
- const scaleX=()=>{const r=svg.getBoundingClientRect();return r.width?W/r.width:1};
- const move=e=>{
-  const box=svg.getBoundingClientRect(),k=box.width?W/box.width:1;
-  let px=(e.clientX-box.left)*k;
-  if(px<P.l||px>P.l+iw){g.style.display="none";tip.style.display="none";return}
-  const t=t0+(px-P.l)/iw*((t1-t0)||1);
-  let rows=[],anchorT=t,anchorX=px;
-  series.forEach((se,i)=>{
-   let best=null,bd=Infinity;
-   for(const p of se.pts){const d=Math.abs(p.t-t);if(d<bd){bd=d;best=p}}
-   if(!best)return;
-   if(i===0){anchorT=best.t;anchorX=X(best.t)}
-   const dot=dots[i];
-   if(dot){dot.setAttribute("cx",X(best.t).toFixed(1));dot.setAttribute("cy",Y(best.v).toFixed(1))}
-   rows.push(`<div><i style="background:${se.color||acc}"></i>${esc(se.name||"")} <b style="display:inline;color:var(--fg);font-size:11.5px">${fmtOf(se)(best.v)}</b></div>`);
-  });
-  line.setAttribute("x1",anchorX.toFixed(1));line.setAttribute("x2",anchorX.toFixed(1));
-  g.style.display="";
-  tip.innerHTML=`<b>${fullTime(anchorT)}</b>${rows.join("")}`;
-  tip.style.display="block";
-  const hostW=host.clientWidth||W;
-  const left=(anchorX/k)+12;
-  tip.style.left=Math.min(left,hostW-tip.offsetWidth-4)+"px";
-  tip.style.top="6px";
- };
- rect.addEventListener("mousemove",move);
- rect.addEventListener("mouseleave",()=>{g.style.display="none";tip.style.display="none"});
-}
-let RZ=null;
-/* 折叠 / 放大：统一事件代理，重渲染后依然有效 */
-function redrawCharts(root,big){
-  (root||document).querySelectorAll(".chart").forEach(h=>{
-    if(!h._series)return;
-    const opt={...(h._opt||{})};
-    opt.h=big?Math.max(280,Math.min(560,Math.round(window.innerHeight*0.55))):(h._h0||150);
-    drawChart(h,h._series,opt);
-  });
-}
-function closeZoom(){
-  document.querySelectorAll(".card.zoomed").forEach(c=>{
-    c.classList.remove("zoomed");
-    const b=c.querySelector(".zoomBtn");if(b)b.textContent="⛶";
-    redrawCharts(c,false);
-  });
-  const bg=$("#zoombg");if(bg)bg.classList.remove("show");
-}
-document.addEventListener("click",e=>{
-  const fb=e.target.closest(".foldb");
-  if(fb){
-    const sec=fb.closest(".sect"),k=sec.dataset.k,col=sec.classList.toggle("collapsed");
-    UI.folds=UI.folds||{};UI.folds[k]=col?1:0;saveUI();
-    fb.textContent=col?"展开":"收起";
-    if(!col)requestAnimationFrame(()=>redrawCharts(sec));
-    return;
-  }
-  const zb=e.target.closest(".zoomBtn");
-  if(zb){
-    const card=zb.closest(".card"),was=card.classList.contains("zoomed");
-    closeZoom();
-    if(!was){
-      card.classList.add("zoomed");
-      const bg=$("#zoombg");if(bg)bg.classList.add("show");
-      zb.textContent="✕";
-      requestAnimationFrame(()=>redrawCharts(card,true));
-    }
-    return;
-  }
-  if(e.target.id==="zoombg")closeZoom();
-});
-document.addEventListener("keydown",e=>{if(e.key==="Escape")closeZoom()});
-window.addEventListener("resize",()=>{clearTimeout(RZ);RZ=setTimeout(()=>{
- if(TAB==="overview"&&window._ovData){const o=window._ovData;
-  drawChart($("#cSvc"),o.svc,{zero:true,h:150,fmt:v=>v.toFixed(0)});
-  drawChart($("#cRes"),o.res,{zero:true,h:150,fmt:v=>v.toFixed(0)});
-  drawChart($("#cDoc"),o.doc,{zero:true,h:150,fmt:v=>v.toFixed(0)});
-  if($("#cCus")&&o.cus&&o.cus.length)drawChart($("#cCus"),o.cus,{zero:true,h:150,fmt:v=>v.toFixed(0)})}},200)});
-
-async function vOverview(){
- if(!window.SILENT)V().innerHTML='<div class="muted">加载中…</div>';
- let d,h,ex;
- try{[d,h]=await Promise.all([api("/api/status"),api(histUrl()).catch(()=>null)]);ex=await api("/api/ext/info").catch(()=>null)}
- catch(e){V().innerHTML=`<div class="card">加载失败：${esc(e.message)}</div>`;return}
- if(TAB!=="overview")return;
- const P=(h&&h.points)||[];
- const GAP=(h&&h.gap)||60;
- const H0=d.host||{};
- const push=d.git.ahead==="0"&&d.git.changed===0;
- const okCnt=d.services.filter(s=>s.ok).length;
- const cpu=H0.cpu==null?"-":H0.cpu.toFixed(0)+"%";
- const memp=(H0.mem_pct||0).toFixed(0);
- const chips=d.services.map(s=>`<span class="chip" title="${esc(s.name)}"><span class="dot ${s.ok?"ok":"bad"}"></span>${esc(svcName(s.name))}<span class="muted" style="margin-left:5px">${esc(s.name)}</span><span style="margin-left:5px">${esc(s.active)}</span></span>`).join("");
- const bar=v=>`<i style="width:${Math.max(0,Math.min(100,v))}%"></i>`;
- const linkHtml=(CFG.links||[]).map(l=>`<a class="btn" href="${esc(l.url)}" target="_blank" rel="noopener">${linkIcon(l.url,l.label)}${esc(l.label)}</a>`).join("");
- const folded=k=>!!(UI.folds&&UI.folds[k]);
- const foldS=(k,title,body,extra="")=>`<section class="sect ${folded(k)?"collapsed":""}" data-k="${k}">
-   <div class="secthead"><b>${title}</b>${extra}<span class="line"></span>
-    <button class="btn mini foldb" data-k="${k}">${folded(k)?"展开":"收起"}</button></div>
-   <div class="sectbody">${body}</div></section>`;
- const zoomBtn=`<button class="btn zoomBtn" title="放大查看（Esc 退出）">⛶</button>`;
- V().innerHTML=`
- <div class="row" style="margin-bottom:10px">
-  ${linkHtml}
-  <span style="flex:1"></span>
-  <span class="muted">时间范围：${esc(rangeLabel())} · ${P.length} 个采样点</span>
- </div>
- ${foldS("kpi","关键指标",`<div class="grid">
-  <div class="card"><h3>文档总数</h3><div class="kpi">${d.docs.files}</div><div class="muted">约 ${(d.docs.words/10000).toFixed(1)} 万字 · 最近更新 ${esc(d.docs.newest)}</div></div>
-  <div class="card"><h3>推送状态</h3><div class="kpi" style="color:${push?"var(--ok)":"var(--warn)"}">${push?"已同步":"待推送"}</div>
-    <div class="muted">本地改动 ${d.git.changed} 个 · 领先 ${esc(d.git.ahead)} / 落后 ${esc(d.git.behind)}</div></div>
-  <div class="card"><h3>自动发布</h3><div class="kpi">${esc(d.autopush.last_run||"-")}</div>
-    <div class="muted">下次 ${esc(d.autopush.timer_next)}</div></div>
-  <div class="card"><h3>当前版本</h3><div class="kpi">${esc(d.git.tag||"-")}</div>
-    <div class="muted">mike：${esc((d.mike||[]).join(" · ")||"-")}</div></div>
- </div>`)}
- ${foldS("host","服务器状态",`<div class="card">
-  <div class="spread"><h3 style="margin:0">${esc(H0.ip||"-")}${H0.host?" · "+esc(H0.host):""}</h3>
-   <span class="muted">已运行 ${esc(H0.uptime||"-")} · 负载 ${esc(H0.load1??"-")} / ${esc(H0.load5??"-")} / ${esc(H0.load15??"-")}</span></div>
-  <div class="metrics">
-   <div class="m"><b>CPU 使用率</b><span>${cpu}</span><i class="bar">${bar(H0.cpu||0)}</i></div>
-   <div class="m"><b>内存</b><span>${memp}%</span><em>${fmtB(H0.mem_used||0)} / ${fmtB(H0.mem_total||0)}</em><i class="bar">${bar(H0.mem_pct||0)}</i></div>
-   <div class="m"><b>磁盘 ${esc(d.disk.mount||"")}</b><span>${esc(d.disk.pct||"-")}</span><em>剩 ${esc(d.disk.avail||"-")}</em><i class="bar">${bar(parseFloat(d.disk.pct)||0)}</i></div>
-   <div class="m"><b>服务</b><span>${okCnt}/${d.services.length}</span><em>在线单元</em><i class="bar">${bar(okCnt/d.services.length*100)}</i></div>
-  </div>
- </div>`)}
- ${foldS("ext","扩展连接",`<div class="card">
-  <div class="spread"><h3 style="margin:0">浏览器扩展连这里</h3>
-   <span class="muted">扩展只需要「地址 + 令牌」，不用账号密码</span></div>
-  <div class="cdl"><span class="os">面板地址</span><code id="extApi">${esc(location.origin)}</code>
-   <button class="btn mini" id="extCpApi">复制</button></div>
-  <div class="cdl"><span class="os">扩展令牌</span><code id="extTk">••••••••••••••••</code>
-   <button class="btn mini" id="extEye">👁 显示</button>
-   <button class="btn mini" id="extCp">复制</button>
-   <button class="btn mini" id="extNew" title="旧令牌立即作废">重新生成</button></div>
-  <div class="muted" style="margin-top:6px">扩展 ⚙ 设置里粘这两项就能用，不再弹浏览器登录框。令牌等同管理员权限，只在你自己机器上用；换机器或泄露了再点「重新生成」。</div>
- </div>`)}
- ${foldS("charts","趋势图",`<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(320px,1fr))">
-  <div class="card">${zoomBtn}
-   <div class="spread" style="padding-right:34px"><h3 style="margin:0">服务可用趋势</h3>
-    <span class="muted">${okCnt}/${d.services.length} 在线</span></div>
-   <div class="chart" id="cSvc"></div>
-   <div class="chips">${chips}</div>
-   ${d.failed_units.length?`<div class="muted" style="margin-top:8px;color:#d14343">失败单元：${esc(d.failed_units.join(", "))}</div>`:""}
-  </div>
-  <div class="card">${zoomBtn}
-   <div class="spread" style="padding-right:34px"><h3 style="margin:0">资源占用趋势</h3>
-    <span class="muted">${esc(H0.ip||"-")} · CPU ${cpu} · 内存 ${memp}%</span></div>
-   <div class="chart" id="cRes"></div>
-  </div>
-  <div class="card">${zoomBtn}
-   <div class="spread" style="padding-right:34px"><h3 style="margin:0">文档占用趋势</h3>
-    <span class="muted">${d.docs.files} 篇 · 图 ${d.docs.images||0} 张 · 共 ${fmtB(d.docs.bytes||0)}</span></div>
-   <div class="chart" id="cDoc"></div>
-   <div class="muted" style="margin-top:6px">整体 ${fmtB(d.docs.bytes||0)} = 正文 ${fmtB(d.docs.md_bytes||0)} + 引用图片 ${fmtB(d.docs.img_bytes||0)}；${GAP} 秒一点，滚动保留 7 天</div>
-  </div>
-  ${(CFG.custom&&CFG.custom.length)?`<div class="card">${zoomBtn}
-   <div class="spread" style="padding-right:34px"><h3 style="margin:0">自定义指标</h3>
-    <span class="muted">${CFG.custom.length} 条 · 在设置里改</span></div>
-   <div class="chart" id="cCus"></div>
-   <div class="muted" style="margin-top:6px">数据源与单位换算在「⚙ 设置 → 自定义指标」里配</div>
-  </div>`:""}
- </div>`)}
- ${foldS("log","推送与日志",`<div class="card">${zoomBtn}
-  <div class="spread" style="padding-right:34px"><h3 style="margin:0">最近提交与自动发布日志</h3>
-   <span class="row" style="gap:8px"><span class="muted">HEAD ${esc(d.git.head)}</span>
-    <button class="btn mini" id="btnPLog">历史推送日志</button></span></div>
-  ${d.git.changed_files.length?`<div class="muted" style="margin-top:6px">改动：${esc(d.git.changed_files.slice(0,8).join("、"))}${d.git.changed>8?" …":""}</div>`:""}
-  <pre class="log" style="margin-top:8px">${esc((d.autopush.log||[]).join("\n"))}</pre>
-  <div class="row" style="margin-top:10px"><button class="btn pri" id="btnPush">立即推送发布</button>
-   <span class="spin" id="pushSpin" style="display:none"></span>
-   <span class="hint inline" id="pushTip">全量提交（含 server/）并构建发布，约 30 秒</span></div>
- </div>`)}`;
- const svcS=[{name:"在线服务",pts:P.map(p=>({t:p.t,v:p.s})),fmt:v=>v.toFixed(0)+" 个"}];
- const cpuPts=P.filter(p=>p.c!=null).map(p=>({t:p.t,v:p.c}));
- const memPts=P.filter(p=>p.m!=null).map(p=>({t:p.t,v:p.m}));
- const diskPts=P.filter(p=>p.u!=null).map(p=>({t:p.t,v:p.u}));
- const resS=[{name:"CPU %",color:"#4f8cff",pts:cpuPts,fmt:v=>v.toFixed(1)+" %"},
-             {name:"内存 %",color:"#f0a33a",pts:memPts,fmt:v=>v.toFixed(1)+" %"},
-             {name:"磁盘 %",color:"#9b6cf0",pts:diskPts,fmt:v=>v.toFixed(1)+" %"}].filter(s=>s.pts.length);
- const mb=v=>(v||0)/1048576;
- const docS=[
-   {name:"整体占用",color:"#4f8cff",pts:P.filter(p=>p.b!=null).map(p=>({t:p.t,v:mb(p.b)})),fmt:v=>v.toFixed(2)+" MB"},
-   {name:"引用图片",color:"#f0a33a",pts:P.filter(p=>p.i!=null).map(p=>({t:p.t,v:mb(p.i)})),fmt:v=>v.toFixed(2)+" MB"},
-   {name:"正文文档",color:"#37b26e",pts:P.filter(p=>p.x!=null).map(p=>({t:p.t,v:mb(p.x)})),fmt:v=>v.toFixed(2)+" MB"}
- ].filter(s=>s.pts.length);
- const CUS_COLORS=["#4f8cff","#f0a33a","#37b26e","#9b6cf0"];
- const cusS=(CFG.custom||[]).map((c,i)=>{
-   const pts=P.filter(p=>p[c.key]!=null).map(p=>({t:p.t,v:p[c.key]/(c.div||1)}));
-   return {name:c.label+(c.unit?" ("+c.unit+")":""),color:CUS_COLORS[i%4],pts,
-           fmt:v=>v.toFixed(c.dec||0)+(c.unit?" "+c.unit:"")};
- }).filter(s=>s.pts.length);
- drawChart($("#cSvc"),svcS,{zero:true,h:150,snap:4,fmt:v=>v.toFixed(0)});
- drawChart($("#cRes"),resS,{zero:true,h:150,fmt:v=>v.toFixed(0)});
- drawChart($("#cDoc"),docS,{zero:true,h:150,fmt:v=>v.toFixed(0)});
- if($("#cCus")&&cusS.length)drawChart($("#cCus"),cusS,{zero:true,h:150,fmt:v=>v.toFixed(0)});
- window._ovData={svc:svcS,res:resS,doc:docS,cus:cusS};
- const plb=$("#btnPLog");if(plb)plb.onclick=openPushLog;
- /* 扩展连接：令牌默认打码，点 👁 才显示 */
- window._EXTK=(ex&&ex.token)||"";
- const tkEl=$("#extTk"), eyeBtn=$("#extEye");
- const showTk=on=>{if(!tkEl)return; tkEl.textContent=on?(window._EXTK||"（还没生成，点「重新生成」）"):"••••••••••••••••"; if(eyeBtn)eyeBtn.textContent=on?"🙈 隐藏":"👁 显示"};
- if(eyeBtn) eyeBtn.onclick=()=>{const on=tkEl.dataset.on!=="1"; tkEl.dataset.on=on?"1":"0"; showTk(on)};
- const cpT=async(txt,msgOk)=>{try{await navigator.clipboard.writeText(txt);banner("ok",msgOk)}catch(e){toast("复制失败，请手动选中")}};
- const cpA=$("#extCpApi"); if(cpA) cpA.onclick=()=>cpT(location.origin,"面板地址已复制");
- const cpK=$("#extCp"); if(cpK) cpK.onclick=()=>cpT(window._EXTK||"","扩展令牌已复制，粘到扩展 ⚙ 里即可");
- const nw=$("#extNew"); if(nw) nw.onclick=async()=>{
-  if(!confirm("重新生成后，已装好的扩展要重新填一次令牌。继续？"))return;
-  try{const r=await api("/api/ext/token",{method:"POST",body:"{}"});window._EXTK=r.token||"";if(tkEl){tkEl.dataset.on="1";showTk(true)}banner("ok","新令牌已生成，扩展里的旧令牌已失效")}
-  catch(e){banner("bad","生成失败："+e.message)}
- };
- $("#btnPush").onclick=async()=>{
-  const b=$("#btnPush"),sp=$("#pushSpin"),tip=$("#pushTip");
-  if(b.disabled)return;
-  window._pushing=true;
-  b.disabled=true;b.textContent="推送中…";
-  if(sp)sp.style.display="inline-block";
-  if(tip)tip.textContent="正在构建并推送，完成前按钮不可用…";
-  try{
-   const r=await api("/api/autopush",{method:"POST",body:"{}"});
-   if(r.ok)banner("ok","推送成功，gh-pages 已更新，约 1 分钟后线上生效");
-   else banner("bad","推送失败："+String(r.msg||"未知错误").split("\n").filter(Boolean).pop());
-  }catch(e){
-   banner("bad","推送失败："+e.message);
-  }finally{
-   window._pushing=false;
-   b.disabled=false;b.textContent="立即推送发布";
-   if(sp)sp.style.display="none";
-   if(tip)tip.textContent="全量提交（含 server/）并构建发布，约 30 秒";
-   setTimeout(()=>{if(TAB==="overview")vOverview()},1200);
-  }
- };
-}
-
-/* ---------------- 文档 ---------------- */
-async function vDocs(){
- V().innerHTML=`<div class="card"><div class="row"><input type="search" id="q" placeholder="搜索路径，如 kylin 或 05-mall">
- <button class="btn" id="bn">新建</button><span class="muted" id="cnt"></span></div></div>
- <div class="split" style="margin-top:12px"><div class="card list" id="list"></div>
- <div class="card"><div class="spread"><div class="muted" id="dp">未选择文件</div>
- <div class="row"><button class="btn" id="open">线上预览</button><button class="btn" id="save">保存</button><button class="btn danger" id="del">删除</button></div></div>
- <textarea id="ed" placeholder="从左侧选择文件…" style="margin-top:8px"></textarea>
- <div class="muted" id="meta" style="margin-top:6px"></div></div></div>`;
- const load=async()=>{if(!$("#list"))return;const q=$("#q").value.trim();const rows=await api("/api/docs?q="+encodeURIComponent(q));
-  $("#cnt").textContent=`${rows.length} 篇`;
-  $("#list").innerHTML=rows.map(r=>`<div data-p="${esc(r.path)}" title="${esc(r.path)}">${esc(r.path)}<span class="muted"> · ${r.words}字</span></div>`).join("")||'<div class="muted">无匹配</div>';
-  $("#list").querySelectorAll("div[data-p]").forEach(el=>el.onclick=()=>open(el.dataset.p));
-  $("#list").querySelectorAll("div[data-p]").forEach(el=>el.classList.toggle("on",el.dataset.p===CUR));};
- window._reloadDocs=load;
- const open=async p=>{CUR=p;const d=await api("/api/doc?path="+encodeURIComponent(p));
-  $("#dp").textContent=p;$("#ed").value=d.content;$("#ed").disabled=false;window._saved=d.content;
-  $("#meta").textContent=`${d.words} 字 · 标签：${(d.tags||[]).join(" / ")||"无"}`;
-  $("#list").querySelectorAll("div").forEach(x=>x.classList.toggle("on",x.dataset.p===p));};
- $("#q").oninput=()=>{clearTimeout(window._t);window._t=setTimeout(load,220)};
- $("#bn").onclick=async()=>{const p=prompt("新文件路径（相对 docs，需 .md）","新目录/新文档.md");if(!p)return;
-  try{await api("/api/doc/new",{method:"POST",body:JSON.stringify({path:p})});toast("已创建");await load();open(p)}catch(e){toast(e.message)}};
- $("#save").onclick=async()=>{if(!CUR)return;try{const r=await api("/api/doc",{method:"POST",
-  body:JSON.stringify({path:CUR,content:$("#ed").value})});toast(`已保存（${r.words} 字）`);window._saved=$("#ed").value;load()}catch(e){toast(e.message)}};
- $("#del").onclick=async()=>{if(!CUR)return;
-  if(!confirm2("删除文档？\n\n"+CUR, "再次确认：文件将移入回收站 backup/admin/_deleted/。"))return;
-  try{await api("/api/doc/delete",{method:"POST",body:JSON.stringify({path:CUR})});toast("已移入回收站");CUR=null;$("#ed").value="";window._saved="";$("#dp").textContent="未选择文件";load()}catch(e){toast(e.message)}};
- $("#open").onclick=()=>{if(!CUR)return toast("先选一个文件");window.open(siteUrl(CUR),"_blank")};
- load();
-}
-
-/* ---------------- 标签 ---------------- */
-async function vTags(){
- if(!window.SILENT)V().innerHTML='<div class="muted">加载中…</div>';
- const rows=await api("/api/tags");
- const docs=await api("/api/tag-docs");
- if(TAB!=="tags")return;
- localStorage.setItem("kb_tags",JSON.stringify(rows));
- V().innerHTML=`<div class="card"><div class="spread"><h3>标签统计（${rows.length} 个 · ${docs.length} 篇）</h3>
-  <span class="hint inline">点标签名可全局重命名；下面按篇改单篇标签</span></div>
-  <table><thead><tr><th style="width:34%">标签</th><th style="width:10%">篇数</th><th>文件</th></tr></thead><tbody>
-  ${rows.map(r=>`<tr><td><a href="#" data-tag="${esc(r.tag)}" style="color:#a9c4ff">${esc(r.tag)}</a></td>
-   <td>${r.count}</td><td class="muted">${esc(r.files.slice(0,4).join("、"))}${r.count>4?" …":""}</td></tr>`).join("")||'<tr><td colspan="3" class="muted">还没有标签</td></tr>'}
-  </tbody></table></div>
- <div class="card" style="margin-top:12px"><div class="spread"><h3>文档标签（${docs.length} 篇）</h3>
-  <div class="row"><input type="search" id="tdQ" placeholder="按路径或标签过滤" style="width:230px">
-  <button class="btn" id="tdRef">刷新</button></div></div>
-  <table id="tdTab"><thead><tr><th style="width:46%">文档</th><th>标签</th><th style="width:86px"></th></tr></thead><tbody>
-  ${docs.map(d=>`<tr data-k="${esc(d.rel+" "+d.tags.join(" "))}"><td>${esc(d.rel)}</td>
-   <td>${d.tags.map(t=>`<span class="tag">${esc(t)}</span>`).join("")||'<span class="muted">无</span>'}</td>
-   <td><button class="btn mini" data-ed="${esc(d.rel)}">改标签</button></td></tr>`).join("")}
-  </tbody></table>
-  <div class="muted" style="margin-top:8px">标签写在每篇 md 的 front-matter，保存只动 <code>tags</code> 这一段；改完点「立即推送发布」站点才更新。</div></div>`;
-
- $("#view").querySelectorAll("a[data-tag]").forEach(a=>a.onclick=async e=>{e.preventDefault();
-  const old=a.dataset.tag;const nv=prompt(`把标签「${old}」重命名为：`,old);if(!nv||nv===old)return;
-  try{const r=await api("/api/tags/rename",{method:"POST",body:JSON.stringify({old,new:nv})});
-   toast(`已更新 ${r.changed} 篇`);vTags()}catch(err){toast(err.message)}});
-
- $("#tdRef").onclick=vTags;
- $("#tdQ").oninput=e=>{const q=e.target.value.trim().toLowerCase();
-  $("#tdTab").querySelectorAll("tbody tr").forEach(tr=>{
-   tr.style.display=(!q||(tr.dataset.k||"").toLowerCase().includes(q))?"":"none";});};
-
- $("#view").querySelectorAll("button[data-ed]").forEach(b=>b.onclick=async()=>{
-  const rel=b.dataset.ed;
-  const cur=((docs.find(d=>d.rel===rel)||{}).tags||[]).join(", ");
-  const v=prompt(`给「${rel}」设置标签，多个用逗号分隔（清空 = 删除标签）：`,cur);
-  if(v===null)return;
-  const tags=v.split(/[,，]/).map(s=>s.trim()).filter(Boolean);
-  try{await api("/api/tags/set",{method:"POST",body:JSON.stringify({path:rel,tags})});
-   toast(`已保存：${tags.join("、")||"（无标签）"}`);vTags()}catch(err){toast(err.message)}});
-}
-/* ---------------- 文档下载：语雀 + 公众号 合成一个页面 ---------------- */
-let DLT=0;
+let DLT=0;   /* 下载轮询定时器（页面切走也继续跑） */
 const dlBusy=s=>!!(s&&s.running);
 function dlPill(kind,s){
  if(!s||(!s.running&&(s.ok===null||s.ok===undefined)))return `<span class="dot"></span><span>空闲</span>`;
@@ -1021,182 +700,6 @@ function dlPill(kind,s){
  return `<span class="dot bad"></span><span>上次失败，看日志</span>`;
 }
 function dlBar(wx){const t=Number(wx.total)||0,d=Number(wx.done)||0;return t?Math.min(100,Math.round(d/t*100)):0}
-
-async function vImport(only){
- let yq={},wx={},wxa={},kbs=[];
- try{ [yq,wx,wxa]=await Promise.all([api("/api/yuque/status"),api("/api/wechat/status"),api("/api/wechat/album/status")]); }catch(e){}
- try{ kbs=await api("/api/kbs"); }catch(e){}
- /* 异步返回时页面可能已经切走：不在下载页就丢弃这次渲染，避免把内容画到别的容器里 */
- if(!(TAB==="content"&&(CTAB==="wx"||CTAB==="yq")))return;
- const anyBusy=dlBusy(yq)||dlBusy(wx)||dlBusy(wxa);
- // 目标目录改成「知识库下拉 + 可选子目录」，没合适的就点 ＋ 新建
- const split2=d=>{const a=String(d||"").split("/");return {kb:a[0]||"",sub:a.slice(1).join("/")}};
- const yqS=split2(yq.dest||"语雀下载"), wxS=split2(wx.dest||"微信文章");
- const optHtml=(val)=>kbs.map(k=>`<option value="${esc(k.name)}"${k.name===val?" selected":""}>${esc(k.title)}（${k.files} 篇）</option>`).join("")
-   ||`<option value="${esc(val)}">${esc(val)}（新建）</option>`;
-
- const yqCard=`<section class="card">
-   <div class="spread"><h3>🐦 语雀</h3><span class="muted">单链接 · 整库或单篇</span></div>
-   <div class="row dlrow">
-    <input type="text" id="yqUrl" placeholder="https://www.yuque.com/用户名/知识库[/文档]" value="${esc(yq.url||"")}" ${anyBusy?"disabled":""}>
-   </div>
-   <div class="row dlrow">
-    <label class="dllab">目标知识库</label>
-    <select id="yqDest" style="width:180px" title="下载到哪个知识库；没有合适的就点＋新建" ${anyBusy?"disabled":""}>${optHtml(yqS.kb)}</select>
-    <input type="text" id="yqSub" value="${esc(yqS.sub)}" placeholder="子目录(可选)" title="在该知识库下再开一层目录" style="width:110px" ${anyBusy?"disabled":""}>
-    <button class="btn" id="yqNewKb" title="新建知识库" ${anyBusy?"disabled":""}>＋</button>
-    <button class="btn pri" id="yqGo" ${dlBusy(yq)?"disabled":""}>开始下载</button>
-    <button class="btn" id="yqRef">刷新</button>
-    <span class="bar dlbar" title="进度"><i id="yqBar" style="width:${dlBar(yq)}%"></i></span><span class="dlpct" id="yqPct">${dlBar(yq)}%</span>
-   </div>
-   <pre class="log" id="yqLog">${esc((yq.lines||[]).join("\n")||"（还没有日志）")}</pre>
-   <div class="dlfoot muted">整库会逐篇下载；单篇文档自动整理成 <code>文档名/index.md + assets/</code>，避免图片路径少一层。<br>
-    下完去「内容中心 → 文件」可以把整篇拖到别的知识库。</div>
-  </section>`;
-
- const wxCard=`<section class="card">
-   <div class="spread"><h3>💬 微信公众号</h3><span class="muted">批量 · 一行一个，最多 20 篇</span></div>
-   <div class="row dlrow">
-    <textarea id="wxUrl" rows="4" placeholder="https://mp.weixin.qq.com/s/xxxxxxxx&#10;https://mp.weixin.qq.com/s/yyyyyyyy" ${anyBusy?"disabled":""}>${esc(dlBusy(wx)?(wx.url||""):"")}</textarea>
-   </div>
-   <div class="row dlrow">
-    <label class="dllab">目标知识库</label>
-    <select id="wxDest" style="width:180px" title="导入到哪个知识库；没有合适的就点＋新建" ${anyBusy?"disabled":""}>${optHtml(wxS.kb)}</select>
-    <input type="text" id="wxSub" value="${esc(wxS.sub)}" placeholder="子目录(可选)" title="在该知识库下再开一层目录" style="width:110px" ${anyBusy?"disabled":""}>
-    <button class="btn" id="wxNewKb" title="新建知识库" ${anyBusy?"disabled":""}>＋</button>
-    <button class="btn pri" id="wxGo" ${dlBusy(wx)?"disabled":""}>开始导入</button>
-    <button class="btn" id="wxRef">刷新</button>
-    <span class="bar dlbar" title="进度"><i id="wxBar" style="width:${dlBar(wx)}%"></i></span><span class="dlpct" id="wxPct">${dlBar(wx)}%</span>
-   </div>
-   <pre class="log" id="wxLog">${esc((wx.lines||[]).join("\n")||"（还没有日志）")}</pre>
-   <div class="dlfoot muted">每篇存成 <code>标题/index.md</code> + 同级 <code>assets/</code>，还原标题层级、代码块、表格与列表，并写入 <code>title/author/date/source</code>。</div>
-   <div class="spread" style="margin-top:16px;border-top:1px solid var(--line);padding-top:14px">
-    <h3>📚 整本专辑</h3><span class="muted">一次下载全篇 + 生成目录主页</span>
-   </div>
-   <div class="row dlrow">
-    <input type="text" id="wxAlbUrl" placeholder="https://mp.weixin.qq.com/mp/appmsgalbum?...&album_id=..." value="${esc(wxa.url||"")}" ${anyBusy?"disabled":""}>
-   </div>
-   <div class="row dlrow">
-    <label class="dllab">目标知识库</label>
-    <span class="muted" id="wxAlbDestHint">跟随上方「目标知识库」</span>
-    <button class="btn pri" id="wxAlbGo" ${dlBusy(wxa)?"disabled":""}>下载整本专辑</button>
-    <button class="btn" id="wxAlbRef">刷新</button>
-    <span class="bar dlbar" title="进度"><i id="wxAlbBar" style="width:${dlBar(wxa)}%"></i></span><span class="dlpct" id="wxAlbPct">${dlBar(wxa)}%</span>
-   </div>
-   <pre class="log" id="wxAlbLog">${esc((wxa.lines||[]).join("\n")||"（还没有日志）")}</pre>
-   <div class="dlfoot muted">专辑里每篇文章单独成篇：<code>专辑名/001-标题/index.md</code>，并生成 <code>专辑名/index.md</code> 目录主页（表格链接到每一篇）。<br>
-    已下载的会跳过，再点一次只补新增/失败的那些。</div>
-  </section>`;
-
- const cleanCard=`<section class="card" id="cleanCard">
-   <div class="spread"><h3>🧹 正文净化</h3><span class="muted">删头尾引流/关注/推荐阅读/广告图，去重复段落</span></div>
-   <div class="row dlrow">
-    <label class="dllab">目标目录</label>
-    <input type="text" id="clRoot" value="微信专辑" placeholder="docs 下的目录，如 微信专辑" style="width:220px" title="要清理哪个知识库目录（docs 下的相对路径）">
-    <button class="btn" id="clScan">扫描</button>
-    <button class="btn pri" id="clApply">一键清理</button>
-   </div>
-   <div class="row dlrow">
-    <label class="dllab">重复段落</label>
-    <input type="text" id="clPat" value="大家好，我是民工哥" placeholder="要删的句子，多个用 | 分隔" style="flex:1;min-width:180px">
-    <button class="btn" id="clScanDup">扫描重复</button>
-    <button class="btn danger" id="clDelDup">全部删除</button>
-   </div>
-   <pre class="log" id="clLog">（还没扫描）</pre>
-   <div class="dlfoot muted">「扫描」只统计不动文件；「一键清理」会先备份再写文件，删掉的头尾图片连同 assets 一起清掉。清理完点右上角「🚀 推送到 GitHub」才会更新线上。</div>
-  </section>`;
-
- const title=only==="yq"?"语雀下载":only==="wx"?"微信文章下载":"文档下载";
- V().innerHTML=`
- <div class="card dlhead">
-  <div class="dlhead-txt">
-   <h2>${title}</h2>
-   <p class="muted">把来源页面抓成本地 Markdown，落到 <code>docs/</code> 下的知识库子目录，图片自动下载并本地化。下载完点右上角「🚀 推送到 GitHub」发布。</p>
-  </div>
-  <div class="dlpills">
-   <span class="dlpill" id="pillYq"><b>语雀</b>${dlPill("yq",yq)}</span>
-   <span class="dlpill" id="pillWx"><b>公众号</b>${dlPill("wx",wx)}</span>
-   <span class="dlpill" id="pillWxa"><b>专辑</b>${dlPill("wxa",wxa)}</span>
-  </div>
- </div>
- <div class="${only?"dlone":"dlcols"}">${only==="yq"?yqCard:only==="wx"?wxCard:yqCard+wxCard}</div>
- ${only==="yq"?"":`<div style="margin-top:12px">${cleanCard}</div>`}`;
-
- const lock=on=>["yqUrl","yqDest","yqSub","wxUrl","wxDest","wxSub","wxAlbUrl"].forEach(id=>{const el=$("#"+id);if(el)el.disabled=on});
- // 下拉里选的知识库 + 子目录 → docs 相对路径
- const destOf=(sel,sub)=>{const kb=$("#"+sel).value||"";const s=$("#"+sub).value.trim().replace(/^\/+|\/+$/g,"");
-  return s?`${kb}/${s}`:kb};
- // ＋ 新建知识库：建完直接把两边下拉刷新并选中新库
- const newKb=async sel=>{
-  const n=prompt("新知识库名称（目录名，如 中间件运维）"); if(!n)return;
-  const t=prompt("导航显示标题（留空同目录名）",n)||n;
-  try{
-   await api("/api/kb/new",{method:"POST",body:JSON.stringify({name:n.trim(),title:t.trim()})});
-   const list=await api("/api/kbs");
-   document.querySelectorAll("#yqDest,#wxDest").forEach(s=>{s.innerHTML=kbOpts(list,s.value)});
-   if(sel)sel.value=n.trim();
-   toast("已创建知识库："+n.trim());
-  }catch(e){toast(e.message)}
- };
-
- const ref=()=>vImport(only);
- if($("#yqRef"))$("#yqRef").onclick=ref;
- if($("#wxRef"))$("#wxRef").onclick=ref;
- if($("#yqNewKb"))$("#yqNewKb").onclick=()=>newKb($("#yqDest"));
- if($("#wxNewKb"))$("#wxNewKb").onclick=()=>newKb($("#wxDest"));
- if($("#yqGo"))$("#yqGo").onclick=async()=>{
-  const url=$("#yqUrl").value.trim(), dest=destOf("yqDest","yqSub");
-  if(!/yuque\.com/.test(url))return toast("请填语雀链接");
-  $("#yqGo").disabled=true; lock(true);
-  try{ await api("/api/yuque",{method:"POST",body:JSON.stringify({url,dest})});
-   toast("已开始下载，完成后在「内容中心 → 文件」里整理"); dlPoll(); }catch(e){ toast(e.message); $("#yqGo").disabled=false; lock(false); }
- };
- if($("#wxGo"))$("#wxGo").onclick=async()=>{
-  const urls=$("#wxUrl").value.trim(), dest=destOf("wxDest","wxSub");
-  if(!urls)return toast("请先粘贴公众号链接");
-  if(!/mp\.weixin\.qq\.com/.test(urls))return toast("链接要含 mp.weixin.qq.com");
-  $("#wxGo").disabled=true; lock(true);
-  try{ await api("/api/wechat",{method:"POST",body:JSON.stringify({urls,dest})});
-   toast("已开始导入，完成后在「内容中心 → 文件」里整理"); dlPoll(); }catch(e){ toast(e.message); $("#wxGo").disabled=false; lock(false); }
- };
- if($("#wxAlbRef"))$("#wxAlbRef").onclick=ref;
- const clGo=async(action,apply)=>{
-  const root=$("#clRoot").value.trim()||"微信专辑";
-  const pattern=$("#clPat").value.trim();
-  const log=$("#clLog");
-  const btns=["clScan","clApply","clScanDup","clDelDup"].map(i=>$("#"+i)).filter(Boolean);
-  btns.forEach(b=>b.disabled=true);
-  log.textContent=(apply?"正在清理，稍等…":"正在扫描…");
-  try{
-   const r=await api("/api/docs/clean",{method:"POST",body:JSON.stringify({action,root,pattern,apply})});
-   const head=action==="dedupe"
-     ? `${apply?"已删除重复段落":"重复段落命中"}：${r.changed||0}/${r.files||0} 篇，共 ${r.lines_removed||0} 行`
-     : `${apply?"已清理":"扫描结果"}：共 ${r.files||0} 篇，${apply?"改动":"需要清理"} ${r.changed||0} 篇，删 ${r.lines_removed||0} 行、${r.images_removed||0} 张图${r.bytes_freed?`，释放 ${fmtB(r.bytes_freed)}`:""}`;
-   const tail=(r.samples||[]).map(s=>s.head_count!==undefined
-     ? `· ${s.path}（头 ${s.head_count} 行 / 尾 ${s.tail_count} 行）`
-     : `· ${s.path}（${s.removed} 行）`).join("\n");
-   log.textContent=head+(tail?"\n\n"+tail:"")+(apply?"\n\n改完点右上角「🚀 推送到 GitHub」发布。":"");
-  }catch(e){log.textContent="失败："+e.message}
-  finally{btns.forEach(b=>b.disabled=false)}
- };
- if($("#clScan"))$("#clScan").onclick=()=>clGo("clean",false);
- if($("#clApply"))$("#clApply").onclick=()=>{ if(confirm("先备份再清理 docs/"+($("#clRoot").value.trim()||"微信专辑")+"，继续？")) clGo("clean",true); };
- if($("#clScanDup"))$("#clScanDup").onclick=()=>clGo("dedupe",false);
- if($("#clDelDup"))$("#clDelDup").onclick=()=>{ if(confirm("把命中的重复段落全部删掉？")) clGo("dedupe",true); };
- if($("#wxAlbGo"))$("#wxAlbGo").onclick=async()=>{
-  const url=$("#wxAlbUrl").value.trim(), dest=destOf("wxDest","wxSub");
-  if(!url)return toast("请先粘贴专辑链接");
-  if(!/album_id=/.test(url))return toast("专辑链接里要有 album_id；单篇链接请用上面的批量导入");
-  $("#wxAlbGo").disabled=true; lock(true);
-  try{ await api("/api/wechat/album",{method:"POST",body:JSON.stringify({url,dest})});
-   toast("已开始下载整本专辑，先抓目录再逐篇下载，稍等"); dlPoll(); }
-  catch(e){ toast(e.message); $("#wxAlbGo").disabled=false; lock(false); }
- };
-
- if(anyBusy)dlPoll();
-}
-
-/* 轮询：只就地更新日志/状态/进度，不重建页面，避免清掉已输入内容 */
 function dlPoll(){
  clearTimeout(DLT);
  DLT=setTimeout(async()=>{
@@ -1232,203 +735,6 @@ function dlPoll(){
   ["yqUrl","yqDest","yqSub","wxUrl","wxDest","wxSub","wxAlbUrl"].forEach(id=>{const el=$("#"+id);if(el)el.disabled=false;});
  },2500);
 }
-
-/* ---------------- 知识库管理 ---------------- */
-async function vKb(){
- const rows=await api("/api/kb");
- if(!(TAB==="content"&&CTAB==="kb"))return;
- const tot=rows.reduce((a,b)=>({f:a.f+b.files,w:a.w+b.words}),{f:0,w:0});
- V().innerHTML=`<div class="card"><div class="spread"><h3>知识库（${rows.length} 个 · ${tot.f} 篇 · ${tot.w.toLocaleString()} 字）</h3>
-  <div class="row"><button class="btn pri" id="kbNew">新建知识库</button>
-  <button class="btn" id="kbRef">刷新</button></div></div>
- <table><thead><tr><th>知识库</th><th>篇数</th><th>字数</th><th>导航</th><th>最近更新</th><th style="width:270px">操作</th></tr></thead><tbody>
- ${rows.map(r=>`<tr><td>${esc(r.name)}</td><td>${r.files}</td><td>${r.words.toLocaleString()}</td>
-  <td class="muted">${r.index?"索引页":"<span style='color:var(--warn)'>无索引</span>"} · ${r.pages?".pages":"自动"}</td>
-  <td class="muted">${esc(r.mtime)}</td>
-  <td class="row"><button class="btn" data-add="${esc(r.name)}">加文档</button>
-   <button class="btn" data-rn="${esc(r.name)}">重命名</button>
-   <button class="btn danger" data-dl="${esc(r.name)}">删除</button></td></tr>`).join("")||'<tr><td colspan="6" class="muted">还没有知识库</td></tr>'}
- </tbody></table>
- <div class="hint" style="margin-top:10px">知识库 = <code>docs/</code> 下的一级目录；导航顺序由目录里的 <code>.pages</code> 决定。<br>
- 重命名会自动改父级 <code>.pages</code> 里的引用；删除会移入回收站并从导航中摘掉（否则 <code>build --strict</code> 会报缺失）。</div></div>`;
-
- $("#kbRef").onclick=vKb;
- $("#kbNew").onclick=async()=>{
-  const n=prompt("新知识库名称（目录名，如 中间件运维）");if(!n)return;
-  const t=prompt("导航显示标题（留空同目录名）",n)||n;
-  try{await api("/api/kb/new",{method:"POST",body:JSON.stringify({name:n.trim(),title:t.trim()})});
-   toast("已创建："+n);vKb()}catch(e){toast(e.message)}};
-
- $("#view").querySelectorAll("button[data-add]").forEach(b=>b.onclick=()=>{
-  CTAB="docs";GRPUI.tab="docs";saveGrp();TAB="content";nav();render();
-  setTimeout(()=>{const q=$("#q");if(q){q.value=b.dataset.add;q.dispatchEvent(new Event("input"))}},60);});
-
- $("#view").querySelectorAll("button[data-rn]").forEach(b=>b.onclick=async()=>{
-  const old=b.dataset.rn;const nv=prompt(`把知识库「${old}」重命名为：`,old);
-  if(!nv||nv.trim()===old)return;
-  if(!confirm(`确认重命名？\n\n${old} → ${nv}\n目录会整体移动，父级 .pages 引用同步更新。\n文档里的站内链接不会自动改写。`))return;
-  try{const r=await api("/api/kb/rename",{method:"POST",body:JSON.stringify({old,new:nv.trim()})});
-   toast(`已重命名，更新导航 ${r.pages_refs} 处`);vKb()}catch(e){toast(e.message)}});
-
- $("#view").querySelectorAll("button[data-dl]").forEach(b=>b.onclick=async()=>{
-  const n=b.dataset.dl;
-  if(!confirm2(`删除知识库「${n}」？\n\n将移入回收站 backup/admin/_deleted/，并从导航摘除。`,
-               `再次确认：确定删除「${n}」？此操作会影响线上，需重新发布才生效。`))return;
-  try{const r=await api("/api/kb/delete",{method:"POST",body:JSON.stringify({name:n})});
-   toast(`已移入回收站（${r.pages_refs} 处导航引用已清理）`);vKb()}catch(e){toast(e.message)}});
-}
-
-/* ---------------- 备份 / 恢复 ---------------- */
-async function vBackup(){
- const rows=await api("/api/backups");
- if(TAB!=="backup")return;
- const tot=rows.reduce((a,b)=>a+b.size,0);
- const kindTxt={kb:"常规",pre:"恢复前快照",up:"上传"};
- V().innerHTML=`<div class="card"><div class="spread"><h3>整库备份（${rows.length} 份，共 ${tot.toFixed(1)} MB）</h3>
-  <div class="row"><button class="btn pri" id="mk">立即备份</button>
-   <label class="btn" style="cursor:pointer">上传备份包<input type="file" id="up" accept=".gz,.tgz" class="hide"></label>
-   <span class="muted">常规保留 15 份 · 快照保留 5 份</span></div></div>
-  <table><thead><tr><th>文件</th><th>类型</th><th>大小</th><th>时间</th><th style="width:300px"></th></tr></thead><tbody>
-  ${rows.map(r=>`<tr><td>${esc(r.name)}</td><td class="muted">${kindTxt[r.kind]||r.kind}</td><td>${r.size} MB</td><td class="muted">${esc(r.mtime)}</td>
-   <td class="row"><button class="btn" data-rs="${esc(r.name)}">恢复</button>
-   <a class="btn" href="/api/backup/download?name=${encodeURIComponent(r.name)}">下载</a>
-   <button class="btn" data-up="${esc(r.name)}">传到 GitHub</button>
-   <button class="btn danger" data-x="${esc(r.name)}">删</button></td></tr>`).join("")||'<tr><td colspan="5" class="muted">还没有备份</td></tr>'}
-  </tbody></table>
-  <div class="muted" style="margin-top:8px">备份内容：docs/ + mkdocs.yml + hooks/ + overrides/ + requirements*.txt（不含 site、.git）。<br>
-  恢复会先把当前状态快照为 <code>pre-restore-*</code>，再整体覆盖；恢复完点「立即推送发布」重建站点。</div></div>`;
-
- $("#mk").onclick=async()=>{const b=$("#mk");b.disabled=true;b.textContent="打包中…";
-  try{const r=await api("/api/backup",{method:"POST",body:"{}"});toast(`已生成 ${r.name}（${r.size} MB）`);vBackup()}catch(e){toast(e.message);b.disabled=false;b.textContent="立即备份"}};
-
- $("#up").onchange=async e=>{const f=e.target.files[0];if(!f)return;
-  if(!confirm(`上传「${f.name}」并准备恢复？\n当前状态会先自动快照。`))return;
-  toast("上传中…");
-  try{
-    const r=await fetch("/api/restore/upload",{method:"POST",headers:{"Content-Type":"application/gzip"},body:f});
-    const j=await r.json(); if(!r.ok) throw new Error(j.error||r.status);
-    toast(`已上传：${j.name}（${j.md} 篇 md）`);
-    if(confirm(`包内 ${j.md} 篇文档、${j.entries} 个条目。\n确认恢复到当前仓库？`)) await doRestore(j.name);
-  }catch(err){toast(err.message)}};
-
- $("#view").querySelectorAll("button[data-x]").forEach(x=>x.onclick=async()=>{const n=x.dataset.x;
-  if(!confirm2("删除备份 "+n+" ？","再次确认：备份包将被永久删除，无法恢复。"))return;
-  try{await api("/api/backup/delete",{method:"POST",body:JSON.stringify({name:n})});toast("已删除");vBackup()}catch(e){toast(e.message)}});
-
- $("#view").querySelectorAll("button[data-rs]").forEach(x=>x.onclick=async()=>{const n=x.dataset.rs;
-  try{
-    const i=await api("/api/restore/inspect?name="+encodeURIComponent(n));
-    if(i.bad&&i.bad.length)return toast("包内含非预期路径："+i.bad.join(","));
-    if(!confirm(`恢复 ${n} ？\n\n• 含 ${i.md} 篇 md、${i.entries} 个条目\n• 会先快照当前状态（pre-restore-*）\n• docs/ 将被整体覆盖，包里没有的新文件会消失\n\n确认继续？`))return;
-    await doRestore(n);
-  }catch(e){toast(e.message)}});
-
- $("#view").querySelectorAll("button[data-up]").forEach(b=>b.onclick=async()=>{const n=b.dataset.up;
-  if(!confirm(`把 ${n} 推送到 GitHub 的 backups/ 目录？\n\n走仓库 deploy key 直接提交到 main 分支。`))return;
-  b.disabled=true;b.textContent="上传中…";
-  try{const r=await api("/api/backup/push",{method:"POST",body:JSON.stringify({name:n})});
-   toast(`已上传 ${r.name}（${r.size} MB）`);loadRemote();}
-  catch(e){toast("上传失败："+e.message)}
-  finally{b.disabled=false;b.textContent="传到 GitHub"}});
-
- appendRemoteCard();
-}
-
-function appendRemoteCard(){
- const card=document.createElement("div");
- card.className="card";
- card.style.marginTop="12px";
- card.innerHTML=`<div class="spread"><h3>远程备份（GitHub · main: backups/）</h3>
-   <div class="row"><button class="btn pri" id="rbPush">立即备份并上传</button>
-   <button class="btn" id="rbRef">刷新远程列表</button></div></div>
-  <div id="rbBox" class="muted" style="margin-top:10px">正在读取远程…</div>
-  <div class="hint" style="margin-top:10px">用仓库的 deploy key 提交到 <code>main</code> 分支 <code>backups/</code> 目录，不用另配 token；
-   换机器或重装后点「拉取并恢复」就能把整库拉回来（会先快照当前 docs）。</div>`;
- $("#view").appendChild(card);
- $("#rbPush").onclick=async()=>{
-  const b=$("#rbPush");b.disabled=true;b.textContent="打包并上传…";
-  try{const r=await api("/api/backup/push",{method:"POST",body:"{}"});
-   toast(`已上传 ${r.name}（${r.size} MB）`);loadRemote();
-  }catch(e){toast("上传失败："+e.message)}
-  finally{b.disabled=false;b.textContent="立即备份并上传"}};
- $("#rbRef").onclick=loadRemote;
- loadRemote();
-}
-
-async function loadRemote(){
- const box=$("#rbBox");
- if(!box)return;
- box.innerHTML='<span class="muted">正在读取远程…</span>';
- try{
-  const d=await api("/api/backup/remote");
-  const items=d.items||[];
-  if(!items.length){box.innerHTML='<div class="muted">仓库 backups/ 里还没有备份。点「立即备份并上传」生成第一份。</div>';return;}
-  box.innerHTML=`<table><thead><tr><th style="width:46%">远程文件</th><th style="width:14%">大小</th><th></th></tr></thead><tbody>
-   ${items.map(r=>`<tr><td>${esc(r.name)}</td><td class="muted">${r.size} MB</td>
-    <td class="row"><button class="btn" data-pl="${esc(r.name)}">拉取并恢复</button></td></tr>`).join("")}
-   </tbody></table>`;
-  box.querySelectorAll("button[data-pl]").forEach(b=>b.onclick=async()=>{const n=b.dataset.pl;
-   if(!confirm(`从 GitHub 拉取 ${n} 并覆盖当前 docs/ ？\n\n会先快照当前状态，恢复完需要再推送发布。`))return;
-   b.disabled=true;b.textContent="拉取中…";
-   try{const r=await api("/api/backup/pull",{method:"POST",body:JSON.stringify({name:n})});
-    toast(`已恢复 ${r.md} 篇（快照 ${r.snapshot}）`);
-    if(confirm("恢复完成。现在立即推送发布？")){
-     try{const p=await api("/api/autopush",{method:"POST",body:"{}"});
-      banner(p.ok?"ok":"bad",p.ok?"推送成功，约 1 分钟后线上生效":"推送失败："+String(p.msg||"").split("\n").filter(Boolean).pop());
-     }catch(e){banner("bad","推送失败："+e.message)}
-    }
-    vBackup();
-   }catch(e){toast("拉取失败："+e.message);b.disabled=false;b.textContent="拉取并恢复"}});
- }catch(e){
-  box.innerHTML=`<div class="muted">读取远程失败：${esc(e.message)}</div>`;
- }
-}
-
-/* ---------------- 共享（SMB） ---------------- */
-async function vShare(){
- let d={shares:[],host:"",error:""};
- try{ d=await api("/api/smb"); }catch(e){ d.error=e.message; }
- if(TAB!=="share")return;
- const rows=d.shares||[];
- V().innerHTML=`<div class="card"><div class="spread"><h3>共享新建向导（SMB）</h3>
-  <span class="muted">服务器 ${esc(d.host||"?")}</span></div>
-  <div class="hint" style="margin-top:8px">共享由 <code>kb-smb</code> 写入 <code>/etc/samba/kb-shares.conf</code> 并热重载 samba，
-   不改 <code>smb.conf</code> 其它内容。账号沿用系统里的 Samba 用户（默认 <code>mdftp</code>）。</div>
-  <div class="row" style="margin-top:10px">
-   <input type="text" id="smName" placeholder="共享名，如 kb2" style="width:180px">
-   <input type="text" id="smPath" value="" placeholder="目录（相对 /srv/mkdocs/repo，留空=docs/共享名）" style="flex:1;min-width:260px">
-   <input type="text" id="smUser" value="mdftp" placeholder="账号" style="width:130px">
-   <label class="muted"><input type="checkbox" id="smRo"> 只读</label>
-   <button class="btn pri" id="smGo">创建共享</button>
-  </div>
-  <table style="margin-top:12px"><thead><tr><th>共享名</th><th>路径</th><th>权限</th><th>账号</th><th style="width:120px"></th></tr></thead><tbody>
-  ${rows.map(s=>`<tr><td>${esc(s.name)}</td><td class="muted">${esc(s.path)}</td>
-    <td>${s.readonly?"只读":"读写"}</td><td class="muted">${esc(s.users||"")}</td>
-    <td class="row"><button class="btn mini" data-cp="\\\\${esc(d.host)}\\${esc(s.name)}">复制地址</button>
-    <button class="btn danger mini" data-ds="${esc(s.name)}">删除</button></td></tr>`).join("")||'<tr><td colspan="5" class="muted">还没有共享</td></tr>'}
-  </tbody></table>
-  <div class="hint" style="margin-top:12px">Windows 端连法：资源管理器地址栏输入 <code>\\\\${esc(d.host||"服务器IP")}\\共享名</code>，
-   账号 <code>${esc(d.default_user||"mdftp")}</code>，密码见服务器 <code>/srv/mkdocs/CREDENTIALS.local.md</code>。<br>
-   新建后如果共享里没有文档，说明目录是新建的空目录，换个路径或把文档放进去即可。</div></div>`;
-
- if(d.error)$("#view").insertAdjacentHTML("beforeend",`<div class="hint" style="margin-top:10px;border-left-color:#d64545">读取共享失败：${esc(d.error)}</div>`);
-
- $("#smGo").onclick=async()=>{
-  const name=$("#smName").value.trim(), path=$("#smPath").value.trim();
-  const user=$("#smUser").value.trim()||"mdftp", readonly=$("#smRo").checked;
-  if(!name)return toast("先填共享名");
-  const b=$("#smGo");b.disabled=true;b.textContent="创建中…";
-  try{const r=await api("/api/smb/new",{method:"POST",body:JSON.stringify({name,path,user,readonly})});
-   toast(`已创建 \\\\${r.host}\\${r.name}`);vShare();
-  }catch(e){toast("创建失败："+e.message);b.disabled=false;b.textContent="创建共享"}};
-
- $("#view").querySelectorAll("button[data-cp]").forEach(b=>b.onclick=async()=>{
-  try{await navigator.clipboard.writeText(b.dataset.cp);toast("已复制："+b.dataset.cp)}catch(e){prompt("复制这个地址：",b.dataset.cp)}});
-
- $("#view").querySelectorAll("button[data-ds]").forEach(b=>b.onclick=async()=>{const n=b.dataset.ds;
-  if(!confirm2(`删除共享 ${n} ？`,`再次确认：共享会从配置里摘掉，目录和文件不动。`))return;
-  try{await api("/api/smb/del",{method:"POST",body:JSON.stringify({name:n})});toast("已删除");vShare()}catch(e){toast(e.message)}});
-}
 async function doRestore(name){
  toast("恢复中，请稍候…");
  const mode = confirm("是否同时恢复 mkdocs.yml / hooks / overrides 等配置？\n\n确定 = 全部恢复\n取消 = 只恢复 docs/（推荐）") ? "all" : "docs";
@@ -1445,268 +751,7 @@ async function doRestore(name){
   vBackup();
  }catch(e){toast("恢复失败："+e.message)}
 }
-
-/* ---------------- 文件管理器：双栏跨知识库移动/复制/删除 ----------------
-   左栏 = 当前 md 所在的知识库，右栏 = 目标知识库；勾选后点「发送」，或者直接把行拖到对面。
-   路径统一用 docs 相对路径，和「文档」页签里的 rel 是同一套。 */
-let FM={L:{kb:"",sub:""},R:{kb:"",sub:""},sel:{L:new Set(),R:new Set()}};
-
 const kbOpts=(list,val)=>list.map(k=>`<option value="${esc(k.name)}"${k.name===val?" selected":""}>${esc(k.title)}（${k.files} 篇）</option>`).join("");
-
-async function vFiles(){
- V().innerHTML=`
- <div class="card fmcard"><div class="spread"><h3>文件管理器</h3>
-  <div class="row"><span class="muted">勾选左边要搬的文章/目录 → 「发送 →」或直接拖到右栏；右键有重命名、删除、新建文件夹</span>
-  <button class="btn" id="fmRef">刷新</button></div></div></div>
- <div class="fm">
-  <section class="card fmpane"><div class="fmbar">
-    <select class="fmkb" data-side="L" title="当前知识库"></select>
-    <button class="btn mini" data-up="L" title="上一级">↑</button>
-    <button class="btn mini" data-mkdir="L" title="新建文件夹">＋</button></div>
-   <div class="fmcrumb" id="crumbL"></div>
-   <div class="fmlist" id="listL" data-side="L"></div></section>
-  <div class="fmmid">
-   <button class="btn pri" id="fmSend">发送 →</button>
-   <button class="btn" id="fmCopy">复制 →</button>
-   <button class="btn" id="fmBack">← 移回</button></div>
-  <section class="card fmpane"><div class="fmbar">
-    <select class="fmkb" data-side="R" title="目标知识库"></select>
-    <button class="btn mini" data-up="R" title="上一级">↑</button>
-    <button class="btn mini" data-mkdir="R" title="新建文件夹">＋</button></div>
-   <div class="fmcrumb" id="crumbR"></div>
-   <div class="fmlist" id="listR" data-side="R"></div></section>
- </div>
- <div class="hint" style="margin-top:10px">拖动 = 移动；按住 <code>Shift</code> 拖动或点「复制 →」= 复制一份。<br>
-  删除会移入回收站 <code>backup/admin/_deleted/</code>，线上要重新发布才变化；搬完记得点右上角「🚀 推送到 GitHub」。</div>`;
-
- const fillSel=()=>{
-  const list=FM.L.kbs||[];
-  document.querySelectorAll("select.fmkb").forEach(s=>{const side=s.dataset.side;
-   s.innerHTML=kbOpts(list,FM[side].kb)});
- };
-
- async function loadSide(side){
-  const st=FM[side];
-  if(!st.kb){$("#list"+side).innerHTML='<div class="muted" style="padding:10px">还没有知识库，先去「知识库」页签新建一个</div>';return}
-  let d;
-  try{ d=await api(`/api/fs?kb=${encodeURIComponent(st.kb)}&sub=${encodeURIComponent(st.sub)}`); }
-  catch(e){ $("#list"+side).innerHTML=`<div class="muted" style="padding:10px">${esc(e.message)}</div>`;return }
-  FM.L.kbs=d.kbs||[]; fillSel();
-  FM.sel[side].clear();
-  drawCrumb(side);
-  drawList(side,d.items);
- }
-
- function drawCrumb(side){
-  const st=FM[side], parts=st.sub?st.sub.split("/"):[];
-  const box=$("#crumb"+side); if(!box)return;
-  const title=(FM.L.kbs.find(k=>k.name===st.kb)||{}).title||st.kb;
-  box.innerHTML=[`<b>${esc(title)}</b>`].concat(parts.map((p,i)=>`<span data-i="${i+1}">${esc(p)}</span>`)).join(" / ");
-  box.querySelectorAll("span[data-i]").forEach(s=>s.onclick=()=>{
-   st.sub=parts.slice(0,Number(s.dataset.i)).join("/");loadSide(side)});
- }
-
- function drawList(side,items){
-  const box=$("#list"+side); if(!box)return;
-  box.innerHTML=items.map(it=>`<div class="fmit${it.dir?" dir":""}" tabindex="-1" draggable="true" data-p="${esc(it.path)}" data-dir="${it.dir?1:0}" title="${esc(it.path)}">
-    <span class="nm">${it.dir?"📁":"📄"} ${esc(it.name)}${it.dir&&it.md?` <span class="dim">(${it.md})</span>`:""}</span>
-    <span class="sz">${esc(it.size||"")}</span><span class="tm">${esc(it.mtime||"")}</span><button class="rowmenu" title="更多操作：重命名/发送/删除">⋯</button></div>`).join("")
-   ||'<div class="muted" style="padding:10px">这个目录是空的</div>';
-
-  box.querySelectorAll(".fmit").forEach(row=>{
-   const p=row.dataset.p, isDir=row.dataset.dir==="1";
-   row.onclick=e=>{
-    if(!(e.ctrlKey||e.metaKey||e.shiftKey))FM.sel[side].clear();
-    if(FM.sel[side].has(p))FM.sel[side].delete(p);else FM.sel[side].add(p);
-    box.querySelectorAll(".fmit").forEach(r=>r.classList.toggle("on",FM.sel[side].has(r.dataset.p)));
-   };
-   row.ondblclick=()=>{
-    if(isDir){FM[side].sub=p.slice(FM[side].kb.length+1);loadSide(side)}
-    else if(/\.md$/i.test(p))openInDocs(p);
-    else toast("只有 .md 能在面板里编辑");
-   };
-   const mb=row.querySelector(".rowmenu");
-   if(mb)mb.onclick=ev=>{ev.stopPropagation();FM.sel[side].clear();FM.sel[side].add(p);
-    box.querySelectorAll(".fmit").forEach(r=>r.classList.toggle("on",r.dataset.p===p));
-    fmMenu(ev.clientX,ev.clientY,side,p,isDir)};
-   row.oncontextmenu=e=>{e.preventDefault();
-    if(!FM.sel[side].has(p)){FM.sel[side].clear();FM.sel[side].add(p);
-     box.querySelectorAll(".fmit").forEach(r=>r.classList.toggle("on",FM.sel[side].has(r.dataset.p)));}
-    fmMenu(e.clientX,e.clientY,side,p,isDir)};
-   row.ondragstart=e=>{
-    if(!FM.sel[side].has(p)){FM.sel[side].clear();FM.sel[side].add(p)}
-    e.dataTransfer.setData("text/plain",JSON.stringify([...FM.sel[side]]));
-    e.dataTransfer.effectAllowed="copyMove";
-   };
-   if(isDir){
-    row.ondragover=e=>{e.preventDefault();e.stopPropagation();row.classList.add("over")};
-    row.ondragleave=()=>row.classList.remove("over");
-    row.ondrop=async e=>{e.preventDefault();e.stopPropagation();row.classList.remove("over");
-     await dropInto(e.dataTransfer.getData("text/plain"),p,e.shiftKey?"copy":"move")};
-   }
-  });
- }
-
- // 拖到空白处 = 放进当前目录
- ["L","R"].forEach(side=>{
-  const box=$("#list"+side);
-  box.ondragover=e=>{e.preventDefault();box.classList.add("over")};
-  box.ondragleave=()=>box.classList.remove("over");
-  box.ondrop=async e=>{e.preventDefault();box.classList.remove("over");
-   const st=FM[side], dst=st.sub?`${st.kb}/${st.sub}`:st.kb;
-   await dropInto(e.dataTransfer.getData("text/plain"),dst,e.shiftKey?"copy":"move")};
- });
-
- async function dropInto(raw,dst,mode){
-  let srcs=[];try{srcs=JSON.parse(raw||"[]")}catch(e){}
-  if(!srcs.length)return;
-  try{
-   const r=await api("/api/fs/move",{method:"POST",body:JSON.stringify({srcs,dst,mode})});
-   toast(`${mode==="copy"?"已复制":"已移动"} ${r.done.length} 项${r.skipped.length?`，跳过 ${r.skipped.length} 项（${r.skipped[0].why}）`:""}`);
-   await Promise.all([loadSide("L"),loadSide("R")]);
-  }catch(e){toast(e.message)}
- }
-
- async function sendTo(mode){
-  const srcs=[...FM.sel.L];
-  if(!srcs.length)return toast("先在左栏勾选要搬的文章或目录");
-  const st=FM.R, dst=st.sub?`${st.kb}/${st.sub}`:st.kb;
-  try{
-   const r=await api("/api/fs/move",{method:"POST",body:JSON.stringify({srcs,dst,mode})});
-   toast(`${mode==="copy"?"已复制":"已发送"} ${r.done.length} 项到 ${st.kb}`);
-   await Promise.all([loadSide("L"),loadSide("R")]);
-  }catch(e){toast(e.message)}
- }
-
- $("#fmSend").onclick=()=>sendTo("move");
- $("#fmCopy").onclick=()=>sendTo("copy");
- $("#fmBack").onclick=async()=>{
-  const srcs=[...FM.sel.R];
-  if(!srcs.length)return toast("先在右栏勾选要移回的内容");
-  const st=FM.L, dst=st.sub?`${st.kb}/${st.sub}`:st.kb;
-  try{const r=await api("/api/fs/move",{method:"POST",body:JSON.stringify({srcs,dst,mode:"move"})});
-   toast(`已移回 ${r.done.length} 项`);await Promise.all([loadSide("L"),loadSide("R")]);
-  }catch(e){toast(e.message)}
- };
- $("#fmRef").onclick=()=>{loadSide("L");loadSide("R")};
-
- document.querySelectorAll(".fmkb").forEach(s=>s.onchange=()=>{const side=s.dataset.side;
-  FM[side].kb=s.value;FM[side].sub="";loadSide(side)});
- document.querySelectorAll("button[data-up]").forEach(b=>b.onclick=()=>{
-  const side=b.dataset.up;const p=FM[side].sub.split("/").filter(Boolean);
-  p.pop();FM[side].sub=p.join("/");loadSide(side)});
- document.querySelectorAll("button[data-mkdir]").forEach(b=>b.onclick=async()=>{
-  const side=b.dataset.mkdir, st=FM[side];
-  const n=prompt("新建文件夹名称");if(!n)return;
-  try{await api("/api/fs/mkdir",{method:"POST",body:JSON.stringify({kb:st.kb,sub:st.sub,name:n.trim()})});
-   toast("已创建："+n);loadSide(side)}catch(e){toast(e.message)}});
-
- // 首屏：左栏取第一个知识库，右栏取第二个（没有就同一个）
- const kbs=await api("/api/kbs");
- FM.L.kbs=kbs;
- if(!FM.L.kb)FM.L.kb=(kbs[0]||{}).name||"";
- if(!FM.R.kb)FM.R.kb=(kbs[1]||kbs[0]||{}).name||"";
- fillSel();
- await Promise.all([loadSide("L"),loadSide("R")]);
-}
-
-/* 右键菜单：打开 / 重命名 / 发送 / 复制 / 新建文件夹 / 删除 */
-function fmMenu(x,y,side,path,isDir){
- try{
- document.querySelectorAll(".fmmenu").forEach(m=>m.remove());
- const other=side==="L"?"R":"L";
- const md=/\.md$/i.test(path);
- const items=[
-  md&&[`打开编辑`,()=>openInDocs(path)],
-  [`重命名`,async()=>{
-    const n=prompt("新名称",path.split("/").pop());if(!n)return;
-    try{const r=await api("/api/fs/rename",{method:"POST",body:JSON.stringify({path,name:n.trim()})});
-     toast(`已重命名${r.pages_refs?`，更新导航 ${r.pages_refs} 处`:""}`);
-     await Promise.all([refreshSide("L"),refreshSide("R")]);
-    }catch(e){toast(e.message)}}],
-  [`${other==="R"?"发送到右栏":"发送到左栏"}`,()=>moveToSide(side,other,"move")],
-  [`${other==="R"?"复制到右栏":"复制到左栏"}`,()=>moveToSide(side,other,"copy")],
-  isDir&&[`在此新建文件夹`,async()=>{
-    const n=prompt("文件夹名称");if(!n)return;
-    const kb=path.split("/")[0], sub=path.split("/").slice(1).join("/");
-    try{await api("/api/fs/mkdir",{method:"POST",body:JSON.stringify({kb,sub,name:n.trim()})});
-     toast("已创建");refreshSide(side)}catch(e){toast(e.message)}}],
-  [`删除`,async()=>{
-    const list=[...FM.sel[side]].length?[...FM.sel[side]]:[path];
-    if(!confirm2(`删除 ${list.length} 项？\n\n`+list.slice(0,5).join("\n"),"再次确认：将移入回收站 backup/admin/_deleted/。"))return;
-    try{const r=await api("/api/fs/delete",{method:"POST",body:JSON.stringify({paths:list})});
-     toast(`已移入回收站 ${r.deleted.length} 项`);
-     await Promise.all([refreshSide("L"),refreshSide("R")]);
-    }catch(e){toast(e.message)}}],
- ].filter(Boolean);
-
- const m=document.createElement("div");
- m.className="fmmenu";
- m.innerHTML=items.map(([t],i)=>`<div data-i="${i}"${t==="删除"?' class="danger"':""}>${esc(t)}</div>`).join("");
- document.body.appendChild(m);
- const r=m.getBoundingClientRect();
- m.style.left=Math.min(x,innerWidth-r.width-10)+"px";
- m.style.top=Math.min(y,innerHeight-r.height-10)+"px";
- m.querySelectorAll("div[data-i]").forEach(d=>d.onclick=()=>{m.remove();items[Number(d.dataset.i)][1]()});
- const opened=Date.now();
- const closer=e=>{if(Date.now()-opened<400)return;if(m.contains(e.target))return;
-  m.remove();document.removeEventListener("mousedown",closer,true)};
- setTimeout(()=>document.addEventListener("mousedown",closer,true),0);
- document.addEventListener("contextmenu",()=>m.remove(),{once:true});
-
- }catch(err){toast("菜单异常："+((err&&err.message)||err))}
-}
-
-async function moveToSide(from,to,mode){
- const srcs=[...FM.sel[from]];
- if(!srcs.length)return toast("先勾选要搬的内容");
- const st=FM[to], dst=st.sub?`${st.kb}/${st.sub}`:st.kb;
- try{const r=await api("/api/fs/move",{method:"POST",body:JSON.stringify({srcs,dst,mode})});
-  toast(`${mode==="copy"?"已复制":"已移动"} ${r.done.length} 项到 ${st.kb}`);
-  await Promise.all([refreshSide("L"),refreshSide("R")]);
- }catch(e){toast(e.message)}
-}
-
-/* 重新读某一栏（不重建页面，保住滚动位置） */
-async function refreshSide(side){
- const box=$("#list"+side), st=FM[side];
- if(!box||!st.kb)return;
- try{
-  const d=await api(`/api/fs?kb=${encodeURIComponent(st.kb)}&sub=${encodeURIComponent(st.sub)}`);
-  FM.L.kbs=d.kbs||[];
-  box.innerHTML=d.items.map(it=>`<div class="fmit${it.dir?" dir":""}" tabindex="-1" draggable="true" data-p="${esc(it.path)}" data-dir="${it.dir?1:0}" title="${esc(it.path)}">
-    <span class="nm">${it.dir?"📁":"📄"} ${esc(it.name)}</span><span class="sz">${esc(it.size||"")}</span><span class="tm">${esc(it.mtime||"")}</span><button class="rowmenu" title="更多操作：重命名/发送/删除">⋯</button></div>`).join("")
-   ||'<div class="muted" style="padding:10px">这个目录是空的</div>';
-  box.querySelectorAll(".fmit").forEach(row=>{
-   const p=row.dataset.p,isDir=row.dataset.dir==="1";
-   row.onclick=e=>{if(!(e.ctrlKey||e.metaKey))FM.sel[side].clear();
-    FM.sel[side].add(p);box.querySelectorAll(".fmit").forEach(r=>r.classList.toggle("on",FM.sel[side].has(r.dataset.p)))};
-   row.ondblclick=()=>{if(isDir){FM[side].sub=p.slice(FM[side].kb.length+1);refreshSide(side)}
-    else if(/\.md$/i.test(p))openInDocs(p)};
-   const mb=row.querySelector(".rowmenu");
-   if(mb)mb.onclick=ev=>{ev.stopPropagation();FM.sel[side].clear();FM.sel[side].add(p);
-    fmMenu(ev.clientX,ev.clientY,side,p,isDir)};
-   row.oncontextmenu=e=>{e.preventDefault();FM.sel[side].clear();FM.sel[side].add(p);
-    box.querySelectorAll(".fmit").forEach(r=>r.classList.toggle("on",FM.sel[side].has(r.dataset.p)));
-    fmMenu(e.clientX,e.clientY,side,p,isDir)};
-   row.ondragstart=e=>{if(!FM.sel[side].has(p)){FM.sel[side].clear();FM.sel[side].add(p)}
-    e.dataTransfer.setData("text/plain",JSON.stringify([...FM.sel[side]]))};
-   if(isDir){
-    row.ondragover=e=>{e.preventDefault();e.stopPropagation();row.classList.add("over")};
-    row.ondragleave=()=>row.classList.remove("over");
-    row.ondrop=async e=>{e.preventDefault();e.stopPropagation();row.classList.remove("over");
-     const srcs=JSON.parse(e.dataTransfer.getData("text/plain")||"[]");
-     if(!srcs.length)return;
-     try{const r=await api("/api/fs/move",{method:"POST",body:JSON.stringify({srcs,dst:p,mode:e.shiftKey?"copy":"move"})});
-      toast(`已移动 ${r.done.length} 项`);await Promise.all([refreshSide("L"),refreshSide("R")]);
-     }catch(err){toast(err.message)}};
-   }
-  });
- }catch(e){box.innerHTML=`<div class="muted" style="padding:10px">${esc(e.message)}</div>`}
-}
-
-/* ---------------- 采集归档：链接排队 → 下载 → 归档收藏夹 ---------------- */
-/* 扩展是否已装：靠 content.js 在 <html> 上打的标记判断 */
 function extInstalled(){
  try{ return document.documentElement.getAttribute("data-kb-link-collector")==="1"; }catch(e){ return false; }
 }
@@ -1775,425 +820,50 @@ async function moveMarks(urls){
   return null;
  }
 }
-const mkKind=u=>/yuque\.com/i.test(u)?"语雀":/mp\.weixin\.qq\.com/i.test(u)?"公众号":/\.md($|[?#])/i.test(u)?"md":"网页";
-async function vCollect(){
- const R=()=>GRPW||$("#view");
- let d={items:[],pending:0,archived:0};
- try{ d=await api("/api/links"); }catch(e){}
- await loadSkip();
- if(!(TAB==="content"&&CTAB==="collect"))return;
- const EXT=extInstalled();
- /* 扩展的 content.js 可能比本脚本晚一点点执行，稍后再判断一次，免得收藏夹卡不出现 */
- if(!EXT&&!window._EXT_RECHECK){
-  window._EXT_RECHECK=true;
-  setTimeout(()=>{ if(extInstalled()) vCollect(); },700);
- }
- if(window._CLEX===undefined){
-  const keep=localStorage.getItem("clExtOpen");
-  window._CLEX = keep===null ? !EXT : keep==="1";
- }
- const show=window._CLSHOW||"pending";
- const items=(d.items||[]).filter(it=>show==="archived"?it.archived:!it.archived);
- const rows=items.map(it=>`<tr>
-   <td class="cck"><input type="checkbox" class="clck" data-u="${esc(it.url)}" data-k="${esc(it.kind||"")}"${it.downloaded?" disabled title=\"已下载，无需再下\"":""}></td>
-   <td class="cnm" title="${esc(it.name)}">${it.downloaded&&it.path
-      ?`<a class="clopen" href="${esc(docPageUrl(it.path))}" target="_blank" rel="noopener" title="打开文档页面：${esc(it.path)}">${esc(it.name||"（未命名）")} ↗</a>`
-      :esc(it.name||"（未下载）")}</td>
-   <td>${esc(it.kind||"")}</td>
-   <td class="curl"><a href="${esc(it.url)}" target="_blank" rel="noopener" title="${esc(it.url)}">${esc(it.url)}</a></td>
-   <td>${it.downloaded?`<span class="tag ok">已下载</span>`:`<span class="tag">未下载</span>`}</td>
-   <td class="cact">
-    ${it.downloaded?"":`<button class="btn mini" data-dl="${esc(it.url)}">下载</button>`}
-    ${it.archived?`<button class="btn mini" data-unarch="${esc(it.url)}">移回待处理</button>`
-                :`<button class="btn mini" data-arch="${esc(it.url)}">归档</button>`}
-    <button class="btn mini danger" data-del="${esc(it.url)}">删除</button>
-   </td></tr>`).join("")||`<tr><td colspan="6" class="muted" style="padding:14px">${show==="archived"?"收藏夹还是空的：把下载完成的条目点「归档」就会收到这里。":"这边还没有内容，点工具栏 🗃 图标抓一次，或把语雀/公众号地址粘到上面。"}</td></tr>`;
-
- const ORG=location.origin, RAW="https://raw.githubusercontent.com/rainayom/RainAYOM.github.io/main/server/web/ext";
- const C_PS="& ([scriptblock]::Create((irm '"+RAW+"/install-link-collector.ps1'))) -Api '"+ORG+"' -User '"+ME.user+"' -Pass '你的密码'";
- const C_SH="curl -fsSL "+RAW+"/install-link-collector.sh | bash -s -- --api "+ORG+" --user "+ME.user+" --pass '你的密码'";
- const folded=EXT&&!window._CLEX;
- V().innerHTML=`
- <div class="card extc${folded?" folded":""}${EXT?" ready":""}">
-  <div class="spread exthead">
-   <b>⚡ 一键抓当前所有标签</b>
-   <span class="muted">${EXT?"扩展已装好：下面可直接读收藏夹，点工具栏 🗃 图标可抓窗口里的标签":"装个浏览器扩展：工具栏点一下，把窗口里所有语雀/公众号标签全抓进来"}</span>
-   ${EXT?`<button class="btn mini extgrow" id="clExtToggle" title="展开/收起安装说明">${folded?"展开 ▾":"收起 ▲"}</button>`
-        :`<span class="tag">未检测到扩展</span>`}
-  </div>
-  <div class="extbody">
-   <div class="row" style="gap:8px;margin:9px 0 2px">
-    <a class="btn pri" href="https://github.com/rainayom/RainAYOM.github.io/raw/main/server/web/ext/link-collector.zip" target="_blank" rel="noopener">⬇ 去 GitHub 下载扩展</a>
-    <a class="btn" href="https://github.com/rainayom/RainAYOM.github.io/tree/main/server/web/ext/link-collector" target="_blank" rel="noopener">在 GitHub 看源码</a>
-    <a class="btn" href="https://microsoftedge.microsoft.com/addons/Microsoft-Edge-Extensions-Home" target="_blank" rel="noopener">商店搜索安装</a>
-    <span class="muted">解压 → 浏览器「加载已解压的扩展程序」选中 <code style="white-space:nowrap">link-collector</code> 文件夹</span>
-   </div>
-   <div class="cdl"><span class="os">Windows</span><code>${esc(C_PS)}</code><button class="btn mini" data-cp="${esc(C_PS)}">复制</button></div>
-   <div class="cdl"><span class="os">mac/Linux</span><code>${esc(C_SH)}</code><button class="btn mini" data-cp="${esc(C_SH)}">复制</button></div>
-   <div class="muted" style="margin-top:6px">命令会从 GitHub 拉扩展并写好本面板地址与账号；装完在 <code>chrome://extensions</code> 打开「开发者模式」→「加载解压缩的扩展」，选中脚本提示的目录即可。之后工具栏 🗃 图标里点「加入并下载」。</div>
-  </div>
- </div>
-
- ${EXT?`<div class="card clmk" id="clMk">
-  <div class="spread"><h3 style="margin:0">📁 从浏览器收藏夹导入</h3>
-   <span class="muted" id="mkTip">按文件夹挑，勾一条选一条；下载归档后，对应书签会自动挪进「已归档文档 / 微信 · 语雀」</span></div>
-  <div class="row mkrow">
-   <button class="btn" id="mkLoad">读取收藏夹</button>
-   <select id="mkDir" class="clq"><option value="">全部书签</option></select>
-   <input id="mkQ" class="clq" type="search" placeholder="搜索标题 / 地址">
-   <span class="muted" id="mkCnt"></span>
-  </div>
-  <div class="clwrap" id="mkWrap" style="display:none">
-   <table class="cltab2">
-    <thead><tr><th class="cck"><input type="checkbox" id="mkAll" title="全选当前列出的条目"></th>
-     <th>标题</th><th>来源</th><th>地址</th></tr></thead>
-    <tbody id="mkBody"></tbody>
-   </table>
-  </div>
-  <div class="row" style="margin-top:9px">
-   <button class="btn pri" id="mkAdd" disabled>加入待处理</button>
-   <button class="btn" id="mkAddDl" disabled>加入并下载</button>
-   <button class="btn" id="mkTidy" title="把已下载文档对应的书签，挪进 书签栏/已归档文档">🧹 整理书签</button>
-   <span class="muted" id="mkSel">未选</span>
-  </div>
- </div>`:""}
-
- <div class="card">
-  <div class="spread"><h3>🗃 采集归档</h3>
-   <span class="muted">粘贴链接 → 排队 → 点「下载」入库 → 自动/手动归档到收藏夹</span></div>
-  <div class="clstate ${PAUSED?"pz":"run"}" id="clState"></div>
-  <div class="row dlrow" style="align-items:flex-start">
-   <textarea id="clUrls" rows="3" placeholder="把浏览器当前标签页的地址粘进来，一行一个（也支持一次粘一串）&#10;https://www.yuque.com/xxx/yyy&#10;https://mp.weixin.qq.com/s/zzz"></textarea>
-  </div>
-  <div class="row">
-   <button class="btn pri" id="clAdd">加入待处理</button>
-   <button class="btn" id="clAddDl">加入并立即下载</button>
-   <button class="btn" id="clRef">刷新</button>
-   <span class="muted" id="clTip">语雀 / 公众号 / .md / 普通网页都能收：网页会抓正文转成 Markdown，重复的自动跳过</span>
-  </div>
-  <div class="row" style="margin-top:6px;align-items:center">
-   <span class="muted" title="这些站点/地址一律不采集，扩展嗅探也会跳过">🚫 不采集的站点</span>
-   <input id="clSkip" class="clq" style="flex:1;min-width:220px" placeholder="192.168.7.130, localhost, 127.0.0.1" value="${esc((window._SKIP||[]).join(", "))}">
-   <button class="btn mini" id="clSkipSave">保存白名单</button>
-  </div>
- </div>
-
- <div class="card" style="margin-top:12px">
-  <div class="spread">
-   <div class="clsw">
-    <button class="cltab${show==="pending"?" on":""}" data-s="pending">待处理 ${d.pending||0}</button>
-    <button class="cltab${show==="archived"?" on":""}" data-s="archived">已归档 ${d.archived||0}</button>
-   </div>
-   <span class="muted">「是否已下载」靠扫 docs 里 md 的来源网址判断，不会重复下</span>
-  </div>
-  <div class="clbar">
-   <input id="clQ" class="clq" type="search" placeholder="搜索文档名称 / 地址 / 来源" value="${esc(window._CLQ||"")}">
-   <button class="btn mini" id="clDlSel" disabled>⬇ 下载选中</button>
-   <span class="muted" id="clSel">未选</span>
-   <span class="muted" id="clCnt" style="margin-left:auto"></span>
-  </div>
-  <div class="clwrap">
-   <table class="cltab2">
-    <thead><tr>
-     <th class="cck"><input type="checkbox" id="clAll" title="全选当前列出的文档"></th>
-     <th>文档名称</th><th>来源</th><th>文档地址</th><th>是否下载</th><th>操作</th>
-    </tr></thead>
-    <tbody>${rows}</tbody>
-   </table>
-  </div>
- </div>`;
-
- const reload=()=>vCollect();
- const add=async thenDl=>{
-  const urls=$("#clUrls").value.trim();
-  if(!urls)return toast("先粘贴链接");
-  try{
-   const r=await api("/api/links/add",{method:"POST",body:JSON.stringify({urls})});
-   if(r&&r.paused){ PAUSED=true; paintPause(); return toast(r.error||"采集已暂停，先点 ▶ 开启采集"); }
-   const ok=(r.added||[]).length;
-   toast(`加入 ${ok} 条${(r.skipped||[]).length?`，跳过 ${r.skipped.length} 条（重复或不支持）`:""}`);
-   if(thenDl&&ok)for(const u of r.added){try{await api("/api/links/download",{method:"POST",body:JSON.stringify({url:u})})}catch(e){}}
-   if(thenDl&&ok){toast("已开始下载，进度见「语雀下载 / 微信下载」");dlPoll()}
-   window._CLSHOW="pending"; reload();
-  }catch(e){toast(e.message)}
- };
- $("#clAdd").onclick=()=>add(false);
- $("#clAddDl").onclick=()=>add(true);
- $("#clRef").onclick=reload;
- paintPause();   /* 采集状态条 + 顶部暂停图标同步 */
- $("#clSkipSave").onclick=async()=>{
-  const v=$("#clSkip").value.trim();
-  if(!v)return toast("白名单不能为空");
-  try{
-   const r=await api("/api/links/skip",{method:"POST",body:JSON.stringify({hosts:v})});
-   window._SKIP=r.hosts||[];
-   $("#clSkip").value=window._SKIP.join(", ");
-   toast("白名单已保存："+window._SKIP.join("、"));
-   reload();
-  }catch(e){toast("保存失败："+e.message)}
- };
- document.querySelectorAll(".cltab").forEach(b=>b.onclick=()=>{window._CLSHOW=b.dataset.s;reload()});
-
- /* 扩展装了就把安装说明收起来，右上角可展开 */
- const tg=$("#clExtToggle");
- if(tg) tg.onclick=()=>{
-  const card=tg.closest(".extc");
-  const folded=card.classList.toggle("folded");
-  window._CLEX=!folded;
-  localStorage.setItem("clExtOpen",folded?"0":"1");
-  tg.textContent=folded?"展开 ▾":"收起 ▲";
- };
-
- /* 收藏夹导入（只在检测到扩展时出现） */
- if(EXT){
-  extSyncToken();
-  const Q=s=>R().querySelector(s);
-  const marks=()=>window._CLMARKS||[];
-  const inDir=m=>{const d=(Q("#mkDir")||{}).value||"";return !d||m.path===d||m.path.indexOf(d+" / ")===0};
-  const pick=()=>[...R().querySelectorAll(".mkck")].filter(c=>c.checked).map(c=>c.dataset.u);
-  const syncMk=()=>{
-   const n=pick().length;
-   const s=Q("#mkSel"); if(s)s.textContent=n?`已选 ${n} 条`:"未选";
-   const b1=Q("#mkAdd"),b2=Q("#mkAddDl");
-   if(b1)b1.disabled=!n; if(b2)b2.disabled=!n;
-   const all=Q("#mkAll"),vis=[...R().querySelectorAll(".mkck")];
-   if(all){ all.checked=vis.length>0&&vis.every(c=>c.checked); all.indeterminate=vis.some(c=>c.checked)&&!all.checked; }
-  };
-  const renderMk=()=>{
-   const body=Q("#mkBody"); if(!body)return;
-   const qq=((Q("#mkQ")||{}).value||"").trim().toLowerCase();
-   const list=marks().filter(m=>inDir(m)&&(!qq||(m.title+" "+m.url).toLowerCase().indexOf(qq)>=0));
-   body.innerHTML=list.map(m=>`<tr>
-     <td class="cck"><input type="checkbox" class="mkck" data-u="${esc(m.url)}"></td>
-     <td class="cnm" title="${esc(m.title)}">${esc(m.title)}</td>
-     <td>${esc(mkKind(m.url))}</td>
-     <td class="curl"><a href="${esc(m.url)}" target="_blank" rel="noopener" title="${esc(m.url)}">${esc(m.url)}</a></td>
-    </tr>`).join("")||`<tr><td colspan="4" class="muted" style="padding:12px">这个范围里没有书签${qq?"（清空搜索再看）":""}</td></tr>`;
-   body.querySelectorAll(".mkck").forEach(c=>c.onchange=syncMk);
-   const cnt=Q("#mkCnt"); if(cnt)cnt.textContent=`显示 ${list.length} / ${marks().length}`;
-   syncMk();
-  };
-  const fillDirs=()=>{
-   const sel=Q("#mkDir"); if(!sel)return;
-   const cnt={};
-   marks().forEach(m=>{
-    const ps=m.path.split(" / ");
-    for(let i=1;i<=ps.length;i++){ const k=ps.slice(0,i).join(" / "); cnt[k]=(cnt[k]||0)+1; }
-   });
-   const cur=sel.value;
-   const keys=Object.keys(cnt).sort((a,b)=>a.localeCompare(b,"zh"));
-   sel.innerHTML=`<option value="">全部书签（${marks().length}）</option>`+
-    keys.map(k=>`<option value="${esc(k)}">${esc(k)}（${cnt[k]}）</option>`).join("");
-   if(cur&&cnt[cur])sel.value=cur;
-   sel.onchange=renderMk;
-  };
-  const ld=Q("#mkLoad");
-  if(ld) ld.onclick=async()=>{
-   const old=ld.textContent; ld.disabled=true; ld.textContent="读取中…";
-   try{
-    const r=await extReq({type:"bookmarks"},"bookmarks");
-    if(!r.ok) throw new Error(r.error||"扩展没给数据");
-    window._CLMARKS=flatMarks(r.tree).filter(m=>!skipHit(m.url));
-    const w=Q("#mkWrap"); if(w)w.style.display="";
-    fillDirs(); renderMk();
-    const t=Q("#mkTip"); if(t)t.textContent=`读到 ${marks().length} 条书签：选文件夹，或直接搜关键字`;
-   }catch(e){ toast(e.message) }
-   finally{ ld.disabled=false; ld.textContent=old }
-  };
-  const mq=Q("#mkQ"); if(mq)mq.oninput=renderMk;
-  const ma=Q("#mkAll"); if(ma)ma.onchange=()=>{
-   R().querySelectorAll(".mkck").forEach(c=>c.checked=ma.checked);
-   syncMk();
-  };
-  const addMarks=async wantDl=>{
-   const us=pick(); if(!us.length)return toast("先勾选要加入的条目");
-   try{
-    const r=await api("/api/links/add",{method:"POST",body:JSON.stringify({urls:us.join("\n")})});
-    if(r&&r.paused){ PAUSED=true; paintPause(); return toast(r.error||"采集已暂停，先点 ▶ 开启采集"); }
-    const added=r.added||[],skipped=r.skipped||[];
-    toast(`加入 ${added.length} 条${skipped.length?`，跳过 ${skipped.length} 条（已在清单里）`:""}`);
-    if(wantDl&&added.length){
-     const can=added.slice();
-     for(const u of can){ try{ await api("/api/links/download",{method:"POST",body:JSON.stringify({url:u})}) }catch(e){} }
-     toast(`已提交 ${can.length} 条下载`);
-     /* 盯到下载完 → 自动归档 → 再把书签挪进「已归档文档」 */
-     if(can.length){
-      dlPoll();
-      let n=0;
-      const t=setInterval(async()=>{
-       n++;
-       try{
-        const rr=await api("/api/links"); const its=rr.items||[];
-        const norm=s=>String(s||"").replace(/\/$/,"");
-        const done=can.every(u=>{ const h=its.find(x=>norm(x.url)===norm(u)); return h&&h.downloaded; });
-        if(done){
-         clearInterval(t);
-         await api("/api/links/archive",{method:"POST",body:JSON.stringify({urls:can,on:true})});
-         toast(`${can.length} 条下载完成，已归档`);
-         await moveMarks(can);
-         window._CLSHOW="pending"; reload();
-        }else if(n>90){ clearInterval(t); toast("部分还在后台下载，稍后点「整理已归档书签」补挪"); }
-       }catch(e){ clearInterval(t); }
-      },4000);
-     }
-    }
-    window._CLSHOW="pending"; reload();
-   }catch(e){ toast(e.message) }
-  };
-  const b1=Q("#mkAdd"),b2=Q("#mkAddDl");
-  if(b1)b1.onclick=()=>addMarks(false);
-  if(b2)b2.onclick=()=>addMarks(true);
-  /* 手动补做：把「已归档」里那些文档的书签统一挪过去（以前下载过的也能补） */
-  const tb=Q("#mkTidy");
-  if(tb) tb.onclick=async()=>{
-   const us=(d.items||[]).filter(it=>it.downloaded).map(it=>it.url);
-   if(!us.length) return toast("还没有下载完成的文档");
-   tb.disabled=true; const old=tb.textContent; tb.textContent="整理中…";
-   const r=await moveMarks(us);
-   tb.disabled=false; tb.textContent=old;
-   if(r) toast(r.moved?`已归档 ${us.length} 条，书签移动 ${r.moved} 条${r.missing?`，${r.missing} 条没收藏`:""}`:`已归档 ${us.length} 条，书签没有需要移动的`);
-  };
-  /* 进页面补做一次：以前下载归档、但书签还没归位的，自动整理 */
-  if(!window._CLMK_TIDY){
-   window._CLMK_TIDY=true;
-   const us=(d.items||[]).filter(it=>it.downloaded).map(it=>it.url);
-   if(us.length) setTimeout(()=>{ moveMarks(us); },800);
-  }
-  extVersion().then(v=>{
-   checkExtVer(v);
-   const t=Q("#mkTip");
-   if(v&&t&&!/扩展 v/.test(t.textContent)) t.textContent+="（扩展 v"+v+"）";
-   if(v&&v.localeCompare("1.4.1","en")<0) toast(`扩展还是 v${v}：归档挪书签要 1.4.1，去 edge://extensions 点「重新加载」`);
-  });
-  if(marks().length){ const w=Q("#mkWrap"); if(w)w.style.display=""; fillDirs(); renderMk(); }
- }
-
- /* 勾选 / 搜索 / 全选 / 批量下载 */
- const cks=()=>[...R().querySelectorAll(".clck")];
- const visRows=()=>[...R().querySelectorAll("table.cltab2 tbody tr")].filter(tr=>tr.querySelector(".clck")&&tr.style.display!=="none");
- const syncSel=()=>{
-  const all=cks(), vis=visRows().map(tr=>tr.querySelector(".clck")).filter(c=>!c.disabled);
-  const on=vis.filter(c=>c.checked);
-  const box=$("#clAll");
-  if(box){ box.checked=vis.length>0&&on.length===vis.length; box.indeterminate=on.length>0&&on.length<vis.length; box.disabled=!vis.length; }
-  const n=all.filter(c=>c.checked).length;
-  const s=$("#clSel"); if(s) s.textContent=n?`已选 ${n} 条`:"未选";
-  const b=$("#clDlSel"); if(b) b.disabled=!n;
- };
- const applyQ=()=>{
-  const q=(($("#clQ")||{}).value||"").trim().toLowerCase();
-  let n=0;
-  [...R().querySelectorAll("table.cltab2 tbody tr")].forEach(tr=>{
-   if(!tr.querySelector(".clck")) return;
-   const hit=!q||tr.innerText.toLowerCase().includes(q);
-   tr.style.display=hit?"":"none";
-   const c=tr.querySelector(".clck");
-   if(!hit&&c) c.checked=false;
-   if(hit) n++;
-  });
-  const cnt=$("#clCnt"); if(cnt) cnt.textContent=`显示 ${n} / ${items.length}`;
-  syncSel();
- };
- const q=$("#clQ");
- if(q) q.oninput=()=>{ window._CLQ=q.value; applyQ(); };
- const allBox=$("#clAll");
- if(allBox) allBox.onchange=()=>{
-  const on=allBox.checked;
-  visRows().forEach(tr=>{ const c=tr.querySelector(".clck"); if(c&&!c.disabled) c.checked=on; });
-  syncSel();
- };
- cks().forEach(c=>c.onchange=syncSel);
- const btnDl=$("#clDlSel");
- if(btnDl) btnDl.onclick=async()=>{
-  const ticked=cks().filter(c=>c.checked&&!c.disabled);
-  const us=ticked.map(c=>c.dataset.u);
-  if(!us.length){
-   
-   return toast("先勾选要下载的文档");
-  }
-  
-  btnDl.disabled=true; btnDl.textContent="提交中…";
-  let ok=0;
-  for(const u of us){ try{ await api("/api/links/download",{method:"POST",body:JSON.stringify({url:u})}); ok++; }catch(e){} }
-  btnDl.textContent=`⬇ 下载选中`;
-  toast(ok?`已提交 ${ok} 条，下载完自动移入「已归档」`:"提交失败，看下服务端日志");
-  dlPoll();
-  let n=0;
-  const t=setInterval(async()=>{
-   n++;
-   try{
-    const r=await api("/api/links"); const its=r.items||[];
-    const norm=s=>String(s||"").replace(/\/$/,"");
-    const done=us.every(u=>{ const h=its.find(x=>norm(x.url)===norm(u)); return h&&h.downloaded; });
-    if(done){
-     clearInterval(t);
-     await api("/api/links/archive",{method:"POST",body:JSON.stringify({urls:us,on:true})});
-     toast(`${us.length} 条下载完成，已移入「已归档」`);
-     moveMarks(us);
-     reload();
-    }else if(n>90){ clearInterval(t); toast("部分仍在后台下载，稍后点「刷新」可见"); reload(); }
-   }catch(e){ clearInterval(t); reload(); }
-  },4000);
- };
- applyQ();
- cks().forEach(c=>{ if(c.disabled) c.checked=false; });
- syncSel();
- R().querySelectorAll("button[data-cp]").forEach(b=>b.onclick=async()=>{
-  try{await navigator.clipboard.writeText(b.dataset.cp);toast("安装命令已复制")}catch(e){toast("复制失败，请手动选中命令")}});
- R().querySelectorAll("button[data-dl]").forEach(b=>b.onclick=async()=>{
-  const u=b.dataset.dl; b.disabled=true; b.textContent="下载中…";
-  try{
-   await api("/api/links/download",{method:"POST",body:JSON.stringify({url:u})});
-   toast("已开始下载，完成后自动移入「已归档」");
-   dlPoll();
-   let n=0;
-   const t=setInterval(async()=>{
-    n++;
-    try{
-     const r=await api("/api/links");
-     const hit=(r.items||[]).find(x=>String(x.url).replace(/\/$/,"")===String(u).replace(/\/$/,""));
-     if(hit&&hit.downloaded){
-      clearInterval(t);
-      await api("/api/links/archive",{method:"POST",body:JSON.stringify({urls:[u],on:true})});
-      toast("下载完成，已移入「已归档」");
-      moveMarks([u]);
-      reload();
-     }else if(n>45){clearInterval(t); toast("仍在后台下载，稍后刷新可见"); reload();}
-    }catch(e){clearInterval(t); reload();}
-   },4000);
-  }catch(e){toast(e.message); b.disabled=false; b.textContent="下载";}
- });
- R().querySelectorAll("button[data-arch]").forEach(b=>b.onclick=async()=>{
-  try{await api("/api/links/archive",{method:"POST",body:JSON.stringify({urls:[b.dataset.arch],on:true})});
-   toast("已移入已归档");moveMarks([b.dataset.arch]);reload()}catch(e){toast(e.message)}});
- R().querySelectorAll("button[data-unarch]").forEach(b=>b.onclick=async()=>{
-  try{await api("/api/links/archive",{method:"POST",body:JSON.stringify({urls:[b.dataset.unarch],on:false})});
-   toast("已移回待处理");window._CLSHOW="pending";reload()}catch(e){toast(e.message)}});
- R().querySelectorAll("button[data-del]").forEach(b=>b.onclick=async()=>{
-  if(!confirm("从清单里删除这条？\n\n"+b.dataset.del))return;
-  try{await api("/api/links/delete",{method:"POST",body:JSON.stringify({urls:[b.dataset.del]})});
-   toast("已删除");reload()}catch(e){toast(e.message)}});
+/* 面板内阅读：把 markdown 渲染好的 HTML 弹出来看（归档文档不发布也能读） */
+function kbReader(title,h){
+ const m=$("#modal");
+ m.innerHTML=`<div class="mbox read"><div class="spread"><b class="rdt">${esc(title)}</b>
+  <button class="btn" id="rdX">关闭</button></div><div class="rdbody">${h||'<div class="muted">空文档</div>'}</div></div>`;
+ m.classList.add("show");
+ $("#rdX").onclick=()=>m.classList.remove("show");
+ m.onclick=e=>{if(e.target===m)m.classList.remove("show")};
 }
-
-/* 从文件管理器跳到「文档」页签并打开某篇 md */
+/* 打开一篇文档读：归档目录（不发布）也能在面板里看正文 */
+async function openArchived(p){
+ const base=p.replace(/\/?\.?assets\/?$/i,"");
+ const cands=[...new Set((/\.md$/i.test(p)?[p]:[base+"/index.md",base+".md",p+"/index.md",p]).filter(Boolean))];
+ for(const c of cands){
+  try{ const r=await api("/api/doc/html?path="+encodeURIComponent(c)); kbReader(c,r.html); return true; }
+  catch(e){}
+ }
+ try{ /* 目录里随便找一篇 md（散文件目录、只有图片的目录） */
+  const rows=await api("/api/docs?q="+encodeURIComponent(base+"/"));
+  const hit=rows.filter(r=>r.path.startsWith(base+"/")&&/\.md$/i.test(r.path)&&!/\/assets\//.test(r.path))[0];
+  if(hit){ const r=await api("/api/doc/html?path="+encodeURIComponent(hit.path)); kbReader(hit.path,r.html); return true; }
+ }catch(e){}
+ toast("这个目录里没有可读的 Markdown");
+ return false;
+}
 function openInDocs(path){
- CTAB="docs";GRPUI.tab="docs";saveGrp();TAB="content";nav();render();
+ goPage("content","docs").then(()=>{});
  let n=0;
  const t=setInterval(()=>{
   const el=[...document.querySelectorAll("#view #list div[data-p]")].find(d=>d.dataset.p===path);
   if(el){clearInterval(t);el.click();return}
-  if(++n>25)clearInterval(t);
+  if(++n>40)clearInterval(t);
  },150);
 }
 
-render();
-/* 刷新/重开面板：如果后台还有下载任务，自动切到下载页并把日志、进度接回来 */
+/* ---------------- 启动：拉页面清单 → 画当前页 → 有下载任务就跳回任务页 ---------------- */
 (async()=>{
+ await loadPagesMeta();
+ await render();
  try{
   const [wx,wa]=await Promise.all([api("/api/wechat/status"),api("/api/wechat/album/status")]);
   if(dlBusy(wx)||dlBusy(wa)){
-   if(TAB==="content"&&CTAB==="wx"){vImport("wx")}
-   else{CTAB="wx";GRPUI.tab="wx";saveGrp();goTab("content")}
+   if(TAB==="content"&&CTAB==="wx"){ const p=await ensurePage("wx"); if(p&&p.render)p.render("wx"); }
+   else{ CTAB="wx"; GRPUI.tab="wx"; saveGrp(); TAB="content"; saveNav("content"); nav(); await vContent(); }
    toast("检测到后台正在下载，已恢复到任务页");
   }
  }catch(e){}

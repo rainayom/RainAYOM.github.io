@@ -1,0 +1,108 @@
+// @page key=backup title=备份 icon=💾 order=40 group=
+/* ---------------- 备份 / 恢复 ---------------- */
+async function vBackup(){
+ const rows=await api("/api/backups");
+ if(TAB!=="backup")return;
+ const tot=rows.reduce((a,b)=>a+b.size,0);
+ const kindTxt={kb:"常规",pre:"恢复前快照",up:"上传"};
+ V().innerHTML=`<div class="card"><div class="spread"><h3>整库备份（${rows.length} 份，共 ${tot.toFixed(1)} MB）</h3>
+  <div class="row"><button class="btn pri" id="mk">立即备份</button>
+   <label class="btn" style="cursor:pointer">上传备份包<input type="file" id="up" accept=".gz,.tgz" class="hide"></label>
+   <span class="muted">常规保留 15 份 · 快照保留 5 份</span></div></div>
+  <table><thead><tr><th>文件</th><th>类型</th><th>大小</th><th>时间</th><th style="width:300px"></th></tr></thead><tbody>
+  ${rows.map(r=>`<tr><td>${esc(r.name)}</td><td class="muted">${kindTxt[r.kind]||r.kind}</td><td>${r.size} MB</td><td class="muted">${esc(r.mtime)}</td>
+   <td class="row"><button class="btn" data-rs="${esc(r.name)}">恢复</button>
+   <a class="btn" href="/api/backup/download?name=${encodeURIComponent(r.name)}">下载</a>
+   <button class="btn" data-up="${esc(r.name)}">传到 GitHub</button>
+   <button class="btn danger" data-x="${esc(r.name)}">删</button></td></tr>`).join("")||'<tr><td colspan="5" class="muted">还没有备份</td></tr>'}
+  </tbody></table>
+  <div class="muted" style="margin-top:8px">备份内容：docs/ + mkdocs.yml + hooks/ + overrides/ + requirements*.txt（不含 site、.git）。<br>
+  恢复会先把当前状态快照为 <code>pre-restore-*</code>，再整体覆盖；恢复完点「立即推送发布」重建站点。</div></div>`;
+
+ $("#mk").onclick=async()=>{const b=$("#mk");b.disabled=true;b.textContent="打包中…";
+  try{const r=await api("/api/backup",{method:"POST",body:"{}"});toast(`已生成 ${r.name}（${r.size} MB）`);vBackup()}catch(e){toast(e.message);b.disabled=false;b.textContent="立即备份"}};
+
+ $("#up").onchange=async e=>{const f=e.target.files[0];if(!f)return;
+  if(!confirm(`上传「${f.name}」并准备恢复？\n当前状态会先自动快照。`))return;
+  toast("上传中…");
+  try{
+    const r=await fetch("/api/restore/upload",{method:"POST",headers:{"Content-Type":"application/gzip"},body:f});
+    const j=await r.json(); if(!r.ok) throw new Error(j.error||r.status);
+    toast(`已上传：${j.name}（${j.md} 篇 md）`);
+    if(confirm(`包内 ${j.md} 篇文档、${j.entries} 个条目。\n确认恢复到当前仓库？`)) await doRestore(j.name);
+  }catch(err){toast(err.message)}};
+
+ $("#view").querySelectorAll("button[data-x]").forEach(x=>x.onclick=async()=>{const n=x.dataset.x;
+  if(!confirm2("删除备份 "+n+" ？","再次确认：备份包将被永久删除，无法恢复。"))return;
+  try{await api("/api/backup/delete",{method:"POST",body:JSON.stringify({name:n})});toast("已删除");vBackup()}catch(e){toast(e.message)}});
+
+ $("#view").querySelectorAll("button[data-rs]").forEach(x=>x.onclick=async()=>{const n=x.dataset.rs;
+  try{
+    const i=await api("/api/restore/inspect?name="+encodeURIComponent(n));
+    if(i.bad&&i.bad.length)return toast("包内含非预期路径："+i.bad.join(","));
+    if(!confirm(`恢复 ${n} ？\n\n• 含 ${i.md} 篇 md、${i.entries} 个条目\n• 会先快照当前状态（pre-restore-*）\n• docs/ 将被整体覆盖，包里没有的新文件会消失\n\n确认继续？`))return;
+    await doRestore(n);
+  }catch(e){toast(e.message)}});
+
+ $("#view").querySelectorAll("button[data-up]").forEach(b=>b.onclick=async()=>{const n=b.dataset.up;
+  if(!confirm(`把 ${n} 推送到 GitHub 的 backups/ 目录？\n\n走仓库 deploy key 直接提交到 main 分支。`))return;
+  b.disabled=true;b.textContent="上传中…";
+  try{const r=await api("/api/backup/push",{method:"POST",body:JSON.stringify({name:n})});
+   toast(`已上传 ${r.name}（${r.size} MB）`);loadRemote();}
+  catch(e){toast("上传失败："+e.message)}
+  finally{b.disabled=false;b.textContent="传到 GitHub"}});
+
+ appendRemoteCard();
+}
+
+function appendRemoteCard(){
+ const card=document.createElement("div");
+ card.className="card";
+ card.style.marginTop="12px";
+ card.innerHTML=`<div class="spread"><h3>远程备份（GitHub · main: backups/）</h3>
+   <div class="row"><button class="btn pri" id="rbPush">立即备份并上传</button>
+   <button class="btn" id="rbRef">刷新远程列表</button></div></div>
+  <div id="rbBox" class="muted" style="margin-top:10px">正在读取远程…</div>
+  <div class="hint" style="margin-top:10px">用仓库的 deploy key 提交到 <code>main</code> 分支 <code>backups/</code> 目录，不用另配 token；
+   换机器或重装后点「拉取并恢复」就能把整库拉回来（会先快照当前 docs）。</div>`;
+ $("#view").appendChild(card);
+ $("#rbPush").onclick=async()=>{
+  const b=$("#rbPush");b.disabled=true;b.textContent="打包并上传…";
+  try{const r=await api("/api/backup/push",{method:"POST",body:"{}"});
+   toast(`已上传 ${r.name}（${r.size} MB）`);loadRemote();
+  }catch(e){toast("上传失败："+e.message)}
+  finally{b.disabled=false;b.textContent="立即备份并上传"}};
+ $("#rbRef").onclick=loadRemote;
+ loadRemote();
+}
+
+async function loadRemote(){
+ const box=$("#rbBox");
+ if(!box)return;
+ box.innerHTML='<span class="muted">正在读取远程…</span>';
+ try{
+  const d=await api("/api/backup/remote");
+  const items=d.items||[];
+  if(!items.length){box.innerHTML='<div class="muted">仓库 backups/ 里还没有备份。点「立即备份并上传」生成第一份。</div>';return;}
+  box.innerHTML=`<table><thead><tr><th style="width:46%">远程文件</th><th style="width:14%">大小</th><th></th></tr></thead><tbody>
+   ${items.map(r=>`<tr><td>${esc(r.name)}</td><td class="muted">${r.size} MB</td>
+    <td class="row"><button class="btn" data-pl="${esc(r.name)}">拉取并恢复</button></td></tr>`).join("")}
+   </tbody></table>`;
+  box.querySelectorAll("button[data-pl]").forEach(b=>b.onclick=async()=>{const n=b.dataset.pl;
+   if(!confirm(`从 GitHub 拉取 ${n} 并覆盖当前 docs/ ？\n\n会先快照当前状态，恢复完需要再推送发布。`))return;
+   b.disabled=true;b.textContent="拉取中…";
+   try{const r=await api("/api/backup/pull",{method:"POST",body:JSON.stringify({name:n})});
+    toast(`已恢复 ${r.md} 篇（快照 ${r.snapshot}）`);
+    if(confirm("恢复完成。现在立即推送发布？")){
+     try{const p=await api("/api/autopush",{method:"POST",body:"{}"});
+      banner(p.ok?"ok":"bad",p.ok?"推送成功，约 1 分钟后线上生效":"推送失败："+String(p.msg||"").split("\n").filter(Boolean).pop());
+     }catch(e){banner("bad","推送失败："+e.message)}
+    }
+    vBackup();
+   }catch(e){toast("拉取失败："+e.message);b.disabled=false;b.textContent="拉取并恢复"}});
+ }catch(e){
+  box.innerHTML=`<div class="muted">读取远程失败：${esc(e.message)}</div>`;
+ }
+}
+
+kbRegister({key:"backup",render:vBackup});

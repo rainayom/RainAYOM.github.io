@@ -20,6 +20,7 @@ import base64
 import datetime
 import hashlib
 import hmac
+import html as html_lib
 import json
 import os
 import re
@@ -51,7 +52,7 @@ FM = re.compile(r"\A---\s*\n(.*?)\n---\s*\n", re.S)
 USERS_FILE = BACKUP / "users.json"
 EXT_TOKEN_FILE = BACKUP / "ext_token"   # 浏览器扩展用的访问令牌（明文，面板可查看/重置）
 PAUSE_FILE = BACKUP / "collect_pause.json"   # 「暂停采集」开关：暂停后拒绝新的采集入库
-APP_VER = "1.7.4"          # 面板版本号（前端 header 显示）
+APP_VER = "1.7.5"          # 面板版本号（前端 header 显示）
 EXT_VER = "1.7.1"          # 期望的扩展版本号（扩展 v 比它小就提示更新）
 _token_lock = threading.Lock()
 
@@ -231,6 +232,17 @@ def safe_path(rel: str) -> Path:
         raise ValueError("路径越界")
     if p.suffix.lower() != ".md":
         raise ValueError("只允许 .md")
+    return p
+
+
+def safe_file(rel: str) -> Path:
+    """docs 下任意文件（图片、附件），只防越界。"""
+    rel = (rel or "").strip().lstrip("/")
+    p = (DOCS / rel).resolve()
+    if DOCS not in p.parents and p != DOCS:
+        raise ValueError("路径越界")
+    if any(seg.startswith(".") for seg in Path(rel).parts):
+        raise ValueError("不允许访问隐藏文件")
     return p
 
 
@@ -962,6 +974,65 @@ def api_pushlog(days=7, limit=120):
                      "ok": bool(done and not bad), "bad": bool(bad)})
     rows.reverse()
     return {"entries": rows, "total": len(rows), "days": int(days)}
+
+
+def _md_lib():
+    try:
+        import markdown  # type: ignore
+        return markdown
+    except Exception:
+        pass
+    try:  # 面板可能跑在系统 python，markdown 装在 mkdocs 的 venv 里
+        import sys
+        sp = VENV / "lib" / f"python{sys.version_info.major}.{sys.version_info.minor}" / "site-packages"
+        if sp.is_dir() and str(sp) not in sys.path:
+            sys.path.append(str(sp))
+        import markdown  # type: ignore
+        return markdown
+    except Exception:
+        return None
+
+
+def _asset_url(base: str, src: str) -> str:
+    """把文档里的相对图片/链接改写成面板可读的 /api/asset。"""
+    s = (src or "").strip()
+    if not s or re.match(r"^(https?:|data:|//|mailto:|#)", s):
+        return s
+    s = s.split("#", 1)[0]
+    if s.startswith("/"):
+        s = s.lstrip("/")
+        rel = s
+    else:
+        rel = (base + "/" + s) if base else s
+    parts = []
+    for seg in rel.split("/"):
+        if seg in ("", "."):
+            continue
+        if seg == "..":
+            if parts:
+                parts.pop()
+            continue
+        parts.append(seg)
+    return "/api/asset?path=" + urllib.parse.quote("/".join(parts))
+
+
+def doc_html(path: str) -> dict:
+    """面板内直接渲染 markdown（归档文档不发布到站点，也能在这里读）。"""
+    p = safe_path(path)
+    if not p.exists():
+        raise FileNotFoundError(path)
+    text = p.read_text(encoding="utf-8", errors="ignore")
+    rel = p.relative_to(DOCS).as_posix()
+    base = rel.rsplit("/", 1)[0] if "/" in rel else ""
+    md = _md_lib()
+    if md:
+        html = md.markdown(text, extensions=["fenced_code", "tables", "toc", "sane_lists"])
+    else:
+        html = "<pre>" + html_lib.escape(text) + "</pre>"
+    html = re.sub(r'(<img\b[^>]*?\bsrc=")([^"]+)(")',
+                  lambda m: m.group(1) + _asset_url(base, m.group(2)) + m.group(3), html)
+    return {"ok": True, "path": rel, "html": html, "words": words_of(text),
+            "archived": rel.startswith("待归档/"), "mtime": time.strftime("%Y-%m-%d %H:%M", time.localtime(p.stat().st_mtime))}
 
 
 def api_docs(q=""):
@@ -1756,7 +1827,7 @@ def wechat_run(urls: str, dest: str = "") -> dict:
     bad = [u for u in raw if not re.match(r"^https?://mp\.weixin\.qq\.com/\S+", u)]
     if bad:
         raise ValueError("不是公众号文章链接：%s" % bad[0][:90])
-    d = (dest or "微信文章").strip().strip("/") or "微信文章"
+    d = (dest or "待归档/微信文章").strip().strip("/") or "待归档/微信文章"
     target = (DOCS / d).resolve()
     if DOCS not in target.parents and target != DOCS:
         raise ValueError("目标目录越界")
@@ -1851,7 +1922,7 @@ def wechat_album_run(url: str, dest: str = "") -> dict:
         raise ValueError("不是公众号链接，要含 mp.weixin.qq.com")
     if "album_id=" not in url:
         raise ValueError("这是单篇文章链接；专辑链接里要有 album_id（在公众号「专辑」页面复制）")
-    d = (dest or "微信专辑").strip().strip("/") or "微信专辑"
+    d = (dest or "待归档/微信专辑").strip().strip("/") or "待归档/微信专辑"
     target = (DOCS / d).resolve()
     if DOCS not in target.parents and target != DOCS:
         raise ValueError("目标目录越界")
@@ -1934,7 +2005,7 @@ def docs_clean(action: str = "scan", root: str = "", pattern: str = "",
     action = (action or "scan").strip()
     if action not in ("scan", "clean", "dedupe"):
         raise ValueError("action 只能是 scan / clean / dedupe")
-    d = (root or "微信专辑").strip().strip("/") or "微信专辑"
+    d = (root or "待归档/微信专辑").strip().strip("/") or "待归档/微信专辑"
     target = (DOCS / d).resolve()
     if DOCS not in target.parents and target != DOCS:
         raise ValueError("目标目录越界")
@@ -1991,7 +2062,7 @@ def web_run(urls, dest: str = "") -> dict:
     bad = [u for u in raw if not re.match(r"^https?://", u)]
     if bad:
         raise ValueError("不是 http(s) 地址：%s" % bad[0][:90])
-    d = (dest or "网页下载").strip().strip("/") or "网页下载"
+    d = (dest or "待归档/网页下载").strip().strip("/") or "待归档/网页下载"
     target = (DOCS / d).resolve()
     if DOCS not in target.parents and target != DOCS:
         raise ValueError("目标目录越界")
@@ -2085,7 +2156,7 @@ def web_upload(url: str, title: str = "", md: str = "", dest: str = "") -> dict:
     body = (md or "").replace("\r\n", "\n").strip()
     if len(body) < 40:
         raise ValueError("正文太短（%d 字），不落盘" % len(body))
-    d = (dest or "网页下载").strip().strip("/") or "网页下载"
+    d = (dest or "待归档/网页下载").strip().strip("/") or "待归档/网页下载"
     target = (DOCS / d).resolve()
     if DOCS not in target.parents and target != DOCS:
         raise ValueError("目标目录越界")
@@ -2327,9 +2398,9 @@ def links_download(url: str, dest: str = "") -> dict:
     if kind == "语雀":
         return yuque_run(u, dest or "语雀下载")
     if kind == "公众号":
-        return wechat_run(u, dest or "微信文章")
+        return wechat_run(u, dest or "待归档/微信文章")
     if kind in ("md", "网页"):
-        return web_run([u], dest or "网页下载")
+        return web_run([u], dest or "待归档/网页下载")
     raise ValueError("只支持 http(s) 链接：语雀 / 公众号 / .md / 普通网页")
 
 
@@ -2466,6 +2537,155 @@ def smb_new(b: dict) -> dict:
 def smb_del(b: dict) -> dict:
     d = _kb_smb("del", (b.get("name") or "").strip())
     d["host"] = _lan_ip()
+    return d
+
+
+# ---------------- 面板「微服务化」：页面清单 + 容量监控 ----------------
+PAGES_LIMIT = int(float(os.environ.get("PAGES_LIMIT_GB", "1.8")) * 1024 ** 3)  # GitHub Pages 配额（默认 1.8G）
+_IMG_EXT = {".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg", ".bmp", ".ico", ".tiff"}
+_STATIC_DIRS = {"images", "javascripts", "stylesheets", "overrides"}  # 站点静态资源，不算知识库
+_size_cache = {"t": 0.0, "gh": None, "docs": {}}
+
+
+def _page_meta(path: Path) -> list:
+    """读页面首行 // @page key= title= icon= order= group= 元信息，支持 alias=key:title:icon:order"""
+    try:
+        head = path.open(encoding="utf-8").readline().strip()
+    except OSError:
+        return []
+    m = re.match(r"^//\s*@page\s+(.+)$", head)
+    if not m:
+        return []
+    kv = dict(re.findall(r"([A-Za-z_]+)=(\S*)", m.group(1)))
+    key = kv.get("key")
+    if not key:
+        return []
+    base = {"file": path.name, "key": key, "title": kv.get("title") or key,
+            "icon": kv.get("icon") or "", "group": kv.get("group") or "",
+            "order": float(kv.get("order") or 100)}
+    out = [base]
+    al = kv.get("alias")
+    if al:
+        parts = al.split(":")
+        if parts and parts[0]:
+            out.append({"file": path.name, "key": parts[0],
+                        "title": parts[1] if len(parts) > 1 else parts[0],
+                        "icon": parts[2] if len(parts) > 2 else "",
+                        "group": base["group"],
+                        "order": float(parts[3]) if len(parts) > 3 and parts[3].replace('.', '', 1).isdigit() else base["order"]})
+    return out
+
+
+def panel_pages() -> dict:
+    """扫描 web/pages/*.js，一个文件就是一个页面；加文件即加功能，不用改别人。"""
+    d = WEB / "pages"
+    items = []
+    if d.is_dir():
+        for f in sorted(d.glob("*.js")):
+            items += _page_meta(f)
+    items.sort(key=lambda p: (p["group"] != "main", p["group"], p["order"], p["key"]))
+    return {"ok": True, "pages": items, "limit": PAGES_LIMIT,
+            "groups": sorted({p["group"] for p in items})}
+
+
+def gh_pages_size(force: bool = False) -> dict:
+    """gh-pages 分支各版本目录实占（git ls-tree 的 blob 大小之和）。"""
+    if not force and _size_cache["gh"] and time.time() - _size_cache["t"] < 120:
+        return _size_cache["gh"]
+    ref = None
+    for cand in ("gh-pages", "origin/gh-pages"):
+        rc, _o, _e = run(["git", "-C", str(REPO), "rev-parse", "--verify", "-q", cand], 20)
+        if rc == 0:
+            ref = cand
+            break
+    if not ref:
+        return {"ok": False, "error": "仓库里还没有 gh-pages 分支（未发布过）"}
+    rc, out, err = run(["git", "-c", "core.quotepath=false", "-C", str(REPO), "ls-tree", "-r", "-l", ref], 90)
+    if rc != 0:
+        return {"ok": False, "error": (err or out or "git ls-tree 失败").strip()}
+    total = 0
+    per = {}
+    files = 0
+    for line in out.splitlines():
+        parts = line.split(None, 4)
+        if len(parts) < 5 or parts[1] != "blob":
+            continue
+        try:
+            sz = int(parts[3])
+        except ValueError:
+            continue
+        total += sz
+        files += 1
+        path = parts[4]
+        top = path.split("/", 1)[0] if "/" in path else "(根文件)"
+        per[top] = per.get(top, 0) + sz
+    vers = [{"name": k, "size": v} for k, v in per.items() if k != "(根文件)"]
+    vers.sort(key=lambda x: -x["size"])
+    root = per.get("(根文件)", 0)
+    d = {"ok": True, "ref": ref, "total": total, "files": files, "limit": PAGES_LIMIT,
+         "root": root, "versions": vers[:20], "at": time.strftime("%Y-%m-%d %H:%M:%S")}
+    _size_cache["gh"] = d
+    _size_cache["t"] = time.time()
+    return d
+
+
+def docs_size(root: str = "", top: int = 40, force: bool = False) -> dict:
+    """docs 目录占用排查：按知识库（一级目录）+ 按文档目录统计 md 与图片分别占多少。"""
+    key = root or "."
+    c = _size_cache["docs"].get(key)
+    if not force and c and time.time() - c["t"] < 120:
+        return c["d"]
+    base = (DOCS / root).resolve() if root else DOCS
+    try:
+        base.relative_to(DOCS.resolve())
+    except ValueError:
+        return {"ok": False, "error": "路径不在 docs 内"}
+    if not base.is_dir():
+        return {"ok": False, "error": "目录不存在"}
+    tot = {"bytes": 0, "md": 0, "img": 0, "other": 0, "files": 0}
+    kbs = {}
+    docs = {}
+    for dirpath, dirnames, filenames in os.walk(base):
+        dirnames[:] = [x for x in dirnames if not x.startswith(".") and x != "node_modules" and x not in _STATIC_DIRS]
+        p = Path(dirpath)
+        try:
+            rel = p.relative_to(base).as_posix()
+        except ValueError:
+            continue
+        kb = rel.split("/", 1)[0] if rel not in (".", "") else "(根目录)"
+        kbs.setdefault(kb, {"name": kb, "bytes": 0, "md": 0, "img": 0, "files": 0, "docs": 0})
+        if rel not in (".", ""):
+            docs.setdefault(rel, {"path": rel, "kb": kb, "bytes": 0, "md": 0, "img": 0, "files": 0, "has_index": False})
+        for fn in filenames:
+            fp = p / fn
+            try:
+                sz = fp.stat().st_size
+            except OSError:
+                continue
+            ext = fp.suffix.lower()
+            kind = "md" if ext in (".md", ".markdown") else ("img" if ext in _IMG_EXT else "other")
+            tot["bytes"] += sz
+            tot["files"] += 1
+            tot[kind] += sz
+            kbs[kb]["bytes"] += sz
+            kbs[kb]["files"] += 1
+            if kind in ("md", "img"):
+                kbs[kb][kind] += sz
+            if rel not in (".", ""):
+                drec = docs[rel]
+                drec["bytes"] += sz
+                drec["files"] += 1
+                if kind in ("md", "img"):
+                    drec[kind] += sz
+                if fn.lower() in ("index.md", "readme.md"):
+                    drec["has_index"] = True
+    for kr in kbs.values():
+        kr["docs"] = sum(1 for d in docs.values() if d["kb"] == kr["name"] and d["has_index"])
+    kl = sorted(kbs.values(), key=lambda x: -x["bytes"])
+    dl = sorted(docs.values(), key=lambda x: -x["bytes"])[:max(5, min(200, top))]
+    d = {"ok": True, "root": root or "", "total": tot, "kbs": kl, "docs": dl,
+         "doc_count": len(docs), "at": time.strftime("%Y-%m-%d %H:%M:%S")}
+    _size_cache["docs"][key] = {"t": time.time(), "d": d}
     return d
 
 
@@ -2623,6 +2843,21 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(api_pushlog(max(1, min(30, days))))
             if path == "/api/docs":
                 return self._json(api_docs(q.get("q", [""])[0]))
+            if path == "/api/panel/pages":
+                return self._json(panel_pages())
+            if path == "/api/pages/size":
+                return self._json(gh_pages_size(force=q.get("force", ["0"])[0] == "1"))
+            if path == "/api/docs/size":
+                try:
+                    top = int(q.get("top", ["40"])[0])
+                except ValueError:
+                    top = 40
+                return self._json(docs_size(q.get("root", [""])[0], top,
+                                             force=q.get("force", ["0"])[0] == "1"))
+            if path == "/api/asset":
+                return self._asset(q.get("path", [""])[0])
+            if path == "/api/doc/html":
+                return self._json(doc_html(q.get("path", [""])[0]))
             if path == "/api/doc":
                 return self._json(api_doc(q.get("path", [""])[0]))
             if path == "/api/tags":
@@ -2685,6 +2920,16 @@ class Handler(BaseHTTPRequestHandler):
         data = p.read_bytes()
         self._send(200, data, "application/gzip",
                    {"Content-Disposition": f'attachment; filename="{name}"'})
+
+    def _asset(self, path):
+        """docs 下的原始文件（图片等），给面板内阅读用。"""
+        p = safe_file(path)
+        if not p.is_file():
+            raise FileNotFoundError(path)
+        if p.stat().st_size > 40 * 1048576:
+            raise ValueError("文件太大")
+        ctype = MIME.get(p.suffix.lower(), "application/octet-stream")
+        self._send(200, p.read_bytes(), ctype, {"Cache-Control": "max-age=3600"})
 
     def do_POST(self):
         if not self._auth():
