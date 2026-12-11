@@ -1,0 +1,19 @@
+# 构建上下文瘦身：只排除运行时产物与本地产物
+.git
+site
+backups
+packaging/out
+packaging/wheels
+**/__pycache__
+**/*.pyc
+.venv
+node_modules
+editor/dist
+editor/node_modules
+*.log
+.env
+secrets
+backup
+docs/.obsidian
+windows/*.zip
+windows/*.exe

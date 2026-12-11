@@ -1,0 +1,66 @@
+# =============================================================================
+# 运维知识库 · docker compose 一键启动（单容器、五个进程）
+#
+# 用法：把 Dockerfile、docker-compose.yml、.env.example、docker/ 放到仓库根目录
+#       （与 mkdocs.yml、docs/、server/ 同级），然后：
+#   cp .env.example .env
+#   docker compose up -d --build
+#
+# 面板 http://<host>:8090   站点 :8000   编辑器 :8080   多版本站点 :8001
+#
+# 默认把整个仓库挂进容器（挂载覆盖镜像内代码）：
+#   好处是面板的 git 状态、mike 版本、autopush 推送都作用在真实仓库上，
+#   坏处是宿主机文件属主会变成 root —— 需要保持原属主时，取消 user 那行注释。
+# 只想跑「只读站点」的机器，把 volumes 换成注释里的 Mode B 即可。
+# =============================================================================
+name: kb-site
+
+services:
+  kb:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        NPM_REGISTRY: ${NPM_REGISTRY:-https://registry.npmmirror.com}
+        PIP_INDEX_URL: ${PIP_INDEX_URL:-https://pypi.tuna.tsinghua.edu.cn/simple}
+        APT_MIRROR: ${APT_MIRROR:-}
+    image: ${KB_IMAGE:-kb-site:1.7.1}
+    container_name: ${KB_CONTAINER:-kb-site}
+    restart: unless-stopped
+    # user: "${KB_UID:-0}:${KB_GID:-0}"
+    ports:
+      - "${KB_SITE_PORT:-8000}:8000"        # mkdocs serve 实时站点
+      - "${KB_VERSIONS_PORT:-8001}:8001"    # mike serve 多版本站点
+      - "${KB_EDITOR_PORT:-8080}:8080"      # 网页编辑器
+      - "${KB_ADMIN_PORT:-8090}:8090"       # 管理面板
+    environment:
+      TZ: ${TZ:-Asia/Shanghai}
+      ADMIN_USER: ${ADMIN_USER:-admin}
+      ADMIN_PASS: ${ADMIN_PASS:-}
+      AUTOPUSH_INTERVAL: ${AUTOPUSH_INTERVAL:-300}
+      AUTOPUSH_VERSION: ${AUTOPUSH_VERSION:-}
+      AUTOPUSH_ALIAS: ${AUTOPUSH_ALIAS:-latest}
+      GIT_USER_NAME: ${GIT_USER_NAME:-kb-autopush}
+      GIT_USER_EMAIL: ${GIT_USER_EMAIL:-kb-autopush@localhost}
+      REPO_OWNER: ${REPO_OWNER:-rainayom}
+      REPO_NAME: ${REPO_NAME:-RainAYOM.github.io}
+    volumes:
+      # ---- Mode A（默认）：整个仓库挂进来，代码 + .git 都用宿主机的
+      - ./:/srv/mkdocs/repo
+      - ./backup:/srv/mkdocs/backup
+      - ./secrets:/var/lib/mkdocs/.ssh:ro
+      # ---- Mode B（只读展示）：镜像自带代码，仅覆盖文档与备份
+      # - ./docs:/srv/mkdocs/repo/docs
+      # - ./backup:/srv/mkdocs/backup
+      # - ./secrets:/var/lib/mkdocs/.ssh:ro
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:8090/"]
+      interval: 30s
+      timeout: 5s
+      start_period: 40s
+      retries: 3
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"

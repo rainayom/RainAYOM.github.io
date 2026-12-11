@@ -1,0 +1,261 @@
+#!/usr/bin/env python3
+"""容器内的 systemctl 兼容层。
+
+管理面板（server/admin_server.py）通过 systemd 观察周边服务状态、触发发布。
+容器里没有 systemd，这里把那些调用映射到 supervisor + autopush 日志，
+让面板的「服务状态 / 最近发布 / 下次触发」照常工作。
+
+支持：show / list-units / list-unit-files / list-timers / start / stop / restart
+      / is-active / status / daemon-reload
+未识别的子命令一律返回 0，避免面板报 500。
+"""
+from __future__ import annotations
+
+import os
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+SUPERVISORCTL = "/usr/bin/supervisorctl"
+SUPERVISOR_CONF = "/etc/supervisor/supervisord.conf"
+REPO = os.environ.get("REPO_DIR", "/srv/mkdocs/repo")
+LOG = os.environ.get("AUTOPUSH_LOG", "/var/log/kb/autopush.log")
+STAMP = os.environ.get("AUTOPUSH_STAMP", "/var/log/kb/autopush.last")
+INTERVAL = int(os.environ.get("AUTOPUSH_INTERVAL", "300"))
+
+# unit -> (supervisor 程序名, 类型, 说明)
+UNITS: dict[str, tuple[str, str, str]] = {
+    "mkdocs-admin.service": ("admin", "simple", "运维知识库管理面板 (:8090)"),
+    "mkdocs-serve.service": ("site", "simple", "MkDocs Material 文档服务 (:8000)"),
+    "mkdocs-editor.service": ("editor", "simple", "MkDocs 文档网页编辑器 (:8080)"),
+    "mkdocs-versions.service": ("versions", "simple", "MkDocs Material 版本化站点 (:8001)"),
+    "mkdocs-autopush.service": ("autopush", "oneshot", "自动提交并发布（常规，每 5 分钟）"),
+    "mkdocs-autopush-hourly.service": ("autopush-hourly", "oneshot", "自动提交并发布（含 server/，每小时）"),
+    "mkdocs-autopush.timer": ("autopush", "timer", "定时触发 mkdocs-autopush.service"),
+    "mkdocs-autopush-hourly.timer": ("autopush-hourly", "timer", "定时触发 mkdocs-autopush-hourly.service"),
+}
+
+STATE_MAP = {
+    "RUNNING": ("active", "running"),
+    "STARTING": ("activating", "start"),
+    "BACKOFF": ("activating", "auto-restart"),
+    "STOPPING": ("deactivating", "stop"),
+    "STOPPED": ("inactive", "dead"),
+    "EXITED": ("inactive", "dead"),
+    "FATAL": ("failed", "failed"),
+    "UNKNOWN": ("unknown", "unknown"),
+}
+
+
+def ctl(prog: str) -> str:
+    try:
+        p = subprocess.run([SUPERVISORCTL, "-c", SUPERVISOR_CONF, "status", prog],
+                           capture_output=True, text=True, timeout=8)
+        out = (p.stdout or "") + (p.stderr or "")
+        for line in out.splitlines():
+            parts = line.split()
+            if len(parts) >= 2 and parts[0] == prog:
+                return parts[1]
+    except Exception:
+        pass
+    return "UNKNOWN"
+
+
+def unit_state(unit: str) -> tuple[str, str, str]:
+    """返回 (ActiveState, SubState, UnitFileState)。"""
+    prog, kind, _ = UNITS.get(unit, ("", "", ""))
+    if not prog:  # smb.service / nginx.service 之类：容器里不存在
+        return "inactive", "dead", "not-found"
+    if kind == "timer":
+        return "active", "waiting", "enabled"
+    if kind == "oneshot":
+        # oneshot 跑完就是 inactive，面板会显示「待触发」
+        return "inactive", "dead", "enabled"
+    return (*STATE_MAP.get(ctl(prog), ("unknown", "unknown")), "enabled")
+
+
+def supervisor_unit_state(unit: str) -> str:
+    prog, kind, _ = UNITS.get(unit, ("", "", ""))
+    if not prog:
+        return "STOPPED"
+    if kind == "timer":
+        return ctl(prog)
+    return ctl(prog)
+
+
+def cmd_show(args: list[str]) -> int:
+    units = [a for a in args if not a.startswith("-") and a not in ("show",)]
+    unit = units[0] if units else ""
+    props = [args[i + 1] for i, a in enumerate(args) if a == "-p" and i + 1 < len(args)]
+    active, sub, enabled = unit_state(unit)
+    prog, kind, _ = UNITS.get(unit, ("", "", ""))
+    values = {
+        "ActiveState": active,
+        "SubState": sub,
+        "UnitFileState": enabled,
+        "Type": kind or "simple",
+        "ExecMainStatus": "0",
+        "ActiveEnterTimestamp": time.strftime("%a %Y-%m-%d %H:%M:%S %Z"),
+        "Names": unit,
+        "LoadState": "loaded" if prog else "not-found",
+    }
+    keys = props or list(values)
+    for k in keys:
+        print(f"{k}={values.get(k, '')}")
+    return 0
+
+
+def cmd_list_units(args: list[str]) -> int:
+    failed_only = "--state=failed" in args or "failed" in args
+    legend = "--no-legend" not in args
+    if failed_only:
+        rows = []
+        for unit, (prog, kind, desc) in UNITS.items():
+            if kind == "timer":
+                continue
+            if ctl(prog) == "FATAL":
+                rows.append(unit)
+        if legend and rows:
+            print("UNIT LOAD ACTIVE SUB DESCRIPTION")
+        for u in rows:
+            print(f"{u} loaded failed failed {UNITS[u][2]}")
+        return 0
+
+    if legend:
+        print("UNIT LOAD ACTIVE SUB DESCRIPTION")
+    for unit in sorted(UNITS, key=lambda u: (UNITS[u][1] != "timer", u)):
+        active, sub, _ = unit_state(unit)
+        print(f"{unit} loaded {active} {sub} {UNITS[unit][2]}")
+    return 0
+
+
+def cmd_list_unit_files(args: list[str]) -> int:
+    legend = "--no-legend" not in args
+    if legend:
+        print("UNIT FILE STATE")
+    for unit in sorted(UNITS):
+        print(f"{unit} enabled")
+    return 0
+
+
+def last_run_epoch() -> float:
+    try:
+        return float(Path(STAMP).read_text().strip() or 0)
+    except Exception:
+        return 0.0
+
+
+def cmd_list_timers(args: list[str]) -> int:
+    now = time.time()
+    last = last_run_epoch()
+    nxt = last + INTERVAL if last else now + INTERVAL
+    if nxt < now:
+        nxt = now + INTERVAL
+    left = int(nxt - now)
+    stamp = time.strftime("%a %Y-%m-%d %H:%M:%S %Z", time.localtime(nxt))
+    ago = time.strftime("%a %Y-%m-%d %H:%M:%S %Z", time.localtime(last)) if last else "-"
+    print("NEXT LEFT LAST PASSED UNIT ACTIVATES")
+    print(f"{stamp} {left // 60}min {ago} - mkdocs-autopush.timer mkdocs-autopush.service")
+    return 0
+
+
+def run_autopush(unit: str) -> int:
+    all_mode = "1" if "hourly" in unit else "0"
+    env = dict(os.environ)
+    env.update({
+        "AUTOPUSH_ALL": all_mode,
+        "ROOT": REPO,
+        "VENV": env.get("VENV", "/usr/local"),
+        "HOME": env.get("HOME", "/var/lib/mkdocs"),
+        "ALIAS": env.get("AUTOPUSH_ALIAS", "latest"),
+        "LOCK": env.get("AUTOPUSH_LOCK", "/var/lib/mkdocs/autopush.lock"),
+    })
+    if env.get("AUTOPUSH_VERSION"):
+        env["VERSION"] = env["AUTOPUSH_VERSION"]
+    env.pop("VERSION", None) if not env.get("AUTOPUSH_VERSION") else None
+    try:
+        Path(LOG).parent.mkdir(parents=True, exist_ok=True)
+        with open(LOG, "a", encoding="utf-8") as fp:
+            fp.write(f"\n[{time.strftime('%F %T')}] [manual] 面板触发 {unit}（ALL={all_mode}）\n")
+            fp.flush()
+            p = subprocess.run(["bash", f"{REPO}/autopush.sh"], cwd=REPO, env=env,
+                               stdout=fp, stderr=subprocess.STDOUT, timeout=240)
+        Path(STAMP).write_text(str(int(time.time())), encoding="utf-8")
+        return p.returncode
+    except subprocess.TimeoutExpired:
+        print("autopush 超时（240s）")
+        return 124
+    except Exception as e:  # noqa: BLE001
+        print(f"autopush 执行失败：{e}")
+        return 1
+
+
+def cmd_start(unit: str) -> int:
+    if not unit:
+        return 0
+    prog, kind, _ = UNITS.get(unit, ("", "", ""))
+    if not prog:
+        print(f"Unit {unit} not found.")
+        return 5
+    if kind == "oneshot":
+        return run_autopush(unit)
+    p = subprocess.run([SUPERVISORCTL, "-c", SUPERVISOR_CONF, "start", prog],
+                       capture_output=True, text=True)
+    sys.stdout.write((p.stdout or "") + (p.stderr or ""))
+    return p.returncode
+
+
+def cmd_stop(unit: str, action: str = "stop") -> int:
+    prog, kind, _ = UNITS.get(unit, ("", "", ""))
+    if not prog:
+        return 5
+    p = subprocess.run([SUPERVISORCTL, "-c", SUPERVISOR_CONF, action, prog],
+                       capture_output=True, text=True)
+    sys.stdout.write((p.stdout or "") + (p.stderr or ""))
+    return p.returncode
+
+
+def main(argv: list[str]) -> int:
+    if not argv:
+        print("systemctl(shim) —— 容器内把面板的 systemd 调用映射到 supervisor")
+        return 0
+    cmd, rest = argv[0], argv[1:]
+    if cmd in ("daemon-reload", "enable", "disable", "reset-failed", "mask", "unmask"):
+        return 0
+    if cmd == "show":
+        return cmd_show(rest)
+    if cmd in ("list-units", "list-sockets"):
+        return cmd_list_units(rest)
+    if cmd == "list-unit-files":
+        return cmd_list_unit_files(rest)
+    if cmd == "list-timers":
+        return cmd_list_timers(rest)
+    if cmd in ("start", "restart", "reload-or-restart"):
+        units = [a for a in rest if not a.startswith("-")]
+        return cmd_start(units[0]) if units else 0
+    if cmd in ("stop", "kill"):
+        units = [a for a in rest if not a.startswith("-")]
+        return cmd_stop(units[0]) if units else 0
+    if cmd == "is-active":
+        units = [a for a in rest if not a.startswith("-")]
+        if not units:
+            return 3
+        active, _, _ = unit_state(units[0])
+        print(active)
+        return 0 if active == "active" else 3
+    if cmd == "is-enabled":
+        print("enabled")
+        return 0
+    if cmd == "status":
+        units = [a for a in rest if not a.startswith("-")]
+        if units:
+            active, sub, _ = unit_state(units[0])
+            print(f"● {units[0]} - {UNITS.get(units[0], ('', '', 'unknown'))[2]}")
+            print(f"   Active: {active} ({sub})")
+        return 0
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
