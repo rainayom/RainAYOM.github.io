@@ -19,6 +19,10 @@ touch "$LOG"
 log() { printf '[%s] %s\n' "$(date '+%F %T')" "$*" >> "$LOG"; }
 
 log "[loop] 启动：每 ${INTERVAL}s 检查一次（AUTOPUSH_ALL=$ALL）"
+if [ "${AUTOPUSH_ENABLED:-1}" = "0" ]; then
+  log "[loop] AUTOPUSH_ENABLED=0，自动推送已关闭，本循环空转"
+  exec sleep infinity
+fi
 # 首次启动稍等，别和 mkdocs 初次构建抢 CPU
 sleep "${STARTUP_DELAY:-20}"
 
