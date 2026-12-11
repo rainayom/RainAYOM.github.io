@@ -5,8 +5,6 @@ date: 2022-02-07
 source: https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247527446&idx=2&sn=bf4d46f18cca48cabcaa0c252d0ebd00&chksm=e918090ade6f801cdba4d766cae8750380de56751ea6bf84f665133e6764df0250ecae1815a6#rd
 tags: [wechat]
 ---
-**点击**关注**公众号，回复“****1024****”获取****2TB****学习资源！**
-
 ## 1、服务器系统配置初始化
 
 ```
@@ -544,27 +542,3 @@ done
 
 > *作者：南宫乘风
 链接：**blog.csdn.net/heian_99/article/details/104027379*
-
-如果本文对你有帮助的话，欢迎**点赞&在看&转发**，这对我继续分享&创作优质文章非常重要。感谢🙏🏻
-
-![](assets/img_001.png)
-
-![](assets/img_002.png)
-
-[实锤被抓包！字节跳动违反 Apache 2.0 许可证](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247527396&idx=1&sn=ba34de28f2bd03631ecf1a51989412f4&chksm=e9180ef8de6f87ee2eb1158229b9bdc96db8f11f69a029b8ac4789e6c4d214ec818caf3126c1&scene=21#wechat_redirect)
-
-[民工哥技术之路限量红包封面！来啦！](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247527375&idx=1&sn=c332d75892fdbd7a3182225b919091a7&chksm=e9180ed3de6f87c576b1beac878c2a194a83a8b4db4803845eb69985121d24a5912bd45a9736&scene=21#wechat_redirect)
-
-[重磅！阿里旗下又一服务今日正式关停](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247527370&idx=1&sn=9cd72a79354cb5762f11fc0ed6504cfb&chksm=e9180ed6de6f87c0da27dac2d86e7fe1386ac5d159ade502267ef5d198160dbd29d2f17546ce&scene=21#wechat_redirect)
-
-[再见 Windows！Linux 桌面年已来？](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247527324&idx=1&sn=156a2c39bb815f7e999f1f66dd5ddd45&chksm=e9180e80de6f8796831b0d64fa630c49ff906e47351380a1da39c534dfea34a7539e095b37af&scene=21#wechat_redirect)
-
-[比 Xshell 还好用的 SSH 客户端神器！爱了](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247527287&idx=1&sn=8ed1ff37b6a8a1ef25077c03c705f5ee&chksm=e9180e6bde6f877df2b0f0f2706eb5a179788e6ab8de8d8776612a1d159c3efea912950e17b7&scene=21#wechat_redirect)
-
-[超牛逼！这款轻量级、低侵入式监控系统真强大~](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247527068&idx=1&sn=8b074fa7488f82733ae892b87faf499e&chksm=e9180f80de6f8696f75a8637c2a99dacd3c87c06b86cf2b4875b60fdf61574f5a92e1169a263&scene=21#wechat_redirect)
-
-[神器 Nginx 的学习手册 ( 建议收藏 )](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247526976&idx=1&sn=a61ae2a40c37aca08b5f69be3296eb6c&chksm=e9180f5cde6f864a4a74a7de149282eb4547c2ef710fed67128c9a365bcf9bc635f863598fe9&scene=21#wechat_redirect)
-
-![](assets/img_003.png)
-
-![](assets/img_004.gif)

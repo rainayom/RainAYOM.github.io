@@ -5,8 +5,6 @@ date: 2022-01-05
 source: https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247526338&idx=1&sn=e428f36cdf690d8873ff7bd8d0af925e&chksm=e91802dede6f8bc85345d8e157e32bf815fd4c974b4906100d44df7031722e57f68462b05666#rd
 tags: [wechat]
 ---
-**点击**关注**公众号，回复“****1024****”获取****2TB****学习资源！**
-
 虽然平时大部分工作都是和Java相关的开发, 但是每天都会接触Linux系统, 尤其是使用了Mac之后, 每天都是工作在黑色背景的命令行环境中. 自己记忆力不好, 很多有用的Linux命令不能很好的记忆, 现在逐渐总结一下, 以便后续查看。
 
 ## 基本操作
@@ -659,25 +657,3 @@ r b swpd free buff cache si so bi bo in cs us sy id wa
 - wt 等待IO CPU时间。
 
 *来源：siye1982.github.io/2016/02/25/linux-list*
-
-![](assets/img_001.png)
-
-![](assets/img_002.png)
-
-[火狐，恶心到我了。。。](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247526253&idx=1&sn=87541610ed61d48adfccbb59cdde0af6&chksm=e9180271de6f8b67a64de4549c0e01ff875b78260f72eb2fcc9c0ad2402a64e08f1c7acf10ae&scene=21#wechat_redirect)
-
-[这是我裸辞接单第一个月的收入](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247526252&idx=1&sn=e2788d3e7540e9551bc4b59bdf50cb47&chksm=e9180270de6f8b66a783cc64b1fb6493eaa13ad40496def68919dd7d638216a0ffcadff42c34&scene=21#wechat_redirect)
-
-[够横的！元旦春节放假 47 天！！！](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247526206&idx=1&sn=87a05796f06c760ab995bad7aa4f954a&chksm=e9180222de6f8b34a1f804aaba895d18ccb220b9d50083dee6468c0bcdcc77277682cfea041d&scene=21#wechat_redirect)
-
-[一个由“ YYYY-MM-dd ”引发的惨案 ！警惕 ~](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247526177&idx=1&sn=61319ee1f45ba3760af7dc1b33930ef0&chksm=e918023dde6f8b2bf3904596fabc4ff85f036b0ff9dfc730b2d0ddf0ddd660fe722f467e2b1c&scene=21#wechat_redirect)
-
-[你还在用Prometheus监控 K8S？这些替代方案更牛逼](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247526157&idx=1&sn=0d9fad2d2dcb933e9956d06045e14dd2&chksm=e9180211de6f8b073b4b066cf4f7b0b5a2238174567bea87f560f3c8e81cbd8ce45b1aa9e1b9&scene=21#wechat_redirect)
-
-[比 ping 强大百倍的可视化工具！结果一目了然](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247526031&idx=1&sn=8697d4098faf71a25ecbd405d12c8d20&chksm=e9180393de6f8a8588574de6123f2915bd72af0737a7e51a02d31cef3d7d56533a6eb78dd0bb&scene=21#wechat_redirect)
-
-[Spring Boot 五种热部署方式，极速开发就是生产力！](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247526177&idx=2&sn=fa56dd956fef977bc927925c5e180b33&chksm=e918023dde6f8b2bafdb8b03b520fa9441f4e4ae172be83504b2914a4df786764ed1a000d9c9&scene=21#wechat_redirect)
-
-![](assets/img_003.png)
-
-![](assets/img_004.gif)

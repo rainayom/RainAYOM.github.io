@@ -5,14 +5,6 @@ date: 2021-01-31
 source: https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247507539&idx=2&sn=0de13605f89dcd8d8c647a85b0fc20f0&chksm=e918bb4fde6f325909cd676fd69e7665f3abae105269c78a53b6162be998086cbecd4475eb52#rd
 tags: [wechat]
 ---
-点击上方“民工哥技术之路”，选择“设为星标”
-
-回复“1024”获取独家整理的学习资料！
-
-![](assets/img_001.png)
-
-**昨日推荐：**[每天学一个 Linux 命令（32）：sort](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247507510&idx=3&sn=3b39274ba3343222cc49279438dcb626&chksm=e918bb2ade6f323cf54e4f9f2c2abdfed89a8c7087a1c26b9cb6ba9d8d4330fb073b7a0c8467&scene=21#wechat_redirect)
-
 ## 命令简介
 
 uniq 命令用于去除文件中重复行，一般与 sort 命令结合使用。
@@ -80,16 +72,3 @@ This is also also a test line
 [root@centos7 ~]# sort test.txt |uniq -d
 This is also a test line
 This is a test line
-```
-
-![](assets/img_002.jpeg)
-
-![](assets/img_003.jpeg)
-
-![](assets/img_004.jpeg)
-
-![](assets/img_005.jpeg)
-
-![](assets/img_006.png)
-
-![](assets/img_007.gif)

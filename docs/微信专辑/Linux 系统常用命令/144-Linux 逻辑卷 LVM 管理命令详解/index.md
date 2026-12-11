@@ -5,26 +5,6 @@ date: 2024-07-09
 source: https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247558243&idx=2&sn=cf026e0722730f7fe627b49da1f7e4f2&chksm=e919817fde6e08697d4780184ff7f97cf133343686ff2352a5fa10c3dceea4d157af9f7f7534#rd
 tags: [wechat]
 ---
-**戳下方名片，关注并****星标****！**
-
-**回复“****1024****”获取****2TB****学习资源！**
-
-**![](assets/img_001.png)**
-
-👉**体系化学习：**[**运维工程师打怪升级进阶之路 4.0**](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247549854&idx=1&sn=3708d573b5ee2b2e775a29e452b3305f&chksm=e9186682de6fef9479e1fe1af0f4cb2ec1e7821dcbd9ff774fd5074f91713f0cd6500fff7e61&scene=21#wechat_redirect)
-
-[MySQL](https://mp.weixin.qq.com/mp/appmsgalbum?__biz=MzI0MDQ4MTM5NQ==&action=getalbum&album_id=2796093473857929216#wechat_redirect) / [PostgreSQL](https://mp.weixin.qq.com/mp/appmsgalbum?__biz=MzI0MDQ4MTM5NQ==&action=getalbum&album_id=2977746367114936326#wechat_redirect) / [MongoDB](https://mp.weixin.qq.com/mp/appmsgalbum?__biz=MzI0MDQ4MTM5NQ==&action=getalbum&album_id=2893529094972538880#wechat_redirect)
-
-[ElasticSearch /](https://mp.weixin.qq.com/mp/appmsgalbum?__biz=MzI0MDQ4MTM5NQ==&action=getalbum&album_id=2931171682919415809#wechat_redirect)[Hadoop /](https://mp.weixin.qq.com/mp/appmsgalbum?__biz=MzI0MDQ4MTM5NQ==&action=getalbum&album_id=2957050176765198340#wechat_redirect)[Redis](https://mp.weixin.qq.com/mp/appmsgalbum?__biz=MzI0MDQ4MTM5NQ==&action=getalbum&album_id=2859886684946333701#wechat_redirect)
-
-[Kubernetes](https://mp.weixin.qq.com/mp/appmsgalbum?__biz=MzI0MDQ4MTM5NQ==&action=getalbum&album_id=1790241575034290179#wechat_redirect) / [Docker](https://mp.weixin.qq.com/mp/appmsgalbum?__biz=MzI0MDQ4MTM5NQ==&action=getalbum&album_id=1479950328543444997#wechat_redirect) / [DevOps](https://mp.weixin.qq.com/mp/appmsgalbum?__biz=MzI0MDQ4MTM5NQ==&action=getalbum&album_id=3110611013500174336#wechat_redirect)
-
-[Kafka](https://mp.weixin.qq.com/mp/appmsgalbum?__biz=MzI0MDQ4MTM5NQ==&action=getalbum&album_id=3002038547455180802#wechat_redirect) / [RabbitMQ](https://mp.weixin.qq.com/mp/appmsgalbum?__biz=MzI0MDQ4MTM5NQ==&action=getalbum&album_id=3091862520287756292#wechat_redirect) / [Zookeeper](https://mp.weixin.qq.com/mp/appmsgalbum?__biz=MzI0MDQ4MTM5NQ==&action=getalbum&album_id=3065821236393705475#wechat_redirect)
-
-[监控平台](https://mp.weixin.qq.com/mp/appmsgalbum?__biz=MzI0MDQ4MTM5NQ==&action=getalbum&album_id=3095510929230036998#wechat_redirect) / [应用与服务](https://mp.weixin.qq.com/mp/appmsgalbum?__biz=MzI0MDQ4MTM5NQ==&action=getalbum&album_id=3191844532553023488#wechat_redirect) / [集群管理](https://mp.weixin.qq.com/mp/appmsgalbum?__biz=MzI0MDQ4MTM5NQ==&action=getalbum&album_id=3218136782744354820#wechat_redirect)
-
-[Nginx](https://mp.weixin.qq.com/mp/appmsgalbum?__biz=MzI0MDQ4MTM5NQ==&action=getalbum&album_id=1463291332122017795#wechat_redirect) / [Git](https://mp.weixin.qq.com/mp/appmsgalbum?__biz=MzI0MDQ4MTM5NQ==&action=getalbum&album_id=1790418411420778499#wechat_redirect) / [Tools](https://mp.weixin.qq.com/mp/appmsgalbum?__biz=MzI0MDQ4MTM5NQ==&action=getalbum&album_id=1790352360813232129#wechat_redirect)[/](https://mp.weixin.qq.com/mp/appmsgalbum?__biz=MzI0MDQ4MTM5NQ==&action=getalbum&album_id=3065821236393705475#wechat_redirect)[OpenStack](https://mp.weixin.qq.com/mp/appmsgalbum?__biz=MzI0MDQ4MTM5NQ==&action=getalbum&album_id=3110612136701231107#wechat_redirect)
-
 LVM逻辑卷管理是Linux对磁盘分区进行管理的一种机制，普通磁盘无法实现动态扩展，而LVM就是将物理磁盘融合成一个巨大的存储池，用户可以按需求动态的调整磁盘的容量，使磁盘容量更好的被利用。
 
 #### LVM的组成部分
@@ -231,37 +211,3 @@ lvcreate [-s 快照] -n [快照名] -L [快照大小] [指定分区]
 ```
 
 > *出处：cnblogs.com/LyShark/p/10167313.html*
-
-****👍 如果你喜欢这篇文章，请点赞并分享给你的朋友！****
-
-**公众号读者专属技术群**
-
-构建高质量的技术交流社群，欢迎从事后端开发、运维技术进群（**备注岗位，已在技术交流群的请勿重复添加微信好友**）。主要以技术交流、内推、行业探讨为主，请文明发言。广告人士勿入，切勿轻信私聊，防止被骗。
-
-**扫码加我好友，拉你进群**
-
-![](assets/img_002.jpeg)
-
-**![](assets/img_003.gif)**
-
-[腾讯课堂关闭的原因曝光！](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247558174&idx=1&sn=6fdf039c3409ec2a2fdb7da9a2755f11&chksm=e9198102de6e081471aed6bb3c12d1280190133a8791e2f8577f337d9a9d627940c1e04a6857&scene=21#wechat_redirect)
-
-[裁员！赔偿 N+2！](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247558049&idx=1&sn=464586bbe208037d4ba053b3d341f03c&chksm=e91986bdde6e0fabefe65a42242bcfc65ffb3cf57f7a8d6889645ddc7af609d5aed8d0190840&scene=21#wechat_redirect)
-
-[某知名SaaS服务平台宣布：取消所有HRBP岗位](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247558023&idx=1&sn=b8d04cba71a9c491251dcb8ce9ad46dc&chksm=e919869bde6e0f8da80aa63310c32bdefa3d3c6fab1cdd6a0abfd6cf602375164cd9c87df484&scene=21#wechat_redirect)
-
-[卸载 Jenkins？事实请明，它更牛逼！](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247557941&idx=1&sn=d25dff419ec0ac87c11424342fcfe177&chksm=e9198629de6e0f3fbe9ba62bcc3877b31a623ebf851547551dd566908e7e5b45caf298210f1b&scene=21#wechat_redirect)
-
-[Linux 下多种方式实现文件共享详解](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247558174&idx=2&sn=b9b135e068b424bc9dc1a50a992da0bc&chksm=e9198102de6e0814e2a7d27cba005297186bb88e1a41a47efcec88136abad765db4364f2974a&scene=21#wechat_redirect)
-
-[阿里内部员工曝料：高德大调（裁）整（员）](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247557851&idx=1&sn=865d3b5ff9a91926bd2eb652fe0fc146&chksm=e91987c7de6e0ed1e786bfb61cbf74b10b1e3f45696445818c0c7cf095fb586156b29882dd74&scene=21#wechat_redirect)
-
-[博通突然宣布！VMware 不再支持简体中文](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247557710&idx=1&sn=473f351963084a9d46fb1973e7321222&chksm=e9198752de6e0e44ea5168744b42b894d725b1d9f3d667e0c9bb4d32b7944491070df7c20938&scene=21#wechat_redirect)
-
-[腾讯突然宣布！彻底关停](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247557638&idx=1&sn=0406f57ca784ff75e0f7cdf2704a6ba7&chksm=e919871ade6e0e0cd2a8374ae21c3e4a86e5a4eaa63d7263ed1d5a27de222c80a1f7c532d561&scene=21#wechat_redirect)
-
-[喜大普奔！Navicat 免费了！支持 MySQL、Redis等](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247557410&idx=1&sn=87136a1ebf2e020301a9e3cad0bdd549&chksm=e919843ede6e0d2885e3834d7e56d92366ee63a79b85ab44b0aba63ca775c62aebfd26a7e33e&scene=21#wechat_redirect)
-
-![](assets/img_004.png)
-
-PS：因为公众号平台更改了推送规则，如果不想错过内容，记得读完点一下**“****在看****”**，加个**“****星标****”**，这样每次新文章推送才会第一时间出现在你的订阅列表里。点**“****在看****”**支持我们吧!

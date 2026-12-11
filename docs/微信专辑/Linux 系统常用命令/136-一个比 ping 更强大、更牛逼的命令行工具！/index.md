@@ -5,10 +5,6 @@ date: 2023-08-29
 source: https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247543321&idx=1&sn=5dac29333621ead81be5746693b5296f&chksm=e9184f05de6fc613e8ee497a3f20f4485afc75d297e70f19be3a137a849cea73dca2b59f80da#rd
 tags: [wechat]
 ---
-**点击下方名片，****设为星标****！**
-
-**回复“****1024****”获取****2TB****学习资源！**
-
 遇到网络故障的时候，你一般会最先使用哪条命令进行排障？
 
 除了Ping，还有Traceroute、Show、Telnet又或是Clear、Debug等等。
@@ -313,25 +309,3 @@ Traceroute命令能够很容易发现路由环路等潜在问题。
 - 多路由协议：可能是路由引入产生的问题。
 
 > *注：整理自网络素材，版权归原作者所有，转载须注明出处。*
-
-构建高质量的技术交流社群，欢迎从事后端开发、运维技术进群（**备注岗位，已在技术交流群的请勿重复添加**）。主要以技术交流、内推、行业探讨为主，请文明发言。广告人士勿入，切勿轻信私聊，防止被骗。
-
-**扫码加我好友，拉你进群**
-
-![](assets/img_004.jpeg)
-
-[外资IT连连败退！Citrix和Radware或将撤离中国](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247543254&idx=1&sn=d6463ac980c86a6145774bed06bcbf75&chksm=e9184ccade6fc5dc38e417e99acffa35f915ec22cb6725300ac31c135863e2ef42929d2e3050&scene=21#wechat_redirect)
-
-[新来个技术总监：谁再用 rebase 提交合并开除](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247543242&idx=1&sn=1cd61b10314a4955a034f7fd99548ec4&chksm=e9184cd6de6fc5c0e19d3ee7d310f3960db9aa0fc20211f01547fbf9fac02c3f64c4f656fc5e&scene=21#wechat_redirect)
-
-[一款超牛 X 的手机端 SSH 工具！吹爆](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247543207&idx=1&sn=c9d9691aa91b46ce81be88c8dabbdee1&chksm=e9184cbbde6fc5ad39009bae4174ea61b442de782ece192958cf4783cfb7d13e3f7212fa5a35&scene=21#wechat_redirect)
-
-[又一知名互联网大厂员工猝死！打工人务必警醒啊](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247543179&idx=1&sn=36a447bbe77fe0f861b7373019a19960&chksm=e9184c97de6fc581a009989d4c6ef019d6f2dbdf47952c744970b657eb9627446f98c587628c&scene=21#wechat_redirect)
-
-[CentOS 搭建 OpenVPN 服务，一次性成功！收藏了](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247543132&idx=1&sn=29b5e681c646eaff196b84ce92118cf7&chksm=e9184c40de6fc55613d10f1914ec13634510341b855729fc9c9b944fc033813b5efe1cf8b7ec&scene=21#wechat_redirect)
-
-[免翻！一招解决国内用户访问Github速度慢的问题](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247543063&idx=1&sn=2495e54de1f965b36cae81d85aa07610&chksm=e9184c0bde6fc51d009caf49528ff634514993ce6ce45f1a076f86f0c12a34e9a7dca53d339c&scene=21#wechat_redirect)
-
-![](assets/img_005.png)
-
-PS：因为公众号平台更改了推送规则，如果不想错过内容，记得读完点一下**“****在看****”**，加个**“****星标****”**，这样每次新文章推送才会第一时间出现在你的订阅列表里。点**“****在看****”**支持我们吧!

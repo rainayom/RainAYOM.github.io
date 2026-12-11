@@ -5,26 +5,6 @@ date: 2024-07-11
 source: https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247558493&idx=2&sn=08b9f6dfb7db294f6f7bcc6cdefb5198&chksm=e9198041de6e0957b6c4cd08008854e760785700e771da5e0ae0178c9dfa346f8a6668d8de80#rd
 tags: [wechat]
 ---
-**戳下方名片，关注并****星标****！**
-
-**回复“****1024****”获取****2TB****学习资源！**
-
-👉**体系化学习：**[**运维工程师打怪升级进阶之路 4.0**](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247549854&idx=1&sn=3708d573b5ee2b2e775a29e452b3305f&chksm=e9186682de6fef9479e1fe1af0f4cb2ec1e7821dcbd9ff774fd5074f91713f0cd6500fff7e61&scene=21#wechat_redirect)
-
-[MySQL](https://mp.weixin.qq.com/mp/appmsgalbum?__biz=MzI0MDQ4MTM5NQ==&action=getalbum&album_id=2796093473857929216#wechat_redirect) / [PostgreSQL](https://mp.weixin.qq.com/mp/appmsgalbum?__biz=MzI0MDQ4MTM5NQ==&action=getalbum&album_id=2977746367114936326#wechat_redirect) / [MongoDB](https://mp.weixin.qq.com/mp/appmsgalbum?__biz=MzI0MDQ4MTM5NQ==&action=getalbum&album_id=2893529094972538880#wechat_redirect)
-
-[ElasticSearch /](https://mp.weixin.qq.com/mp/appmsgalbum?__biz=MzI0MDQ4MTM5NQ==&action=getalbum&album_id=2931171682919415809#wechat_redirect)[Hadoop /](https://mp.weixin.qq.com/mp/appmsgalbum?__biz=MzI0MDQ4MTM5NQ==&action=getalbum&album_id=2957050176765198340#wechat_redirect)[Redis](https://mp.weixin.qq.com/mp/appmsgalbum?__biz=MzI0MDQ4MTM5NQ==&action=getalbum&album_id=2859886684946333701#wechat_redirect)
-
-[Kubernetes](https://mp.weixin.qq.com/mp/appmsgalbum?__biz=MzI0MDQ4MTM5NQ==&action=getalbum&album_id=1790241575034290179#wechat_redirect) / [Docker](https://mp.weixin.qq.com/mp/appmsgalbum?__biz=MzI0MDQ4MTM5NQ==&action=getalbum&album_id=1479950328543444997#wechat_redirect) / [DevOps](https://mp.weixin.qq.com/mp/appmsgalbum?__biz=MzI0MDQ4MTM5NQ==&action=getalbum&album_id=3110611013500174336#wechat_redirect)
-
-[Kafka](https://mp.weixin.qq.com/mp/appmsgalbum?__biz=MzI0MDQ4MTM5NQ==&action=getalbum&album_id=3002038547455180802#wechat_redirect) / [RabbitMQ](https://mp.weixin.qq.com/mp/appmsgalbum?__biz=MzI0MDQ4MTM5NQ==&action=getalbum&album_id=3091862520287756292#wechat_redirect) / [Zookeeper](https://mp.weixin.qq.com/mp/appmsgalbum?__biz=MzI0MDQ4MTM5NQ==&action=getalbum&album_id=3065821236393705475#wechat_redirect)
-
-[监控平台](https://mp.weixin.qq.com/mp/appmsgalbum?__biz=MzI0MDQ4MTM5NQ==&action=getalbum&album_id=3095510929230036998#wechat_redirect) / [应用与服务](https://mp.weixin.qq.com/mp/appmsgalbum?__biz=MzI0MDQ4MTM5NQ==&action=getalbum&album_id=3191844532553023488#wechat_redirect) / [集群管理](https://mp.weixin.qq.com/mp/appmsgalbum?__biz=MzI0MDQ4MTM5NQ==&action=getalbum&album_id=3218136782744354820#wechat_redirect)
-
-[Nginx](https://mp.weixin.qq.com/mp/appmsgalbum?__biz=MzI0MDQ4MTM5NQ==&action=getalbum&album_id=1463291332122017795#wechat_redirect) / [Git](https://mp.weixin.qq.com/mp/appmsgalbum?__biz=MzI0MDQ4MTM5NQ==&action=getalbum&album_id=1790418411420778499#wechat_redirect) / [Tools](https://mp.weixin.qq.com/mp/appmsgalbum?__biz=MzI0MDQ4MTM5NQ==&action=getalbum&album_id=1790352360813232129#wechat_redirect)[/](https://mp.weixin.qq.com/mp/appmsgalbum?__biz=MzI0MDQ4MTM5NQ==&action=getalbum&album_id=3065821236393705475#wechat_redirect)[OpenStack](https://mp.weixin.qq.com/mp/appmsgalbum?__biz=MzI0MDQ4MTM5NQ==&action=getalbum&album_id=3110612136701231107#wechat_redirect)
-
-大家好，我是民工哥！
-
 如果您的 Linux 服务器有多个用户经常存取数据时,为了维护所有使用者在硬盘容量的公平使用,磁盘配额 (Quota) 就是一项非常有用的工具。
 
 如果你的用户常常抱怨磁盘容量不够用,那么更进阶的文件系统就得要学习。
@@ -1010,39 +990,3 @@ mdadm: added /dev/sdb
 ```
 
 > *出处：cnblogs.com/LyShark/p/10221799.html*
-
-****👍 如果你喜欢这篇文章，请点赞并分享给你的朋友！****
-
-**公众号读者专属技术群**
-
-构建高质量的技术交流社群，欢迎从事后端开发、运维技术进群（**备注岗位，已在技术交流群的请勿重复添加微信好友**）。主要以技术交流、内推、行业探讨为主，请文明发言。广告人士勿入，切勿轻信私聊，防止被骗。
-
-**扫码加我好友，拉你进群**
-
-![](assets/img_001.other)
-
-**![](assets/img_002.gif)**
-
-[华为的加班工资曝光！](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247558303&idx=1&sn=d7adffaf1f83d52f3860518418f20ce2&chksm=e9198183de6e0895ded15de45f71e96649d689562dad4fc933f72e07e38cf2c4e8882026d57d&scene=21#wechat_redirect)
-
-[Linux 新系统全新发布！](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247558243&idx=1&sn=1b792bec0739089aa8c96c65948da7d9&chksm=e919817fde6e086932635071a22473a42063278f8dc955767c5660723bfd0a6f1e4691029b8a&scene=21#wechat_redirect)
-
-[腾讯课堂关闭的原因曝光！](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247558174&idx=1&sn=6fdf039c3409ec2a2fdb7da9a2755f11&chksm=e9198102de6e081471aed6bb3c12d1280190133a8791e2f8577f337d9a9d627940c1e04a6857&scene=21#wechat_redirect)
-
-[裁员！赔偿 N+2！](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247558049&idx=1&sn=464586bbe208037d4ba053b3d341f03c&chksm=e91986bdde6e0fabefe65a42242bcfc65ffb3cf57f7a8d6889645ddc7af609d5aed8d0190840&scene=21#wechat_redirect)
-
-[合并代码用merge还是用rebase ? 区别是什么？](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247558303&idx=2&sn=c59baad2a5443e056620c23d923462cc&chksm=e9198183de6e08958ec7265a3c9bfa05c8155511e7f803f5c955d62abdab00e03fedb782c797&scene=21#wechat_redirect)
-
-[卧槽！Google Chrome 允许所有 *.google.com 网站完全访问、读取 CPU 、GPU 和内存使用情况。。。](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247558336&idx=1&sn=60807203dc5e6d6b055ebfa8de6601d6&chksm=e91981dcde6e08ca365c00a8fda40fc67875152c57b7100df6139539764318acdbe90fd864a9&scene=21#wechat_redirect)
-
-[微软 618.58 亿、甲骨文 132.8 亿、戴尔 222.44亿](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247558435&idx=1&sn=a2882799f29148dbff5dc7fdd33a99cf&chksm=e919803fde6e0929a48ea5bcbe9197084004f515d6fc869643173ed982ac4a5c17ffb82477dc&scene=21#wechat_redirect)
-
-[卸载Jenkins？事实请明，它更牛逼！](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247557941&idx=1&sn=d25dff419ec0ac87c11424342fcfe177&chksm=e9198629de6e0f3fbe9ba62bcc3877b31a623ebf851547551dd566908e7e5b45caf298210f1b&scene=21#wechat_redirect)
-
-[阿里内部员工曝料：高德大调（裁）整（员）](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247557851&idx=1&sn=865d3b5ff9a91926bd2eb652fe0fc146&chksm=e91987c7de6e0ed1e786bfb61cbf74b10b1e3f45696445818c0c7cf095fb586156b29882dd74&scene=21#wechat_redirect)
-
-[某知名SaaS服务平台宣布：取消所有HRBP岗位](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247558023&idx=1&sn=b8d04cba71a9c491251dcb8ce9ad46dc&chksm=e919869bde6e0f8da80aa63310c32bdefa3d3c6fab1cdd6a0abfd6cf602375164cd9c87df484&scene=21#wechat_redirect)
-
-![](assets/img_003.other)
-
-PS：因为公众号平台更改了推送规则，如果不想错过内容，记得读完点一下**“****在看****”**，加个**“****星标****”**，这样每次新文章推送才会第一时间出现在你的订阅列表里。点**“****在看****”**支持我们吧!

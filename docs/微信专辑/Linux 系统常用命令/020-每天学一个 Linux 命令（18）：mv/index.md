@@ -5,12 +5,6 @@ date: 2021-01-15
 source: https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247506691&idx=3&sn=d2fa26ccf8409017c6e1e0d700f7a717&chksm=e918be1fde6f370927e9f7e6715ca1875188b6ecdf9c7e02baa257cb7872da46229892e26b27#rd
 tags: [wechat]
 ---
-点击上方“民工哥技术之路”，选择“设为星标”
-
-回复“1024”获取独家整理的学习资料！
-
-![](assets/img_001.png)
-
 **推荐：**[每天学一个 Linux 命令（17）：chmod](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247506647&idx=3&sn=e141cc4838dd46f3f6f6bfe9a0ea862a&chksm=e918bfcbde6f36dd2be7ee6cdb118db02c4d49e4a7d5953f0c10fc9f290669f33f6e3b3dad17&scene=21#wechat_redirect)
 
 ## 命令简介
@@ -119,34 +113,3 @@ total 12
 1
 [root@centos7 dir]# cat test3.txt.bak 
 3
-```
-
-![](assets/img_002.jpeg)
-
-![](assets/img_003.jpeg)
-
-![](assets/img_004.jpeg)
-
-![](assets/img_005.jpeg)
-
-[微信出硬件了！或于春节上线](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247506647&idx=1&sn=3283c10df2814a41e23b3e130d30db6c&chksm=e918bfcbde6f36dd274ba8179dbde9c7c948ebb3c7e8deebdaedc9ce708b7c97ab19df261aff&scene=21#wechat_redirect)
-
-[淦！又是美团。。。。这次吃相很难看！](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247506595&idx=1&sn=2baa81b2f91f4c48885200341b93fcc9&chksm=e918bfbfde6f36a9e3b236eca2ec68c9ae9278daa518f9c8f2098fb4f1f79317ebc925748120&scene=21#wechat_redirect)
-
-[全球最大色情网站宣布：封杀特朗普](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247506525&idx=1&sn=f62a2391b5b9337ca7d4f3ab6873b0a1&chksm=e918bf41de6f3657214b067544f6bf65de6e6cfe704cf993ac4298167a1fe34111b7304ec52b&scene=21#wechat_redirect)
-
-[红旗 Linux 桌面操作系统 11 来了](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247506354&idx=1&sn=6f8d24fd517ab236c6609ffcc861c4b6&chksm=e918bcaede6f35b8b0bae415d0fa3d7bedbc2ce338803751759403657d0ea09c833bedad3f8f&scene=21#wechat_redirect)
-
-[华为悄悄推出"应用市场"，免费、无广告，贼好用！](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247506289&idx=1&sn=87abe16e16d0a7c2478c0aa3b60cfeef&chksm=e918bc6dde6f357bcc0e8b5d09a00f42b24425553b527c5e9bc149a109fcb7a0a23b869fb2fa&scene=21#wechat_redirect)
-
-[有人靠"抢茅台"月入百万，脚本曝光，开源可用！](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247506224&idx=1&sn=813fa2d7361e390a279e67eedc1c58d9&chksm=e918bc2cde6f353afc18449456d606febe129f438eface1ad429b5902515a72513f0867ed0c5&scene=21#wechat_redirect)
-
-[这款国产SSH客户端很牛逼！网友直呼：666](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247506647&idx=2&sn=d402aa5009f17a34196322e76fe007f4&chksm=e918bfcbde6f36dd2d88c9a049f063472fa8a4bb4c41968f72a96603c82f6de6355f979cd157&scene=21#wechat_redirect)
-
-[职场防坑指南（2020 版）](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247506595&idx=2&sn=55092622d21178c083e044ec74b4cc01&chksm=e918bfbfde6f36a9f755bd17eb343759de292da3b449951dd083c5d120acb23ec11556b03e90&scene=21#wechat_redirect)
-
-[2020 年公众号最受欢迎文章！](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247506525&idx=2&sn=064f4fa1266932d747271f016df5607e&chksm=e918bf41de6f365766fe3b87ce8aabd4c74ecf4aa7d54ece3fdbc34a71dfa723bfaf5c608303&scene=21#wechat_redirect)
-
-![](assets/img_006.png)
-
-![](assets/img_007.gif)

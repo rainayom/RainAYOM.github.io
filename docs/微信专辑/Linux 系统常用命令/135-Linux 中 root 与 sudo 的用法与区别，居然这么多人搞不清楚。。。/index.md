@@ -5,8 +5,6 @@ date: 2023-03-20
 source: https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247537082&idx=1&sn=9b8b6659547b31a9c97c1c7f5e16d570&chksm=e91834a6de6fbdb04eb2e1d73537b6ea3e3db8619525df5e716d653a46e9f25f5a7f5df0bdf5#rd
 tags: [wechat]
 ---
-**点****![](assets/img_001.gif)******关注**公众号，回复“****1024****”获取****2TB****学习资源！**
-
 Linux 下面有两个概念可能大家接触的比较多，一个是 sudo 命令，还有一个是 root 账户。[Sudo](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247523399&idx=2&sn=0a9312db7cfebf131a8824155bd1b5f5&chksm=e918f95bde6f704dea721e505a78342db7b8ec9af2ea3c58ffd39ac35d4cb9da0b15dda453fa&scene=21#wechat_redirect)命令可以以最高权限执行命令，而 root 账户下所有命令都有最高权限，也就是相当于所有命令都默认加了 sudo。
 
 那么 sudo 和 root 的区别到底是什么呢，为什么我们建议使用 sudo 而不是直接使用 root 账户？在本教程中，您将了解 root 访问、[sudo](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247509442&idx=3&sn=b356c2a3d76c7eba7f1211d43ad8faa6&chksm=e918c0dede6f49c869b7cac255007c236c5aeaab37eb440b4306cb0f82aca313d5159b9b10d8&scene=21#wechat_redirect) 命令、如何使用 sudo 运行命令以及 sudo 访问和 root 之间的区别。
@@ -134,25 +132,3 @@ Sudo 也可以配置为以另一个用户身份运行命令，指定允许哪些
 因此，**不建议使用 root shell 运行命令（[sudo 授权需谨慎，否则亲人两行泪！6 个超实用使用技巧](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247512892&idx=2&sn=9c86c0c7b3def46250ce2805cfc359b6&chksm=e918d620de6f5f360912b33c1384e4c516060308d31c61cae98d775d181c4432ab7fe499b57e&scene=21#wechat_redirect)）**，因为您破坏系统的机会要高得多。如果您需要更高权限或 root 权限来运行命令，请**使用 sudo 确保只有该命令以 root 权限运行。**
 
 > *来源：https://vps.yangmao.info/233140.html*
-
-![](assets/img_002.png)
-
-![](assets/img_003.png)
-
-[ChatGPT 团队阵容揭秘！太强了。。。](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247537050&idx=1&sn=551625b8751b09f6a37bb6a0cf6813f6&chksm=e9183486de6fbd90b54da18d4603236ac8ad946d99fbb8d3ce18e9186d0d6f4a5106abbdc8ab&scene=21#wechat_redirect)
-
-[Docker 翻脸，不再开源！](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247537032&idx=1&sn=848247c22b29d083d02ff7b52ff81e82&chksm=e9183494de6fbd82d1a542ef2d51af9a2b875641b92f3760136999cab437d017e2122fca8c2f&scene=21#wechat_redirect)
-
-[戴尔 PC 将完全退出中国！完整时间表曝光](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247537018&idx=1&sn=2856adc59743506644f1279ac8f1afd3&chksm=e9183466de6fbd7034542091d8bef47f04545c7ab43103ba438f5c474967a2ea37856d465741&scene=21#wechat_redirect)
-
-[看了这篇文章！我才知道 mv 命令的真正使用方法](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247536979&idx=1&sn=e15a6dfbb315ddac1392fdf623330d2a&chksm=e918344fde6fbd59e4ee757e809680e2767d6719c2716f5a19ba69f5b53385da8fb47589c550&scene=21#wechat_redirect)
-
-[GPT-4 震撼发布！史上最强模型，强大到感觉自己快失业了](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247536939&idx=1&sn=b5911f077d6b5309bab038b5b1c715c9&chksm=e9183437de6fbd21ce0c510fb8a60d9d4cf7ade0d99be8590c9db942ef0d38b7f1d6bc7fe270&scene=21#wechat_redirect)
-
-[偷偷爆料下 955 不加班公司名单（2023 年最新版！）](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247536867&idx=1&sn=446fbaa17fe4e6a72b335a6f8db2e5df&chksm=e91835ffde6fbce900c325e4a47a8d5da54539f2ea6fd24a0d92ba9409c8ffaae3b415167995&scene=21#wechat_redirect)
-
-[这才是横跨三大操作系统的终极神器！太太太好用了](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247536857&idx=1&sn=4833cb5b7b69e3e5fb2d6de68ffd96ce&chksm=e91835c5de6fbcd3ff3759adc5e7357ceb7a403801b41f022ab4aef43bf01d3e9b2f66dde521&scene=21#wechat_redirect)
-
-![](assets/img_004.png)
-
-PS：因为公众号平台更改了推送规则，如果不想错过内容，记得读完点一下**“****在看****”**，加个**“****星标****”**，这样每次新文章推送才会第一时间出现在你的订阅列表里。点**“****在看****”**支持我们吧!

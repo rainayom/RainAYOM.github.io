@@ -5,8 +5,6 @@ date: 2022-09-13
 source: https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247533125&idx=1&sn=cb74bc6b2926e1abc92be2691cd18482&chksm=e9182759de6fae4f1cf2dedaa89259c7334dbf2de153f8362e9c6ef0393bb0708d4035ad2448#rd
 tags: [wechat]
 ---
-**点****![](assets/img_001.gif)******关注**公众号，回复“****1024****”获取****2TB****学习资源！**
-
 介绍常见 Linux 操作系统的安装包管理工具，主要介绍其使用命令！![](assets/img_002.png)包管理系统除了安装软件外，它还提供了工具来更新已经安装的包。包存储库有助于确保你的系统中使用的代码是经过审查的，并且软件的安装版本已经得到了开发人员和包维护人员的认可。
 
 ## dpkg

@@ -5,12 +5,6 @@ date: 2021-01-13
 source: https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247506595&idx=4&sn=4c12e59fd68ed2221cb6c2694baba0f1&chksm=e918bfbfde6f36a98d448ec0088f66b6d0e038c368ee5433eb2edd0f2d9f97987eb59b89fcd3#rd
 tags: [wechat]
 ---
-点击上方“民工哥技术之路”，选择“设为星标”
-
-回复“1024”获取独家整理的学习资料！
-
-![](assets/img_001.png)
-
 **昨日：**[每天学一个 Linux 命令（15）：man](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247506027&idx=2&sn=c912e7d0a77a55750674323a3df0fcbc&chksm=e918bd77de6f346127bbbd8222179b78050c76226f945d4d3f3e46ad725edb3bb2c66efa262d&scene=21#wechat_redirect)
 
 ## 命令简介
@@ -132,17 +126,3 @@ mkidr命令在日常的使用过程，基本上都是创建目录，没有其它
 [红旗 Linux 桌面操作系统 11 来了](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247506354&idx=1&sn=6f8d24fd517ab236c6609ffcc861c4b6&chksm=e918bcaede6f35b8b0bae415d0fa3d7bedbc2ce338803751759403657d0ea09c833bedad3f8f&scene=21#wechat_redirect)
 
 ## [墙裂推荐，华为再次引领行业潮流，速来抢鲜体验！](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247506289&idx=1&sn=87abe16e16d0a7c2478c0aa3b60cfeef&chksm=e918bc6dde6f357bcc0e8b5d09a00f42b24425553b527c5e9bc149a109fcb7a0a23b869fb2fa&scene=21#wechat_redirect)
-
-[有人靠"抢茅台"月入百万，脚本曝光，开源可用！](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247506224&idx=1&sn=813fa2d7361e390a279e67eedc1c58d9&chksm=e918bc2cde6f353afc18449456d606febe129f438eface1ad429b5902515a72513f0867ed0c5&scene=21#wechat_redirect)
-
-[这款老牌国产软件，凉了！！！](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247506120&idx=1&sn=9b9d542b187133a0ca9a45136cb7b4db&chksm=e918bdd4de6f34c291c7e2e25ad932be22f85dca89b4e225e3821c012d3514d23ec7a7c2d1bf&scene=21#wechat_redirect)
-
-[分布式存储 GlusterFS 介绍与部署](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247506441&idx=2&sn=eba20b14de948226c200dc93c974656b&chksm=e918bf15de6f3603bb81cf0d5c8a4a23bf2be1d880fa4502c57f9c0d78264d21d17ce966996c&scene=21#wechat_redirect)
-
-[6 个〞吓人〞的 Linux 命令](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247506354&idx=2&sn=0ffb5f5fcdc5d8b4d0aca4350d6fdecd&chksm=e918bcaede6f35b8fe8474a04d268806048d40235c1ff3c02e3db0011cb9f714768da707ccc4&scene=21#wechat_redirect)
-
-[Zookeeper集群“脑裂”问题处理大全](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247506289&idx=2&sn=e7f4c5f1ba9cd9e2aac0da291c0eedc2&chksm=e918bc6dde6f357be3dfd243d6b2fa29d548dc066ff1e2a9ca5c28116a9470cb604ac71a99a2&scene=21#wechat_redirect)
-
-![](assets/img_006.png)
-
-![](assets/img_007.gif)

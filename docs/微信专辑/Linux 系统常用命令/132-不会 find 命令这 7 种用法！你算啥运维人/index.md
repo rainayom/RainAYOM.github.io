@@ -5,8 +5,6 @@ date: 2022-09-28
 source: https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247533470&idx=1&sn=50ed612bfbed6d88812526539a38a1d9&chksm=e9182682de6faf94fdfde05ee56a401301bf05fc23d116bbc638d97c17ba7ca73330121f4f47#rd
 tags: [wechat]
 ---
-**点****![](assets/img_001.gif)******关注**公众号，回复“****1024****”获取****2TB****学习资源！**
-
 可以很肯定地说，find 命令是 Linux 后台开发人员必须熟知的操作之一，除非您使用的是 Windows Server。
 
 对于技术面试，它也是一个热门话题。让我们看一道真题：
@@ -17,9 +15,7 @@ tags: [wechat]
 
 答案：首先我们需要使用 cd 命令进入对应的目录，然后，命令如下：
 
-```
 find . -type f -atime +365 -exec rm -rf {} \; 
-```
 
 如果你还没有完全理解上面的命令，完全不用担心。本文将介绍 find 命令的 7 个实际用途，您最终会掌握它。如果您已经知道了，那么阅读这篇文章对您来说将是一个很好的回顾。[每天学一个 Linux 命令（20）：find](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247506795&idx=3&sn=c08337c2474c7878f00e478cda4d0224&chksm=e918be77de6f37613ba2f94e7fe248d73b9cb0a7b6ea09002f976b1eec06ddc7cda41c7156fd&scene=21#wechat_redirect)
 

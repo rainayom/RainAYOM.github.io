@@ -5,14 +5,6 @@ date: 2021-01-17
 source: https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247506795&idx=3&sn=c08337c2474c7878f00e478cda4d0224&chksm=e918be77de6f37613ba2f94e7fe248d73b9cb0a7b6ea09002f976b1eec06ddc7cda41c7156fd#rd
 tags: [wechat]
 ---
-点击上方“民工哥技术之路”，选择“设为星标”
-
-回复“1024”获取独家整理的学习资料！
-
-![](assets/img_001.png)
-
-**昨日推荐：**[每天学一个 Linux 命令（19）：rm](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247506744&idx=3&sn=dd2e93e3858be3ae8a87d4e00d278445&chksm=e918be24de6f373224af89b3f7d74331d8c8f656b60d3b04bf2d211bb506e2743cf354fdc8a5&scene=21#wechat_redirect)
-
 ## 命令简介
 
 find 命令在文件系统中搜索文件和目录。
@@ -218,33 +210,3 @@ find 和 -exec 选项结合使用
 方法有很多种，都需要与其它命令配合使用，才能查找出来。
 
 find 命令在文件查找及其它的应用方面具有强大的功能，学习系统命令，find 命令是需要重点掌握的，不管是平时的学习，还是日后工作中，这个命令都有着非常重要的作用。
-
-![](assets/img_002.jpeg)
-
-![](assets/img_003.jpeg)
-
-![](assets/img_004.jpeg)
-
-![](assets/img_005.jpeg)
-
-[再见 Win10！下一代操作系统来了。。](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247506744&idx=1&sn=eb39ab8557b5f2eb1b1c5cbeb7b830a5&chksm=e918be24de6f3732eb745c333924045301dfbd383a3fe46bd7bc5046bf816e9196a1bbd692e2&scene=21#wechat_redirect)
-
-[996 违法？？？](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247506691&idx=1&sn=ad34b0a25f3c195cb67a85bf5774e030&chksm=e918be1fde6f37090713d25359ed761c3372c488d2e49e13c8d25fe040070919c631d40ec612&scene=21#wechat_redirect)
-
-[微信出硬件了！或于春节上线](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247506647&idx=1&sn=3283c10df2814a41e23b3e130d30db6c&chksm=e918bfcbde6f36dd274ba8179dbde9c7c948ebb3c7e8deebdaedc9ce708b7c97ab19df261aff&scene=21#wechat_redirect)
-
-[淦！又是美团。。。。这次吃相很难看！](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247506595&idx=1&sn=2baa81b2f91f4c48885200341b93fcc9&chksm=e918bfbfde6f36a9e3b236eca2ec68c9ae9278daa518f9c8f2098fb4f1f79317ebc925748120&scene=21#wechat_redirect)
-
-[全球最大色情网站宣布：封杀特朗普](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247506525&idx=1&sn=f62a2391b5b9337ca7d4f3ab6873b0a1&chksm=e918bf41de6f3657214b067544f6bf65de6e6cfe704cf993ac4298167a1fe34111b7304ec52b&scene=21#wechat_redirect)
-
-[红旗 Linux 桌面操作系统 11 来了](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247506354&idx=1&sn=6f8d24fd517ab236c6609ffcc861c4b6&chksm=e918bcaede6f35b8b0bae415d0fa3d7bedbc2ce338803751759403657d0ea09c833bedad3f8f&scene=21#wechat_redirect)
-
-[Redis 6.0 集群搭建实践](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247506691&idx=2&sn=45645ef63701a94ec5d71273322a75b9&chksm=e918be1fde6f3709eaa33d9706c1e803b7816e3158f5c642fe949230094e4142d4dbc6528d0a&scene=21#wechat_redirect)
-
-[这款国产SSH客户端很牛逼！网友直呼：666](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247506647&idx=2&sn=d402aa5009f17a34196322e76fe007f4&chksm=e918bfcbde6f36dd2d88c9a049f063472fa8a4bb4c41968f72a96603c82f6de6355f979cd157&scene=21#wechat_redirect)
-
-[职场防坑指南（2020 版）](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247506595&idx=2&sn=55092622d21178c083e044ec74b4cc01&chksm=e918bfbfde6f36a9f755bd17eb343759de292da3b449951dd083c5d120acb23ec11556b03e90&scene=21#wechat_redirect)
-
-![](assets/img_006.png)
-
-![](assets/img_007.gif)

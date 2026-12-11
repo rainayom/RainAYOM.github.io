@@ -5,12 +5,6 @@ date: 2021-04-25
 source: https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247512892&idx=2&sn=9c86c0c7b3def46250ce2805cfc359b6&chksm=e918d620de6f5f360912b33c1384e4c516060308d31c61cae98d775d181c4432ab7fe499b57e#rd
 tags: [wechat]
 ---
-**点击下方公众号「关注」和「星标」**
-
-回复“1024”获取独家整理的学习资料！
-
-![](assets/img_001.png)
-
 Sudo 授权需谨慎，否则亲人两行泪！
 
 sudo 表示 “superuser do”，它允许已验证的用户以其他用户的身份来运行命令。其他用户可以是普通用户或者超级用户。然而，大部分时候我们用它来提权运行命令，以替代直接使用 root 用户的操作。sudo 命令与安全策略配合使用，安全策略可以通过文件 /etc/sudoers 来配置。其安全策略具有高度可拓展性，支持插件扩展。默认情况下 /etc/sudoers 是不能被任何人直接编辑的，因为它的权限是 440，虽然也可以对其赋予写权限后再编辑，但推荐使用 visudo 命令编辑该文件。
@@ -242,28 +236,3 @@ Defaults !env_reset
 
 作者: Escape
 链接: https://www.escapelife.site/posts/d3407f3a.html
-
-![](assets/img_003.jpeg)
-
-![](assets/img_004.jpeg)
-
-![](assets/img_005.jpeg)
-
-[总结一下，我在国企当程序员！真的爽.....](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247512798&idx=1&sn=296a5b718a01fcd0feff2b8f1065ea6e&chksm=e918d7c2de6f5ed42216280f3a43a806312d6ab19fb35ea5608c51b26b22546298ddc3deb4e5&scene=21#wechat_redirect)
-
-[第二本书 ！358页11.5w字完整版 PDF 开源](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247512706&idx=1&sn=1b08f117cf789992979dc63ca7e8a832&chksm=e918d79ede6f5e88544cc5b892c434b49c06d9a8181add6c62fa531dab01adf8091e1790ab34&scene=21#wechat_redirect)
-
-[2W 字总结 ！体系化带你全面认识 Nginx](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247512619&idx=1&sn=de1b25b04b8c3fc03d00f183dbe96967&chksm=e918d737de6f5e21c4482299be7708b265b5b8b33f05c7dfd72197fe23bb2a1a30d9ab6bc114&scene=21#wechat_redirect)
-
-[再见 ZooKeeper ！](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247512600&idx=1&sn=004b3eb39af4cb2efc90c91019156c6e&chksm=e918d704de6f5e129e28029cb0abacb468a95838474cc704ee8336492f8fc11c8b92db244bf5&scene=21#wechat_redirect)
-
-[重磅更新！运维工程师打怪升级进阶之路 3.0](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247512500&idx=1&sn=373b485baad02c860fd2a3620a7f901d&chksm=e918d4a8de6f5dbe76a9cbc457a57a908d6d87a67a9e4ad81264861a9b222c6d589144b22a9e&scene=21#wechat_redirect)
-
-[这些公司：955 不加班！爱了，爱了](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247512338&idx=1&sn=f8ecde99bb12d83d826b457985c32c3b&chksm=e918d40ede6f5d185b9b2425c274dbf2d8e107f328aec8b815e7d6d756d245f4871224aaaa00&scene=21#wechat_redirect)
-
-[王炸！！微软终于对 JDK 下手了…](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247512177&idx=1&sn=d0a6f629af6e80735191409d4c1a0083&chksm=e918d56dde6f5c7b6c344637e50b518a5644d4407ac60d521b1c5ea16b054f9ddd987bcba704&scene=21#wechat_redirect)
-
-[k8s 和 Docker 关系简单说明](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247512706&idx=2&sn=745e2023b1d9427b5e55d9c7c4064f74&chksm=e918d79ede6f5e88124383ab45fb10ccc03e62fc4dd0e861a12b15c491bfd272403c0c042a90&scene=21#wechat_redirect)
-[Linux 下自动化工具 Parallel SSH 中文使用指南](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247512619&idx=2&sn=4a04e94e2f1e7ea3d8cb81995db0cbee&chksm=e918d737de6f5e210a76c89cc9dcdf8fe7b6bf5e860e2d9287ac8031b5a8aadf1c3d32ba2616&scene=21#wechat_redirect)
-
-![](assets/img_006.gif)

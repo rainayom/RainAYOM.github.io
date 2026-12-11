@@ -5,11 +5,7 @@ date: 2023-03-16
 source: https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247536979&idx=1&sn=e15a6dfbb315ddac1392fdf623330d2a&chksm=e918344fde6fbd59e4ee757e809680e2767d6719c2716f5a19ba69f5b53385da8fb47589c550#rd
 tags: [wechat]
 ---
-**点****![](assets/img_001.gif)******关注**公众号，回复“****1024****”获取****2TB****学习资源！**
-
 众所周知，**在 Linux 系统中，一切皆文件！**
-
-![](assets/img_002.png)
 
 所以，对于文件的操作与管理在 Linux 系统中显得尤其重要，今天，就给大家介绍一个文件管理命令 mv 。
 
@@ -251,21 +247,3 @@ mv: overwrite ‘test3.txt’? y
 ```
 
 ![](assets/img_010.png)以上就是民工哥今天给大家分享的关于 mv 命令的各种用法以及实例操作，欢迎大家分享**你所知道的更多关于 mv 命令的用法，请在评论区留言。**
-
-![](assets/img_011.png)
-
-![](assets/img_012.png)
-
-[GPT-4 震撼发布！史上最强模型，强大到感觉自己快失业了](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247536939&idx=1&sn=b5911f077d6b5309bab038b5b1c715c9&chksm=e9183437de6fbd21ce0c510fb8a60d9d4cf7ade0d99be8590c9db942ef0d38b7f1d6bc7fe270&scene=21#wechat_redirect)
-
-[偷偷爆料下 955 不加班公司名单（2023 年最新版！）](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247536867&idx=1&sn=446fbaa17fe4e6a72b335a6f8db2e5df&chksm=e91835ffde6fbce900c325e4a47a8d5da54539f2ea6fd24a0d92ba9409c8ffaae3b415167995&scene=21#wechat_redirect)
-
-[这才是横跨三大操作系统的终极神器！真的太太太好用了](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247536857&idx=1&sn=4833cb5b7b69e3e5fb2d6de68ffd96ce&chksm=e91835c5de6fbcd3ff3759adc5e7357ceb7a403801b41f022ab4aef43bf01d3e9b2f66dde521&scene=21#wechat_redirect)
-
-[面试官：一台服务器最大能支持多少条 TCP 连接？问倒一大片](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247536794&idx=1&sn=d813e396882d4e8db02c652e7cc4cdaa&chksm=e9183586de6fbc90a33a86627b3ef25f522d4a4b6914fa1c2bd0ca1f08567f7469dc23470e34&scene=21#wechat_redirect)
-
-[服务器爆了，你却连如何快速定位错误都不知道？这锅你背定了](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247536773&idx=1&sn=887f019f9db760677b053704b9094620&chksm=e9183599de6fbc8fe34ddff3d58c876d0077e920bb77e3540ea4c6a2b1fc1c3022e234efdad5&scene=21#wechat_redirect)
-
-[MySQL InnoDB Cluster 多节点高可用集群部署实战](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247536939&idx=2&sn=e5b4ecc39d13030a5a85b6872bd0fc88&chksm=e9183437de6fbd2177a93e4f6f56e5cdf2429698596efd8f3dffef74eca2577e47142dc35609&scene=21#wechat_redirect)
-
-![](assets/img_013.png)

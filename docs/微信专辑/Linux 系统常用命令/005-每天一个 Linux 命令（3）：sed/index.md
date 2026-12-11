@@ -5,12 +5,6 @@ date: 2020-12-23
 source: https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247505422&idx=3&sn=45c302748d8cbf5638018fbc010d725e&chksm=e918b312de6f3a042d3658b9c1c7cc9a6c464616b51129d23b3b73ef02eb32b3edc95e0f8980#rd
 tags: [wechat]
 ---
-点击上方“民工哥技术之路”，选择“设为星标”
-
-回复“1024”获取独家整理的学习资料！
-
-[![](assets/img_001.png)](https://mp.weixin.qq.com/mp/appmsgalbum?__biz=MzI0MDQ4MTM5NQ==&action=getalbum&album_id=1336857889704837123#wechat_redirect&__biz=MzI0MDQ4MTM5NQ==#wechat_redirect)
-
 **推荐：**[每天一个 Linux 命令（2）：od](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247505367&idx=3&sn=c694ebc5b8936ce42064d7d9f91b987c&chksm=e918b0cbde6f39dd9a918b9747378a9293cb2b28e9a8e913e5e5c5c965d9e72a748ad2543eff&scene=21#wechat_redirect)
 
 ## 功能简介
@@ -284,34 +278,3 @@ test
 08
 [root@centos001 ~]#awk '/linux/{getline; print}' test2
 08
-```
-
-![](assets/img_002.jpeg)
-
-![](assets/img_003.jpeg)
-
-![](assets/img_004.jpeg)
-
-![](assets/img_005.jpeg)
-
-[蛋壳终于＂退钱＂了（附指南）](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247505367&idx=1&sn=4824fed082fd9b72870e4c502ae7cc00&chksm=e918b0cbde6f39dd181a782ac706c17364dea47d0b8cd99e40ad8c45d4bf00de8b5068ea141f&scene=21#wechat_redirect)
-
-[超经典！十步完全理解 SQL](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247505036&idx=2&sn=68c247401c83eb23b3ffb95e81613114&chksm=e918b190de6f3886d2422e9e1fe1955d5a594d278da0f9f2d120e2e269040c8aac5f95189d65&scene=21#wechat_redirect)
-
-[鸿蒙系统，真机上手](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247504973&idx=1&sn=a6de80ccb11382edb7d3a79ccd85c515&chksm=e918b151de6f3847500ee44515fba0aa6a1d6b9defa7d6eb034521002619c171879bbef563ed&scene=21#wechat_redirect)
-
-[5 天后，微信将封杀这种行为。。](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247504836&idx=1&sn=c381f13b11f2c69da60f46a93a12816b&chksm=e918b6d8de6f3fceea3590e6b1bc8c0ca0b4c63c68fbebce44a850e343122d7303ec52553265&scene=21#wechat_redirect)
-
-[高性能Mysql主从架构的复制原理及配置详解](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247505367&idx=2&sn=8eaf87e3d8d108fbee06799ff9f80cbd&chksm=e918b0cbde6f39dd540ac9758c5fe1b15c7abd47b2245c8c6d446a67a266170d3de0c316e712&scene=21#wechat_redirect)
-
-[你还为网络故障排查头大？试试这些工具，真心强大！](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247504976&idx=2&sn=3f7c5bed8c226306a9478c6260749560&chksm=e918b14cde6f385ab9b7bb73fc1495b4f8b794f411ac8bf4af6146b71ae2a3a1e0573b4cc678&scene=21#wechat_redirect)
-
-[阿里巴巴官方最新Redis开发规范！](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247504861&idx=2&sn=cd62c69d35122dd66610e4e0af13f298&chksm=e918b6c1de6f3fd79f2f5f95bea3352d1e3100a9ea8bd9d1b1a856f35b4914a793b4d4f200b4&scene=21#wechat_redirect)
-
-[不会这些搜索技巧，别说你懂GitHub！](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247504836&idx=2&sn=ef25e54acbe5e7d2ea50458b035d4d10&chksm=e918b6d8de6f3fceff950884da8dafe15281d69e2bafebd2ab7d3a7db85c4c0ea2811db8151c&scene=21#wechat_redirect)
-
-[SQL 优化极简法则，还有谁不会？](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247504973&idx=3&sn=e7ee9d7965082114446a2489807e6068&chksm=e918b151de6f384751c7ba5bffbb8ebb096a3f58a9117ff6b6f9adff44d287eb1b40f847bba4&scene=21#wechat_redirect)
-
-![](assets/img_006.png)
-
-![](assets/img_007.gif)

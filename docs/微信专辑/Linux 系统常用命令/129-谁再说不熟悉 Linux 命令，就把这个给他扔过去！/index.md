@@ -5,11 +5,7 @@ date: 2022-03-28
 source: https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247528892&idx=1&sn=f826d31f3f2244db7d672b5edc78320c&chksm=e91814a0de6f9db68276ec8df8b930be0a56d4e1612b457aae8e42ed723192780b4d7d232b1e#rd
 tags: [wechat]
 ---
-**点击**关注**公众号，回复“****1024****”获取****2TB****学习资源！**
-
 Linux 的学习对于一个程序员的重要性是不言而喻的。前端开发相比后端开发，接触 Linux机会相对较少，因此往往容易忽视它。但是学好它却是程序员必备修养之一。
-
-![](assets/img_001.png)
 
 如果本文对你有所帮助，请点个👍 吧。
 
@@ -1892,27 +1888,3 @@ Vim 配置非常丰富，我们可以通过个性化配置把 Vim 打造成属�
 最后给大家推荐一下民工哥自学总结的 [**Linux 系统常用命令学习手册**](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247512706&idx=1&sn=1b08f117cf789992979dc63ca7e8a832&chksm=e918d79ede6f5e88544cc5b892c434b49c06d9a8181add6c62fa531dab01adf8091e1790ab34&scene=21#wechat_redirect)（点击文字可跳转阅读）
 
 > *来源：juejin.cn/post/6938385978004340744*
-
-**如果本文对你有帮助的话，欢迎**点赞&在看&转发**，这对我继续分享&创作优质文章非常重要。感谢🙏🏻**
-
-![](assets/img_022.png)
-
-![](assets/img_023.png)
-
-[惊呆了！被公司辞退拿了 22 万补偿金，原东家称每月涨薪 7000，只要退还 22 万](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247528871&idx=1&sn=d7f8990f2c6de1a0a7922c401ede2a58&chksm=e91814bbde6f9dada6e043cfafd117826b6b80656895c3950d9d94a288156829bf4972f7a884&scene=21#wechat_redirect)
-
-[接私活被公司开除了。。。](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247528859&idx=1&sn=be8f10e8588e77d0a73f5331f6c8214b&chksm=e9181487de6f9d91c41b0ff636a785bfe1ef45acb81de1db8eb578fab883438fe9d3387e0f90&scene=21#wechat_redirect)
-
-[百度，终于被工信部制裁了！](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247528836&idx=1&sn=d8543704ea87a2e54917c537fd0072bb&chksm=e9181498de6f9d8ebc407c31748688c5e08cfda90cdb05df08e3cfc5c128990ee9e229bb8c5a&scene=21#wechat_redirect)
-
-[比 Xshell 还好用的 SSH 客户端神器！爱了](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247528776&idx=1&sn=1875f5049a26188bdc6df95e761d1403&chksm=e9181454de6f9d42a90240987c95c5b7aaf4bbd219e0b90e90926a8689c6d1886c9eea52413f&scene=21#wechat_redirect)
-
-[Nginx 对俄罗斯动手了。。。](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247528714&idx=1&sn=05813cfc4d2a1d23b47865e66a5244ae&chksm=e9181416de6f9d009e83dfb7378e94cbd0aad6018ae70e4bc708a48632b1cf0199db7483889c&scene=21#wechat_redirect)
-
-[JetBrains 官宣支持乌克兰，制裁俄罗斯...](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247528669&idx=1&sn=a673e784ce1c94ce6efc66e76c62a9f8&chksm=e91815c1de6f9cd7db80c0ece6defafafa8037c52ced9d92752a51af07b525a3fa5821afb62c&scene=21#wechat_redirect)
-
-[CentOS 替代发行版 AlmaLinux 获得商业支持](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247528665&idx=1&sn=536abfa0b50314a321d225d366d0504f&chksm=e91815c5de6f9cd3063350c6337b4c7ebf888c3ccf99a9aa1d5d80ccbad5a74af4c7e3e6b53a&scene=21#wechat_redirect)
-
-![](assets/img_024.png)
-
-![](assets/img_025.gif)

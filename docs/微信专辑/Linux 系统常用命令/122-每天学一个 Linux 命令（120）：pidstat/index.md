@@ -5,10 +5,6 @@ date: 2021-04-18
 source: https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247512338&idx=8&sn=a1e11542b25d56cace660c3f323b2423&chksm=e918d40ede6f5d1808930b8121209e555a5f89e1928659be1e2f274cdd74e6cf730c181ba7f3#rd
 tags: [wechat]
 ---
-点击下方“民工哥技术之路”，选择“设为星标”
-
-回复“1024”获取独家整理的学习资料！
-
 ## 命令简介
 
 pidstat 是著名的采集软件 systat 的组件之一。用于监控全部或指定进程的 CPU、内存、线程、设备 IO 等系统资源的占用情况。
@@ -253,36 +249,3 @@ Linux 3.10.0-1127.18.2.el7.x86_64 (centos7)  03/29/2021  _x86_64_ (1 CPU)
 10:09:51 AM   UID      TGID       TID    %usr %system  %guest    %CPU   CPU  Command
 10:09:51 AM     0     18356         -    0.00    0.00    0.00    0.00     0  bash
 10:09:51 AM     0         -     18356    0.00    0.00    0.00    0.00     0  |__bash
-```
-
-[每天学一个 Linux 命令（117）：atop](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247512104&idx=3&sn=83b4ee0a5c2e0a0d5610908550572c2a&chksm=e918d534de6f5c227332477be731deda53554ac65e2420867b3142fcb8ee9720ac588939f573&scene=21#wechat_redirect)
-
-[每天学一个 Linux 命令（118）：fping](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247512177&idx=3&sn=9b5eeb5a7c808b2438685ca5862e83ac&chksm=e918d56dde6f5c7ba3c6686b5c0cbe1209db441e98248f854b29a017e8e035c363db4b2f333f&scene=21#wechat_redirect)
-
-[每天学一个 Linux 命令（119）：ioping](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247512177&idx=4&sn=2b45e5cfca8f7669ef2a404c8a485781&chksm=e918d56dde6f5c7bdce7f03c5fb7fbab899d7ec6c43137904d1379b73621de2df789d4af55ae&scene=21#wechat_redirect)
-
-![](assets/img_001.jpeg)
-
-![](assets/img_002.jpeg)
-
-![](assets/img_003.jpeg)
-
-[王炸！！微软终于对 JDK 下手了…](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247512177&idx=1&sn=d0a6f629af6e80735191409d4c1a0083&chksm=e918d56dde6f5c7b6c344637e50b518a5644d4407ac60d521b1c5ea16b054f9ddd987bcba704&scene=21#wechat_redirect)
-
-[卧槽！这款免费开源的系统资源监控工具是真的牛逼](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247512031&idx=1&sn=a27adb968fa1aabc0b99a67dcc721a66&chksm=e918cac3de6f43d517dd2e94d7fa86b71a5a9751d7f69bcf4dbd54e26d14f9d6c73e66f4dde5&scene=21#wechat_redirect)
-
-[历害了！超实用的11 条 Git 使用技巧，分享给你](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247511216&idx=1&sn=8c99e7348cafdc38e45b3b603ecbb21d&chksm=e918c9acde6f40ba5af34a816c87b535968ba213747c92bc42b1c8b8fe62f0272d95854392a5&scene=21#wechat_redirect)
-
-[堕落了！经典软件下载网站被查](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247511786&idx=1&sn=12441f64e36dbbcc62bd17ae10b75c88&chksm=e918cbf6de6f42e05a68fac87f8f44e8e58124f0135d732af83346001cef1920d1d98440e18f&scene=21#wechat_redirect)
-
-[新版 Win10 来了！网友：要被丑哭了。。。](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247511562&idx=1&sn=0f935bdba7bbe6cd6c2f8f81fef76c05&chksm=e918cb16de6f42009ef27a0bb0fcff1680e095035a5b6978cf0050f4b4ebdd7c682cbcfeb177&scene=21#wechat_redirect)
-
-[这款 Web SSH 客户端工具超牛逼！爱了](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247511398&idx=1&sn=a307015167c24ce6fe4801aba434912a&chksm=e918c87ade6f416c117c9bcbfd6c9600700ae89b115f5703e7be4bab6478b1b53a56b48c9c5e&scene=21#wechat_redirect)
-
-[Kubernetes 之 Harbor 仓库](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247512177&idx=2&sn=e14e94410df53c74e99aac958a9b5658&chksm=e918d56dde6f5c7bc9ff13c39f6c8add6398babe3cdeb188bf38fd7be6a3ca527f53e11d3472&scene=21#wechat_redirect)
-
-[Kubernetes 之 kubectl 使用指南](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247512031&idx=2&sn=bdf5928d387e22d023663add710c8abe&chksm=e918cac3de6f43d5ce403f1032034b81439740ab7c6a2421b3f18c3b56ec6676dd53f1398881&scene=21#wechat_redirect)
-
-[Kubernetes 之 YAML 语法](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247511786&idx=2&sn=a7d8593664ca65dd59753d9b5468696e&chksm=e918cbf6de6f42e0670d0d9531c2a4d98788dab74af28217d4bfa0762efaa6f11d3bf785a405&scene=21#wechat_redirect)
-
-![](assets/img_004.gif)

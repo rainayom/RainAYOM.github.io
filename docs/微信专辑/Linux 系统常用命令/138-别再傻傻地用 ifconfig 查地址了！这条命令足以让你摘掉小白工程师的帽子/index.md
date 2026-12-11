@@ -5,12 +5,6 @@ date: 2023-12-19
 source: https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247547303&idx=1&sn=0cf7b09e1f685b1786469afa3183af86&chksm=e9185cbbde6fd5ad420b9bc4265fc21d257536303bda305c51cb5afdd5c1cc4af53c872a6068#rd
 tags: [wechat]
 ---
-**点击下方名片，****设为星标****！**
-
-**回复“****1024****”获取****2TB****学习资源！**
-
-大家好，我是民工哥。
-
 众所周知，在 Linux 系统中，ip 和 ifconfig 这个两命令的功能十分相似，ifconfig 是 net-tools 中已被弃用的一个命令，很多年前就已经没有维护了。但是今天我们不讨论与学习这个，来学习一个更强大的命令工具：iproute2。
 
 **别再用 ifconfig 啦！赶紧试试这个吧：iproute2 ！**
@@ -167,29 +161,3 @@ ip rule add to 192.168.100.0/24 table 20
 ```
 
 ip route还可以结合iptables做高级路由策略，比如给数据包打上标记等等。
-
-这个工具包的功能十分强大，有兴趣的读者可以自行体验，也欢迎大家积极分享你在工作中所使用的好用、实用的工具、命令。
-
-今天的分享就到这里了，如有帮助，欢迎一键三连（点赞、点在看、转发朋友圈）支持一下！
-
-构建高质量的技术交流社群，欢迎从事后端开发、运维技术进群（**备注岗位，已在技术交流群的请勿重复添加**）。主要以技术交流、内推、行业探讨为主，请文明发言。广告人士勿入，切勿轻信私聊，防止被骗。
-
-**扫码加我好友，拉你进群**
-
-![](assets/img_007.jpeg)
-
-[原以为是 Xshell、Mobaxterm 的平替，没想到是个王者！](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247547288&idx=1&sn=df3d4cd93c0ba3475ce6ff844cadebe9&chksm=e9185c84de6fd592b46e8a216ef8f7739dd41d866cb74dcecfeaafe2545351bcb6ccf072a47b&scene=21#wechat_redirect)
-
-[女程序员在外包公司工作三年被裁，只赔偿4000](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247547266&idx=1&sn=6fabc5cd0fdfac2f76291cc481d3a7ca&chksm=e9185c9ede6fd5881d0b0af241fdd340ac015b70bc198f04e39d1c7bda90cec3c816c0dd6b4e&scene=21#wechat_redirect)
-
-[雷军 1992 年计算机论文曝光！](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247547245&idx=1&sn=ac79e0142baedb2891c06714d1e77319&chksm=e9185c71de6fd567f68341e8b3d57320b34aa18e714401d9701a22734fb325d48676537cebd7&scene=21#wechat_redirect)
-
-[老电脑要淘汰了！Windows 12重磅新功能曝光](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247547216&idx=1&sn=84b0da30bddd667253eb146c7517ffe6&chksm=e9185c4cde6fd55a759e058acf55b68afbbc7e58dba265a61bc646eef2f2e49c4e994fc82f7a&scene=21#wechat_redirect)
-
-[2023 年的就业环境到底有多差？](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247547202&idx=1&sn=d646e36d2b03c4f463f877cb7e61a5d5&chksm=e9185c5ede6fd548c42518ad22d9334e6be0706c13cc33f30e9270e642043756055e0bc9c6aa&scene=21#wechat_redirect)
-
-[面试官：能在容器里面通过kill -9杀死容器吗？](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247547001&idx=1&sn=207be56232751ce4ee5cf8632521d7b5&chksm=e9185d65de6fd4733ac3d08054c4d8dd920d4f5872c29b94dfc92c1cf7d449c4e7dde6eba2ac&scene=21#wechat_redirect)
-
-![](assets/img_008.png)
-
-PS：因为公众号平台更改了推送规则，如果不想错过内容，记得读完点一下**“****在看****”**，加个**“****星标****”**，这样每次新文章推送才会第一时间出现在你的订阅列表里。点**“****在看****”**支持我们吧!

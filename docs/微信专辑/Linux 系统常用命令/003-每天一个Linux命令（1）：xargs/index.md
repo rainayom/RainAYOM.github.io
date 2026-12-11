@@ -5,12 +5,6 @@ date: 2020-12-21
 source: https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247505036&idx=3&sn=3c06cdcede81d1e75bf072fd661bc7db&chksm=e918b190de6f3886f8e696ab5f0953b3874e746460f5720a09ccab2d85f8563873a1596e3e2e#rd
 tags: [wechat]
 ---
-点击上方“民工哥技术之路”，选择“设为星标”
-
-回复“1024”获取独家整理的学习资料！
-
-[![](assets/img_001.png)](https://mp.weixin.qq.com/mp/appmsgalbum?__biz=MzI0MDQ4MTM5NQ==&action=getalbum&album_id=1336857889704837123#wechat_redirect&__biz=MzI0MDQ4MTM5NQ==#wechat_redirect)
-
 ## 命令简介
 
 xargs可以将stdin中以空格或换行符进行分隔的数据，形成以空格分隔的参数（arguments），传递给其他[命令](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247503585&idx=1&sn=4479870e9509cfea8221b7034f2eb8ac&chksm=e918abfdde6f22eb129d650de68059e16862b98889ba63843e64f710429b56333b045687b81c&scene=21#wechat_redirect)。因为以空格作为分隔符，所以有一些文件名或者其他意义的字符串内含有空格的时候，xargs可能会误判。简单来说，xargs的作用是给其他命令传递参数，是构建单行命令的重要组件之一。
@@ -155,31 +149,3 @@ ps -ef | grep spp | awk '{printf "%s ",$2}' | xargs kill -9
 ps -ef|grep spp用于查找包含 spp 的进程，awk '{printf "%s ",$2,FNR}将目标进程 ID 打印输出，xargs kill -9则将目标进程 ID 作为参数传递给kill -9用于杀死进程。[请收藏！Linux 运维必备的 40 个命令总结](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247502217&idx=1&sn=f6ee7fef395fc81ae2a451f98a1af566&chksm=e918ac95de6f25835a9be61e09a4f0f0c935b8e7fae19eb4451269d0f3c75bd896aac682ab90&scene=21#wechat_redirect)
 
 *来源：https://dablelv.blog.csdn.net/article/details/54233870*
-
-![](assets/img_002.jpeg)
-
-![](assets/img_003.jpeg)
-
-![](assets/img_004.jpeg)
-
-![](assets/img_005.jpeg)
-
-[你还为网络故障排查头大？试试这些工具，真心强大！](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247504976&idx=2&sn=3f7c5bed8c226306a9478c6260749560&chksm=e918b14cde6f385ab9b7bb73fc1495b4f8b794f411ac8bf4af6146b71ae2a3a1e0573b4cc678&scene=21#wechat_redirect)
-
-[鸿蒙系统，真机上手](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247504973&idx=1&sn=a6de80ccb11382edb7d3a79ccd85c515&chksm=e918b151de6f3847500ee44515fba0aa6a1d6b9defa7d6eb034521002619c171879bbef563ed&scene=21#wechat_redirect)
-
-[5 天后，微信将封杀这种行为。。](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247504836&idx=1&sn=c381f13b11f2c69da60f46a93a12816b&chksm=e918b6d8de6f3fceea3590e6b1bc8c0ca0b4c63c68fbebce44a850e343122d7303ec52553265&scene=21#wechat_redirect)
-
-[再见！摩拜](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247504781&idx=1&sn=1985d932f5e6ad2e6bfb3b1b0b12bf50&chksm=e918b691de6f3f8735c9fea3a5246d04ae341ce88d1a9b630a49f97a6d92bc3b4e9869430f5b&scene=21#wechat_redirect)
-
-[突发！阿里巴巴大调整](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247504716&idx=1&sn=189ea014329013b500ce0823615d55ad&chksm=e918b650de6f3f468b4e4449225011f11b9128d4c4c4256758608ba3cb49cf910d1037199565&scene=21#wechat_redirect)
-
-[不会这些搜索技巧，别说你懂GitHub！](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247504836&idx=2&sn=ef25e54acbe5e7d2ea50458b035d4d10&chksm=e918b6d8de6f3fceff950884da8dafe15281d69e2bafebd2ab7d3a7db85c4c0ea2811db8151c&scene=21#wechat_redirect)
-
-[Linux 系统的备份、恢复](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247504781&idx=3&sn=b96f0b244bb4df4b7706370e268180b6&chksm=e918b691de6f3f8742ce385dcc48958569cbc7ad597c4f62a16c669172c4b6af8707dac2c780&scene=21#wechat_redirect)
-
-[阿里巴巴官方最新Redis开发规范！](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247504861&idx=2&sn=cd62c69d35122dd66610e4e0af13f298&chksm=e918b6c1de6f3fd79f2f5f95bea3352d1e3100a9ea8bd9d1b1a856f35b4914a793b4d4f200b4&scene=21#wechat_redirect)
-
-![](assets/img_006.png)
-
-![](assets/img_007.gif)

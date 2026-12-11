@@ -5,24 +5,6 @@ date: 2024-08-06
 source: https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247560064&idx=2&sn=5326aaaf8049f5103cc8a8dbeffc1a82&chksm=e9198e9cde6e078a515d9ad450aed5bc62d63584a71ab39ba515ee5f0a67b9f21759296bf67c#rd
 tags: [wechat]
 ---
-**戳下方名片，关注并****星标****！**
-
-**回复“****1024****”获取****2TB****学习资源！**
-
-👉**体系化学习：**[**运维工程师打怪升级进阶之路 4.0**](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247549854&idx=1&sn=3708d573b5ee2b2e775a29e452b3305f&chksm=e9186682de6fef9479e1fe1af0f4cb2ec1e7821dcbd9ff774fd5074f91713f0cd6500fff7e61&scene=21#wechat_redirect)
-
-[MySQL](https://mp.weixin.qq.com/mp/appmsgalbum?__biz=MzI0MDQ4MTM5NQ==&action=getalbum&album_id=2796093473857929216#wechat_redirect) / [PostgreSQL](https://mp.weixin.qq.com/mp/appmsgalbum?__biz=MzI0MDQ4MTM5NQ==&action=getalbum&album_id=2977746367114936326#wechat_redirect) / [MongoDB](https://mp.weixin.qq.com/mp/appmsgalbum?__biz=MzI0MDQ4MTM5NQ==&action=getalbum&album_id=2893529094972538880#wechat_redirect)
-
-[ElasticSearch /](https://mp.weixin.qq.com/mp/appmsgalbum?__biz=MzI0MDQ4MTM5NQ==&action=getalbum&album_id=2931171682919415809#wechat_redirect)[Hadoop /](https://mp.weixin.qq.com/mp/appmsgalbum?__biz=MzI0MDQ4MTM5NQ==&action=getalbum&album_id=2957050176765198340#wechat_redirect)[Redis](https://mp.weixin.qq.com/mp/appmsgalbum?__biz=MzI0MDQ4MTM5NQ==&action=getalbum&album_id=2859886684946333701#wechat_redirect)
-
-[Kubernetes](https://mp.weixin.qq.com/mp/appmsgalbum?__biz=MzI0MDQ4MTM5NQ==&action=getalbum&album_id=1790241575034290179#wechat_redirect) / [Docker](https://mp.weixin.qq.com/mp/appmsgalbum?__biz=MzI0MDQ4MTM5NQ==&action=getalbum&album_id=1479950328543444997#wechat_redirect) / [DevOps](https://mp.weixin.qq.com/mp/appmsgalbum?__biz=MzI0MDQ4MTM5NQ==&action=getalbum&album_id=3110611013500174336#wechat_redirect)
-
-[Kafka](https://mp.weixin.qq.com/mp/appmsgalbum?__biz=MzI0MDQ4MTM5NQ==&action=getalbum&album_id=3002038547455180802#wechat_redirect) / [RabbitMQ](https://mp.weixin.qq.com/mp/appmsgalbum?__biz=MzI0MDQ4MTM5NQ==&action=getalbum&album_id=3091862520287756292#wechat_redirect) / [Zookeeper](https://mp.weixin.qq.com/mp/appmsgalbum?__biz=MzI0MDQ4MTM5NQ==&action=getalbum&album_id=3065821236393705475#wechat_redirect)
-
-[监控平台](https://mp.weixin.qq.com/mp/appmsgalbum?__biz=MzI0MDQ4MTM5NQ==&action=getalbum&album_id=3095510929230036998#wechat_redirect) / [应用与服务](https://mp.weixin.qq.com/mp/appmsgalbum?__biz=MzI0MDQ4MTM5NQ==&action=getalbum&album_id=3191844532553023488#wechat_redirect) / [集群管理](https://mp.weixin.qq.com/mp/appmsgalbum?__biz=MzI0MDQ4MTM5NQ==&action=getalbum&album_id=3218136782744354820#wechat_redirect)
-
-[Nginx](https://mp.weixin.qq.com/mp/appmsgalbum?__biz=MzI0MDQ4MTM5NQ==&action=getalbum&album_id=1463291332122017795#wechat_redirect) / [Git](https://mp.weixin.qq.com/mp/appmsgalbum?__biz=MzI0MDQ4MTM5NQ==&action=getalbum&album_id=1790418411420778499#wechat_redirect) / [Tools](https://mp.weixin.qq.com/mp/appmsgalbum?__biz=MzI0MDQ4MTM5NQ==&action=getalbum&album_id=1790352360813232129#wechat_redirect)[/](https://mp.weixin.qq.com/mp/appmsgalbum?__biz=MzI0MDQ4MTM5NQ==&action=getalbum&album_id=3065821236393705475#wechat_redirect)[OpenStack](https://mp.weixin.qq.com/mp/appmsgalbum?__biz=MzI0MDQ4MTM5NQ==&action=getalbum&album_id=3110612136701231107#wechat_redirect)
-
 它是一个命令行实用程序，用于列出有关由各种进程打开的文件的信息。在 Linux 中，一切都是文件（管道、套接字、目录、设备等）。因此，通过使用 lsof，您可以获得有关任何已打开文件的信息
 
 lsof 代表列出打开的文件。
@@ -293,33 +275,3 @@ exim4   2541 Debian-exim    3u  IPv4   8677       TCP localhost:smtp (LISTEN)
 ```
 
 > *链接：https://bbs.huaweicloud.com/blogs/364149*
-
-****👍 如果你喜欢这篇文章，请点赞并分享给你的朋友！****
-
-**公众号读者专属技术群**
-
-构建高质量的技术交流社群，欢迎从事后端开发、运维技术进群（**备注岗位，已在技术交流群的请勿重复添加微信好友**）。主要以技术交流、内推、行业探讨为主，请文明发言。广告人士勿入，切勿轻信私聊，防止被骗。
-
-**扫码加我好友，拉你进群**
-
-![](assets/img_001.jpeg)
-
-**![](assets/img_002.gif)**
-
-[最好用的 5 款虚拟机软件！](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247559985&idx=1&sn=2325f9cb1cdbfb4fc4c015460c0e38eb&chksm=e9198e2dde6e073bba2ebdb3f551196fc15607fd81c627d5723c8839980b10acefcbbe331535&scene=21#wechat_redirect)
-
-[三本仔想进外包都进不了啊！太难了](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247559964&idx=1&sn=bf0eee6f335932fe75cd7bceeb838e6a&chksm=e9198e00de6e0716f9da18e85aca7a60e4732cb40789881e334411d0e39f1d74c6869f63f33b&scene=21#wechat_redirect)
-
-[刚刚！微信、淘宝等 App 启动「网络身份证」试点](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247559913&idx=1&sn=0be93bf1083ba7c100cb2e2f56056468&chksm=e9198ff5de6e06e3d7607a598722d9193a9eef0a56f7d1cbe0098f9be286015459acef1b5ce7&scene=21#wechat_redirect)
-
-[2024 互联网公司工作时长排行榜出炉！](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247559846&idx=1&sn=c9475f4a4de60a50a115bd94b9c2c028&chksm=e9198fbade6e06ace39e8bdacfb570c36d24c4ee2c9f1b9f9e8cdce9ce9a77d1e3521892644f&scene=21#wechat_redirect)
-
-[牛逼！深圳一企业重新定义了 8 小时工作制](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247559814&idx=1&sn=cf68b3d9fa7dc9573df201290543423d&chksm=e9198f9ade6e068cba1b1c7d3bd26d1c8dfab40f9c83da747c24c3cbe55403c722bd6a2dfa4d&scene=21#wechat_redirect)
-
-[曾火遍全国！如今却突然消失在互联网中的软件](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247559762&idx=1&sn=06232de1c5f792a9aa2808611eb891bd&chksm=e9198f4ede6e06583f68a297978c271c4e362e89ea6496b76f071a74f032927da049ccb812f8&scene=21#wechat_redirect)
-
-[如何不知不觉搞垮一家公司？](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247559678&idx=1&sn=b526527557bfb651eccd8f7e7dffcf08&chksm=e9198ce2de6e05f4caf2f8ddef9500c3066e606220a3135feb345ca6d950cb55c82ccd5f9ce7&scene=21#wechat_redirect)
-
-![](assets/img_003.png)
-
-PS：因为公众号平台更改了推送规则，如果不想错过内容，记得读完点一下**“****在看****”**，加个**“****星标****”**，这样每次新文章推送才会第一时间出现在你的订阅列表里。点**“****在看****”**支持我们吧!

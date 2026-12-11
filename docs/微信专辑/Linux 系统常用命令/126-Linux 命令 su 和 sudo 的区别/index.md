@@ -5,8 +5,6 @@ date: 2021-10-27
 source: https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247523399&idx=2&sn=0a9312db7cfebf131a8824155bd1b5f5&chksm=e918f95bde6f704dea721e505a78342db7b8ec9af2ea3c58ffd39ac35d4cb9da0b15dda453fa#rd
 tags: [wechat]
 ---
-**点击**关注**公众号，回复“****1024****”获取****2TB****学习资源！**
-
 之前一直对 su 和 sudo 这两个命令犯迷糊，最近专门搜了这方面的资料，总算是把两者的关系以及用法搞清楚了，这篇文章来系统总结一下。
 
 ## 准备工作
@@ -315,27 +313,3 @@ $
 你学会了吗？有帮助的话可以点个在看、转发朋友圈支持一下。
 
 来源：https://tanjuntao.github.io/
-
-![](assets/img_001.png)
-
-![](assets/img_002.png)
-
-[成功恢复 Linux 系统中已删除的文件](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247523383&idx=1&sn=6dcc27b247e76a58c5f8985a5c71201d&chksm=e918f92bde6f703dcd70a2391bc0aea43fcb398bbf235bf9367de2a7fd1d08e8a2db0b182d0b&scene=21#wechat_redirect)
-
-[Win11被Linux社区炮轰！背叛了用户、不要安装](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247523315&idx=1&sn=d46d57f604fc3ff374166ed10147e3ef&chksm=e918feefde6f77f9bcb0796cdb2578026739f31959664adfea9f03f9fa163aefddf7e8e3ef78&scene=21#wechat_redirect)
-
-[雷军做程序员时写的博客，很强大！](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247523314&idx=1&sn=9067d3360a1acb2296a0cb5b102071c6&chksm=e918feeede6f77f83bdd87fc847c9ad25cc17e88fd480c60e649ef28ec8007470b9793244df9&scene=21#wechat_redirect)
-
-[Nginx+keepalived高可用，防盗链及动静分离配置](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247523267&idx=1&sn=50e4836e12fdb9f309df33aff41f6e6e&chksm=e918fedfde6f77c937000427a2fd7cb2167515e3c36c986dd8394ae4e16d4b1c01ab1388b5ae&scene=21#wechat_redirect)
-
-[一入职，就遇上服务器变矿机！差点滚蛋...](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247523206&idx=1&sn=c973b383ad48a1aa01a6d65538c16454&chksm=e918fe9ade6f778c5d5b560a0be3235330488b2b7e85b6f7051b553421f4a970975ee1c6efa9&scene=21#wechat_redirect)
-
-[Prometheus+Grafana 打造高逼格监控平台！](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247523149&idx=1&sn=6a89558f2dce60057b5f5c8ca77a2a9a&chksm=e918fe51de6f7747e9e2aa4c941253a1d7f1adae30f467362a59bed14a26fc8dff9a9f4af1ae&scene=21#wechat_redirect)
-
-[手把手教你实现一个抽奖系统（Java版）](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247523383&idx=2&sn=8f51ef6993f9af9d03dab4233412ea2d&chksm=e918f92bde6f703d29eb9a86ecf7c3435cac9f3aa124f1d5f14e96edbdb2b2a76f55e2341d8b&scene=21#wechat_redirect)
-
-[还在直接用 JWT 做鉴权？JJWT 真香](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247523371&idx=2&sn=11c7a717bdf7a6e9b3e17485b7cba1fe&chksm=e918f937de6f7021ef1b993866d3a3996dd2cc34a52b6ebb38095e1bd6130e5a3e00b6fd800a&scene=21#wechat_redirect)
-
-![](assets/img_003.png)
-
-![](assets/img_004.gif)

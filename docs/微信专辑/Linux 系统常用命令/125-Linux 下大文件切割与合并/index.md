@@ -5,13 +5,7 @@ date: 2021-06-17
 source: https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247516849&idx=2&sn=3fbeb7d5fb0ce5fab3d7124bcfd1c67e&chksm=e918e7adde6f6ebb8c8ef0ab3acad29d7dbfe3774252e2964fe49018347ac93ef80eae004164#rd
 tags: [wechat]
 ---
-**点击下方公众号「关注」和「星标」**
-
-回复“1024”获取独家整理的学习资料！
-
 往往是因为网络传输的限制，导致很多时候，我们需要在 Linux 系统下进行大文件的切割。这样将一个大文件切割成为多个小文件，进行传输，传输完毕之后进行合并即可。
-
-![](assets/img_001.png)
 
 ## 文件切割 - split
 
@@ -143,11 +137,3 @@ or available locally via: info '(coreutils) cat invocation'
 *作者: Escape*
 
 *链接: https://escapelife.github.io/posts/72f237d3.html*
-
-![](assets/img_002.jpeg)
-
-![](assets/img_003.jpeg)
-
-![](assets/img_004.png)
-
-![](assets/img_005.gif)

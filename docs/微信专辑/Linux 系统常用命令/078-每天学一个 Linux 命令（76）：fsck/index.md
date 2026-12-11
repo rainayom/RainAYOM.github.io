@@ -5,10 +5,6 @@ date: 2021-03-25
 source: https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247510540&idx=4&sn=0aaa6d577695f58beb7e6f7e740bb2a8&chksm=e918cf10de6f4606d5863e74aee919d426e9655021153c6e944b3c442c2abf652cc6be3061dc#rd
 tags: [wechat]
 ---
-点击下方“民工哥技术之路”，选择“设为星标”
-
-回复“1024”获取独家整理的学习资料！
-
 ## 命令简介
 
 fsck 命令用于检查并修复Linux文件系统。
@@ -77,14 +73,3 @@ fsck返回的代码是一个唯一数字,，其中意思如下：
 16   #使用或语法错误
 32   #用户请求取消Fsck
 128  #共享库错误
-```
-
-![](assets/img_001.jpeg)
-
-![](assets/img_002.jpeg)
-
-![](assets/img_003.jpeg)
-
-![](assets/img_004.png)
-
-![](assets/img_005.gif)

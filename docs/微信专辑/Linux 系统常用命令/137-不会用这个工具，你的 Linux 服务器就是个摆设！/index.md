@@ -5,13 +5,7 @@ date: 2023-09-04
 source: https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247543497&idx=1&sn=b030641bb63f8a522ba748ab3b607a36&chksm=e9184fd5de6fc6c3b90f308d9db4ede9146b1f4164f222e9ff46dfb420533407fec4544d3838#rd
 tags: [wechat]
 ---
-**点击下方名片，****设为星标****！**
-
-**回复“****1024****”获取****2TB****学习资源！**
-
 工欲善其事必先利其器，好的工具会使我们的工作效率事半功倍！
-
-大家好，我是民工哥！
 
 今天给大家整理分享一些比较好用的、常用的 Linux 服务器运维管理工具。
 
@@ -275,27 +269,3 @@ sar[options][-A][-ofile]t[n]
 ```
 
 其中：t 为采样间隔，n 为采样次数，默认值是1；-o file 表示将命令结果以二进制格式存放在文件中，file 是文件名。
-
-构建高质量的技术交流社群，欢迎从事后端开发、运维技术进群（**备注岗位，已在技术交流群的请勿重复添加**）。主要以技术交流、内推、行业探讨为主，请文明发言。广告人士勿入，切勿轻信私聊，防止被骗。
-
-**扫码加我好友，拉你进群**
-
-![](assets/img_014.jpeg)
-
-[互联网大事件！宇宙第一 IDE 放弃了 Mac](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247543468&idx=1&sn=896551d2a2546d05da4bca1db5968b25&chksm=e9184fb0de6fc6a64be54cf2b2d0c85f09fa6739134b8244cdfb5cef2e3d75c0a41999f451dd&scene=21#wechat_redirect)
-
-[打脸了！微软竟然发布了自己的 Linux](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247543435&idx=1&sn=f1295ec60f1ceb89f2a4e2f0e8110348&chksm=e9184f97de6fc6816f3a9c9129cb50b84f9a870d898c18a50b4fbda4c590247cd584c11c3a6c&scene=21#wechat_redirect)
-
-[IPv4 开始收费！或将是一场新的 IT 灾难](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247543407&idx=1&sn=0bcc9b342b63d361f72271a14ffa1b0b&chksm=e9184f73de6fc6655e5541461fc0166cb707a00a890d51e8f40a68697d15ea6e01197c9f809f&scene=21#wechat_redirect)
-
-[第一大服务器厂商：收入骤降 100 亿](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247543394&idx=1&sn=de553e7cf4c6b744701a4ecb27e9078b&chksm=e9184f7ede6fc668b0496da5cc0e269c10a8d4d88149bcad719cfe1db3e2ff2f01199ffe5295&scene=21#wechat_redirect)
-
-[发现一款吊炸天的远程控制与监控工具，有点牛逼](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247543376&idx=1&sn=65552fe595e0c5d5da2ea659d6ecf4f4&chksm=e9184f4cde6fc65ae7dcc0fffd4cb56d15634113b28603337207a57d232cdcb9cfbc639bc573&scene=21#wechat_redirect)
-
-[一个比 ping 更强大、更牛逼的命令行工具！](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247543321&idx=1&sn=5dac29333621ead81be5746693b5296f&chksm=e9184f05de6fc613e8ee497a3f20f4485afc75d297e70f19be3a137a849cea73dca2b59f80da&scene=21#wechat_redirect)
-
-[外资IT巨头连连败退！Citrix和Radware将撤离中国](http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247543254&idx=1&sn=d6463ac980c86a6145774bed06bcbf75&chksm=e9184ccade6fc5dc38e417e99acffa35f915ec22cb6725300ac31c135863e2ef42929d2e3050&scene=21#wechat_redirect)
-
-![](assets/img_015.png)
-
-PS：因为公众号平台更改了推送规则，如果不想错过内容，记得读完点一下**“****在看****”**，加个**“****星标****”**，这样每次新文章推送才会第一时间出现在你的订阅列表里。点**“****在看****”**支持我们吧!
