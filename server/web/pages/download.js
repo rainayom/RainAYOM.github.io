@@ -9,7 +9,7 @@ async function vImport(only){
  const anyBusy=dlBusy(yq)||dlBusy(wx)||dlBusy(wxa);
  // 目标目录改成「知识库下拉 + 可选子目录」，没合适的就点 ＋ 新建
  const split2=d=>{const a=String(d||"").split("/");return {kb:a[0]||"",sub:a.slice(1).join("/")}};
- const yqS=split2(yq.dest||"语雀下载"), wxS=split2(wx.dest||"待归档/微信文章");
+ const yqS=split2(yq.dest||"语雀下载"), wxS=split2(/^待归档/.test(wx.dest||"")?wx.dest:"待归档/微信文章");
  const optHtml=(val)=>kbs.map(k=>`<option value="${esc(k.name)}"${k.name===val?" selected":""}>${esc(k.title)}（${k.files} 篇）</option>`).join("")
    ||`<option value="${esc(val)}">${esc(val)}（新建）</option>`;
 
@@ -59,8 +59,8 @@ async function vImport(only){
     <input type="text" id="wxAlbUrl" placeholder="https://mp.weixin.qq.com/mp/appmsgalbum?...&album_id=..." value="${esc(wxa.url||"")}" ${anyBusy?"disabled":""}>
    </div>
    <div class="row dlrow">
-    <label class="dllab">目标知识库</label>
-    <span class="muted" id="wxAlbDestHint">跟随上方「目标知识库」</span>
+    <label class="dllab">目标目录</label>
+    <span class="muted" id="wxAlbDestHint">固定：待归档/微信专辑（不进正式库、不同步 Pages）</span>
     <button class="btn pri" id="wxAlbGo" ${dlBusy(wxa)?"disabled":""}>下载整本专辑</button>
     <button class="btn" id="wxAlbRef">刷新</button>
     <button class="btn warn" id="wxAlbClear" title="只清空这里的日志与进度显示，已下载的文件不动">清除记录</button>
@@ -179,7 +179,7 @@ async function vImport(only){
  if($("#clScanDup"))$("#clScanDup").onclick=()=>clGo("dedupe",false);
  if($("#clDelDup"))$("#clDelDup").onclick=()=>{ if(confirm("把命中的重复段落全部删掉？")) clGo("dedupe",true); };
  if($("#wxAlbGo"))$("#wxAlbGo").onclick=async()=>{
-  const url=$("#wxAlbUrl").value.trim(), dest=destOf("wxDest","wxSub");
+  const url=$("#wxAlbUrl").value.trim(), dest="待归档/微信专辑";
   if(!url)return toast("请先粘贴专辑链接");
   if(!/album_id=/.test(url))return toast("专辑链接里要有 album_id；单篇链接请用上面的批量导入");
   $("#wxAlbGo").disabled=true; lock(true);
