@@ -33,6 +33,15 @@ if [ -d /root ]; then
   HOME=/root git config --global user.email "${GIT_USER_EMAIL:-kb-autopush@localhost}" 2>/dev/null || true
 fi
 
+# ---- 容器运行期目录不要进 git（写本仓库的 .git/info/exclude，不动 .gitignore）
+if [ -d "$REPO_DIR/.git" ]; then
+  EXCLUDE="$REPO_DIR/.git/info/exclude"
+  mkdir -p "$(dirname "$EXCLUDE")" 2>/dev/null || true
+  for pat in "secrets/" "backup/" ".env" "autopush.log"; do
+    grep -qxF "$pat" "$EXCLUDE" 2>/dev/null || echo "$pat" >> "$EXCLUDE" 2>/dev/null || true
+  done
+fi
+
 # ---- SSH 部署密钥
 # 宿主机把 secrets 目录只读挂到 /opt/secrets，这里复制成 root 所有的 $HOME/.ssh，
 # 避免「Bad owner or permissions」（ssh 对 config/私钥的所有者很严格）

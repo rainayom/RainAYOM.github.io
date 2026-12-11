@@ -63,7 +63,9 @@ docker compose logs -f kb     # 看启动日志
 
 - `./:/srv/mkdocs/repo` —— 代码和 `.git` 都用宿主机的，面板的 git 状态、`mike list`、自动推送都作用于真实仓库
 - `./backup:/srv/mkdocs/backup` —— 备份包、回收站、采集清单、扩展令牌
-- `./secrets:/var/lib/mkdocs/.ssh:ro` —— GitHub 部署密钥，文件名必须是 **`github_deploy2`**（面板里硬编码了这个路径），权限 `600`
+- `./secrets:/opt/secrets:ro` —— GitHub 部署密钥，文件名必须是 **`github_deploy2`**（面板里硬编码了这个路径），权限 `600`；启动时复制成容器内 root 所有的 `~/.ssh` 与 `/root/.ssh`（ssh 对文件所有者很严格，直接挂载会报 `Bad owner or permissions`）
+
+`backup/`、`secrets/`、`.env` 都在仓库根，容器启动时会自动写进 `.git/info/exclude`（只影响本机仓库，不改 `.gitignore`），不会被 autopush 提交上去。
 
 容器默认以 root 跑，挂载目录里新文件会变 root 属主。想保留宿主属主：`.env` 里设 `KB_UID` / `KB_GID`，并取消 compose 里 `user:` 那行注释（前提是镜像内目录已授权，通常需要 `chown -R` 一次挂载点）。
 

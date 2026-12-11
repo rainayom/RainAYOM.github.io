@@ -48,14 +48,16 @@ services:
       # ---- Mode A（默认）：整个仓库挂进来，代码 + .git 都用宿主机的
       - ./:/srv/mkdocs/repo
       - ./backup:/srv/mkdocs/backup
-      # GitHub 部署密钥：只读挂入，启动时复制成 root 所有（ssh 对属主要求严）
+      # GitHub 部署密钥：放在仓库根的 secrets/，启动时复制成 root 所有
+      # （ssh 对文件所有者很严格，直接挂载会报 Bad owner or permissions）
       - ./secrets:/opt/secrets:ro
       # ---- Mode B（只读展示）：镜像自带代码，仅覆盖文档与备份
       # - ./docs:/srv/mkdocs/repo/docs
       # - ./backup:/srv/mkdocs/backup
       # - ./secrets:/opt/secrets:ro
     healthcheck:
-      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:8090/"]
+      # 面板走 Basic 认证，健康检查打站点首页（无鉴权）
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:8000/"]
       interval: 30s
       timeout: 5s
       start_period: 40s
