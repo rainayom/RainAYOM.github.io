@@ -51,7 +51,7 @@ FM = re.compile(r"\A---\s*\n(.*?)\n---\s*\n", re.S)
 USERS_FILE = BACKUP / "users.json"
 EXT_TOKEN_FILE = BACKUP / "ext_token"   # 浏览器扩展用的访问令牌（明文，面板可查看/重置）
 PAUSE_FILE = BACKUP / "collect_pause.json"   # 「暂停采集」开关：暂停后拒绝新的采集入库
-APP_VER = "1.7.1"          # 面板版本号（前端 header 显示）
+APP_VER = "1.7.2"          # 面板版本号（前端 header 显示）
 EXT_VER = "1.7.1"          # 期望的扩展版本号（扩展 v 比它小就提示更新）
 _token_lock = threading.Lock()
 
@@ -1765,6 +1765,97 @@ def wechat_status() -> dict:
                 "lines": list(WX["lines"][-300:])}
 
 
+# ---------------------------------------------------------------- 微信专辑整本下载
+WXA = {"running": False, "url": "", "dest": "", "album": "", "lines": [], "ok": None,
+       "t0": 0.0, "count": 0, "done": 0, "total": 0}
+WXA_LOCK = threading.Lock()
+
+
+def _wxa_push(s: str):
+    with WXA_LOCK:
+        WXA["lines"].append((s or "").rstrip())
+        if len(WXA["lines"]) > 600:
+            del WXA["lines"][:-600]
+
+
+def wechat_album_run(url: str, dest: str = "") -> dict:
+    url = (url or "").strip()
+    if not url:
+        raise ValueError("请先粘贴公众号专辑链接")
+    if not re.match(r"^https?://mp\.weixin\.qq\.com/\S+", url):
+        raise ValueError("不是公众号链接，要含 mp.weixin.qq.com")
+    if "album_id=" not in url:
+        raise ValueError("这是单篇文章链接；专辑链接里要有 album_id（在公众号「专辑」页面复制）")
+    d = (dest or "微信专辑").strip().strip("/") or "微信专辑"
+    target = (DOCS / d).resolve()
+    if DOCS not in target.parents and target != DOCS:
+        raise ValueError("目标目录越界")
+    script = Path(__file__).resolve().parent / "vendor" / "wechat_album.py"
+    if not script.is_file():
+        raise FileNotFoundError("缺少 server/vendor/wechat_album.py")
+    with WXA_LOCK:
+        if WXA["running"]:
+            raise ValueError("上一次专辑下载还没结束")
+        WXA.update({"running": True, "url": url, "dest": d, "album": "", "lines": [],
+                    "ok": None, "t0": time.time(), "count": 0, "done": 0, "total": 0})
+    target.mkdir(parents=True, exist_ok=True)
+    py = str(VENV / "bin" / "python") if (VENV / "bin" / "python").exists() else "python3"
+
+    def worker():
+        ok_all = True
+        re_album = re.compile(r"专辑：(.+?) ｜ 公众号：(.+?) ｜ 共 (\d+) 篇")
+        re_prog = re.compile(r"^\[3/4\] \((\d+)/(\d+)\)")
+        try:
+            cmd = [py, "-u", str(script), url, str(target), "--delay", "1.2"]
+            p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                 text=True, encoding="utf-8", errors="replace",
+                                 cwd=str(REPO))
+            for line in p.stdout:
+                _wxa_push(line)
+                m = re_album.search(line)
+                if m:
+                    with WXA_LOCK:
+                        WXA["album"] = m.group(1).strip()
+                        WXA["total"] = int(m.group(3))
+                m = re_prog.match(line.strip())
+                if m:
+                    with WXA_LOCK:
+                        WXA["done"] = int(m.group(1))
+                        WXA["total"] = int(m.group(2))
+            rc = p.wait()
+            if rc != 0:
+                ok_all = False
+        except Exception as e:  # noqa: BLE001
+            ok_all = False
+            _wxa_push("异常：%r" % (e,))
+        finally:
+            n = sum(1 for x in target.rglob("*/index.md")) - sum(
+                1 for x in target.glob("*/index.md"))
+            with WXA_LOCK:
+                WXA["running"] = False
+                WXA["ok"] = ok_all
+                WXA["count"] = max(0, n)
+                lines = list(WXA["lines"])[-200:]
+            try:
+                with open(BACKUP / "wechat_album.log", "a", encoding="utf-8") as f:
+                    f.write("\n[%s] %s\n" % (time.strftime("%Y-%m-%d %H:%M:%S"), url[:160]))
+                    f.write("\n".join(lines) + "\n")
+            except OSError:
+                pass
+
+    threading.Thread(target=worker, daemon=True).start()
+    return {"ok": True, "started": True, "dest": d}
+
+
+def wechat_album_status() -> dict:
+    with WXA_LOCK:
+        return {"running": WXA["running"], "url": WXA["url"], "dest": WXA["dest"],
+                "album": WXA["album"], "ok": WXA["ok"], "count": WXA["count"],
+                "done": WXA["done"], "total": WXA["total"],
+                "elapsed": round((time.time() - WXA["t0"]) if WXA["t0"] else 0, 1),
+                "lines": list(WXA["lines"][-300:])}
+
+
 # ---------------------------------------------------------------- 网页 / GitHub md 抓取
 # 普通网页抓正文转 Markdown；github blob 地址自动换 raw；.md 地址直取原文。
 WEB_LOG = BACKUP / "web.log"
@@ -2431,6 +2522,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(yuque_status())
             if path == "/api/wechat/status":
                 return self._json(wechat_status())
+            if path == "/api/wechat/album/status":
+                return self._json(wechat_album_status())
             if path == "/api/web/status":
                 return self._json(web_status())
             if path == "/api/links/skip":
@@ -2538,6 +2631,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(yuque_run(b.get("url", ""), b.get("dest", "")))
             if u.path == "/api/wechat":
                 return self._json(wechat_run(b.get("urls", ""), b.get("dest", "")))
+            if u.path == "/api/wechat/album":
+                return self._json(wechat_album_run(b.get("url", ""), b.get("dest", "")))
             if u.path == "/api/links/add":
                 return self._json(links_add(b.get("urls", "")))
             if u.path == "/api/links/archive":

@@ -160,8 +160,9 @@ def build_index(album_dir, base, rows):
         "| --- | --- | ---: | ---: | --- |",
     ]
     for r in rows:
-        lines.append("| %03d | [%s](%s/) | %s | %d | %s |" % (
-            r["pos"], r["title"].replace("|", "\\|"), r["dir"],
+        href = urllib.parse.quote("%s/index.md" % r["dir"])
+        lines.append("| %03d | [%s](%s) | %s | %d | %s |" % (
+            r["pos"], r["title"].replace("|", "\\|"), href,
             f'{r["words"]:,}' if r.get("words") else "—",
             r.get("images") or 0, r.get("date") or "—"))
     if len(rows) < total:

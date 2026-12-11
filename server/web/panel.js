@@ -1021,10 +1021,10 @@ function dlPill(kind,s){
 function dlBar(wx){const t=Number(wx.total)||0,d=Number(wx.done)||0;return t?Math.min(100,Math.round(d/t*100)):0}
 
 async function vImport(only){
- let yq={},wx={},kbs=[];
- try{ [yq,wx]=await Promise.all([api("/api/yuque/status"),api("/api/wechat/status")]); }catch(e){}
+ let yq={},wx={},wxa={},kbs=[];
+ try{ [yq,wx,wxa]=await Promise.all([api("/api/yuque/status"),api("/api/wechat/status"),api("/api/wechat/album/status")]); }catch(e){}
  try{ kbs=await api("/api/kbs"); }catch(e){}
- const anyBusy=dlBusy(yq)||dlBusy(wx);
+ const anyBusy=dlBusy(yq)||dlBusy(wx)||dlBusy(wxa);
  // 目标目录改成「知识库下拉 + 可选子目录」，没合适的就点 ＋ 新建
  const split2=d=>{const a=String(d||"").split("/");return {kb:a[0]||"",sub:a.slice(1).join("/")}};
  const yqS=split2(yq.dest||"语雀下载"), wxS=split2(wx.dest||"微信文章");
@@ -1066,6 +1066,22 @@ async function vImport(only){
    </div>
    <pre class="log" id="wxLog">${esc((wx.lines||[]).join("\n")||"（还没有日志）")}</pre>
    <div class="dlfoot muted">每篇存成 <code>标题/index.md</code> + 同级 <code>assets/</code>，还原标题层级、代码块、表格与列表，并写入 <code>title/author/date/source</code>。</div>
+   <div class="spread" style="margin-top:16px;border-top:1px solid var(--line);padding-top:14px">
+    <h3>📚 整本专辑</h3><span class="muted">一次下载全篇 + 生成目录主页</span>
+   </div>
+   <div class="row dlrow">
+    <input type="text" id="wxAlbUrl" placeholder="https://mp.weixin.qq.com/mp/appmsgalbum?...&album_id=..." value="${esc(wxa.url||"")}" ${anyBusy?"disabled":""}>
+   </div>
+   <div class="row dlrow">
+    <label class="dllab">目标知识库</label>
+    <span class="muted" id="wxAlbDestHint">跟随上方「目标知识库」</span>
+    <button class="btn pri" id="wxAlbGo" ${dlBusy(wxa)?"disabled":""}>下载整本专辑</button>
+    <button class="btn" id="wxAlbRef">刷新</button>
+    <span class="bar dlbar" title="进度"><i id="wxAlbBar" style="width:${dlBar(wxa)}%"></i></span><span class="dlpct" id="wxAlbPct">${dlBar(wxa)}%</span>
+   </div>
+   <pre class="log" id="wxAlbLog">${esc((wxa.lines||[]).join("\n")||"（还没有日志）")}</pre>
+   <div class="dlfoot muted">专辑里每篇文章单独成篇：<code>专辑名/001-标题/index.md</code>，并生成 <code>专辑名/index.md</code> 目录主页（表格链接到每一篇）。<br>
+    已下载的会跳过，再点一次只补新增/失败的那些。</div>
   </section>`;
 
  const title=only==="yq"?"语雀下载":only==="wx"?"微信文章下载":"文档下载";
@@ -1078,11 +1094,12 @@ async function vImport(only){
   <div class="dlpills">
    <span class="dlpill" id="pillYq"><b>语雀</b>${dlPill("yq",yq)}</span>
    <span class="dlpill" id="pillWx"><b>公众号</b>${dlPill("wx",wx)}</span>
+   <span class="dlpill" id="pillWxa"><b>专辑</b>${dlPill("wxa",wxa)}</span>
   </div>
  </div>
  <div class="${only?"dlone":"dlcols"}">${only==="yq"?yqCard:only==="wx"?wxCard:yqCard+wxCard}</div>`;
 
- const lock=on=>["yqUrl","yqDest","yqSub","wxUrl","wxDest","wxSub"].forEach(id=>{const el=$("#"+id);if(el)el.disabled=on});
+ const lock=on=>["yqUrl","yqDest","yqSub","wxUrl","wxDest","wxSub","wxAlbUrl"].forEach(id=>{const el=$("#"+id);if(el)el.disabled=on});
  // 下拉里选的知识库 + 子目录 → docs 相对路径
  const destOf=(sel,sub)=>{const kb=$("#"+sel).value||"";const s=$("#"+sub).value.trim().replace(/^\/+|\/+$/g,"");
   return s?`${kb}/${s}`:kb};
@@ -1119,6 +1136,16 @@ async function vImport(only){
   try{ await api("/api/wechat",{method:"POST",body:JSON.stringify({urls,dest})});
    toast("已开始导入，完成后在「内容中心 → 文件」里整理"); dlPoll(); }catch(e){ toast(e.message); $("#wxGo").disabled=false; lock(false); }
  };
+ if($("#wxAlbRef"))$("#wxAlbRef").onclick=ref;
+ if($("#wxAlbGo"))$("#wxAlbGo").onclick=async()=>{
+  const url=$("#wxAlbUrl").value.trim(), dest=destOf("wxDest","wxSub");
+  if(!url)return toast("请先粘贴专辑链接");
+  if(!/album_id=/.test(url))return toast("专辑链接里要有 album_id；单篇链接请用上面的批量导入");
+  $("#wxAlbGo").disabled=true; lock(true);
+  try{ await api("/api/wechat/album",{method:"POST",body:JSON.stringify({url,dest})});
+   toast("已开始下载整本专辑，先抓目录再逐篇下载，稍等"); dlPoll(); }
+  catch(e){ toast(e.message); $("#wxAlbGo").disabled=false; lock(false); }
+ };
 
  if(anyBusy)dlPoll();
 }
@@ -1128,24 +1155,29 @@ function dlPoll(){
  clearTimeout(DLT);
  DLT=setTimeout(async()=>{
   if(!(TAB==="import"||(TAB==="content"&&["yq","wx","collect"].includes(CTAB))))return;
-  let yq={},wx={};
-  try{ [yq,wx]=await Promise.all([api("/api/yuque/status"),api("/api/wechat/status")]); }catch(e){}
-  const yl=$("#yqLog"), wl=$("#wxLog");
+  let yq={},wx={},wxa={};
+  try{ [yq,wx,wxa]=await Promise.all([api("/api/yuque/status"),api("/api/wechat/status"),api("/api/wechat/album/status")]); }catch(e){}
+  const yl=$("#yqLog"), wl=$("#wxLog"), al=$("#wxAlbLog");
   if(yl){yl.textContent=(yq.lines||[]).join("\n")||"（还没有日志）";yl.scrollTop=yl.scrollHeight;}
   if(wl){wl.textContent=(wx.lines||[]).join("\n")||"（还没有日志）";wl.scrollTop=wl.scrollHeight;}
-  const py=$("#pillYq"), pw=$("#pillWx");
+  if(al){al.textContent=(wxa.lines||[]).join("\n")||"（还没有日志）";al.scrollTop=al.scrollHeight;}
+  const py=$("#pillYq"), pw=$("#pillWx"), pa=$("#pillWxa");
   if(py)py.innerHTML=`<b>语雀</b>${dlPill("yq",yq)}`;
   if(pw)pw.innerHTML=`<b>公众号</b>${dlPill("wx",wx)}`;
+  if(pa)pa.innerHTML=`<b>专辑</b>${dlPill("wxa",wxa)}`;
   const bar=$("#wxBar"); if(bar)bar.style.width=dlBar(wx)+"%";
   const wp=$("#wxPct"); if(wp)wp.textContent=(wx.running&&!(Number(wx.total)||0))?"同步中":dlBar(wx)+"%";
+  const abar=$("#wxAlbBar"); if(abar)abar.style.width=dlBar(wxa)+"%";
+  const ap=$("#wxAlbPct"); if(ap)ap.textContent=(wxa.running&&!(Number(wxa.total)||0))?"读取目录":dlBar(wxa)+"%";
+  const ab=$("#wxAlbGo"); if(ab)ab.disabled=dlBusy(wxa);
   const yp=$("#yqPct"); if(yp)yp.textContent=(yq.running&&!(Number(yq.total)||0))?"同步中":dlBar(yq)+"%";
   const ybar=$("#yqBar"); if(ybar)ybar.style.width=dlBar(yq)+"%";
   const ybs=$("#yqBar"); if(ybs){const b=ybs.parentElement;if(b)b.classList.toggle("ind",!!(yq.running&&!(Number(yq.total)||0)));}
   const wbs=$("#wxBar"); if(wbs){const b=wbs.parentElement;if(b)b.classList.toggle("ind",!!(wx.running&&!(Number(wx.total)||0)));}
   const yb=$("#yqGo"), wb=$("#wxGo");
   if(yb)yb.disabled=dlBusy(yq); if(wb)wb.disabled=dlBusy(wx);
-  if(dlBusy(yq)||dlBusy(wx)){dlPoll();return;}
-  ["yqUrl","yqDest","yqSub","wxUrl","wxDest","wxSub"].forEach(id=>{const el=$("#"+id);if(el)el.disabled=false;});
+  if(dlBusy(yq)||dlBusy(wx)||dlBusy(wxa)){dlPoll();return;}
+  ["yqUrl","yqDest","yqSub","wxUrl","wxDest","wxSub","wxAlbUrl"].forEach(id=>{const el=$("#"+id);if(el)el.disabled=false;});
  },2500);
 }
 
