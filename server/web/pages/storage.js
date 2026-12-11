@@ -47,7 +47,8 @@ function hbar(frac, color) {
 async function vStorage() {
   V().innerHTML = `<div class="card"><div class="spread"><div class="row">
     <b>存储与配额</b><span class="muted" id="szTip">正在统计…</span></div>
-    <button class="btn" id="szRe">重新统计</button></div></div>
+    <div class="row"><a class="btn" id="szArc" href="http://192.168.7.130:8000/%E5%BE%85%E5%BD%92%E6%A1%A3/" target="_blank" rel="noopener" title="归档文章只在 7.130:8000 显示，不进 GitHub Pages">📦 待归档（8000）</a>
+    <button class="btn" id="szRe">重新统计</button></div></div></div>
    <div class="card" style="margin-top:12px" id="szPages"></div>
    <div class="card" style="margin-top:12px" id="szDocs"></div>`;
   if ($("#szRe")) $("#szRe").onclick = () => load(true);

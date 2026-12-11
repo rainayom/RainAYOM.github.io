@@ -16,3 +16,4 @@ secrets/
 backup/
 .env
 .mkdocs.inner.yml
+docs/.incoming/

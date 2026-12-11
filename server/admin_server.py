@@ -52,7 +52,7 @@ FM = re.compile(r"\A---\s*\n(.*?)\n---\s*\n", re.S)
 USERS_FILE = BACKUP / "users.json"
 EXT_TOKEN_FILE = BACKUP / "ext_token"   # 浏览器扩展用的访问令牌（明文，面板可查看/重置）
 PAUSE_FILE = BACKUP / "collect_pause.json"   # 「暂停采集」开关：暂停后拒绝新的采集入库
-APP_VER = "1.7.5"          # 面板版本号（前端 header 显示）
+APP_VER = "1.7.6"          # 面板版本号（前端 header 显示）
 EXT_VER = "1.7.1"          # 期望的扩展版本号（扩展 v 比它小就提示更新）
 _token_lock = threading.Lock()
 
@@ -2541,7 +2541,7 @@ def smb_del(b: dict) -> dict:
 
 
 # ---------------- 面板「微服务化」：页面清单 + 容量监控 ----------------
-PAGES_LIMIT = int(float(os.environ.get("PAGES_LIMIT_GB", "1.8")) * 1024 ** 3)  # GitHub Pages 配额（默认 1.8G）
+PAGES_LIMIT = int(float(os.environ.get("PAGES_LIMIT_GB", "1.0")) * 1024 ** 3)  # GitHub Pages 配额（默认 1G）
 _IMG_EXT = {".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg", ".bmp", ".ico", ".tiff"}
 _STATIC_DIRS = {"images", "javascripts", "stylesheets", "overrides"}  # 站点静态资源，不算知识库
 _size_cache = {"t": 0.0, "gh": None, "docs": {}}

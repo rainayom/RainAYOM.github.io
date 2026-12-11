@@ -1,0 +1,132 @@
+{
+ "album": {
+  "title": "企业常见应用与服务",
+  "nickname": "民工哥技术之路",
+  "count": 18,
+  "url": "https://mp.weixin.qq.com/mp/appmsgalbum?__biz=MzI0MDQ4MTM5NQ==&action=getalbum&album_id=3191844532553023488&scene=21#wechat_redirect",
+  "synced_at": "2026-12-11 16:33:43"
+ },
+ "articles": [
+  {
+   "pos": 1,
+   "dir": "001-玩转企业常见应用与服务系列（一）：网络文件系统 NFS 原理与实践",
+   "title": "玩转企业常见应用与服务系列（一）：网络文件系统 NFS 原理与实践",
+   "words": 9126,
+   "images": 25,
+   "date": "2023-11-14",
+   "msgid": "2247546196",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247546196&idx=2&sn=eac4b43fe3b8c438c876ec6bc1437645&chksm=e9185048de6fd95eb5f864cd742de9d5f53b5e0aaa273b1cf8d0d170a81b0f5efd5afc2e932e#rd"
+  },
+  {
+   "pos": 2,
+   "dir": "002-玩转企业常见应用与服务系列（二）：文件共享服务 FTP 原理与实践",
+   "title": "玩转企业常见应用与服务系列（二）：文件共享服务 FTP 原理与实践",
+   "words": 16875,
+   "images": 4,
+   "date": "2023-11-15",
+   "msgid": "2247546250",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247546250&idx=2&sn=ceddc712e4d7f84a130bb03e70bee808&chksm=e9185096de6fd9807f8893e9374267bdbbefdd54148429c286df30ecca1b28f3f9a5260dceb6#rd"
+  },
+  {
+   "pos": 3,
+   "dir": "003-玩转企业常见应用与服务系列（三）：动态主机配置协议 DHCP 原理与实践",
+   "title": "玩转企业常见应用与服务系列（三）：动态主机配置协议 DHCP 原理与实践",
+   "words": 7008,
+   "images": 16,
+   "date": "2023-11-16",
+   "msgid": "2247546273",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247546273&idx=2&sn=5c85d390f5223d164a9bc90584870e5e&chksm=e91850bdde6fd9ab696a0da72c507c574eaccf5cb07cb7fbf0984d4bf5fd5bb49e3cfbd6f5e4#rd"
+  },
+  {
+   "pos": 4,
+   "dir": "004-玩转企业常见应用与服务系列（四）：域名系统 DNS 服务详解",
+   "title": "玩转企业常见应用与服务系列（四）：域名系统 DNS 服务详解",
+   "words": 20444,
+   "images": 58,
+   "date": "2023-11-17",
+   "msgid": "2247546349",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247546349&idx=2&sn=241710c6c0717111a7ff82a3e8c0085b&chksm=e91850f1de6fd9e7ba438b130f7478c8bb0225f1e6af8a4468f232419e691c231055fe3c8cf5#rd"
+  },
+  {
+   "pos": 5,
+   "dir": "005-玩转企业常见应用与服务系列（五）：网络文件共享服务 Samba 原理与实践",
+   "title": "玩转企业常见应用与服务系列（五）：网络文件共享服务 Samba 原理与实践",
+   "words": 11945,
+   "images": 11,
+   "date": "2023-11-18",
+   "msgid": "2247546382",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247546382&idx=2&sn=54048ce83724cc61d9d990404b0e272c&chksm=e9185312de6fda047aa58a82ce58c463346a90d7bf7193bb072f7f4820e1530299552aa92a69#rd"
+  },
+  {
+   "pos": 6,
+   "dir": "006-玩转企业常见应用与服务系列（六）：数据同步服务 lsyncd 原理与实践",
+   "title": "玩转企业常见应用与服务系列（六）：数据同步服务 lsyncd 原理与实践",
+   "words": 5958,
+   "images": 4,
+   "date": "2023-11-20",
+   "msgid": "2247546404",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247546404&idx=2&sn=204a7642fe9cffa3f14721e408507c28&chksm=e9185338de6fda2e911fcb4fe51567c0b26b7bb7251845ea389435cef287d013e8a8aacbeba2#rd"
+  },
+  {
+   "pos": 7,
+   "dir": "007-玩转企业常见应用与服务系列（七）：邮件服务 Postfix 原理与实践",
+   "title": "玩转企业常见应用与服务系列（七）：邮件服务 Postfix 原理与实践",
+   "words": 10700,
+   "images": 43,
+   "date": "2023-11-21",
+   "msgid": "2247546537",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247546537&idx=2&sn=8a24885f70bf6006711ab361d09e3f2f&chksm=e91853b5de6fdaa341f44339d601e3a59f036449377a2d71b948c366bc15ba888396a5199300#rd"
+  },
+  {
+   "pos": 8,
+   "dir": "008-玩转企业常见应用与服务系列（八）：开源代理服务软件 Squid 详解",
+   "title": "玩转企业常见应用与服务系列（八）：开源代理服务软件 Squid 详解",
+   "words": 15170,
+   "images": 33,
+   "date": "2023-11-22",
+   "msgid": "2247546631",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247546631&idx=2&sn=2b8ff1d9b4d5bf63e315fa73bff4e864&chksm=e918521bde6fdb0d7e63f83fe0b927830ca7b53c3d722b5bbb98e5e3b8f778a993d9165de234#rd"
+  },
+  {
+   "pos": 9,
+   "dir": "009-玩转企业常见应用与服务系列（九）：开源HTTP加速器 Varnish 详解",
+   "title": "玩转企业常见应用与服务系列（九）：开源HTTP加速器 Varnish 详解",
+   "words": 16465,
+   "images": 6,
+   "date": "2023-11-23",
+   "msgid": "2247546656",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247546656&idx=2&sn=a67b729045e6bbc99bcf92e07ac377ea&chksm=e918523cde6fdb2ab709ed162e34e3d679a96d4c8a2248e8da84f15623d68bcebbdce71b0db4#rd"
+  },
+  {
+   "pos": 10,
+   "dir": "010-玩转企业常见应用与服务系列（十）：自动应答工具 expect 原理与实践",
+   "title": "玩转企业常见应用与服务系列（十）：自动应答工具 expect  原理与实践",
+   "words": 13957,
+   "images": 3,
+   "date": "2023-11-24",
+   "msgid": "2247546674",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247546674&idx=2&sn=f3cf7ea6cb5d734fc6fdb06f49eab540&chksm=e918522ede6fdb38d68b556195ebac9df92bcfb84b1ee54dd6e6a4ee1719f93a3a5f4733812a#rd"
+  },
+  {
+   "pos": 11,
+   "dir": "011-玩转企业常见应用与服务系列（十一）：进程管理工具 Supervisor 详解",
+   "title": "玩转企业常见应用与服务系列（十一）：进程管理工具 Supervisor 详解",
+   "words": 14361,
+   "images": 1,
+   "date": "2023-11-25",
+   "msgid": "2247546703",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247546703&idx=2&sn=b526bcbf3e01743a7d1be1b273fa22a3&chksm=e9185253de6fdb45c275d8ed7856714719a16838717602cf96cefe726455a235e006a08b2b49#rd"
+  }
+ ]
+}
