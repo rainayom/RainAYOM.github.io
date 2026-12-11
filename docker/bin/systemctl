@@ -173,7 +173,8 @@ def run_autopush(unit: str) -> int:
     })
     if env.get("AUTOPUSH_VERSION"):
         env["VERSION"] = env["AUTOPUSH_VERSION"]
-    env.pop("VERSION", None) if not env.get("AUTOPUSH_VERSION") else None
+    else:
+        env.pop("VERSION", None)   # 交给 autopush.sh 从最近 tag 推版本号
     try:
         Path(LOG).parent.mkdir(parents=True, exist_ok=True)
         with open(LOG, "a", encoding="utf-8") as fp:

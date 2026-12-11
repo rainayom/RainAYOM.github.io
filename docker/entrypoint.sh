@@ -15,12 +15,23 @@ export TZ="${TZ:-Asia/Shanghai}"
 mkdir -p "$HOME" "$BACKUP_DIR" "$BACKUP_DIR/_deleted" /var/log/kb "$REPO_DIR/docs" /run
 chmod 755 "$BACKUP_DIR" 2>/dev/null || true
 
-# ---- git：容器内以 root 跑，仓库属主可能来自宿主机，标记为安全目录
+# ---- git：容器内以 root 跑，仓库属主来自宿主机（uid 1000 之类），必须白名单
+# 系统级写一份，保证 sudo 重置 HOME 后（面板「一键发布」走 sudo）依然生效
+git config --system --add safe.directory "$REPO_DIR" 2>/dev/null || true
+git config --system --add safe.directory '*' 2>/dev/null || true
+git config --system user.name  "${GIT_USER_NAME:-kb-autopush}" 2>/dev/null || true
+git config --system user.email "${GIT_USER_EMAIL:-kb-autopush@localhost}" 2>/dev/null || true
 git config --global --add safe.directory "$REPO_DIR" 2>/dev/null || true
 git config --global --add safe.directory '*' 2>/dev/null || true
 git config --global user.name  "${GIT_USER_NAME:-kb-autopush}"
 git config --global user.email "${GIT_USER_EMAIL:-kb-autopush@localhost}"
 git config --global --get init.defaultBranch >/dev/null 2>&1 || git config --global init.defaultBranch main
+# sudo 后的进程 HOME 变成 /root，这里补一份同样的配置
+if [ -d /root ]; then
+  HOME=/root git config --global --add safe.directory '*' 2>/dev/null || true
+  HOME=/root git config --global user.name  "${GIT_USER_NAME:-kb-autopush}" 2>/dev/null || true
+  HOME=/root git config --global user.email "${GIT_USER_EMAIL:-kb-autopush@localhost}" 2>/dev/null || true
+fi
 
 # ---- SSH 部署密钥（面板里硬编码 /var/lib/mkdocs/.ssh/github_deploy2）
 SSH_DIR="$HOME/.ssh"
