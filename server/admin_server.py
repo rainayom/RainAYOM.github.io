@@ -51,7 +51,7 @@ FM = re.compile(r"\A---\s*\n(.*?)\n---\s*\n", re.S)
 USERS_FILE = BACKUP / "users.json"
 EXT_TOKEN_FILE = BACKUP / "ext_token"   # 浏览器扩展用的访问令牌（明文，面板可查看/重置）
 PAUSE_FILE = BACKUP / "collect_pause.json"   # 「暂停采集」开关：暂停后拒绝新的采集入库
-APP_VER = "1.7.2"          # 面板版本号（前端 header 显示）
+APP_VER = "1.7.4"          # 面板版本号（前端 header 显示）
 EXT_VER = "1.7.1"          # 期望的扩展版本号（扩展 v 比它小就提示更新）
 _token_lock = threading.Lock()
 
@@ -1678,12 +1678,73 @@ WX = {"running": False, "url": "", "dest": "", "lines": [], "ok": None,
       "t0": 0.0, "count": 0, "done": 0, "total": 0}
 WX_LOCK = threading.Lock()
 
+# 任务状态落盘：面板进程重启 / 页面刷新后还能看到上次的任务、日志与进度
+JOB_STATE = BACKUP / "job_state.json"
+_JOB_SAVE_TS = {}
+_JOB_SAVE_LOCK = threading.Lock()
+
+
+def _job_snapshot(kind: str) -> dict:
+    box, lock = (WX, WX_LOCK) if kind == "wx" else (WXA, WXA_LOCK)
+    with lock:
+        d = {k: box.get(k) for k in ("running", "url", "dest", "album", "ok",
+                                     "count", "done", "total")}
+        d["lines"] = list(box.get("lines") or [])[-200:]
+    d["finished_at"] = time.strftime("%Y-%m-%d %H:%M:%S")
+    return d
+
+
+def _job_save(kind: str, force: bool = False):
+    now = time.time()
+    with _JOB_SAVE_LOCK:
+        if not force and now - _JOB_SAVE_TS.get(kind, 0) < 1.5:
+            return
+        _JOB_SAVE_TS[kind] = now
+    try:
+        data = {}
+        if JOB_STATE.is_file():
+            try:
+                data = json.loads(JOB_STATE.read_text(encoding="utf-8"))
+            except Exception:  # noqa: BLE001
+                data = {}
+        if not isinstance(data, dict):
+            data = {}
+        data[kind] = _job_snapshot(kind)
+        tmp = JOB_STATE.with_suffix(".tmp")
+        tmp.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+        tmp.replace(JOB_STATE)
+    except OSError:
+        pass
+
+
+def job_state_load():
+    """启动时把上次的任务快照读回内存（running 一律置 False）。"""
+    try:
+        data = json.loads(JOB_STATE.read_text(encoding="utf-8"))
+    except Exception:  # noqa: BLE001
+        return
+    if not isinstance(data, dict):
+        return
+    for kind, box, lock in (("wx", WX, WX_LOCK), ("wxa", WXA, WXA_LOCK)):
+        d = data.get(kind)
+        if not isinstance(d, dict):
+            continue
+        with lock:
+            box["lines"] = list(d.get("lines") or [])
+            for k in ("url", "dest", "album", "ok", "count", "done", "total"):
+                if k in d and k in box:
+                    box[k] = d[k]
+            box["running"] = False
+            box["t0"] = 0.0
+            box["resumed"] = bool(d.get("finished_at"))
+
 
 def _wx_push(s: str):
     with WX_LOCK:
         WX["lines"].append((s or "").rstrip())
         if len(WX["lines"]) > 600:
             del WX["lines"][:-600]
+    _job_save("wx")
 
 
 def wechat_run(urls: str, dest: str = "") -> dict:
@@ -1707,7 +1768,8 @@ def wechat_run(urls: str, dest: str = "") -> dict:
             raise ValueError("上一次导入还没结束")
         WX.update({"running": True, "url": raw[0], "dest": d, "lines": [],
                    "ok": None, "t0": time.time(), "count": 0,
-                   "done": 0, "total": len(raw)})
+                   "done": 0, "total": len(raw), "resumed": False})
+    _job_save("wx", force=True)
     target.mkdir(parents=True, exist_ok=True)
     py = str(VENV / "bin" / "python") if (VENV / "bin" / "python").exists() else "python3"
 
@@ -1751,6 +1813,7 @@ def wechat_run(urls: str, dest: str = "") -> dict:
                     f.write("\n".join(lines) + "\n")
             except OSError:
                 pass
+            _job_save("wx", force=True)
 
     threading.Thread(target=worker, daemon=True).start()
     return {"ok": True, "started": True, "dest": d, "total": len(raw)}
@@ -1761,6 +1824,7 @@ def wechat_status() -> dict:
         return {"running": WX["running"], "url": WX["url"], "dest": WX["dest"],
                 "ok": WX["ok"], "count": WX["count"],
                 "done": WX["done"], "total": WX["total"],
+                "resumed": bool(WX.get("resumed")),
                 "elapsed": round((time.time() - WX["t0"]) if WX["t0"] else 0, 1),
                 "lines": list(WX["lines"][-300:])}
 
@@ -1776,6 +1840,7 @@ def _wxa_push(s: str):
         WXA["lines"].append((s or "").rstrip())
         if len(WXA["lines"]) > 600:
             del WXA["lines"][:-600]
+    _job_save("wxa")
 
 
 def wechat_album_run(url: str, dest: str = "") -> dict:
@@ -1797,7 +1862,9 @@ def wechat_album_run(url: str, dest: str = "") -> dict:
         if WXA["running"]:
             raise ValueError("上一次专辑下载还没结束")
         WXA.update({"running": True, "url": url, "dest": d, "album": "", "lines": [],
-                    "ok": None, "t0": time.time(), "count": 0, "done": 0, "total": 0})
+                    "ok": None, "t0": time.time(), "count": 0, "done": 0, "total": 0,
+                    "resumed": False})
+    _job_save("wxa", force=True)
     target.mkdir(parents=True, exist_ok=True)
     py = str(VENV / "bin" / "python") if (VENV / "bin" / "python").exists() else "python3"
 
@@ -1842,6 +1909,7 @@ def wechat_album_run(url: str, dest: str = "") -> dict:
                     f.write("\n".join(lines) + "\n")
             except OSError:
                 pass
+            _job_save("wxa", force=True)
 
     threading.Thread(target=worker, daemon=True).start()
     return {"ok": True, "started": True, "dest": d}
@@ -1852,8 +1920,51 @@ def wechat_album_status() -> dict:
         return {"running": WXA["running"], "url": WXA["url"], "dest": WXA["dest"],
                 "album": WXA["album"], "ok": WXA["ok"], "count": WXA["count"],
                 "done": WXA["done"], "total": WXA["total"],
+                "resumed": bool(WXA.get("resumed")),
                 "elapsed": round((time.time() - WXA["t0"]) if WXA["t0"] else 0, 1),
                 "lines": list(WXA["lines"][-300:])}
+
+
+job_state_load()
+
+
+# ---------------------------------------------------------------- 文档净化（去广告 / 去重复段落）
+def docs_clean(action: str = "scan", root: str = "", pattern: str = "",
+               apply: bool = False) -> dict:
+    action = (action or "scan").strip()
+    if action not in ("scan", "clean", "dedupe"):
+        raise ValueError("action 只能是 scan / clean / dedupe")
+    d = (root or "微信专辑").strip().strip("/") or "微信专辑"
+    target = (DOCS / d).resolve()
+    if DOCS not in target.parents and target != DOCS:
+        raise ValueError("目标目录越界")
+    if not target.is_dir():
+        raise ValueError("目录不存在：docs/%s" % d)
+    script = Path(__file__).resolve().parent / "vendor" / "doc_clean.py"
+    if not script.is_file():
+        raise FileNotFoundError("缺少 server/vendor/doc_clean.py")
+    py = str(VENV / "bin" / "python") if (VENV / "bin" / "python").exists() else "python3"
+    cmd = [py, str(script), action, "--root", str(target), "--json"]
+    if action in ("clean", "dedupe") and apply:
+        cmd.append("--apply")
+    if action == "dedupe":
+        cmd += ["--pattern", (pattern or "大家好，我是民工哥").strip()]
+    p = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8",
+                       errors="replace", cwd=str(REPO), timeout=1800)
+    res = {}
+    for line in reversed((p.stdout or "").splitlines()):
+        line = line.strip()
+        if line.startswith("{"):
+            try:
+                res = json.loads(line)
+                break
+            except ValueError:
+                continue
+    if not res:
+        raise RuntimeError("净化脚本没有返回结果：%s" %
+                           ((p.stderr or p.stdout or "")[-400:] or "无输出"))
+    res["root"] = d
+    return res
 
 
 # ---------------------------------------------------------------- 网页 / GitHub md 抓取
@@ -2633,6 +2744,9 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(wechat_run(b.get("urls", ""), b.get("dest", "")))
             if u.path == "/api/wechat/album":
                 return self._json(wechat_album_run(b.get("url", ""), b.get("dest", "")))
+            if u.path == "/api/docs/clean":
+                return self._json(docs_clean(b.get("action", "scan"), b.get("root", ""),
+                                             b.get("pattern", ""), bool(b.get("apply"))))
             if u.path == "/api/links/add":
                 return self._json(links_add(b.get("urls", "")))
             if u.path == "/api/links/archive":

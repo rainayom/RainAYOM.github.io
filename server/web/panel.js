@@ -785,6 +785,7 @@ async function vOverview(){
  let d,h,ex;
  try{[d,h]=await Promise.all([api("/api/status"),api(histUrl()).catch(()=>null)]);ex=await api("/api/ext/info").catch(()=>null)}
  catch(e){V().innerHTML=`<div class="card">加载失败：${esc(e.message)}</div>`;return}
+ if(TAB!=="overview")return;
  const P=(h&&h.points)||[];
  const GAP=(h&&h.gap)||60;
  const H0=d.host||{};
@@ -970,6 +971,7 @@ async function vTags(){
  if(!window.SILENT)V().innerHTML='<div class="muted">加载中…</div>';
  const rows=await api("/api/tags");
  const docs=await api("/api/tag-docs");
+ if(TAB!=="tags")return;
  localStorage.setItem("kb_tags",JSON.stringify(rows));
  V().innerHTML=`<div class="card"><div class="spread"><h3>标签统计（${rows.length} 个 · ${docs.length} 篇）</h3>
   <span class="hint inline">点标签名可全局重命名；下面按篇改单篇标签</span></div>
@@ -1024,6 +1026,8 @@ async function vImport(only){
  let yq={},wx={},wxa={},kbs=[];
  try{ [yq,wx,wxa]=await Promise.all([api("/api/yuque/status"),api("/api/wechat/status"),api("/api/wechat/album/status")]); }catch(e){}
  try{ kbs=await api("/api/kbs"); }catch(e){}
+ /* 异步返回时页面可能已经切走：不在下载页就丢弃这次渲染，避免把内容画到别的容器里 */
+ if(!(TAB==="content"&&(CTAB==="wx"||CTAB==="yq")))return;
  const anyBusy=dlBusy(yq)||dlBusy(wx)||dlBusy(wxa);
  // 目标目录改成「知识库下拉 + 可选子目录」，没合适的就点 ＋ 新建
  const split2=d=>{const a=String(d||"").split("/");return {kb:a[0]||"",sub:a.slice(1).join("/")}};
@@ -1084,6 +1088,24 @@ async function vImport(only){
     已下载的会跳过，再点一次只补新增/失败的那些。</div>
   </section>`;
 
+ const cleanCard=`<section class="card" id="cleanCard">
+   <div class="spread"><h3>🧹 正文净化</h3><span class="muted">删头尾引流/关注/推荐阅读/广告图，去重复段落</span></div>
+   <div class="row dlrow">
+    <label class="dllab">目标目录</label>
+    <input type="text" id="clRoot" value="微信专辑" placeholder="docs 下的目录，如 微信专辑" style="width:220px" title="要清理哪个知识库目录（docs 下的相对路径）">
+    <button class="btn" id="clScan">扫描</button>
+    <button class="btn pri" id="clApply">一键清理</button>
+   </div>
+   <div class="row dlrow">
+    <label class="dllab">重复段落</label>
+    <input type="text" id="clPat" value="大家好，我是民工哥" placeholder="要删的句子，多个用 | 分隔" style="flex:1;min-width:180px">
+    <button class="btn" id="clScanDup">扫描重复</button>
+    <button class="btn danger" id="clDelDup">全部删除</button>
+   </div>
+   <pre class="log" id="clLog">（还没扫描）</pre>
+   <div class="dlfoot muted">「扫描」只统计不动文件；「一键清理」会先备份再写文件，删掉的头尾图片连同 assets 一起清掉。清理完点右上角「🚀 推送到 GitHub」才会更新线上。</div>
+  </section>`;
+
  const title=only==="yq"?"语雀下载":only==="wx"?"微信文章下载":"文档下载";
  V().innerHTML=`
  <div class="card dlhead">
@@ -1097,7 +1119,8 @@ async function vImport(only){
    <span class="dlpill" id="pillWxa"><b>专辑</b>${dlPill("wxa",wxa)}</span>
   </div>
  </div>
- <div class="${only?"dlone":"dlcols"}">${only==="yq"?yqCard:only==="wx"?wxCard:yqCard+wxCard}</div>`;
+ <div class="${only?"dlone":"dlcols"}">${only==="yq"?yqCard:only==="wx"?wxCard:yqCard+wxCard}</div>
+ ${only==="yq"?"":`<div style="margin-top:12px">${cleanCard}</div>`}`;
 
  const lock=on=>["yqUrl","yqDest","yqSub","wxUrl","wxDest","wxSub","wxAlbUrl"].forEach(id=>{const el=$("#"+id);if(el)el.disabled=on});
  // 下拉里选的知识库 + 子目录 → docs 相对路径
@@ -1137,6 +1160,29 @@ async function vImport(only){
    toast("已开始导入，完成后在「内容中心 → 文件」里整理"); dlPoll(); }catch(e){ toast(e.message); $("#wxGo").disabled=false; lock(false); }
  };
  if($("#wxAlbRef"))$("#wxAlbRef").onclick=ref;
+ const clGo=async(action,apply)=>{
+  const root=$("#clRoot").value.trim()||"微信专辑";
+  const pattern=$("#clPat").value.trim();
+  const log=$("#clLog");
+  const btns=["clScan","clApply","clScanDup","clDelDup"].map(i=>$("#"+i)).filter(Boolean);
+  btns.forEach(b=>b.disabled=true);
+  log.textContent=(apply?"正在清理，稍等…":"正在扫描…");
+  try{
+   const r=await api("/api/docs/clean",{method:"POST",body:JSON.stringify({action,root,pattern,apply})});
+   const head=action==="dedupe"
+     ? `${apply?"已删除重复段落":"重复段落命中"}：${r.changed||0}/${r.files||0} 篇，共 ${r.lines_removed||0} 行`
+     : `${apply?"已清理":"扫描结果"}：共 ${r.files||0} 篇，${apply?"改动":"需要清理"} ${r.changed||0} 篇，删 ${r.lines_removed||0} 行、${r.images_removed||0} 张图${r.bytes_freed?`，释放 ${fmtB(r.bytes_freed)}`:""}`;
+   const tail=(r.samples||[]).map(s=>s.head_count!==undefined
+     ? `· ${s.path}（头 ${s.head_count} 行 / 尾 ${s.tail_count} 行）`
+     : `· ${s.path}（${s.removed} 行）`).join("\n");
+   log.textContent=head+(tail?"\n\n"+tail:"")+(apply?"\n\n改完点右上角「🚀 推送到 GitHub」发布。":"");
+  }catch(e){log.textContent="失败："+e.message}
+  finally{btns.forEach(b=>b.disabled=false)}
+ };
+ if($("#clScan"))$("#clScan").onclick=()=>clGo("clean",false);
+ if($("#clApply"))$("#clApply").onclick=()=>{ if(confirm("先备份再清理 docs/"+($("#clRoot").value.trim()||"微信专辑")+"，继续？")) clGo("clean",true); };
+ if($("#clScanDup"))$("#clScanDup").onclick=()=>clGo("dedupe",false);
+ if($("#clDelDup"))$("#clDelDup").onclick=()=>{ if(confirm("把命中的重复段落全部删掉？")) clGo("dedupe",true); };
  if($("#wxAlbGo"))$("#wxAlbGo").onclick=async()=>{
   const url=$("#wxAlbUrl").value.trim(), dest=destOf("wxDest","wxSub");
   if(!url)return toast("请先粘贴专辑链接");
@@ -1154,7 +1200,7 @@ async function vImport(only){
 function dlPoll(){
  clearTimeout(DLT);
  DLT=setTimeout(async()=>{
-  if(!(TAB==="import"||(TAB==="content"&&["yq","wx","collect"].includes(CTAB))))return;
+  // 不在下载页也继续轮询：任务在跑时右上角落/图标随时能看到进度，切回来自动接上
   let yq={},wx={},wxa={};
   try{ [yq,wx,wxa]=await Promise.all([api("/api/yuque/status"),api("/api/wechat/status"),api("/api/wechat/album/status")]); }catch(e){}
   const yl=$("#yqLog"), wl=$("#wxLog"), al=$("#wxAlbLog");
@@ -1176,6 +1222,12 @@ function dlPoll(){
   const wbs=$("#wxBar"); if(wbs){const b=wbs.parentElement;if(b)b.classList.toggle("ind",!!(wx.running&&!(Number(wx.total)||0)));}
   const yb=$("#yqGo"), wb=$("#wxGo");
   if(yb)yb.disabled=dlBusy(yq); if(wb)wb.disabled=dlBusy(wx);
+  // 标题栏带进度：切到别的页也能看见任务在跑
+  const job=[["wx","公众号",wx],["wxa","专辑",wxa],["yq","语雀",yq]].find(x=>dlBusy(x[2]));
+  if(job){
+   const s=job[2], pct=Number(s.total)?` ${s.done||0}/${s.total}`:"";
+   document.title=`⏳ ${job[1]}下载中${pct} · 知识库管理面板`;
+  }else if(/^⏳/.test(document.title)){document.title="知识库管理面板";}
   if(dlBusy(yq)||dlBusy(wx)||dlBusy(wxa)){dlPoll();return;}
   ["yqUrl","yqDest","yqSub","wxUrl","wxDest","wxSub","wxAlbUrl"].forEach(id=>{const el=$("#"+id);if(el)el.disabled=false;});
  },2500);
@@ -1184,6 +1236,7 @@ function dlPoll(){
 /* ---------------- 知识库管理 ---------------- */
 async function vKb(){
  const rows=await api("/api/kb");
+ if(!(TAB==="content"&&CTAB==="kb"))return;
  const tot=rows.reduce((a,b)=>({f:a.f+b.files,w:a.w+b.words}),{f:0,w:0});
  V().innerHTML=`<div class="card"><div class="spread"><h3>知识库（${rows.length} 个 · ${tot.f} 篇 · ${tot.w.toLocaleString()} 字）</h3>
   <div class="row"><button class="btn pri" id="kbNew">新建知识库</button>
@@ -1228,6 +1281,7 @@ async function vKb(){
 /* ---------------- 备份 / 恢复 ---------------- */
 async function vBackup(){
  const rows=await api("/api/backups");
+ if(TAB!=="backup")return;
  const tot=rows.reduce((a,b)=>a+b.size,0);
  const kindTxt={kb:"常规",pre:"恢复前快照",up:"上传"};
  V().innerHTML=`<div class="card"><div class="spread"><h3>整库备份（${rows.length} 份，共 ${tot.toFixed(1)} MB）</h3>
@@ -1334,6 +1388,7 @@ async function loadRemote(){
 async function vShare(){
  let d={shares:[],host:"",error:""};
  try{ d=await api("/api/smb"); }catch(e){ d.error=e.message; }
+ if(TAB!=="share")return;
  const rows=d.shares||[];
  V().innerHTML=`<div class="card"><div class="spread"><h3>共享新建向导（SMB）</h3>
   <span class="muted">服务器 ${esc(d.host||"?")}</span></div>
@@ -1726,6 +1781,7 @@ async function vCollect(){
  let d={items:[],pending:0,archived:0};
  try{ d=await api("/api/links"); }catch(e){}
  await loadSkip();
+ if(!(TAB==="content"&&CTAB==="collect"))return;
  const EXT=extInstalled();
  /* 扩展的 content.js 可能比本脚本晚一点点执行，稍后再判断一次，免得收藏夹卡不出现 */
  if(!EXT&&!window._EXT_RECHECK){
@@ -2131,3 +2187,14 @@ function openInDocs(path){
 }
 
 render();
+/* 刷新/重开面板：如果后台还有下载任务，自动切到下载页并把日志、进度接回来 */
+(async()=>{
+ try{
+  const [wx,wa]=await Promise.all([api("/api/wechat/status"),api("/api/wechat/album/status")]);
+  if(dlBusy(wx)||dlBusy(wa)){
+   if(TAB==="content"&&CTAB==="wx"){vImport("wx")}
+   else{CTAB="wx";GRPUI.tab="wx";saveGrp();goTab("content")}
+   toast("检测到后台正在下载，已恢复到任务页");
+  }
+ }catch(e){}
+})();

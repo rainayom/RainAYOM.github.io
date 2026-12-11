@@ -198,8 +198,9 @@ def sync(url, dest_root, force=False, limit=0, delay=1.5):
         title, base.get("nickname") or "—", base.get("article_count") or len(arts)))
 
     todo = []
-    for a in arts:
-        pos = int(a.get("pos_num") or 0)
+    for i, a in enumerate(arts, 1):
+        # 有的专辑接口不给 pos_num（全是 0/空），这时按抓取顺序补编号，避免全部落成 000- 互相覆盖
+        pos = int(a.get("pos_num") or 0) or i
         rec = by_pos.get(pos)
         slug = wechat_md.safe_dirname(a.get("title") or "")
         d = "%03d-%s" % (pos, slug)

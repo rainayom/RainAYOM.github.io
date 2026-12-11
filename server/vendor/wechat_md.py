@@ -463,6 +463,16 @@ def convert(url, dest_dir):
     ]
     md = "\n".join(fm) + text + "\n"
     out = art_dir / "index.md"
+    # 落盘前先净化：去掉头尾引流/关注/推荐阅读/广告图，删掉正文里的运营话术
+    try:
+        import doc_clean
+        cleaned, _h, _t, _i = doc_clean.clean_text(md)
+        if cleaned != md:
+            doc_clean.purge_assets(str(out), md, cleaned)
+            md = cleaned
+            log("      已净化：去掉头尾引流与广告段落")
+    except Exception as e:  # noqa: BLE001
+        log("      ! 净化跳过：%s" % e)
     out.write_text(md, encoding="utf-8")
 
     log("[5/6] 写入 %s" % out)
