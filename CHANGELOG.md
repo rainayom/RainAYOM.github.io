@@ -2,7 +2,7 @@
 
 - **面板拆页**：原来的单文件 `web/panel.js`（2200 行）拆成内核 `panel.js`（路由/主题/设置/下载轮询/公共工具）+ `web/pages/*.js` 十个独立页面（overview、docs、files、wx、yq、kb、tags、backup、share、collect、storage）。每个页面自己一个文件、自己注册，改一页不会碰到别的页；语法检查逐个 `node --check`。
 - **加页面不用改别人**：新增 `web/pages/xxx.js`，首行写 `// @page key=title= icon= order= group=`（`group=content` 归到「内容中心」左侧栏，留空则进顶栏），后端 `/api/panel/pages` 扫描下发，前端按需 `<script>` 懒加载。同一文件可带 `alias=key:标题:图标:排序` 出第二个入口（语雀/微信下载就是这么共用一个文件）。
-- **新增「存储」页**：GitHub Pages 容量环形图（配额默认 1.8 GB，可用环境变量 `PAGES_LIMIT_GB` 改），分段显示 gh-pages 各版本目录实占 + 剩余配额；下方是 docs 占用排查——按知识库列出合计/正文/图片/文档数占比条，再按目录列 Top 40（点目录名直接在面板里看正文）。
+- **新增「存储」页**：GitHub Pages 容量环形图（配额默认 1 GB，可用环境变量 `PAGES_LIMIT_GB` 改），分段显示 gh-pages 各版本目录实占 + 剩余配额；下方是 docs 占用排查——按知识库列出合计/正文/图片/文档数占比条，再按目录列 Top 40（点目录名直接在面板里看正文）。
 - **新接口**：`GET /api/panel/pages`（页面清单）、`GET /api/pages/size`（`git ls-tree gh-pages` 统计，2 分钟缓存）、`GET /api/docs/size?root=&top=`（按知识库/目录统计 md 与图片，2 分钟缓存）、`GET /api/doc/html?path=`（markdown 渲染成 HTML）、`GET /api/asset?path=`（docs 内图片等原文件，防越界）。
 - **新增「待归档知识库」`docs/待归档/`**：`微信专辑`、`微信文章`、`网页下载` 全部移入，`mkdocs.yml` 用 `exclude_docs` 整目录排除，**不构建、不发布、不占 Pages 配额、不进搜索/标签**；在 `docs/待归档/index.md` 写清规则（要公开就从这里移到正式知识库）。面板里照旧能浏览、编辑、阅读。
 - **下载默认落到待归档**：专辑/单篇/网页下载的默认目标目录改为 `待归档/微信专辑`、`待归档/微信文章`、`待归档/网页下载`，面板「正文净化」的默认目录同步。
