@@ -7,13 +7,9 @@ tags: [wechat-album]
 
 > 每天学习学习一个Linux命令，积少成多，日积月累，每天进步一点点，量变到质变。Github地址： https://github.com/mingongge/Learn-a-Linux-command-every-day
 
-<div class="album-meta" markdown>
-
 | 公众号 | 篇数 | 总字数 | 图片 | 最近更新 |
 | --- | --- | --- | --- | --- |
 | 民工哥技术之路 | 147 | 831,453 | 983 | 2024-09-03 |
-
-</div>
 
 共 147 篇，已收录 147 篇。点标题进入单篇文档；专辑原文地址： [打开微信专辑](https://mp.weixin.qq.com/mp/appmsgalbum?__biz=MzI0MDQ4MTM5NQ==&action=getalbum&album_id=1661147427422208001&scene=21)。
 

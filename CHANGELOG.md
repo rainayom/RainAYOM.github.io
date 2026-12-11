@@ -1,3 +1,12 @@
+## 未发布 — 2026-12-11（面板 v1.7.2：公众号「专辑」整本下载 + 目录主页）
+
+- **新增 `server/vendor/wechat_album.py`**：粘贴公众号专辑链接（`mp.weixin.qq.com/mp/appmsgalbum?...&album_id=...`）即可整本下载。专辑页加 `&f=json` 直接拿结构化列表，`continue_flag=1` 时用上一页最后一条的 `begin_msgid` + `begin_itemidx` 翻页（一页 10 篇）；条目按 `msgid + itemidx` 去重。
+- **一篇一个目录**：`docs/<知识库>/<专辑名>/NNN-标题/index.md` + 同级 `assets/`，编号取专辑里的 `pos_num`，标题重名不会撞目录；正文仍复用 `wechat_md.convert()`，标题层级/代码块/表格/图片本地化全部保留。
+- **自动生成目录主页**：`<专辑名>/index.md` 顶部是统计表（公众号 / 篇数 / 总字数 / 图片数 / 最近更新），下面 147 行表格逐篇链接；另外写 `.album.json` 存增量状态。
+- **断点续传**：已存在 `index.md` 的篇目直接跳过，重跑只补新增与失败项；限速 `--delay`、失败重试两次，被风控拦到时记录到失败列表继续下一篇。
+- **面板入口**：`POST /api/wechat/album`、`GET /api/wechat/album/status`；「文档下载 → 微信公众号」卡片下新增「📚 整本专辑」区（链接框、进度条、实时日志、与单篇共用目标知识库下拉）。面板版本 1.7.2。
+- 首个实测专辑：[Linux 系统常用命令](https://rainayom.github.io/1.3/%E5%BE%AE%E4%BF%A1%E4%B8%93%E8%BE%91/Linux%20%E7%B3%BB%E7%BB%9F%E5%B8%B8%E7%94%A8%E5%91%BD%E4%BB%A4/)（民工哥技术之路），147 篇 / 83.1 万字 / 983 张图 / 99MB，全部成功。
+
 ## 未发布 — 2026-12-10（扩展 v1.5.2：修掉扩展页「错误」提示）
 
 - 现象：`edge://extensions` 里「知识库链接采集器」出现 **错误** 按钮，服务工作进程显示「不活动」。
