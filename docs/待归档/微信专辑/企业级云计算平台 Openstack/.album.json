@@ -1,0 +1,220 @@
+{
+ "album": {
+  "title": "企业级云计算平台 Openstack",
+  "nickname": "民工哥技术之路",
+  "count": 19,
+  "url": "https://mp.weixin.qq.com/mp/appmsgalbum?__biz=MzI0MDQ4MTM5NQ==&action=getalbum&album_id=3110612136701231107&scene=21#wechat_redirect",
+  "synced_at": "2026-12-11 17:06:03"
+ },
+ "articles": [
+  {
+   "pos": 1,
+   "dir": "001-玩转企业云计算平台系列（一）：OpenStack 基础入门",
+   "title": "玩转企业云计算平台系列（一）：OpenStack 基础入门",
+   "words": 11767,
+   "images": 7,
+   "date": "2023-12-25",
+   "msgid": "2247547507",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247547507&idx=2&sn=389d393ea184f62fede318a86fd8b239&chksm=e9185f6fde6fd679359e7791b4e84d6ed01a1c8ce8785a24bcf4fe8e9af0ea51ea23a3d97e43#rd"
+  },
+  {
+   "pos": 2,
+   "dir": "002-玩转企业云计算平台系列（二）：Openstack 基础环境部署",
+   "title": "玩转企业云计算平台系列（二）：Openstack 基础环境部署",
+   "words": 8362,
+   "images": 4,
+   "date": "2023-12-26",
+   "msgid": "2247547590",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247547590&idx=2&sn=e7006ec77b12f8cca2bf28a18b19448e&chksm=e9185fdade6fd6cc4a4e7019a063b3fb1dadf2908b08d64e1ae2dbace4a0b80e09df8c172fec#rd"
+  },
+  {
+   "pos": 3,
+   "dir": "003-玩转企业云计算平台系列（三）：Openstack 身份认证服务 Keystone",
+   "title": "玩转企业云计算平台系列（三）：Openstack 身份认证服务 Keystone",
+   "words": 13304,
+   "images": 33,
+   "date": "2023-12-27",
+   "msgid": "2247547643",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247547643&idx=2&sn=9aa65650b5157b556d2ec71f7f4d415c&chksm=e9185fe7de6fd6f15589f5130893b9c41e89aa957724670a670fe5c67fa10836d09cb9f3bb6b#rd"
+  },
+  {
+   "pos": 4,
+   "dir": "004-玩转企业云计算平台系列（四）：Openstack 镜像服务 Glance",
+   "title": "玩转企业云计算平台系列（四）：Openstack 镜像服务 Glance",
+   "words": 10523,
+   "images": 21,
+   "date": "2023-12-28",
+   "msgid": "2247547682",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247547682&idx=2&sn=62037003d749de0eae416d12bd966022&chksm=e9185e3ede6fd7285920ea5918de823eec0b04ac025f0b5fa4e920647e400b5dab2a032a2125#rd"
+  },
+  {
+   "pos": 5,
+   "dir": "005-玩转企业云计算平台系列（五）：Openstack 计算服务 Nova",
+   "title": "玩转企业云计算平台系列（五）：Openstack 计算服务 Nova",
+   "words": 9792,
+   "images": 30,
+   "date": "2023-12-29",
+   "msgid": "2247547740",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247547740&idx=2&sn=03e69aed20d191b25999933b67aa8dab&chksm=e9185e40de6fd756ad52a9d055414458c4ecf40092bf96517d50d9d8f57dd5912e77ca257b3c#rd"
+  },
+  {
+   "pos": 6,
+   "dir": "006-玩转企业云计算平台系列（六）：Openstack 网络服务 Neutron",
+   "title": "玩转企业云计算平台系列（六）：Openstack 网络服务 Neutron",
+   "words": 13288,
+   "images": 28,
+   "date": "2024-01-02",
+   "msgid": "2247547993",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247547993&idx=2&sn=14f3777b7601d58eed2c869c771ed72b&chksm=e9185945de6fd05371983b99a8f9135bd590512fa319e01371c079764166ab9a49c4aa102b9b#rd"
+  },
+  {
+   "pos": 7,
+   "dir": "007-玩转企业云计算平台系列（七）：Openstack 控制面板服务 Horizon",
+   "title": "玩转企业云计算平台系列（七）：Openstack 控制面板服务 Horizon",
+   "words": 11314,
+   "images": 48,
+   "date": "2024-01-03",
+   "msgid": "2247548092",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247548092&idx=2&sn=5e0335bfa6f9c5e5e559a5a3f8108c79&chksm=e91859a0de6fd0b6e837d87ddd3f3a83df275bf31f9c2ec6ed2a9c24e819f4bb695e954748fe#rd"
+  },
+  {
+   "pos": 8,
+   "dir": "008-玩转企业云计算平台系列（八）：Openstack 块存储服务 Cinder",
+   "title": "玩转企业云计算平台系列（八）：Openstack 块存储服务 Cinder",
+   "words": 13884,
+   "images": 26,
+   "date": "2024-01-04",
+   "msgid": "2247548135",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247548135&idx=2&sn=2ba41a36727189b43a3828f09b8b5b32&chksm=e91859fbde6fd0eda1b0e30a816e4325aa941bf90be8b90e36ec3dfc3db44068d22dd7066514#rd"
+  },
+  {
+   "pos": 9,
+   "dir": "009-玩转企业云计算平台系列（九）：Openstack 对象存储服务 Swift",
+   "title": "玩转企业云计算平台系列（九）：Openstack 对象存储服务 Swift",
+   "words": 21164,
+   "images": 4,
+   "date": "2024-01-05",
+   "msgid": "2247548159",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247548159&idx=2&sn=5c41a02ceaab2c9ca174bfc9eab07fca&chksm=e91859e3de6fd0f5bce36680357c7d83b6015914e3525badb3d71b0ca207055bbfe5d9dfd822#rd"
+  },
+  {
+   "pos": 10,
+   "dir": "010-玩转企业云计算平台系列（十）：Openstack 基础组件使用介绍",
+   "title": "玩转企业云计算平台系列（十）：Openstack 基础组件使用介绍",
+   "words": 17252,
+   "images": 47,
+   "date": "2024-01-06",
+   "msgid": "2247548232",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247548232&idx=2&sn=3fcf5b850efce6bb4aeba57e05f41c2f&chksm=e9185854de6fd142ba0e29e5836fe562d1fe19314634c55ac47bd12377d561b32f6fb0efe575#rd"
+  },
+  {
+   "pos": 11,
+   "dir": "011-玩转企业云计算平台系列（十一）：Openstack 编排服务 Heat",
+   "title": "玩转企业云计算平台系列（十一）：Openstack 编排服务 Heat",
+   "words": 20951,
+   "images": 7,
+   "date": "2024-01-07",
+   "msgid": "2247548254",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247548254&idx=2&sn=f130daa3358aede3c6e24155d3e33f55&chksm=e9185842de6fd154c73cbc7677c6247731690210e925e0b8ae7c2511796629b57af8d42cf021#rd"
+  },
+  {
+   "pos": 12,
+   "dir": "012-玩转企业云计算平台系列（十二）：Openstack 文件共享服务 Manila",
+   "title": "玩转企业云计算平台系列（十二）：Openstack 文件共享服务 Manila",
+   "words": 24622,
+   "images": 4,
+   "date": "2024-01-08",
+   "msgid": "2247548255",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247548255&idx=2&sn=519d68e6f82643ce0f217c1b2656d4e3&chksm=e9185843de6fd1550cf019b2ad190a1efcd6e91d3c2732f10629f5c3c21ebc2ad20906b6e90f#rd"
+  },
+  {
+   "pos": 13,
+   "dir": "013-玩转企业云计算平台系列（十三）：Openstack 容器管理服务 Zun",
+   "title": "玩转企业云计算平台系列（十三）：Openstack 容器管理服务 Zun",
+   "words": 12852,
+   "images": 6,
+   "date": "2024-01-09",
+   "msgid": "2247548332",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247548332&idx=2&sn=9f2440a883f5a3f376412fb7d493d7da&chksm=e91858b0de6fd1a6e444a077740a486e6655169e070ddd832e4a0c095a8358feb19ea7e378bc#rd"
+  },
+  {
+   "pos": 14,
+   "dir": "014-玩转企业云计算平台系列（十四）：Openstack 密钥管理服务 Barbican",
+   "title": "玩转企业云计算平台系列（十四）：Openstack 密钥管理服务 Barbican",
+   "words": 13246,
+   "images": 6,
+   "date": "2024-01-09",
+   "msgid": "2247548332",
+   "itemidx": "3",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247548332&idx=3&sn=5ca485c70b58d65dad30d2f081d4df33&chksm=e91858b0de6fd1a630f6b48cf9a53980898914a9aaf0be8329335a3c8816a758c7e9c85f8b98#rd"
+  },
+  {
+   "pos": 15,
+   "dir": "015-玩转企业云计算平台系列（十五）：Openstack 计费服务 Cloudkitty",
+   "title": "玩转企业云计算平台系列（十五）：Openstack 计费服务 Cloudkitty",
+   "words": 14168,
+   "images": 3,
+   "date": "2024-01-09",
+   "msgid": "2247548332",
+   "itemidx": "4",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247548332&idx=4&sn=80f4a6a64332eeb26c41a26b1feb6b05&chksm=e91858b0de6fd1a63b280d0bf12a112d40e28d8aa0412e9216dad543a11c70e3596684131711#rd"
+  },
+  {
+   "pos": 16,
+   "dir": "016-玩转企业云计算平台系列（十六）：Openstack Telemetry 系统架构",
+   "title": "玩转企业云计算平台系列（十六）：Openstack Telemetry 系统架构",
+   "words": 21052,
+   "images": 3,
+   "date": "2024-01-09",
+   "msgid": "2247548332",
+   "itemidx": "5",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247548332&idx=5&sn=08afd576364485e394cc62487ba463e3&chksm=e91858b0de6fd1a65f98b71ebcdae8ea99b86aeb1a040caf21717a167315be3e5c77b8cf3bdb#rd"
+  },
+  {
+   "pos": 17,
+   "dir": "017-玩转企业云计算平台系列（十七）：Openstack 大数据项目 Sahara",
+   "title": "玩转企业云计算平台系列（十七）：Openstack 大数据项目 Sahara",
+   "words": 22944,
+   "images": 4,
+   "date": "2024-01-09",
+   "msgid": "2247548332",
+   "itemidx": "6",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247548332&idx=6&sn=12ee07b7e323ee4fa5db40e403a7b12a&chksm=e91858b0de6fd1a6367c608a9e60e2cda3823385bc75e4e47b6ef76ec58f608be70b4ce51c10#rd"
+  },
+  {
+   "pos": 18,
+   "dir": "018-玩转企业云计算平台系列（十八）：Openstack 部署常见问题及解决方案",
+   "title": "玩转企业云计算平台系列（十八）：Openstack 部署常见问题及解决方案",
+   "words": 7534,
+   "images": 2,
+   "date": "2024-01-09",
+   "msgid": "2247548332",
+   "itemidx": "7",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247548332&idx=7&sn=fe1d3aac46e84873e04c8a47968ebd75&chksm=e91858b0de6fd1a63862d149642dac05d732e60ecd5ca4ac8c9859c8d450361605e8143b9f0d#rd"
+  },
+  {
+   "pos": 19,
+   "dir": "019-终于卷完了！玩转企业云计算平台 OpenStack 打怪升级进阶之路（2023最新版）",
+   "title": "终于卷完了！玩转企业云计算平台 OpenStack 打怪升级进阶之路（2023最新版）",
+   "words": 9672,
+   "images": 4,
+   "date": "2024-01-10",
+   "msgid": "2247548395",
+   "itemidx": "3",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247548395&idx=3&sn=6f5a87dbb8e70c54343c3ab5a6bed68c&chksm=e91858f7de6fd1e1d4b2b9c48dc88a30c83e10dcb625214406ea6b43fa53145d4bc6144ac71c#rd"
+  }
+ ]
+}
