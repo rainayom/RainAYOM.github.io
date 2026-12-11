@@ -15436,6 +15436,28 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#test2txttest2txt" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        如果test2.txt存在，它将会被重命令为test2.txt,原来的文件会被备份
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#test3txttest3txtbak" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        如果test3.txt存在，它将会被重命令为test3.txt.bak
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -15464,11 +15486,6 @@
 
 
 
-  <h1>每天学一个 Linux 命令（18）：mv</h1>
-
-<p>点击上方“民工哥技术之路”，选择“设为星标”</p>
-<p>回复“1024”获取独家整理的学习资料！</p>
-<p><img alt="" src="assets/img_001.png" /></p>
 <p><strong>推荐：</strong><a href="http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&amp;mid=2247506647&amp;idx=3&amp;sn=e141cc4838dd46f3f6f6bfe9a0ea862a&amp;chksm=e918bfcbde6f36dd2be7ee6cdb118db02c4d49e4a7d5953f0c10fc9f290669f33f6e3b3dad17&amp;scene=21#wechat_redirect">每天学一个 Linux 命令（17）：chmod</a></p>
 <h2 id="_1">命令简介<a class="headerlink" href="#_1" title="Permanent link">&para;</a></h2>
 <p>mv 命令用于移动并重命名文件和目录。或者将文件从一个目录移动到另一个目录中，如果将一个文件移动到一个已经存在的目标文件中，这时目标文件的内容会被此文件内容覆盖。</p>
@@ -15535,51 +15552,35 @@
 </code></pre></div>
 
 <p>备份功能</p>
-<div class="codehilite"><pre><span></span><code><span class="n">#如果test2</span><span class="p">.</span><span class="n">txt存在</span><span class="err">，</span><span class="n">它将会被重命令为test2</span><span class="p">.</span><span class="n">txt</span><span class="p">,</span><span class="n">原来的文件会被备份</span>
-<span class="o">[</span><span class="n">root@centos7 dir</span><span class="o">]</span><span class="err">#</span><span class="w"> </span><span class="n">cat</span><span class="w"> </span><span class="n">test1</span><span class="p">.</span><span class="n">txt</span><span class="w"> </span>
-<span class="mi">1</span>
-<span class="o">[</span><span class="n">root@centos7 dir</span><span class="o">]</span><span class="err">#</span><span class="w"> </span><span class="n">cat</span><span class="w"> </span><span class="n">test2</span><span class="p">.</span><span class="n">txt</span><span class="w"> </span>
-<span class="mi">2</span>
-<span class="o">[</span><span class="n">root@centos7 dir</span><span class="o">]</span><span class="err">#</span><span class="w"> </span><span class="n">mv</span><span class="w"> </span><span class="o">-</span><span class="n">b</span><span class="w"> </span><span class="n">test1</span><span class="p">.</span><span class="n">txt</span><span class="w"> </span><span class="n">test2</span><span class="p">.</span><span class="n">txt</span>
-<span class="nl">mv</span><span class="p">:</span><span class="w"> </span><span class="n">overwrite</span><span class="w"> </span><span class="err">‘</span><span class="n">test2</span><span class="p">.</span><span class="n">txt</span><span class="err">’</span><span class="vm">?</span><span class="w"> </span><span class="n">y</span>
-<span class="o">[</span><span class="n">root@centos7 dir</span><span class="o">]</span><span class="err">#</span><span class="w"> </span><span class="n">ll</span>
-<span class="n">total</span><span class="w"> </span><span class="mi">12</span>
-<span class="o">-</span><span class="n">rw</span><span class="o">-</span><span class="n">r</span><span class="c1">--r-- 1 root root 2 Jan  2 09:12 test2.txt</span>
-<span class="o">-</span><span class="n">rw</span><span class="o">-</span><span class="n">r</span><span class="c1">--r-- 1 root root 2 Jan  2 09:12 test2.txt~</span>
-<span class="o">-</span><span class="n">rw</span><span class="o">-</span><span class="n">r</span><span class="c1">--r-- 1 root root 2 Jan  2 09:12 test3.txt</span>
-<span class="o">[</span><span class="n">root@centos7 dir</span><span class="o">]</span><span class="err">#</span><span class="w"> </span><span class="n">cat</span><span class="w"> </span><span class="n">test2</span><span class="p">.</span><span class="n">txt</span>
-<span class="mi">1</span>
-<span class="o">[</span><span class="n">root@centos7 dir</span><span class="o">]</span><span class="err">#</span><span class="w"> </span><span class="n">cat</span><span class="w"> </span><span class="n">test2</span><span class="p">.</span><span class="n">txt</span><span class="o">~</span>
-<span class="mi">2</span>
-<span class="n">#如果test3</span><span class="p">.</span><span class="n">txt存在</span><span class="err">，</span><span class="n">它将会被重命令为test3</span><span class="p">.</span><span class="n">txt</span><span class="p">.</span><span class="n">bak</span>
-<span class="o">[</span><span class="n">root@centos7 dir</span><span class="o">]</span><span class="err">#</span><span class="w"> </span><span class="n">mv</span><span class="w"> </span><span class="o">-</span><span class="n">b</span><span class="w"> </span><span class="c1">--suffix=.bak test2.txt test3.txt</span>
-<span class="nl">mv</span><span class="p">:</span><span class="w"> </span><span class="n">overwrite</span><span class="w"> </span><span class="err">‘</span><span class="n">test3</span><span class="p">.</span><span class="n">txt</span><span class="err">’</span><span class="vm">?</span><span class="w"> </span><span class="n">y</span>
-<span class="o">[</span><span class="n">root@centos7 dir</span><span class="o">]</span><span class="err">#</span><span class="w"> </span><span class="n">ll</span>
-<span class="n">total</span><span class="w"> </span><span class="mi">12</span>
-<span class="o">-</span><span class="n">rw</span><span class="o">-</span><span class="n">r</span><span class="c1">--r-- 1 root root 2 Jan  2 09:12 test2.txt~</span>
-<span class="o">-</span><span class="n">rw</span><span class="o">-</span><span class="n">r</span><span class="c1">--r-- 1 root root 2 Jan  2 09:12 test3.txt</span>
-<span class="o">-</span><span class="n">rw</span><span class="o">-</span><span class="n">r</span><span class="c1">--r-- 1 root root 2 Jan  2 09:12 test3.txt.bak</span>
-<span class="o">[</span><span class="n">root@centos7 dir</span><span class="o">]</span><span class="err">#</span><span class="w"> </span><span class="n">cat</span><span class="w"> </span><span class="n">test3</span><span class="p">.</span><span class="n">txt</span>
-<span class="mi">1</span>
-<span class="o">[</span><span class="n">root@centos7 dir</span><span class="o">]</span><span class="err">#</span><span class="w"> </span><span class="n">cat</span><span class="w"> </span><span class="n">test3</span><span class="p">.</span><span class="n">txt</span><span class="p">.</span><span class="n">bak</span><span class="w"> </span>
-<span class="mi">3</span>
-</code></pre></div>
-
-<p><img alt="" src="assets/img_002.jpeg" /></p>
-<p><img alt="" src="assets/img_003.jpeg" /></p>
-<p><img alt="" src="assets/img_004.jpeg" /></p>
-<p><img alt="" src="assets/img_005.jpeg" /></p>
-<p><a href="http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&amp;mid=2247506647&amp;idx=1&amp;sn=3283c10df2814a41e23b3e130d30db6c&amp;chksm=e918bfcbde6f36dd274ba8179dbde9c7c948ebb3c7e8deebdaedc9ce708b7c97ab19df261aff&amp;scene=21#wechat_redirect">微信出硬件了！或于春节上线</a></p>
-<p><a href="http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&amp;mid=2247506595&amp;idx=1&amp;sn=2baa81b2f91f4c48885200341b93fcc9&amp;chksm=e918bfbfde6f36a9e3b236eca2ec68c9ae9278daa518f9c8f2098fb4f1f79317ebc925748120&amp;scene=21#wechat_redirect">淦！又是美团。。。。这次吃相很难看！</a></p>
-<p><a href="http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&amp;mid=2247506525&amp;idx=1&amp;sn=f62a2391b5b9337ca7d4f3ab6873b0a1&amp;chksm=e918bf41de6f3657214b067544f6bf65de6e6cfe704cf993ac4298167a1fe34111b7304ec52b&amp;scene=21#wechat_redirect">全球最大色情网站宣布：封杀特朗普</a></p>
-<p><a href="http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&amp;mid=2247506354&amp;idx=1&amp;sn=6f8d24fd517ab236c6609ffcc861c4b6&amp;chksm=e918bcaede6f35b8b0bae415d0fa3d7bedbc2ce338803751759403657d0ea09c833bedad3f8f&amp;scene=21#wechat_redirect">红旗 Linux 桌面操作系统 11 来了</a></p>
-<p><a href="http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&amp;mid=2247506289&amp;idx=1&amp;sn=87abe16e16d0a7c2478c0aa3b60cfeef&amp;chksm=e918bc6dde6f357bcc0e8b5d09a00f42b24425553b527c5e9bc149a109fcb7a0a23b869fb2fa&amp;scene=21#wechat_redirect">华为悄悄推出"应用市场"，免费、无广告，贼好用！</a></p>
-<p><a href="http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&amp;mid=2247506224&amp;idx=1&amp;sn=813fa2d7361e390a279e67eedc1c58d9&amp;chksm=e918bc2cde6f353afc18449456d606febe129f438eface1ad429b5902515a72513f0867ed0c5&amp;scene=21#wechat_redirect">有人靠"抢茅台"月入百万，脚本曝光，开源可用！</a></p>
-<p><a href="http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&amp;mid=2247506647&amp;idx=2&amp;sn=d402aa5009f17a34196322e76fe007f4&amp;chksm=e918bfcbde6f36dd2d88c9a049f063472fa8a4bb4c41968f72a96603c82f6de6355f979cd157&amp;scene=21#wechat_redirect">这款国产SSH客户端很牛逼！网友直呼：666</a></p>
-<p><a href="http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&amp;mid=2247506595&amp;idx=2&amp;sn=55092622d21178c083e044ec74b4cc01&amp;chksm=e918bfbfde6f36a9f755bd17eb343759de292da3b449951dd083c5d120acb23ec11556b03e90&amp;scene=21#wechat_redirect">职场防坑指南（2020 版）</a></p>
-<p><a href="http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&amp;mid=2247506525&amp;idx=2&amp;sn=064f4fa1266932d747271f016df5607e&amp;chksm=e918bf41de6f365766fe3b87ce8aabd4c74ecf4aa7d54ece3fdbc34a71dfa723bfaf5c608303&amp;scene=21#wechat_redirect">2020 年公众号最受欢迎文章！</a></p>
-<p><img alt="" src="assets/img_006.png" /></p>
-<p><img alt="" src="assets/img_007.gif" /></p>
+<p>```</p>
+<h1 id="test2txttest2txt">如果test2.txt存在，它将会被重命令为test2.txt,原来的文件会被备份<a class="headerlink" href="#test2txttest2txt" title="Permanent link">&para;</a></h1>
+<p>[root@centos7 dir]# cat test1.txt 
+1
+[root@centos7 dir]# cat test2.txt 
+2
+[root@centos7 dir]# mv -b test1.txt test2.txt
+mv: overwrite ‘test2.txt’? y
+[root@centos7 dir]# ll
+total 12
+-rw-r--r-- 1 root root 2 Jan  2 09:12 test2.txt
+-rw-r--r-- 1 root root 2 Jan  2 09:12 test2.txt~
+-rw-r--r-- 1 root root 2 Jan  2 09:12 test3.txt
+[root@centos7 dir]# cat test2.txt
+1
+[root@centos7 dir]# cat test2.txt~
+2</p>
+<h1 id="test3txttest3txtbak">如果test3.txt存在，它将会被重命令为test3.txt.bak<a class="headerlink" href="#test3txttest3txtbak" title="Permanent link">&para;</a></h1>
+<p>[root@centos7 dir]# mv -b --suffix=.bak test2.txt test3.txt
+mv: overwrite ‘test3.txt’? y
+[root@centos7 dir]# ll
+total 12
+-rw-r--r-- 1 root root 2 Jan  2 09:12 test2.txt~
+-rw-r--r-- 1 root root 2 Jan  2 09:12 test3.txt
+-rw-r--r-- 1 root root 2 Jan  2 09:12 test3.txt.bak
+[root@centos7 dir]# cat test3.txt
+1
+[root@centos7 dir]# cat test3.txt.bak 
+3</p>
 
 
 

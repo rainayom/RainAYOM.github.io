@@ -15436,6 +15436,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#users2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        users=2
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -15464,12 +15475,6 @@
 
 
 
-  <h1>每天学一个 Linux 命令（53）：who</h1>
-
-<p>点击下方“民工哥技术之路”，选择“设为星标”</p>
-<p>回复“1024”获取独家整理的学习资料！</p>
-<p><a href="https://mp.weixin.qq.com/mp/appmsgalbum?__biz=MzI0MDQ4MTM5NQ==&amp;action=getalbum&amp;album_id=1336857889704837123#wechat_redirect"><img alt="" src="assets/img_001.png" /></a></p>
-<p><strong>昨日推荐：</strong><a href="http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&amp;mid=2247509120&amp;idx=3&amp;sn=fde531c9916a6d54f79bf5384cb7f828&amp;chksm=e918c19cde6f488a8236cc465d8d1518d4f0ef86e848e8d4660c45e3a35fdf3cc04955cd29be&amp;scene=21#wechat_redirect">每天学一个 Linux 命令（52）：whereis</a></p>
 <h2 id="_1">命令简介<a class="headerlink" href="#_1" title="Permanent link">&para;</a></h2>
 <p>who 命令用于显示目前登录系统的用户信息。</p>
 <p>who 命令用于显示当前系统登录的所有用户的信息，可以查看目前有那些用户登录到系统等信息。单独执行 who 命令时可以打印出登录的帐号，用户所使用的终端，登录时间以及从何处登录或正在使用哪些显示器等信息。</p>
@@ -15491,43 +15496,25 @@
 </code></pre></div>
 
 <h2 id="_4">应用举例<a class="headerlink" href="#_4" title="Permanent link">&para;</a></h2>
-<div class="codehilite"><pre><span></span><code><span class="o">[</span><span class="n">root@centos7 ~</span><span class="o">]</span><span class="err">#</span><span class="w"> </span><span class="n">who</span>
-<span class="n">root</span><span class="w">     </span><span class="n">pts</span><span class="o">/</span><span class="mi">0</span><span class="w">        </span><span class="mi">2021</span><span class="o">-</span><span class="mi">01</span><span class="o">-</span><span class="mi">17</span><span class="w"> </span><span class="mi">08</span><span class="err">:</span><span class="mi">26</span><span class="w"> </span><span class="p">(</span><span class="mf">192.168.1.93</span><span class="p">)</span>
-<span class="n">root</span><span class="w">     </span><span class="n">pts</span><span class="o">/</span><span class="mi">1</span><span class="w">        </span><span class="mi">2021</span><span class="o">-</span><span class="mi">01</span><span class="o">-</span><span class="mi">17</span><span class="w"> </span><span class="mi">08</span><span class="err">:</span><span class="mi">32</span><span class="w"> </span><span class="p">(</span><span class="mf">192.168.1.93</span><span class="p">)</span>
-<span class="o">[</span><span class="n">root@centos7 ~</span><span class="o">]</span><span class="err">#</span><span class="w"> </span><span class="n">who</span><span class="w"> </span><span class="o">-</span><span class="n">b</span>
-<span class="w">         </span><span class="k">system</span><span class="w"> </span><span class="n">boot</span><span class="w">  </span><span class="mi">2021</span><span class="o">-</span><span class="mi">01</span><span class="o">-</span><span class="mi">14</span><span class="w"> </span><span class="mi">05</span><span class="err">:</span><span class="mi">41</span>
-<span class="o">[</span><span class="n">root@centos7 ~</span><span class="o">]</span><span class="err">#</span><span class="w"> </span><span class="n">who</span><span class="w"> </span><span class="o">-</span><span class="n">d</span>
-<span class="o">[</span><span class="n">root@centos7 ~</span><span class="o">]</span><span class="err">#</span><span class="w"> </span><span class="n">who</span><span class="w"> </span><span class="o">-</span><span class="n">m</span>
-<span class="n">root</span><span class="w">     </span><span class="n">pts</span><span class="o">/</span><span class="mi">1</span><span class="w">        </span><span class="mi">2021</span><span class="o">-</span><span class="mi">01</span><span class="o">-</span><span class="mi">17</span><span class="w"> </span><span class="mi">08</span><span class="err">:</span><span class="mi">32</span><span class="w"> </span><span class="p">(</span><span class="mf">192.168.1.93</span><span class="p">)</span>
-<span class="o">[</span><span class="n">root@centos7 ~</span><span class="o">]</span><span class="err">#</span><span class="w"> </span><span class="n">who</span><span class="w"> </span><span class="o">-</span><span class="n">q</span>
-<span class="n">root</span><span class="w"> </span><span class="n">root</span>
-<span class="err">#</span><span class="w"> </span><span class="n">users</span><span class="o">=</span><span class="mi">2</span>
-<span class="o">[</span><span class="n">root@centos7 ~</span><span class="o">]</span><span class="err">#</span><span class="w"> </span><span class="n">who</span><span class="w"> </span><span class="o">-</span><span class="n">aH</span>
-<span class="n">NAME</span><span class="w">       </span><span class="n">LINE</span><span class="w">         </span><span class="nc">TIME</span><span class="w">             </span><span class="n">IDLE</span><span class="w">          </span><span class="n">PID</span><span class="w"> </span><span class="n">COMMENT</span><span class="w">  </span><span class="k">EXIT</span>
-<span class="w">           </span><span class="k">system</span><span class="w"> </span><span class="n">boot</span><span class="w">  </span><span class="mi">2021</span><span class="o">-</span><span class="mi">01</span><span class="o">-</span><span class="mi">14</span><span class="w"> </span><span class="mi">05</span><span class="err">:</span><span class="mi">41</span>
-<span class="n">LOGIN</span><span class="w">      </span><span class="n">tty1</span><span class="w">         </span><span class="mi">2021</span><span class="o">-</span><span class="mi">01</span><span class="o">-</span><span class="mi">14</span><span class="w"> </span><span class="mi">05</span><span class="err">:</span><span class="mi">42</span><span class="w">               </span><span class="mi">630</span><span class="w"> </span><span class="n">id</span><span class="o">=</span><span class="n">tty1</span>
-<span class="w">           </span><span class="n">run</span><span class="o">-</span><span class="k">level</span><span class="w"> </span><span class="mi">3</span><span class="w">  </span><span class="mi">2021</span><span class="o">-</span><span class="mi">01</span><span class="o">-</span><span class="mi">14</span><span class="w"> </span><span class="mi">05</span><span class="err">:</span><span class="mi">42</span>
-<span class="n">root</span><span class="w">     </span><span class="o">+</span><span class="w"> </span><span class="n">pts</span><span class="o">/</span><span class="mi">0</span><span class="w">        </span><span class="mi">2021</span><span class="o">-</span><span class="mi">01</span><span class="o">-</span><span class="mi">17</span><span class="w"> </span><span class="mi">08</span><span class="err">:</span><span class="mi">26</span><span class="w"> </span><span class="mi">00</span><span class="err">:</span><span class="mi">06</span><span class="w">       </span><span class="mi">28432</span><span class="w"> </span><span class="p">(</span><span class="mf">192.168.1.93</span><span class="p">)</span>
-<span class="n">root</span><span class="w">     </span><span class="o">+</span><span class="w"> </span><span class="n">pts</span><span class="o">/</span><span class="mi">1</span><span class="w">        </span><span class="mi">2021</span><span class="o">-</span><span class="mi">01</span><span class="o">-</span><span class="mi">17</span><span class="w"> </span><span class="mi">08</span><span class="err">:</span><span class="mi">32</span><span class="w">   </span><span class="p">.</span><span class="w">         </span><span class="mi">28737</span><span class="w"> </span><span class="p">(</span><span class="mf">192.168.1.93</span><span class="p">)</span>
-</code></pre></div>
-
-<p><a href="http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&amp;mid=2247508950&amp;idx=3&amp;sn=9a8591bec9aaee94680b00aa8797d7ff&amp;chksm=e918c6cade6f4fdc2c87267ae79cea42e7c020b7cb667168e6567da7a119ab3ed1268ba6af67&amp;scene=21#wechat_redirect">每天学一个 Linux 命令（50）：date</a></p>
-<p><a href="http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&amp;mid=2247509016&amp;idx=4&amp;sn=3cd884e1fc8e9c9942f4439bfe1f73c1&amp;chksm=e918c104de6f48129c780cdd825bf8db43af3b47c08c1d3c5eb6f810332baec3e50a2e3ef656&amp;scene=21#wechat_redirect">每天学一个 Linux 命令（51）：which</a></p>
-<p><img alt="" src="assets/img_002.jpeg" /></p>
-<p><img alt="" src="assets/img_003.jpeg" /></p>
-<p><img alt="" src="assets/img_004.jpeg" /></p>
-<p><img alt="" src="assets/img_005.jpeg" /></p>
-<p><a href="http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&amp;mid=2247509120&amp;idx=1&amp;sn=74972358142775c0fee4c18b2692ad9e&amp;chksm=e918c19cde6f488af62da32d41840a085df58647c4caf7feb46c5338c6c133613eca4ac391ea&amp;scene=21#wechat_redirect">CentOS 搭建 Vsftpd 服务，一次性成功，收藏了！</a></p>
-<p><a href="http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&amp;mid=2247509016&amp;idx=1&amp;sn=0e6d0e99b0902a39da7fb083cb885fb0&amp;chksm=e918c104de6f481284122ebfb704aeef803df4391f8b395b0ef730fe0de4c60f48bf8db2d060&amp;scene=21#wechat_redirect">又一款 Nginx 管理可视化神器！配置、监控一条龙</a></p>
-<p><a href="http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&amp;mid=2247508937&amp;idx=1&amp;sn=aa9b82c6db00ed8885637db3cf628205&amp;chksm=e918c6d5de6f4fc3b4d1ddf7f1c0badba84696460fe688b4e0198acf7565ac6e9c1b3d0144b6&amp;scene=21#wechat_redirect">退了一笔钱！！！赚了</a></p>
-<p><a href="http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&amp;mid=2247508827&amp;idx=1&amp;sn=e653bf939e05f19ef1e11318fed81f9e&amp;chksm=e918c647de6f4f51609a5e03033c77b1312f971d0598dab99bcd99bddf56447d57fe85f17ed4&amp;scene=21#wechat_redirect">一款好用到爆的工具！网友们直呼 666</a></p>
-<p><a href="http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&amp;mid=2247508806&amp;idx=1&amp;sn=5c159fbde47dba6e6b117523ce9402f2&amp;chksm=e918c65ade6f4f4cdde0992c71bdb0e03d933956fd1727b00617397e96a696cf91f970191ba9&amp;scene=21#wechat_redirect">记住看小电影前一定要检查一下域名是不是 HTTPS 的，不然....</a></p>
-<p><a href="http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&amp;mid=2247508719&amp;idx=1&amp;sn=a831ad8a8d676fddd11cbb8f1779da03&amp;chksm=e918c7f3de6f4ee5b1bb3dee36a72932e688c2099c2899b17eb28a2e28a1ea26cd76f5a92aa2&amp;scene=21#wechat_redirect">再见了，MySQL！性能被 MariaDB 吊打..</a></p>
-<p><a href="http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&amp;mid=2247509120&amp;idx=2&amp;sn=7a1541742111f5faee1716aac58bbf28&amp;chksm=e918c19cde6f488a1e67f9a83ced62449027412e90ab349027e458c9a68c15dfdadb2843db63&amp;scene=21#wechat_redirect">超详细！k8s 面试题总结</a></p>
-<p><a href="http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&amp;mid=2247509016&amp;idx=2&amp;sn=3ad1e7174d633b6082c6357961b98f9d&amp;chksm=e918c104de6f48128066a8ef54d2e2a276d349396d7c48ec1f86c330ab3e592bde2ab6ea1429&amp;scene=21#wechat_redirect">谁动了我的主机？之活用history命令</a></p>
-<p><a href="http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&amp;mid=2247508950&amp;idx=2&amp;sn=3175ace2d9f6d934129a864dd885a40c&amp;chksm=e918c6cade6f4fdcb5aa896e3a80e96e817ea8c1f4be8a8187174733e6f271d0053716ab13ea&amp;scene=21#wechat_redirect">超详细！Codis 入门与实践</a></p>
-<p><img alt="" src="assets/img_006.png" /></p>
-<p><img alt="" src="assets/img_007.gif" /></p>
+<p>```
+[root@centos7 ~]# who
+root     pts/0        2021-01-17 08:26 (192.168.1.93)
+root     pts/1        2021-01-17 08:32 (192.168.1.93)
+[root@centos7 ~]# who -b
+         system boot  2021-01-14 05:41
+[root@centos7 ~]# who -d
+[root@centos7 ~]# who -m
+root     pts/1        2021-01-17 08:32 (192.168.1.93)
+[root@centos7 ~]# who -q
+root root</p>
+<h1 id="users2">users=2<a class="headerlink" href="#users2" title="Permanent link">&para;</a></h1>
+<p>[root@centos7 ~]# who -aH
+NAME       LINE         TIME             IDLE          PID COMMENT  EXIT
+           system boot  2021-01-14 05:41
+LOGIN      tty1         2021-01-14 05:42               630 id=tty1
+           run-level 3  2021-01-14 05:42
+root     + pts/0        2021-01-17 08:26 00:06       28432 (192.168.1.93)
+root     + pts/1        2021-01-17 08:32   .         28737 (192.168.1.93)</p>
 
 
 

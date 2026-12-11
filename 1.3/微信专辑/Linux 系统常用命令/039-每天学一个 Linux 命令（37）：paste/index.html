@@ -15466,10 +15466,6 @@
 
   <h1>每天学一个 Linux 命令（37）：paste</h1>
 
-<p>点击上方“民工哥技术之路”，选择“设为星标”</p>
-<p>回复“1024”获取独家整理的学习资料！</p>
-<p><img alt="" src="assets/img_001.png" /></p>
-<p><strong>昨日推荐：</strong><a href="http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&amp;mid=2247507565&amp;idx=2&amp;sn=affa698d4eefe8be466eedd2ef2e0419&amp;chksm=e918bb71de6f3267e7c378f1cef3b195e375e94e57f225f814229a1f265358810e90ed628e02&amp;scene=21#wechat_redirect">每天学一个 Linux 命令（36）：diff</a></p>
 <h2 id="_1">命令简介<a class="headerlink" href="#_1" title="Permanent link">&para;</a></h2>
 <p>paste 命令用于并排显示多个文件的相应行，将多个文件按列合并。</p>
 <h2 id="_2">语法格式<a class="headerlink" href="#_2" title="Permanent link">&para;</a></h2>
@@ -15532,65 +15528,43 @@
 </code></pre></div>
 
 <p>paste 合并两个文件，或者添加行</p>
-<div class="codehilite"><pre><span></span><code><span class="o">[</span><span class="n">root@centos7 testdir</span><span class="o">]</span><span class="err">#</span><span class="w"> </span><span class="n">cat</span><span class="w"> </span><span class="n">mingongge1</span><span class="p">.</span><span class="n">txt</span>
-<span class="mi">1111</span><span class="w"> </span><span class="mi">11</span><span class="w"> </span><span class="mi">111111</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="mi">111</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="mi">11</span>
-<span class="mi">22222222222</span><span class="w"> </span><span class="mi">222</span><span class="w"> </span><span class="mi">2222</span><span class="w"> </span><span class="mi">22</span><span class="w"> </span><span class="mi">2</span><span class="w"> </span><span class="mi">2</span><span class="w"> </span><span class="mi">2</span>
-<span class="mi">33333333333</span><span class="w"> </span><span class="mi">333333</span><span class="w"> </span><span class="mi">3333</span><span class="w"> </span><span class="mi">333</span><span class="w"> </span><span class="mi">33</span>
-<span class="mi">444444444444</span><span class="w"> </span><span class="mi">444</span><span class="w"> </span><span class="mi">444444444</span>
-<span class="mi">1</span>
-<span class="mi">2</span>
-<span class="mi">3</span>
-<span class="mi">4</span>
-<span class="o">[</span><span class="n">root@centos7 testdir</span><span class="o">]</span><span class="err">#</span><span class="w"> </span><span class="n">cat</span><span class="w"> </span><span class="n">mingongge2</span><span class="p">.</span><span class="n">txt</span><span class="w"> </span>
-<span class="n">head1</span>
-<span class="n">head2</span>
-<span class="n">head3</span>
-<span class="n">head4</span>
-<span class="o">[</span><span class="n">root@centos7 testdir</span><span class="o">]</span><span class="err">#</span><span class="w"> </span><span class="n">paste</span><span class="w"> </span><span class="o">-</span><span class="n">d</span><span class="w"> </span><span class="s1">'\n'</span><span class="w"> </span><span class="n">mingongge1</span><span class="p">.</span><span class="n">txt</span><span class="w"> </span><span class="n">mingongge2</span><span class="p">.</span><span class="n">txt</span>
-<span class="mi">1111</span><span class="w"> </span><span class="mi">11</span><span class="w"> </span><span class="mi">111111</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="mi">111</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="mi">11</span>
-<span class="n">head1</span>
-<span class="mi">22222222222</span><span class="w"> </span><span class="mi">222</span><span class="w"> </span><span class="mi">2222</span><span class="w"> </span><span class="mi">22</span><span class="w"> </span><span class="mi">2</span><span class="w"> </span><span class="mi">2</span><span class="w"> </span><span class="mi">2</span>
-<span class="n">head2</span>
-<span class="mi">33333333333</span><span class="w"> </span><span class="mi">333333</span><span class="w"> </span><span class="mi">3333</span><span class="w"> </span><span class="mi">333</span><span class="w"> </span><span class="mi">33</span>
-<span class="n">head3</span>
-<span class="mi">444444444444</span><span class="w"> </span><span class="mi">444</span><span class="w"> </span><span class="mi">444444444</span>
-<span class="n">head4</span>
-<span class="mi">1</span>
-
-<span class="mi">2</span>
-
-<span class="mi">3</span>
-
-<span class="mi">4</span>
-
-<span class="o">[</span><span class="n">root@centos7 testdir</span><span class="o">]</span><span class="err">#</span><span class="w"> </span><span class="n">paste</span><span class="w"> </span><span class="o">-</span><span class="n">d</span><span class="w"> </span><span class="s1">'\r'</span><span class="w"> </span><span class="n">mingongge1</span><span class="p">.</span><span class="n">txt</span><span class="w"> </span><span class="n">mingongge2</span><span class="p">.</span><span class="n">txt</span>
-<span class="n">head111</span><span class="w"> </span><span class="mi">111111</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="mi">111</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="mi">11</span>
-<span class="n">head2222222</span><span class="w"> </span><span class="mi">222</span><span class="w"> </span><span class="mi">2222</span><span class="w"> </span><span class="mi">22</span><span class="w"> </span><span class="mi">2</span><span class="w"> </span><span class="mi">2</span><span class="w"> </span><span class="mi">2</span>
-<span class="n">head3333333</span><span class="w"> </span><span class="mi">333333</span><span class="w"> </span><span class="mi">3333</span><span class="w"> </span><span class="mi">333</span><span class="w"> </span><span class="mi">33</span>
-<span class="n">head44444444</span><span class="w"> </span><span class="mi">444</span><span class="w"> </span><span class="mi">444444444</span>
-<span class="mi">1</span>
-<span class="mi">2</span>
-<span class="mi">3</span>
-<span class="mi">4</span>
-</code></pre></div>
-
-<p><a href="http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&amp;mid=2247507543&amp;idx=2&amp;sn=88daf5a5ad4512bec90a1cbaff8f0e28&amp;chksm=e918bb4bde6f325dc796ea3b371c0d42716bc868bed551a3e57b2c2d52b769719782f759a1be&amp;scene=21#wechat_redirect">每天学一个 Linux 命令（34）：wc</a></p>
-<p><a href="http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&amp;mid=2247507547&amp;idx=2&amp;sn=fbb12b740d151d57aa46973162a0a288&amp;chksm=e918bb47de6f32515bbbd56436c32d46f21807fc5a07964fedce5a89c71db50e91faec6fc37c&amp;scene=21#wechat_redirect">每天学一个 Linux 命令（35）：dos2unix</a></p>
-<p><img alt="" src="assets/img_002.jpeg" /></p>
-<p><img alt="" src="assets/img_003.jpeg" /></p>
-<p><img alt="" src="assets/img_004.jpeg" /></p>
-<p><img alt="" src="assets/img_005.jpeg" /></p>
-<p><a href="http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&amp;mid=2247507547&amp;idx=1&amp;sn=c5f038c39039648af74c4ebb9aeab33b&amp;chksm=e918bb47de6f3251f3db2071941cff9cb9bca0c834df9d752cba76678ed0d5cc91d8014a2e92&amp;scene=21#wechat_redirect">一个比 Nginx 功能更强大的 Web 服务器</a></p>
-<p><a href="http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&amp;mid=2247507565&amp;idx=2&amp;sn=affa698d4eefe8be466eedd2ef2e0419&amp;chksm=e918bb71de6f3267e7c378f1cef3b195e375e94e57f225f814229a1f265358810e90ed628e02&amp;scene=21#wechat_redirect">每天学一个 Linux 命令（36）：diff</a></p>
-<p><a href="http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&amp;mid=2247507543&amp;idx=1&amp;sn=f3bfe38e4b4bc67c241c403b1570bfc2&amp;chksm=e918bb4bde6f325de74b34262fc1053ab2dc637fa71ea6e4e79a3925c6cd6a4a5e561b5504e4&amp;scene=21#wechat_redirect">Bash 脚本进阶，经典用法及其案例</a></p>
-<p><a href="http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&amp;mid=2247507529&amp;idx=1&amp;sn=37c31eaf1334e7d2698b6fd439ae342a&amp;chksm=e918bb55de6f32437eed5c9ac9485de4849f635a893c3d8cb57fd42524302d8c52241d4269c9&amp;scene=21#wechat_redirect">全球当下最厉害的 14 位程序员，说没听过简直离谱~</a></p>
-<p><a href="http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&amp;mid=2247507510&amp;idx=2&amp;sn=d3461ad318a3615512f0c294d09440e6&amp;chksm=e918bb2ade6f323cb4938a93e4af11052bf2211ba5cc057c32e1006533595fa166c9ca28dbf5&amp;scene=21#wechat_redirect">收藏！17 张程序员专属壁纸（使用频率很高）</a></p>
-<p><a href="http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&amp;mid=2247507453&amp;idx=1&amp;sn=1aed3a84a4ea97ba1a478178dac2008c&amp;chksm=e918b8e1de6f31f75c5c660e4dba9d9d4865b6a57005b4f38ee7ad830cbcbc668b8ed35d56b5&amp;scene=21#wechat_redirect">别瞎学了，这几门语言要被淘汰了！</a></p>
-<p><a href="http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&amp;mid=2247507453&amp;idx=2&amp;sn=a44f747927adf54f88834b25340c688b&amp;chksm=e918b8e1de6f31f70b8373c4d2ceaaf300c20416b50d869f80adf8f28af770b54df7e9439fb4&amp;scene=21#wechat_redirect">只知道HDFS和GFS？你其实并不懂分布式文件系统</a></p>
-<p><a href="http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&amp;mid=2247507390&amp;idx=2&amp;sn=5887ec3021ce80e44a4c62e2253560a8&amp;chksm=e918b8a2de6f31b45a71be736919c2a99f4ed2f77b48c10c7482bada97198f9a35682962e683&amp;scene=21#wechat_redirect">Kubernetes生产环境最佳实践</a></p>
-<p><a href="http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&amp;mid=2247507310&amp;idx=1&amp;sn=f68b7e4b6c5af64694639749c5543bfb&amp;chksm=e918b872de6f31648be2a6c7e3c9692f548e6f2d678cc881fc04595a501ee2214f507ee3960b&amp;scene=21#wechat_redirect">CentOS搭建VPN服务，一次性成功，收藏了</a></p>
-<p><img alt="" src="assets/img_006.png" /></p>
-<p><img alt="" src="assets/img_007.gif" /></p>
+<p>```
+[root@centos7 testdir]# cat mingongge1.txt
+1111 11 111111 1 111 1 1 11
+22222222222 222 2222 22 2 2 2
+33333333333 333333 3333 333 33
+444444444444 444 444444444
+1
+2
+3
+4
+[root@centos7 testdir]# cat mingongge2.txt 
+head1
+head2
+head3
+head4
+[root@centos7 testdir]# paste -d '\n' mingongge1.txt mingongge2.txt
+1111 11 111111 1 111 1 1 11
+head1
+22222222222 222 2222 22 2 2 2
+head2
+33333333333 333333 3333 333 33
+head3
+444444444444 444 444444444
+head4
+1</p>
+<p>2</p>
+<p>3</p>
+<p>4</p>
+<p>[root@centos7 testdir]# paste -d '\r' mingongge1.txt mingongge2.txt
+head111 111111 1 111 1 1 11
+head2222222 222 2222 22 2 2 2
+head3333333 333333 3333 333 33
+head44444444 444 444444444
+1
+2
+3
+4</p>
 
 
 

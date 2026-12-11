@@ -15466,10 +15466,6 @@
 
   <h1>每天学一个 Linux 命令（49）：free</h1>
 
-<p>点击下方“民工哥技术之路”，选择“设为星标”</p>
-<p>回复“1024”获取独家整理的学习资料！</p>
-<p><img alt="" src="assets/img_001.png" /></p>
-<p><strong>昨日推荐：</strong><a href="http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&amp;mid=2247508827&amp;idx=3&amp;sn=acf8055d38b85b5a11f55b30e676da8a&amp;chksm=e918c647de6f4f51b07c9f5e4f9c78e01abf8e58e2b09cb7dd10ec04c96d646050851cd6db65&amp;scene=21#wechat_redirect">每天学一个 Linux 命令（48）：top</a></p>
 <h2 id="_1">命令简介<a class="headerlink" href="#_1" title="Permanent link">&para;</a></h2>
 <p>free 命令用于显示内存的使用情况，显示可用和已用物理内存和交换内存的总数，以及内核使用的缓冲区。</p>
 <h2 id="_2">语法格式<a class="headerlink" href="#_2" title="Permanent link">&para;</a></h2>
@@ -15541,74 +15537,55 @@ echo 0 &gt; /proc/sys/vm/drop_caches
 </code></pre></div>
 
 <p>Swap 是指交换分区，当可用内存少于额定值的时候，就会开会进行交换。额定值信息如下</p>
-<div class="codehilite"><pre><span></span><code><span class="o">[</span><span class="n">root@centos7 ~</span><span class="o">]</span><span class="err">#</span><span class="w"> </span><span class="n">cat</span><span class="w"> </span><span class="o">/</span><span class="k">proc</span><span class="o">/</span><span class="n">meminfo</span>
-<span class="nl">MemTotal</span><span class="p">:</span><span class="w">         </span><span class="mi">995684</span><span class="w"> </span><span class="n">kB</span>
-<span class="nl">MemFree</span><span class="p">:</span><span class="w">          </span><span class="mi">473460</span><span class="w"> </span><span class="n">kB</span>
-<span class="nl">MemAvailable</span><span class="p">:</span><span class="w">     </span><span class="mi">698452</span><span class="w"> </span><span class="n">kB</span>
-<span class="nl">Buffers</span><span class="p">:</span><span class="w">            </span><span class="mi">2108</span><span class="w"> </span><span class="n">kB</span>
-<span class="nl">Cached</span><span class="p">:</span><span class="w">           </span><span class="mi">321280</span><span class="w"> </span><span class="n">kB</span>
-<span class="nl">SwapCached</span><span class="p">:</span><span class="w">            </span><span class="mi">0</span><span class="w"> </span><span class="n">kB</span>
-<span class="nl">Active</span><span class="p">:</span><span class="w">           </span><span class="mi">229996</span><span class="w"> </span><span class="n">kB</span>
-<span class="nl">Inactive</span><span class="p">:</span><span class="w">         </span><span class="mi">132264</span><span class="w"> </span><span class="n">kB</span>
-<span class="n">Active</span><span class="p">(</span><span class="n">anon</span><span class="p">)</span><span class="err">:</span><span class="w">      </span><span class="mi">39304</span><span class="w"> </span><span class="n">kB</span>
-<span class="n">Inactive</span><span class="p">(</span><span class="n">anon</span><span class="p">)</span><span class="err">:</span><span class="w">     </span><span class="mi">7352</span><span class="w"> </span><span class="n">kB</span>
-<span class="n">Active</span><span class="p">(</span><span class="k">file</span><span class="p">)</span><span class="err">:</span><span class="w">     </span><span class="mi">190692</span><span class="w"> </span><span class="n">kB</span>
-<span class="n">Inactive</span><span class="p">(</span><span class="k">file</span><span class="p">)</span><span class="err">:</span><span class="w">   </span><span class="mi">124912</span><span class="w"> </span><span class="n">kB</span>
-<span class="nl">Unevictable</span><span class="p">:</span><span class="w">           </span><span class="mi">0</span><span class="w"> </span><span class="n">kB</span>
-<span class="nl">Mlocked</span><span class="p">:</span><span class="w">               </span><span class="mi">0</span><span class="w"> </span><span class="n">kB</span>
-<span class="nl">SwapTotal</span><span class="p">:</span><span class="w">       </span><span class="mi">2097148</span><span class="w"> </span><span class="n">kB</span>
-<span class="nl">SwapFree</span><span class="p">:</span><span class="w">        </span><span class="mi">2097148</span><span class="w"> </span><span class="n">kB</span>
-<span class="nl">Dirty</span><span class="p">:</span><span class="w">                 </span><span class="mi">0</span><span class="w"> </span><span class="n">kB</span>
-<span class="nl">Writeback</span><span class="p">:</span><span class="w">             </span><span class="mi">0</span><span class="w"> </span><span class="n">kB</span>
-<span class="nl">AnonPages</span><span class="p">:</span><span class="w">         </span><span class="mi">38904</span><span class="w"> </span><span class="n">kB</span>
-<span class="nl">Mapped</span><span class="p">:</span><span class="w">            </span><span class="mi">20988</span><span class="w"> </span><span class="n">kB</span>
-<span class="nl">Shmem</span><span class="p">:</span><span class="w">              </span><span class="mi">7784</span><span class="w"> </span><span class="n">kB</span>
-<span class="nl">Slab</span><span class="p">:</span><span class="w">              </span><span class="mi">99432</span><span class="w"> </span><span class="n">kB</span>
-<span class="nl">SReclaimable</span><span class="p">:</span><span class="w">      </span><span class="mi">74176</span><span class="w"> </span><span class="n">kB</span>
-<span class="nl">SUnreclaim</span><span class="p">:</span><span class="w">        </span><span class="mi">25256</span><span class="w"> </span><span class="n">kB</span>
-<span class="nl">KernelStack</span><span class="p">:</span><span class="w">        </span><span class="mi">3728</span><span class="w"> </span><span class="n">kB</span>
-<span class="nl">PageTables</span><span class="p">:</span><span class="w">         </span><span class="mi">3280</span><span class="w"> </span><span class="n">kB</span>
-<span class="nl">NFS_Unstable</span><span class="p">:</span><span class="w">          </span><span class="mi">0</span><span class="w"> </span><span class="n">kB</span>
-<span class="nl">Bounce</span><span class="p">:</span><span class="w">                </span><span class="mi">0</span><span class="w"> </span><span class="n">kB</span>
-<span class="nl">WritebackTmp</span><span class="p">:</span><span class="w">          </span><span class="mi">0</span><span class="w"> </span><span class="n">kB</span>
-<span class="nl">CommitLimit</span><span class="p">:</span><span class="w">     </span><span class="mi">2594988</span><span class="w"> </span><span class="n">kB</span>
-<span class="nl">Committed_AS</span><span class="p">:</span><span class="w">     </span><span class="mi">230116</span><span class="w"> </span><span class="n">kB</span>
-<span class="nl">VmallocTotal</span><span class="p">:</span><span class="w">   </span><span class="mi">34359738367</span><span class="w"> </span><span class="n">kB</span>
-<span class="nl">VmallocUsed</span><span class="p">:</span><span class="w">      </span><span class="mi">177420</span><span class="w"> </span><span class="n">kB</span>
-<span class="nl">VmallocChunk</span><span class="p">:</span><span class="w">   </span><span class="mi">34359310332</span><span class="w"> </span><span class="n">kB</span>
-<span class="nl">Percpu</span><span class="p">:</span><span class="w">            </span><span class="mi">22528</span><span class="w"> </span><span class="n">kB</span>
-<span class="nl">HardwareCorrupted</span><span class="p">:</span><span class="w">     </span><span class="mi">0</span><span class="w"> </span><span class="n">kB</span>
-<span class="nl">AnonHugePages</span><span class="p">:</span><span class="w">      </span><span class="mi">8192</span><span class="w"> </span><span class="n">kB</span>
-<span class="nl">CmaTotal</span><span class="p">:</span><span class="w">              </span><span class="mi">0</span><span class="w"> </span><span class="n">kB</span>
-<span class="nl">CmaFree</span><span class="p">:</span><span class="w">               </span><span class="mi">0</span><span class="w"> </span><span class="n">kB</span>
-<span class="nl">HugePages_Total</span><span class="p">:</span><span class="w">       </span><span class="mi">0</span>
-<span class="nl">HugePages_Free</span><span class="p">:</span><span class="w">        </span><span class="mi">0</span>
-<span class="nl">HugePages_Rsvd</span><span class="p">:</span><span class="w">        </span><span class="mi">0</span>
-<span class="nl">HugePages_Surp</span><span class="p">:</span><span class="w">        </span><span class="mi">0</span>
-<span class="nl">Hugepagesize</span><span class="p">:</span><span class="w">       </span><span class="mi">2048</span><span class="w"> </span><span class="n">kB</span>
-<span class="nl">DirectMap4k</span><span class="p">:</span><span class="w">       </span><span class="mi">69504</span><span class="w"> </span><span class="n">kB</span>
-<span class="nl">DirectMap2M</span><span class="p">:</span><span class="w">      </span><span class="mi">978944</span><span class="w"> </span><span class="n">kB</span>
-<span class="nl">DirectMap1G</span><span class="p">:</span><span class="w">           </span><span class="mi">0</span><span class="w"> </span><span class="n">kB</span>
-</code></pre></div>
-
-<p><a href="http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&amp;mid=2247508774&amp;idx=3&amp;sn=54843e2fcc2592025a0450569ea511e7&amp;chksm=e918c63ade6f4f2c051b7ef35342077b06bc310a05cf40a949180913762edf961e1dbff08f6d&amp;scene=21#wechat_redirect">每天学一个 Linux 命令（46）：du</a></p>
-<p><a href="http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&amp;mid=2247508806&amp;idx=3&amp;sn=c44ff4d5d97546adfd0aadd2e33a3939&amp;chksm=e918c65ade6f4f4c04c6e649572b4c3548f01facd5cc2310fc38a9dbce443fa00ddb549436d9&amp;scene=21#wechat_redirect">每天学一个 Linux 命令（47）：df</a></p>
-<p>在本公众号后台回复  <strong>学命令</strong> 可以查看往期文章去系统学习Linux系统命令。</p>
-<p><img alt="" src="assets/img_002.jpeg" /></p>
-<p><img alt="" src="assets/img_003.jpeg" /></p>
-<p><img alt="" src="assets/img_004.jpeg" /></p>
-<p><img alt="" src="assets/img_005.jpeg" /></p>
-<p><a href="http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&amp;mid=2247508827&amp;idx=1&amp;sn=e653bf939e05f19ef1e11318fed81f9e&amp;chksm=e918c647de6f4f51609a5e03033c77b1312f971d0598dab99bcd99bddf56447d57fe85f17ed4&amp;scene=21#wechat_redirect">一款好用到爆的工具！网友们直呼 666</a></p>
-<p><a href="http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&amp;mid=2247508806&amp;idx=1&amp;sn=5c159fbde47dba6e6b117523ce9402f2&amp;chksm=e918c65ade6f4f4cdde0992c71bdb0e03d933956fd1727b00617397e96a696cf91f970191ba9&amp;scene=21#wechat_redirect">记住！看小电影前一定要检查一下域名是不是 HTTPS 的，不然....</a></p>
-<p><a href="http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&amp;mid=2247508719&amp;idx=1&amp;sn=a831ad8a8d676fddd11cbb8f1779da03&amp;chksm=e918c7f3de6f4ee5b1bb3dee36a72932e688c2099c2899b17eb28a2e28a1ea26cd76f5a92aa2&amp;scene=21#wechat_redirect">再见了，MySQL！性能被 MariaDB 吊打..</a></p>
-<p><a href="http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&amp;mid=2247508086&amp;idx=1&amp;sn=19020fa5c68494383a14b2f08cd5f273&amp;chksm=e918c56ade6f4c7c5781b0725ae8be8fecb2fed82ece41e17b679f0f304fd27275b17f08e0ed&amp;scene=21#wechat_redirect">再见了，收费的 Navicat</a></p>
-<p><a href="http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&amp;mid=2247508827&amp;idx=2&amp;sn=5793e1cbf0cbe106e497e3dd358e3d99&amp;chksm=e918c647de6f4f5109a2140531a948afed5881ba523563a13ec1293738eb4e9cc3e98709a334&amp;scene=21#wechat_redirect">速度快，性能好！压缩神器 zstd</a></p>
-<p><a href="http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&amp;mid=2247508806&amp;idx=2&amp;sn=82eef6b17ab3f10f1da48be91807534b&amp;chksm=e918c65ade6f4f4c75a1a4a14d8f2b10e901b8e641c1b543e24c902b8a874beca8fb832149e5&amp;scene=21#wechat_redirect">Redis 性能测试工具介绍</a></p>
-<p><a href="http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&amp;mid=2247508774&amp;idx=2&amp;sn=8802a06a3f2cc1617ff5e32353b11c2d&amp;chksm=e918c63ade6f4f2c6aeaddfad813000b9f0a3a5ae5b535f39976e47bdc1df2bbec05c337d5ca&amp;scene=21#wechat_redirect">Docker 图形化管理工具使用</a></p>
-<p><a href="http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&amp;mid=2247508719&amp;idx=2&amp;sn=f2a5ba2d0c6a21a9c5f45fd6e24e8ea9&amp;chksm=e918c7f3de6f4ee57a661660316d8fba13a4bf67e1a135ced74886d5d6337e95511110db903a&amp;scene=21#wechat_redirect">Linux 网卡 bond 的七种模式详解</a></p>
-<p><a href="http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&amp;mid=2247508574&amp;idx=2&amp;sn=dcf3d9ba077cb0add5fe01e65507d3fa&amp;chksm=e918c742de6f4e54625383972b6b3de2c69f95918586aa78f1dcac15b1d153a3137ab921d8a3&amp;scene=21#wechat_redirect">Ceph 架构及性能优化</a></p>
-<p><img alt="" src="assets/img_006.png" /></p>
-<p><img alt="" src="assets/img_007.gif" /></p>
+<p>```
+[root@centos7 ~]# cat /proc/meminfo
+MemTotal:         995684 kB
+MemFree:          473460 kB
+MemAvailable:     698452 kB
+Buffers:            2108 kB
+Cached:           321280 kB
+SwapCached:            0 kB
+Active:           229996 kB
+Inactive:         132264 kB
+Active(anon):      39304 kB
+Inactive(anon):     7352 kB
+Active(file):     190692 kB
+Inactive(file):   124912 kB
+Unevictable:           0 kB
+Mlocked:               0 kB
+SwapTotal:       2097148 kB
+SwapFree:        2097148 kB
+Dirty:                 0 kB
+Writeback:             0 kB
+AnonPages:         38904 kB
+Mapped:            20988 kB
+Shmem:              7784 kB
+Slab:              99432 kB
+SReclaimable:      74176 kB
+SUnreclaim:        25256 kB
+KernelStack:        3728 kB
+PageTables:         3280 kB
+NFS_Unstable:          0 kB
+Bounce:                0 kB
+WritebackTmp:          0 kB
+CommitLimit:     2594988 kB
+Committed_AS:     230116 kB
+VmallocTotal:   34359738367 kB
+VmallocUsed:      177420 kB
+VmallocChunk:   34359310332 kB
+Percpu:            22528 kB
+HardwareCorrupted:     0 kB
+AnonHugePages:      8192 kB
+CmaTotal:              0 kB
+CmaFree:               0 kB
+HugePages_Total:       0
+HugePages_Free:        0
+HugePages_Rsvd:        0
+HugePages_Surp:        0
+Hugepagesize:       2048 kB
+DirectMap4k:       69504 kB
+DirectMap2M:      978944 kB
+DirectMap1G:           0 kB</p>
 
 
 

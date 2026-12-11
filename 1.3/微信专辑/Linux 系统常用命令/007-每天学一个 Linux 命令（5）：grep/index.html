@@ -15436,6 +15436,116 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#san" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        过滤有San的行
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#j" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        显示以J开头的行
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#70" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        显示以70结尾的行
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#834" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        显示所有不包括834的行
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#12" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        显示:12/的行
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#498-" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        显示:498-的行
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_5" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        显示这样的行，一个大写字母+四个小写字母+空格+一个大写字母
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#k-k" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        显示包括K k的行
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        显示6位数字的行，并打印行号
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#lincoln" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        显示有lincoln的行，不区分大小写
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -15464,11 +15574,6 @@
 
 
 
-  <h1>每天学一个 Linux 命令（5）：grep</h1>
-
-<p>点击上方“民工哥技术之路”，选择“设为星标”</p>
-<p>回复“1024”获取独家整理的学习资料！</p>
-<p><a href="https://mp.weixin.qq.com/mp/appmsgalbum?__biz=MzI0MDQ4MTM5NQ==&amp;action=getalbum&amp;album_id=1336857889704837123#wechat_redirect&amp;__biz=MzI0MDQ4MTM5NQ==#wechat_redirect"><img alt="" src="assets/img_001.png" /></a></p>
 <h2 id="_1">命令简介<a class="headerlink" href="#_1" title="Permanent link">&para;</a></h2>
 <p>文本查找或搜索工具。用于查找内容包含指定的范本样式的文件，如果发现某文件的内容符合所指定的范本样式，预设grep会把含有范本样式的那一列显示出来。若不指定任何文件名称，或是所给予的文件名为 -，则grep会从标准输入设备读取数据。</p>
 <p>同样可以配合正则表达式来搜索文本，并将匹配的行打印输出,也可用于过滤与搜索特定字符串，使用十分灵活</p>
@@ -15591,52 +15696,27 @@ echo aaa bbb ccc ddd eee | grep -f patfile -o
 </code></pre></div>
 
 <p>更多Linux命令请参考&gt;&gt;&gt;值得收藏！<a href="http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&amp;mid=2247500085&amp;idx=2&amp;sn=5455a50a3ec0fc0a69a7cc910a316ebe&amp;chksm=e918a429de6f2d3f4ba700653b387459cb16dd4bf34cd42b4b0ef53c2dd91a53ce40abf0f2a2&amp;scene=21#wechat_redirect">Linux系统常用命令速查手册</a></p>
-<div class="codehilite"><pre><span></span><code><span class="n">grep</span><span class="w"> </span><span class="ss">"San"</span><span class="w"> </span><span class="n">testfile</span><span class="w"> </span>
-<span class="n">#过滤有San的行</span>
-
-<span class="n">grep</span><span class="w"> </span><span class="s1">'^J'</span><span class="w"> </span><span class="n">testfile</span><span class="w"> </span>
-<span class="n">#显示以J开头的行</span>
-
-<span class="n">grep</span><span class="w"> </span><span class="s1">'70$'</span><span class="w"> </span><span class="n">testfile</span><span class="w"> </span>
-<span class="n">#显示以70结尾的行</span>
-
-<span class="n">grep</span><span class="w"> </span><span class="o">-</span><span class="n">v</span><span class="w"> </span><span class="ss">"834"</span><span class="w"> </span><span class="n">testfile</span><span class="w"> </span>
-<span class="n">#显示所有不包括834的行</span>
-
-<span class="n">grep</span><span class="w"> </span><span class="s1">':12/'</span><span class="w"> </span><span class="n">testfile</span><span class="w"> </span>
-<span class="n">#显示</span><span class="err">:</span><span class="mi">12</span><span class="o">/</span><span class="n">的行</span><span class="w"> </span>
-
-<span class="n">grep</span><span class="w"> </span><span class="s1">':498-'</span><span class="w"> </span><span class="n">testfile</span><span class="w"> </span>
-<span class="n">#显示</span><span class="err">:</span><span class="mi">498</span><span class="o">-</span><span class="n">的行</span>
-
-<span class="n">grep</span><span class="w"> </span><span class="s1">'[A-Z][a-z]{4}:[[:space:]][A-Z]'</span><span class="w"> </span><span class="n">testfile</span><span class="w"> </span>
-<span class="n">#显示这样的行</span><span class="err">，</span><span class="n">一个大写字母</span><span class="o">+</span><span class="n">四个小写字母</span><span class="o">+</span><span class="n">空格</span><span class="o">+</span><span class="n">一个大写字母</span>
-
-<span class="n">grep</span><span class="w"> </span><span class="s1">'[a-z]{1,}[[:space:]][Kk]'</span><span class="w"> </span><span class="n">testfile</span><span class="w"> </span>
-<span class="n">#显示包括K</span><span class="w"> </span><span class="n">k的行</span>
-
-<span class="n">grep</span><span class="w"> </span><span class="o">-</span><span class="n">n</span><span class="w"> </span><span class="s1">'[0-9]{6,}$'</span><span class="w"> </span><span class="n">testfile</span><span class="w"> </span>
-<span class="n">#显示6位数字的行</span><span class="err">，</span><span class="n">并打印行号</span>
-
-<span class="n">grep</span><span class="w"> </span><span class="o">-</span><span class="n">i</span><span class="w"> </span><span class="ss">"lincoln"</span><span class="w"> </span><span class="n">testfile</span><span class="w"> </span>
-<span class="n">#显示有lincoln的行</span><span class="err">，</span><span class="n">不区分大小写</span>
-</code></pre></div>
-
-<p><img alt="" src="assets/img_002.jpeg" /></p>
-<p><img alt="" src="assets/img_003.jpeg" /></p>
-<p><img alt="" src="assets/img_004.jpeg" /></p>
-<p><img alt="" src="assets/img_005.jpeg" /></p>
-<p><a href="http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&amp;mid=2247505452&amp;idx=1&amp;sn=45a0a20aea386c2a2b415b8daf98467e&amp;chksm=e918b330de6f3a26227af37aa812baca52bf7fcb0ccdf2b03852cd15a6e74bf0d60aaf6e9db7&amp;scene=21#wechat_redirect">卧槽！华为终于对 JDK 下手了。。</a></p>
-<p><a href="http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&amp;mid=2247505452&amp;idx=2&amp;sn=0f50c8087960b13c0b7762a6611c3a96&amp;chksm=e918b330de6f3a26e46d7bb8e96b8da7b0daf1c2761cac76117118406ee8a82aa8e2d8fbbbd1&amp;scene=21#wechat_redirect">本文把 TCP/IP 讲绝了！</a></p>
-<p><a href="http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&amp;mid=2247505367&amp;idx=1&amp;sn=4824fed082fd9b72870e4c502ae7cc00&amp;chksm=e918b0cbde6f39dd181a782ac706c17364dea47d0b8cd99e40ad8c45d4bf00de8b5068ea141f&amp;scene=21#wechat_redirect">蛋壳终于＂退钱＂了（附指南）</a></p>
-<p><a href="http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&amp;mid=2247505422&amp;idx=2&amp;sn=ce618a2cd611564dddfacadc948ab75c&amp;chksm=e918b312de6f3a0452f8e5e188464103b471cf4a2d8083889a71acd3059430da99253c266b26&amp;scene=21#wechat_redirect">太厉害了！目前 Redis 可视化工具最全的横向评测</a></p>
-<p><a href="http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&amp;mid=2247504973&amp;idx=1&amp;sn=a6de80ccb11382edb7d3a79ccd85c515&amp;chksm=e918b151de6f3847500ee44515fba0aa6a1d6b9defa7d6eb034521002619c171879bbef563ed&amp;scene=21#wechat_redirect">鸿蒙系统，真机上手</a></p>
-<p><a href="http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&amp;mid=2247505367&amp;idx=2&amp;sn=8eaf87e3d8d108fbee06799ff9f80cbd&amp;chksm=e918b0cbde6f39dd540ac9758c5fe1b15c7abd47b2245c8c6d446a67a266170d3de0c316e712&amp;scene=21#wechat_redirect">高性能Mysql主从架构的复制原理及配置详解</a></p>
-<p><a href="http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&amp;mid=2247505036&amp;idx=2&amp;sn=68c247401c83eb23b3ffb95e81613114&amp;chksm=e918b190de6f3886d2422e9e1fe1955d5a594d278da0f9f2d120e2e269040c8aac5f95189d65&amp;scene=21#wechat_redirect">超经典！十步完全理解 SQL</a></p>
-<p><a href="http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&amp;mid=2247504976&amp;idx=2&amp;sn=3f7c5bed8c226306a9478c6260749560&amp;chksm=e918b14cde6f385ab9b7bb73fc1495b4f8b794f411ac8bf4af6146b71ae2a3a1e0573b4cc678&amp;scene=21#wechat_redirect">你还为网络故障排查头大？试试这些工具，真心强大！</a></p>
-<p><a href="http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&amp;mid=2247504836&amp;idx=1&amp;sn=c381f13b11f2c69da60f46a93a12816b&amp;chksm=e918b6d8de6f3fceea3590e6b1bc8c0ca0b4c63c68fbebce44a850e343122d7303ec52553265&amp;scene=21#wechat_redirect">5 天后，微信将封杀这种行为。。</a></p>
-<p><img alt="" src="assets/img_006.png" /></p>
-<p><img alt="" src="assets/img_007.gif" /></p>
+<p>```
+grep "San" testfile </p>
+<h1 id="san">过滤有San的行<a class="headerlink" href="#san" title="Permanent link">&para;</a></h1>
+<p>grep '^J' testfile </p>
+<h1 id="j">显示以J开头的行<a class="headerlink" href="#j" title="Permanent link">&para;</a></h1>
+<p>grep '70$' testfile </p>
+<h1 id="70">显示以70结尾的行<a class="headerlink" href="#70" title="Permanent link">&para;</a></h1>
+<p>grep -v "834" testfile </p>
+<h1 id="834">显示所有不包括834的行<a class="headerlink" href="#834" title="Permanent link">&para;</a></h1>
+<p>grep ':12/' testfile </p>
+<h1 id="12">显示:12/的行<a class="headerlink" href="#12" title="Permanent link">&para;</a></h1>
+<p>grep ':498-' testfile </p>
+<h1 id="498-">显示:498-的行<a class="headerlink" href="#498-" title="Permanent link">&para;</a></h1>
+<p>grep '[A-Z][a-z]{4}:[[:space:]][A-Z]' testfile </p>
+<h1 id="_5">显示这样的行，一个大写字母+四个小写字母+空格+一个大写字母<a class="headerlink" href="#_5" title="Permanent link">&para;</a></h1>
+<p>grep '[a-z]{1,}[[:space:]][Kk]' testfile </p>
+<h1 id="k-k">显示包括K k的行<a class="headerlink" href="#k-k" title="Permanent link">&para;</a></h1>
+<p>grep -n '[0-9]{6,}$' testfile </p>
+<h1 id="6">显示6位数字的行，并打印行号<a class="headerlink" href="#6" title="Permanent link">&para;</a></h1>
+<p>grep -i "lincoln" testfile </p>
+<h1 id="lincoln">显示有lincoln的行，不区分大小写<a class="headerlink" href="#lincoln" title="Permanent link">&para;</a></h1>
 
 
 

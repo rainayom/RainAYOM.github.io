@@ -15466,8 +15466,6 @@
 
   <h1>每天学一个 Linux 命令（120）：pidstat</h1>
 
-<p>点击下方“民工哥技术之路”，选择“设为星标”</p>
-<p>回复“1024”获取独家整理的学习资料！</p>
 <h2 id="_1">命令简介<a class="headerlink" href="#_1" title="Permanent link">&para;</a></h2>
 <p>pidstat 是著名的采集软件 systat 的组件之一。用于监控全部或指定进程的 CPU、内存、线程、设备 IO 等系统资源的占用情况。</p>
 <p>pidstat 首次运行时显示自系统启动开始的各项统计信息，之后运行 pidstat 将显示自上次运行该命令以后的统计信息。用户可以通过指定统计的次数和时间来获得所需的统计信息。</p>
@@ -15664,41 +15662,20 @@ Command    #命令名
 </code></pre></div>
 
 <p>查看指定进程的信息</p>
-<div class="codehilite"><pre><span></span><code><span class="o">[</span><span class="n">root@centos7 ~</span><span class="o">]</span><span class="err">#</span><span class="w"> </span><span class="n">pidstat</span><span class="w"> </span><span class="o">-</span><span class="n">r</span><span class="w"> </span><span class="o">-</span><span class="n">w</span><span class="w">  </span><span class="o">-</span><span class="n">d</span><span class="w"> </span><span class="o">-</span><span class="n">p</span><span class="w"> </span><span class="mi">18356</span>
-<span class="n">Linux</span><span class="w"> </span><span class="mf">3.10.0</span><span class="o">-</span><span class="mf">1127.18.2</span><span class="p">.</span><span class="n">el7</span><span class="p">.</span><span class="n">x86_64</span><span class="w"> </span><span class="p">(</span><span class="n">centos7</span><span class="p">)</span><span class="w">  </span><span class="mi">03</span><span class="o">/</span><span class="mi">29</span><span class="o">/</span><span class="mi">2021</span><span class="w">  </span><span class="n">_x86_64_</span><span class="w"> </span><span class="p">(</span><span class="mi">1</span><span class="w"> </span><span class="n">CPU</span><span class="p">)</span>
-
-<span class="mi">10</span><span class="err">:</span><span class="mi">09</span><span class="err">:</span><span class="mi">37</span><span class="w"> </span><span class="n">AM</span><span class="w">   </span><span class="n">UID</span><span class="w">       </span><span class="n">PID</span><span class="w">  </span><span class="n">minflt</span><span class="o">/</span><span class="n">s</span><span class="w">  </span><span class="n">majflt</span><span class="o">/</span><span class="n">s</span><span class="w">     </span><span class="n">VSZ</span><span class="w">    </span><span class="n">RSS</span><span class="w">   </span><span class="o">%</span><span class="n">MEM</span><span class="w">  </span><span class="n">Command</span>
-<span class="mi">10</span><span class="err">:</span><span class="mi">09</span><span class="err">:</span><span class="mi">37</span><span class="w"> </span><span class="n">AM</span><span class="w">     </span><span class="mi">0</span><span class="w">     </span><span class="mi">18356</span><span class="w">      </span><span class="mf">0.01</span><span class="w">      </span><span class="mf">0.00</span><span class="w">  </span><span class="mi">115676</span><span class="w">   </span><span class="mi">2076</span><span class="w">   </span><span class="mf">0.21</span><span class="w">  </span><span class="n">bash</span>
-
-<span class="mi">10</span><span class="err">:</span><span class="mi">09</span><span class="err">:</span><span class="mi">37</span><span class="w"> </span><span class="n">AM</span><span class="w">   </span><span class="n">UID</span><span class="w">       </span><span class="n">PID</span><span class="w">   </span><span class="n">kB_rd</span><span class="o">/</span><span class="n">s</span><span class="w">   </span><span class="n">kB_wr</span><span class="o">/</span><span class="n">s</span><span class="w"> </span><span class="n">kB_ccwr</span><span class="o">/</span><span class="n">s</span><span class="w">  </span><span class="n">Command</span>
-<span class="mi">10</span><span class="err">:</span><span class="mi">09</span><span class="err">:</span><span class="mi">37</span><span class="w"> </span><span class="n">AM</span><span class="w">     </span><span class="mi">0</span><span class="w">     </span><span class="mi">18356</span><span class="w">      </span><span class="mf">0.00</span><span class="w">      </span><span class="mf">0.00</span><span class="w">      </span><span class="mf">0.00</span><span class="w">  </span><span class="n">bash</span>
-
-<span class="mi">10</span><span class="err">:</span><span class="mi">09</span><span class="err">:</span><span class="mi">37</span><span class="w"> </span><span class="n">AM</span><span class="w">   </span><span class="n">UID</span><span class="w">       </span><span class="n">PID</span><span class="w">   </span><span class="n">cswch</span><span class="o">/</span><span class="n">s</span><span class="w"> </span><span class="n">nvcswch</span><span class="o">/</span><span class="n">s</span><span class="w">  </span><span class="n">Command</span>
-<span class="mi">10</span><span class="err">:</span><span class="mi">09</span><span class="err">:</span><span class="mi">37</span><span class="w"> </span><span class="n">AM</span><span class="w">     </span><span class="mi">0</span><span class="w">     </span><span class="mi">18356</span><span class="w">      </span><span class="mf">0.00</span><span class="w">      </span><span class="mf">0.00</span><span class="w">  </span><span class="n">bash</span>
-<span class="o">[</span><span class="n">root@centos7 ~</span><span class="o">]</span><span class="err">#</span><span class="w"> </span><span class="n">pidstat</span><span class="w">  </span><span class="o">-</span><span class="n">t</span><span class="w"> </span><span class="o">-</span><span class="n">p</span><span class="w"> </span><span class="mi">18356</span>
-<span class="n">Linux</span><span class="w"> </span><span class="mf">3.10.0</span><span class="o">-</span><span class="mf">1127.18.2</span><span class="p">.</span><span class="n">el7</span><span class="p">.</span><span class="n">x86_64</span><span class="w"> </span><span class="p">(</span><span class="n">centos7</span><span class="p">)</span><span class="w">  </span><span class="mi">03</span><span class="o">/</span><span class="mi">29</span><span class="o">/</span><span class="mi">2021</span><span class="w">  </span><span class="n">_x86_64_</span><span class="w"> </span><span class="p">(</span><span class="mi">1</span><span class="w"> </span><span class="n">CPU</span><span class="p">)</span>
-
-<span class="mi">10</span><span class="err">:</span><span class="mi">09</span><span class="err">:</span><span class="mi">51</span><span class="w"> </span><span class="n">AM</span><span class="w">   </span><span class="n">UID</span><span class="w">      </span><span class="n">TGID</span><span class="w">       </span><span class="n">TID</span><span class="w">    </span><span class="o">%</span><span class="n">usr</span><span class="w"> </span><span class="o">%</span><span class="k">system</span><span class="w">  </span><span class="o">%</span><span class="n">guest</span><span class="w">    </span><span class="o">%</span><span class="n">CPU</span><span class="w">   </span><span class="n">CPU</span><span class="w">  </span><span class="n">Command</span>
-<span class="mi">10</span><span class="err">:</span><span class="mi">09</span><span class="err">:</span><span class="mi">51</span><span class="w"> </span><span class="n">AM</span><span class="w">     </span><span class="mi">0</span><span class="w">     </span><span class="mi">18356</span><span class="w">         </span><span class="o">-</span><span class="w">    </span><span class="mf">0.00</span><span class="w">    </span><span class="mf">0.00</span><span class="w">    </span><span class="mf">0.00</span><span class="w">    </span><span class="mf">0.00</span><span class="w">     </span><span class="mi">0</span><span class="w">  </span><span class="n">bash</span>
-<span class="mi">10</span><span class="err">:</span><span class="mi">09</span><span class="err">:</span><span class="mi">51</span><span class="w"> </span><span class="n">AM</span><span class="w">     </span><span class="mi">0</span><span class="w">         </span><span class="o">-</span><span class="w">     </span><span class="mi">18356</span><span class="w">    </span><span class="mf">0.00</span><span class="w">    </span><span class="mf">0.00</span><span class="w">    </span><span class="mf">0.00</span><span class="w">    </span><span class="mf">0.00</span><span class="w">     </span><span class="mi">0</span><span class="w">  </span><span class="o">|</span><span class="n">__bash</span>
-</code></pre></div>
-
-<p><a href="http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&amp;mid=2247512104&amp;idx=3&amp;sn=83b4ee0a5c2e0a0d5610908550572c2a&amp;chksm=e918d534de6f5c227332477be731deda53554ac65e2420867b3142fcb8ee9720ac588939f573&amp;scene=21#wechat_redirect">每天学一个 Linux 命令（117）：atop</a></p>
-<p><a href="http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&amp;mid=2247512177&amp;idx=3&amp;sn=9b5eeb5a7c808b2438685ca5862e83ac&amp;chksm=e918d56dde6f5c7ba3c6686b5c0cbe1209db441e98248f854b29a017e8e035c363db4b2f333f&amp;scene=21#wechat_redirect">每天学一个 Linux 命令（118）：fping</a></p>
-<p><a href="http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&amp;mid=2247512177&amp;idx=4&amp;sn=2b45e5cfca8f7669ef2a404c8a485781&amp;chksm=e918d56dde6f5c7bdce7f03c5fb7fbab899d7ec6c43137904d1379b73621de2df789d4af55ae&amp;scene=21#wechat_redirect">每天学一个 Linux 命令（119）：ioping</a></p>
-<p><img alt="" src="assets/img_001.jpeg" /></p>
-<p><img alt="" src="assets/img_002.jpeg" /></p>
-<p><img alt="" src="assets/img_003.jpeg" /></p>
-<p><a href="http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&amp;mid=2247512177&amp;idx=1&amp;sn=d0a6f629af6e80735191409d4c1a0083&amp;chksm=e918d56dde6f5c7b6c344637e50b518a5644d4407ac60d521b1c5ea16b054f9ddd987bcba704&amp;scene=21#wechat_redirect">王炸！！微软终于对 JDK 下手了…</a></p>
-<p><a href="http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&amp;mid=2247512031&amp;idx=1&amp;sn=a27adb968fa1aabc0b99a67dcc721a66&amp;chksm=e918cac3de6f43d517dd2e94d7fa86b71a5a9751d7f69bcf4dbd54e26d14f9d6c73e66f4dde5&amp;scene=21#wechat_redirect">卧槽！这款免费开源的系统资源监控工具是真的牛逼</a></p>
-<p><a href="http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&amp;mid=2247511216&amp;idx=1&amp;sn=8c99e7348cafdc38e45b3b603ecbb21d&amp;chksm=e918c9acde6f40ba5af34a816c87b535968ba213747c92bc42b1c8b8fe62f0272d95854392a5&amp;scene=21#wechat_redirect">历害了！超实用的11 条 Git 使用技巧，分享给你</a></p>
-<p><a href="http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&amp;mid=2247511786&amp;idx=1&amp;sn=12441f64e36dbbcc62bd17ae10b75c88&amp;chksm=e918cbf6de6f42e05a68fac87f8f44e8e58124f0135d732af83346001cef1920d1d98440e18f&amp;scene=21#wechat_redirect">堕落了！经典软件下载网站被查</a></p>
-<p><a href="http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&amp;mid=2247511562&amp;idx=1&amp;sn=0f935bdba7bbe6cd6c2f8f81fef76c05&amp;chksm=e918cb16de6f42009ef27a0bb0fcff1680e095035a5b6978cf0050f4b4ebdd7c682cbcfeb177&amp;scene=21#wechat_redirect">新版 Win10 来了！网友：要被丑哭了。。。</a></p>
-<p><a href="http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&amp;mid=2247511398&amp;idx=1&amp;sn=a307015167c24ce6fe4801aba434912a&amp;chksm=e918c87ade6f416c117c9bcbfd6c9600700ae89b115f5703e7be4bab6478b1b53a56b48c9c5e&amp;scene=21#wechat_redirect">这款 Web SSH 客户端工具超牛逼！爱了</a></p>
-<p><a href="http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&amp;mid=2247512177&amp;idx=2&amp;sn=e14e94410df53c74e99aac958a9b5658&amp;chksm=e918d56dde6f5c7bc9ff13c39f6c8add6398babe3cdeb188bf38fd7be6a3ca527f53e11d3472&amp;scene=21#wechat_redirect">Kubernetes 之 Harbor 仓库</a></p>
-<p><a href="http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&amp;mid=2247512031&amp;idx=2&amp;sn=bdf5928d387e22d023663add710c8abe&amp;chksm=e918cac3de6f43d5ce403f1032034b81439740ab7c6a2421b3f18c3b56ec6676dd53f1398881&amp;scene=21#wechat_redirect">Kubernetes 之 kubectl 使用指南</a></p>
-<p><a href="http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&amp;mid=2247511786&amp;idx=2&amp;sn=a7d8593664ca65dd59753d9b5468696e&amp;chksm=e918cbf6de6f42e0670d0d9531c2a4d98788dab74af28217d4bfa0762efaa6f11d3bf785a405&amp;scene=21#wechat_redirect">Kubernetes 之 YAML 语法</a></p>
-<p><img alt="" src="assets/img_004.gif" /></p>
+<p>```
+[root@centos7 ~]# pidstat -r -w  -d -p 18356
+Linux 3.10.0-1127.18.2.el7.x86_64 (centos7)  03/29/2021  <em>x86_64</em> (1 CPU)</p>
+<p>10:09:37 AM   UID       PID  minflt/s  majflt/s     VSZ    RSS   %MEM  Command
+10:09:37 AM     0     18356      0.01      0.00  115676   2076   0.21  bash</p>
+<p>10:09:37 AM   UID       PID   kB_rd/s   kB_wr/s kB_ccwr/s  Command
+10:09:37 AM     0     18356      0.00      0.00      0.00  bash</p>
+<p>10:09:37 AM   UID       PID   cswch/s nvcswch/s  Command
+10:09:37 AM     0     18356      0.00      0.00  bash
+[root@centos7 ~]# pidstat  -t -p 18356
+Linux 3.10.0-1127.18.2.el7.x86_64 (centos7)  03/29/2021  <em>x86_64</em> (1 CPU)</p>
+<p>10:09:51 AM   UID      TGID       TID    %usr %system  %guest    %CPU   CPU  Command
+10:09:51 AM     0     18356         -    0.00    0.00    0.00    0.00     0  bash
+10:09:51 AM     0         -     18356    0.00    0.00    0.00    0.00     0  |__bash</p>
 
 
 

@@ -15436,6 +15436,28 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#md5" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        提取文件原md5值
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_5" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        写入内容
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -15464,12 +15486,6 @@
 
 
 
-  <h1>每天学一个 Linux 命令（31）：md5sum</h1>
-
-<p>点击上方“民工哥技术之路”，选择“设为星标”</p>
-<p>回复“1024”获取独家整理的学习资料！</p>
-<p><img alt="" src="assets/img_001.png" /></p>
-<p><strong>昨日推荐：</strong><a href="http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&amp;mid=2247507390&amp;idx=3&amp;sn=7105e1449e543ce40a977a16be153ffa&amp;chksm=e918b8a2de6f31b4b20bd3b3a99114df1cd01c439f1141b27985af55f30c2a25cfe99253c3c5&amp;scene=21#wechat_redirect">每天学一个 Linux 命令（30）：cut</a></p>
 <h2 id="_1">命令简介<a class="headerlink" href="#_1" title="Permanent link">&para;</a></h2>
 <p>md5sum 用于计算和校验文件的MD5值。</p>
 <p>md5sum 常常被用来验证网络文件传输的完整性，防止文件被人篡改。在日常工作当中，我们可以用来监控系统中的重要文件是否被篡改。</p>
@@ -15498,39 +15514,23 @@
 </code></pre></div>
 
 <p>检查一个文件是否被更改</p>
-<div class="codehilite"><pre><span></span><code><span class="n">#提取文件原md5值</span>
-<span class="o">[</span><span class="n">root@centos7 testdir</span><span class="o">]</span><span class="err">#</span><span class="w"> </span><span class="n">md5sum</span><span class="w"> </span><span class="n">mingongge1</span><span class="p">.</span><span class="n">txt</span><span class="w"> </span><span class="o">&gt;</span><span class="p">.</span><span class="o">/</span><span class="n">mingongge</span><span class="p">.</span><span class="n">txt</span><span class="p">.</span><span class="n">md5</span>
-<span class="o">[</span><span class="n">root@centos7 testdir</span><span class="o">]</span><span class="err">#</span><span class="w"> </span><span class="n">cat</span><span class="w"> </span><span class="n">mingongge</span><span class="p">.</span><span class="n">txt</span><span class="p">.</span><span class="n">md5</span>
-<span class="n">c5cab5a45a72380ce456a4370bf40348</span><span class="w">  </span><span class="n">mingongge1</span><span class="p">.</span><span class="n">txt</span>
-
-<span class="n">#写入内容</span>
-<span class="o">[</span><span class="n">root@centos7 testdir</span><span class="o">]</span><span class="err">#</span><span class="w"> </span><span class="n">cat</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="n">mingongge1</span><span class="p">.</span><span class="n">txt</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">EOF</span>
-<span class="o">&gt;</span><span class="w"> </span><span class="mi">1</span>
-<span class="o">&gt;</span><span class="w"> </span><span class="mi">2</span>
-<span class="o">&gt;</span><span class="w"> </span><span class="mi">3</span>
-<span class="o">&gt;</span><span class="w"> </span><span class="mi">4</span>
-<span class="o">&gt;</span><span class="w"> </span><span class="n">EOF</span>
-<span class="o">[</span><span class="n">root@centos7 testdir</span><span class="o">]</span><span class="err">#</span><span class="w"> </span><span class="n">md5sum</span><span class="w"> </span><span class="n">mingongge1</span><span class="p">.</span><span class="n">txt</span><span class="w"> </span><span class="o">-</span><span class="n">c</span><span class="w"> </span><span class="n">mingongge</span><span class="p">.</span><span class="n">txt</span><span class="p">.</span><span class="n">md5</span>
-<span class="n">mingongge1</span><span class="p">.</span><span class="nl">txt</span><span class="p">:</span><span class="w"> </span><span class="n">FAILED</span>
-<span class="nl">md5sum</span><span class="p">:</span><span class="w"> </span><span class="nl">WARNING</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="n">computed</span><span class="w"> </span><span class="nf">checksum</span><span class="w"> </span><span class="n">did</span><span class="w"> </span><span class="ow">NOT</span><span class="w"> </span><span class="k">match</span>
-</code></pre></div>
-
-<p><a href="http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&amp;mid=2247507286&amp;idx=3&amp;sn=b678598cf12ead6196b43d29f0a14094&amp;chksm=e918b84ade6f315ccb1f2be94bd90fa06cab84765c5e6ada4f367d7dc630f741253e6751dd86&amp;scene=21#wechat_redirect">每天学一个 Linux 命令（28）：ln</a></p>
-<p><a href="http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&amp;mid=2247507310&amp;idx=3&amp;sn=e57cb89d8d5b03dc6e7c5d6a1a44e52c&amp;chksm=e918b872de6f3164fff81dd8526843e39bbacdc7a7dd7387af80bcfa8cb2b22881d5faeedada&amp;scene=21#wechat_redirect">每天学一个 Linux 命令（29）：tail</a></p>
-<p><img alt="" src="assets/img_002.jpeg" /></p>
-<p><img alt="" src="assets/img_003.jpeg" /></p>
-<p><img alt="" src="assets/img_004.jpeg" /></p>
-<p><img alt="" src="assets/img_005.jpeg" /></p>
-<p><a href="http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&amp;mid=2247507251&amp;idx=1&amp;sn=489347be0754aef49eae8fb1a5c2c56c&amp;chksm=e918b82fde6f31394fe86ac3240285fe0b4813e8db899c9e664daf0c5833aba57871c149126f&amp;scene=21#wechat_redirect">再见 CentOS! Rocky Linux 要来了</a></p>
-<p><a href="http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&amp;mid=2247507194&amp;idx=1&amp;sn=57d4782f7cb5db85028dac0fdff21746&amp;chksm=e918b9e6de6f30f0bdfc8ae24ae18c9144c39631176063c6c9fed2b2df418d6d0a5e272789d5&amp;scene=21#wechat_redirect">马云消失后首次露面！神态似有疲惫。。。</a></p>
-<p><a href="http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&amp;mid=2247507114&amp;idx=1&amp;sn=f69a0c7c812b64e6f26b2aaa7ac90713&amp;chksm=e918b9b6de6f30a0c793b6da2e039260ce5c213ba75c0a5915102ed6fd0afa317f890afdd1f4&amp;scene=21#wechat_redirect">大更新！微信 8.0 来啦</a></p>
-<p><a href="http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&amp;mid=2247507001&amp;idx=1&amp;sn=5fe3c50a333f53ed560db9b1c0d8c38a&amp;chksm=e918b925de6f303307ef37b660b1c4fbe9492526fd441a8684c83f849b69a71bee98965dc471&amp;scene=21#wechat_redirect">Flash 已死？莫慌！中国特供版来了。。。</a></p>
-<p><a href="http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&amp;mid=2247507390&amp;idx=2&amp;sn=5887ec3021ce80e44a4c62e2253560a8&amp;chksm=e918b8a2de6f31b45a71be736919c2a99f4ed2f77b48c10c7482bada97198f9a35682962e683&amp;scene=21#wechat_redirect">Kubernetes生产环境最佳实践</a></p>
-<p><a href="http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&amp;mid=2247507310&amp;idx=2&amp;sn=d2cd1b6c6185408454dc26a82538036b&amp;chksm=e918b872de6f31648907c8a88c2fb97f948ffbd425a1dcd40af09b8fee300352af4d3f5cd2f4&amp;scene=21#wechat_redirect">6 个JVM性能监控、调优工具使用详解</a></p>
-<p><a href="http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&amp;mid=2247507286&amp;idx=2&amp;sn=dcad7b3d72169b5f9ae8730acff854e3&amp;chksm=e918b84ade6f315c299437c3baba4fc9e25294e7b4586432ace56e4c71487ceac273be9098d2&amp;scene=21#wechat_redirect">配置 Linux 的时钟同步</a></p>
-<p><a href="http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&amp;mid=2247507251&amp;idx=2&amp;sn=82bbf6075d50f9b5172dc61d950af762&amp;chksm=e918b82fde6f31393185eb26a5f8fd03ef5f4d9a4aeb894c79c52923ceafccc611cf927b8310&amp;scene=21#wechat_redirect">高性能 Nginx HTTPS 调优！为 HTTPS 提速 30%</a></p>
-<p><img alt="" src="assets/img_006.png" /></p>
-<p><img alt="" src="assets/img_007.gif" /></p>
+<p>```</p>
+<h1 id="md5">提取文件原md5值<a class="headerlink" href="#md5" title="Permanent link">&para;</a></h1>
+<p>[root@centos7 testdir]# md5sum mingongge1.txt &gt;./mingongge.txt.md5
+[root@centos7 testdir]# cat mingongge.txt.md5
+c5cab5a45a72380ce456a4370bf40348  mingongge1.txt</p>
+<h1 id="_5">写入内容<a class="headerlink" href="#_5" title="Permanent link">&para;</a></h1>
+<p>[root@centos7 testdir]# cat &gt;&gt; mingongge1.txt &lt;&lt; EOF</p>
+<blockquote>
+<p>1
+2
+3
+4
+EOF
+[root@centos7 testdir]# md5sum mingongge1.txt -c mingongge.txt.md5
+mingongge1.txt: FAILED
+md5sum: WARNING: 1 computed checksum did NOT match</p>
+</blockquote>
 
 
 

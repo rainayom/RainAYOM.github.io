@@ -15436,6 +15436,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#root-uid-0gid-0" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        root 的 UID = 0，GID = 0
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -15464,12 +15475,6 @@
 
 
 
-  <h1>每天学一个 Linux 命令（55）：id</h1>
-
-<p>点击下方“民工哥技术之路”，选择“设为星标”</p>
-<p>回复“1024”获取独家整理的学习资料！</p>
-<p><img alt="" src="assets/img_001.png" /></p>
-<p><strong>昨日推荐：</strong><a href="http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&amp;mid=2247509344&amp;idx=3&amp;sn=c856c696fb93766338746cde65e5e241&amp;chksm=e918c07cde6f496a4b5658b40b54608001c1e1079c41ef0c53e6338df0d40a1f8ae80bbf4149&amp;scene=21#wechat_redirect">每天学一个 Linux 命令（54）：w</a></p>
 <h2 id="_1">命令简介<a class="headerlink" href="#_1" title="Permanent link">&para;</a></h2>
 <p>id 命令用于查看用户的 UID\GID 及所属的用户组等信息。</p>
 <p>需要注意的就是：UID在系统中是唯一的，也是用户的身份标识，但GID可以对应多个UID(简单理解就是一个用户可以加入多个用户组)。</p>
@@ -15489,29 +15494,18 @@
 </code></pre></div>
 
 <h2 id="_4">应用举例<a class="headerlink" href="#_4" title="Permanent link">&para;</a></h2>
-<div class="codehilite"><pre><span></span><code><span class="o">[</span><span class="n">root@centos7 ~</span><span class="o">]</span><span class="err">#</span><span class="w"> </span><span class="n">id</span>
-<span class="n">uid</span><span class="o">=</span><span class="mi">0</span><span class="p">(</span><span class="n">root</span><span class="p">)</span><span class="w"> </span><span class="n">gid</span><span class="o">=</span><span class="mi">0</span><span class="p">(</span><span class="n">root</span><span class="p">)</span><span class="w"> </span><span class="n">groups</span><span class="o">=</span><span class="mi">0</span><span class="p">(</span><span class="n">root</span><span class="p">)</span>
-<span class="n">#root</span><span class="w"> </span><span class="n">的</span><span class="w"> </span><span class="n">UID</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="err">，</span><span class="n">GID</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span>
-
-<span class="o">[</span><span class="n">root@centos7 ~</span><span class="o">]</span><span class="err">#</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="o">-</span><span class="n">a</span>
-<span class="n">uid</span><span class="o">=</span><span class="mi">0</span><span class="p">(</span><span class="n">root</span><span class="p">)</span><span class="w"> </span><span class="n">gid</span><span class="o">=</span><span class="mi">0</span><span class="p">(</span><span class="n">root</span><span class="p">)</span><span class="w"> </span><span class="n">groups</span><span class="o">=</span><span class="mi">0</span><span class="p">(</span><span class="n">root</span><span class="p">)</span>
-<span class="o">[</span><span class="n">root@centos7 ~</span><span class="o">]</span><span class="err">#</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="o">-</span><span class="n">g</span>
-<span class="mi">0</span>
-<span class="o">[</span><span class="n">root@centos7 ~</span><span class="o">]</span><span class="err">#</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="o">-</span><span class="n">G</span>
-<span class="mi">0</span>
-<span class="o">[</span><span class="n">root@centos7 ~</span><span class="o">]</span><span class="err">#</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="n">mingongge</span>
-<span class="n">uid</span><span class="o">=</span><span class="mi">1000</span><span class="p">(</span><span class="n">mingongge</span><span class="p">)</span><span class="w"> </span><span class="n">gid</span><span class="o">=</span><span class="mi">1000</span><span class="p">(</span><span class="n">mingongge</span><span class="p">)</span><span class="w"> </span><span class="n">groups</span><span class="o">=</span><span class="mi">1000</span><span class="p">(</span><span class="n">mingongge</span><span class="p">)</span>
-</code></pre></div>
-
-<p><a href="http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&amp;mid=2247509016&amp;idx=4&amp;sn=3cd884e1fc8e9c9942f4439bfe1f73c1&amp;chksm=e918c104de6f48129c780cdd825bf8db43af3b47c08c1d3c5eb6f810332baec3e50a2e3ef656&amp;scene=21#wechat_redirect">每天学一个 Linux 命令（51）：which</a></p>
-<p><a href="http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&amp;mid=2247509120&amp;idx=3&amp;sn=fde531c9916a6d54f79bf5384cb7f828&amp;chksm=e918c19cde6f488a8236cc465d8d1518d4f0ef86e848e8d4660c45e3a35fdf3cc04955cd29be&amp;scene=21#wechat_redirect">每天学一个 Linux 命令（52）：whereis</a></p>
-<p><a href="http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&amp;mid=2247509225&amp;idx=3&amp;sn=47f683895936860348d2dd54c81436d8&amp;chksm=e918c1f5de6f48e3ee3e3602e7c5d6b50cfe285b7e2c5598573c30ad8c82d21ddc1d7381cc87&amp;scene=21#wechat_redirect">每天学一个 Linux 命令（53）：who</a></p>
-<p><img alt="" src="assets/img_002.jpeg" /></p>
-<p><img alt="" src="assets/img_003.jpeg" /></p>
-<p><img alt="" src="assets/img_004.jpeg" /></p>
-<p><img alt="" src="assets/img_005.jpeg" /></p>
-<p><img alt="" src="assets/img_006.png" /></p>
-<p><img alt="" src="assets/img_007.gif" /></p>
+<p>```
+[root@centos7 ~]# id
+uid=0(root) gid=0(root) groups=0(root)</p>
+<h1 id="root-uid-0gid-0">root 的 UID = 0，GID = 0<a class="headerlink" href="#root-uid-0gid-0" title="Permanent link">&para;</a></h1>
+<p>[root@centos7 ~]# id -a
+uid=0(root) gid=0(root) groups=0(root)
+[root@centos7 ~]# id -g
+0
+[root@centos7 ~]# id -G
+0
+[root@centos7 ~]# id mingongge
+uid=1000(mingongge) gid=1000(mingongge) groups=1000(mingongge)</p>
 
 
 

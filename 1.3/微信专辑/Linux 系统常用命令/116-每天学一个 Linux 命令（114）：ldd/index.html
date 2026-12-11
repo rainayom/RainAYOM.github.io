@@ -15466,8 +15466,6 @@
 
   <h1>每天学一个 Linux 命令（114）：ldd</h1>
 
-<p>点击下方“民工哥技术之路”，选择“设为星标”</p>
-<p>回复“1024”获取独家整理的学习资料！</p>
 <h2 id="_1">命令简介<a class="headerlink" href="#_1" title="Permanent link">&para;</a></h2>
 <p>ldd 命令打印程序和库的共享库依赖项。注意：ldd 不是一个可执行程序，而只是一个 Shell 脚本。</p>
 <h2 id="_2">语法格式<a class="headerlink" href="#_2" title="Permanent link">&para;</a></h2>
@@ -15494,27 +15492,13 @@
 </code></pre></div>
 
 <p>打印 /bin/bash 的共享库依赖项</p>
-<div class="codehilite"><pre><span></span><code><span class="o">[</span><span class="n">root@centos7 ~</span><span class="o">]</span><span class="err">#</span><span class="w"> </span><span class="n">ldd</span><span class="w"> </span><span class="o">/</span><span class="n">bin</span><span class="o">/</span><span class="n">bash</span>
-<span class="w"> </span><span class="n">linux</span><span class="o">-</span><span class="n">vdso</span><span class="p">.</span><span class="n">so</span><span class="mf">.1</span><span class="w"> </span><span class="o">=&gt;</span><span class="w">  </span><span class="p">(</span><span class="mh">0x00007ffd15ca8000</span><span class="p">)</span>
-<span class="w"> </span><span class="n">libtinfo</span><span class="p">.</span><span class="n">so</span><span class="mf">.5</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="o">/</span><span class="n">lib64</span><span class="o">/</span><span class="n">libtinfo</span><span class="p">.</span><span class="n">so</span><span class="mf">.5</span><span class="w"> </span><span class="p">(</span><span class="mh">0x00007f7343eab000</span><span class="p">)</span>
-<span class="w"> </span><span class="n">libdl</span><span class="p">.</span><span class="n">so</span><span class="mf">.2</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="o">/</span><span class="n">lib64</span><span class="o">/</span><span class="n">libdl</span><span class="p">.</span><span class="n">so</span><span class="mf">.2</span><span class="w"> </span><span class="p">(</span><span class="mh">0x00007f7343ca7000</span><span class="p">)</span>
-<span class="w"> </span><span class="n">libc</span><span class="p">.</span><span class="n">so</span><span class="mf">.6</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="o">/</span><span class="n">lib64</span><span class="o">/</span><span class="n">libc</span><span class="p">.</span><span class="n">so</span><span class="mf">.6</span><span class="w"> </span><span class="p">(</span><span class="mh">0x00007f73438d9000</span><span class="p">)</span>
-<span class="w"> </span><span class="o">/</span><span class="n">lib64</span><span class="o">/</span><span class="n">ld</span><span class="o">-</span><span class="n">linux</span><span class="o">-</span><span class="n">x86</span><span class="o">-</span><span class="mf">64.</span><span class="n">so</span><span class="mf">.2</span><span class="w"> </span><span class="p">(</span><span class="mh">0x00007f73440d5000</span><span class="p">)</span>
-</code></pre></div>
-
-<p><img alt="" src="assets/img_001.jpeg" /></p>
-<p><img alt="" src="assets/img_002.jpeg" /></p>
-<p><img alt="" src="assets/img_003.jpeg" /></p>
-<p><a href="http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&amp;mid=2247511786&amp;idx=1&amp;sn=12441f64e36dbbcc62bd17ae10b75c88&amp;chksm=e918cbf6de6f42e05a68fac87f8f44e8e58124f0135d732af83346001cef1920d1d98440e18f&amp;scene=21#wechat_redirect">堕落了！经典软件下载网站被查</a></p>
-<p><a href="http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&amp;mid=2247511562&amp;idx=1&amp;sn=0f935bdba7bbe6cd6c2f8f81fef76c05&amp;chksm=e918cb16de6f42009ef27a0bb0fcff1680e095035a5b6978cf0050f4b4ebdd7c682cbcfeb177&amp;scene=21#wechat_redirect">新版 Win10 来了！网友：要被丑哭了。。。</a></p>
-<p><a href="http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&amp;mid=2247511398&amp;idx=1&amp;sn=a307015167c24ce6fe4801aba434912a&amp;chksm=e918c87ade6f416c117c9bcbfd6c9600700ae89b115f5703e7be4bab6478b1b53a56b48c9c5e&amp;scene=21#wechat_redirect">这款 Web SSH 客户端工具超牛逼！爱了</a></p>
-<p><a href="http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&amp;mid=2247511216&amp;idx=1&amp;sn=8c99e7348cafdc38e45b3b603ecbb21d&amp;chksm=e918c9acde6f40ba5af34a816c87b535968ba213747c92bc42b1c8b8fe62f0272d95854392a5&amp;scene=21#wechat_redirect">学会这 11 条，你离 Git 大神就不远了！</a></p>
-<p><a href="http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&amp;mid=2247511786&amp;idx=2&amp;sn=a7d8593664ca65dd59753d9b5468696e&amp;chksm=e918cbf6de6f42e0670d0d9531c2a4d98788dab74af28217d4bfa0762efaa6f11d3bf785a405&amp;scene=21#wechat_redirect">Kubernetes 之 YAML 语法</a></p>
-<p><a href="http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&amp;mid=2247511562&amp;idx=2&amp;sn=cc8aa9ddbf373a41af579186cd889574&amp;chksm=e918cb16de6f42003fe7d8fdc623c246daf2beff249166e225e6fb5c045c88bd82d24f7673d7&amp;scene=21#wechat_redirect">Kubernetes 之 Pod 实现原理</a></p>
-<p><a href="http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&amp;mid=2247511398&amp;idx=2&amp;sn=1447c3a9026dc8c364e38f3fa4ccdfbc&amp;chksm=e918c87ade6f416c105add3e3669747898c7af09ee93cadc724e3916ede832b1d364949e9dd6&amp;scene=21#wechat_redirect">Kubernetes 前世今生（ 附学习导图 ）</a></p>
-<p><a href="http://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&amp;mid=2247510899&amp;idx=1&amp;sn=6c136480f2812261681309aeac17d73e&amp;chksm=e918ce6fde6f4779a86d1f78fd123310614a1ae895e8a3bece27c68f7f434e86a4a65746637e&amp;scene=21#wechat_redirect">牛批！简单几步，无坑部署最小化 K8S 集群</a></p>
-<p><img alt="" src="assets/img_004.png" /></p>
-<p><img alt="" src="assets/img_005.gif" /></p>
+<p>```
+[root@centos7 ~]# ldd /bin/bash
+ linux-vdso.so.1 =&gt;  (0x00007ffd15ca8000)
+ libtinfo.so.5 =&gt; /lib64/libtinfo.so.5 (0x00007f7343eab000)
+ libdl.so.2 =&gt; /lib64/libdl.so.2 (0x00007f7343ca7000)
+ libc.so.6 =&gt; /lib64/libc.so.6 (0x00007f73438d9000)
+ /lib64/ld-linux-x86-64.so.2 (0x00007f73440d5000)</p>
 
 
 
