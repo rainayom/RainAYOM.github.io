@@ -68,6 +68,13 @@ CHANGELOG.md             版本变更
 deploy/                  systemd 单元 + 安装脚本
   kb-smb                 SMB 共享助手（root 执行，面板经 sudo 白名单调用）
   install-smb-helper.sh  安装上面的助手并写 /etc/sudoers.d/kb-admin-smb
+Dockerfile               容器镜像：node 编前端 → python 跑五个进程
+docker-compose.yml       单服务、四端口、三卷（代码 / 备份 / 密钥）
+README-docker.md         容器部署手册（迁移、验收、排障）
+docker/build.sh          容器构建脚本：build / up / verify / logs / down
+docker/entrypoint.sh     启动前准备（git 白名单、SSH 密钥、面板口令）
+docker/supervisord.conf  五个进程（admin / site / editor / versions / autopush×2）
+docker/bin/systemctl     systemd 兼容层，让面板在容器里照样读状态、触发发布
 hooks/                   首页目录、标签、代码语言、语雀图片路径
 tools/                   autotag（补标签）、fix_headings（标题修正）
 overrides/               模板覆盖
@@ -139,6 +146,28 @@ cd mkdocs-offline-wheels-v1.3.0
 装完 `mkdocs`、`mike` 版本与线上一致（1.6.1 / 2.2.0），可直接 `mkdocs build --strict`。
 
 > **前置条件**：Python **3.11**、x86_64。openEuler 24.03 LTS 自带 3.11，直接可用；麒麟 V10 默认 3.7，这套 cp311 轮子装不上，需按 `--platform manylinux2014_x86_64 --python-version 37` 另出一套。全套 whl 是二进制轮子（PyYAML、watchdog 为预编译版），目标机不需要 gcc，也不需要联网。
+
+## 部署（Docker 容器）
+
+不想装 Python / Node、或者要把整套环境一条命令搬到另一台机器时走这条路：**一个镜像、一个容器、五个进程**，systemd 单元全部由容器内 supervisor 接管。完整手册见 [README-docker.md](README-docker.md)。
+
+```bash
+cp .env.example .env                                  # 端口 / 面板口令 / 推送间隔
+mkdir -p secrets && cp ~/.ssh/id_ed25519 secrets/github_deploy2 && chmod 600 secrets/github_deploy2
+./docker/build.sh                                     # 构建 + 启动 + 等健康 + 打印地址
+./docker/build.sh verify                              # 四端口 + /api/ver + 进程状态
+```
+
+| 命令 | 作用 |
+| --- | --- |
+| `./docker/build.sh` | 构建并启动，等到 `healthy` 再打印访问地址 |
+| `./docker/build.sh verify` | 验收：8000 / 8001 / 8080 / 8090 + `/api/ver` + 五个进程 |
+| `./docker/build.sh status` / `logs` / `shell` | 容器状态、跟踪日志、进容器 |
+| `./docker/build.sh restart` / `down` / `clean` | 重读 `.env` 重启、停容器、连镜像清理 |
+
+容器内：`admin`(8090)、`site`(8000)、`editor`(8080)、`versions`(8001)、`autopush`/`autopush-hourly`（300s / 3600s）。面板的「服务状态」「一键发布」「下次触发」通过 `docker/bin/systemctl` 兼容层读 supervisor 与 `autopush.log`，所以面板代码无需改动，界面与裸机部署完全一致。
+
+已知差异：面板的 CPU/内存读容器 cgroup（不是整机）；SMB 共享向导依赖宿主机 sudo 与挂载，容器内不可用。迁移与回滚步骤见手册第八节。
 
 ## 管理面板（:8090）
 

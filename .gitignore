@@ -10,3 +10,8 @@ packaging/wheels/
 packaging/out/
 windows/dist/
 windows/offline/
+
+# 容器化部署的本地数据与密钥
+secrets/
+backup/
+.env
