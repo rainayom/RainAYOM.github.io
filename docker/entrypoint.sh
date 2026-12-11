@@ -33,13 +33,25 @@ if [ -d /root ]; then
   HOME=/root git config --global user.email "${GIT_USER_EMAIL:-kb-autopush@localhost}" 2>/dev/null || true
 fi
 
-# ---- SSH 部署密钥（面板里硬编码 /var/lib/mkdocs/.ssh/github_deploy2）
+# ---- SSH 部署密钥
+# 宿主机把 secrets 目录只读挂到 /opt/secrets，这里复制成 root 所有的 $HOME/.ssh，
+# 避免「Bad owner or permissions」（ssh 对 config/私钥的所有者很严格）
+SSH_SRC="${SSH_SRC:-/opt/secrets}"
 SSH_DIR="$HOME/.ssh"
 mkdir -p "$SSH_DIR"
 chmod 700 "$SSH_DIR" 2>/dev/null || true
-# 没有 config 就补一份，指向部署密钥（挂载为只读时跳过写入）
+if [ -d "$SSH_SRC" ]; then
+  for f in github_deploy2 id_ed25519 id_rsa config known_hosts; do
+    if [ -f "$SSH_SRC/$f" ]; then
+      cp -f "$SSH_SRC/$f" "$SSH_DIR/$f" 2>/dev/null || true
+      chmod 600 "$SSH_DIR/$f" 2>/dev/null || true
+      chown root:root "$SSH_DIR/$f" 2>/dev/null || true
+    fi
+  done
+fi
+# 没有 config 就补一份，指向部署密钥
 if [ -f "$SSH_DIR/github_deploy2" ] && [ ! -f "$SSH_DIR/config" ]; then
-  cat > "$SSH_DIR/config" 2>/dev/null <<'EOF' || true
+  cat > "$SSH_DIR/config" <<'EOF' || true
 Host github.com
   HostName github.com
   User git
@@ -47,18 +59,22 @@ Host github.com
   IdentitiesOnly yes
   StrictHostKeyChecking accept-new
 EOF
+  chmod 600 "$SSH_DIR/config" 2>/dev/null || true
 fi
 if [ -f "$SSH_DIR/github_deploy2" ]; then
-  chmod 600 "$SSH_DIR/github_deploy2" 2>/dev/null || true
-  [ -f "$SSH_DIR/config" ] && chmod 600 "$SSH_DIR/config" 2>/dev/null || true
   # 系统级 known_hosts：sudo 之后 HOME 变成 /root 也能校验主机
-  mkdir -p /etc/ssh && ssh-keyscan -t rsa,ecdsa,ed25519 github.com >> /etc/ssh/ssh_known_hosts 2>/dev/null || true
+  mkdir -p /etc/ssh
+  ssh-keyscan -t rsa,ecdsa,ed25519 github.com >> /etc/ssh/ssh_known_hosts 2>/dev/null || true
   ssh-keyscan -t rsa,ecdsa,ed25519 github.com >> "$SSH_DIR/known_hosts" 2>/dev/null || true
   chmod 644 /etc/ssh/ssh_known_hosts 2>/dev/null || true
-  # 面板「一键发布」走 sudo，HOME=/root：把同一套密钥链过去
+  # 面板「一键发布」走 sudo，HOME=/root：同一套密钥再放一份
   mkdir -p /root/.ssh && chmod 700 /root/.ssh
   for f in config github_deploy2 known_hosts; do
-    [ -e "$SSH_DIR/$f" ] && ln -sf "$SSH_DIR/$f" "/root/.ssh/$f"
+    if [ -f "$SSH_DIR/$f" ]; then
+      cp -f "$SSH_DIR/$f" "/root/.ssh/$f" 2>/dev/null || true
+      chmod 600 "/root/.ssh/$f" 2>/dev/null || true
+      chown root:root "/root/.ssh/$f" 2>/dev/null || true
+    fi
   done
   echo "[kb] 已加载 GitHub 部署密钥（push 到 origin 可用）"
 else
