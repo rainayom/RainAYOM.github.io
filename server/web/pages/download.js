@@ -25,7 +25,9 @@ async function vImport(only){
     <button class="btn" id="yqNewKb" title="新建知识库" ${anyBusy?"disabled":""}>＋</button>
     <button class="btn pri" id="yqGo" ${dlBusy(yq)?"disabled":""}>开始下载</button>
     <button class="btn" id="yqRef">刷新</button>
+    <button class="btn warn" id="yqClear" title="只清空这里的日志与进度显示，已下载的文件不动">清除</button>
     <span class="bar dlbar" title="进度"><i id="yqBar" style="width:${dlBar(yq)}%"></i></span><span class="dlpct" id="yqPct">${dlBar(yq)}%</span>
+    <span class="dlspd" id="yqSpd"></span>
    </div>
    <pre class="log" id="yqLog">${esc((yq.lines||[]).join("\n")||"（还没有日志）")}</pre>
    <div class="dlfoot muted">整库会逐篇下载；单篇文档自动整理成 <code>文档名/index.md + assets/</code>，避免图片路径少一层。<br>
@@ -44,7 +46,9 @@ async function vImport(only){
     <button class="btn" id="wxNewKb" title="新建知识库" ${anyBusy?"disabled":""}>＋</button>
     <button class="btn pri" id="wxGo" ${dlBusy(wx)?"disabled":""}>开始导入</button>
     <button class="btn" id="wxRef">刷新</button>
+    <button class="btn warn" id="wxClear" title="只清空这里的日志与进度显示，已下载的文件不动">清除</button>
     <span class="bar dlbar" title="进度"><i id="wxBar" style="width:${dlBar(wx)}%"></i></span><span class="dlpct" id="wxPct">${dlBar(wx)}%</span>
+    <span class="dlspd" id="wxSpd"></span>
    </div>
    <pre class="log" id="wxLog">${esc((wx.lines||[]).join("\n")||"（还没有日志）")}</pre>
    <div class="dlfoot muted">每篇存成 <code>标题/index.md</code> + 同级 <code>assets/</code>，还原标题层级、代码块、表格与列表，并写入 <code>title/author/date/source</code>。</div>
@@ -59,7 +63,9 @@ async function vImport(only){
     <span class="muted" id="wxAlbDestHint">跟随上方「目标知识库」</span>
     <button class="btn pri" id="wxAlbGo" ${dlBusy(wxa)?"disabled":""}>下载整本专辑</button>
     <button class="btn" id="wxAlbRef">刷新</button>
+    <button class="btn warn" id="wxAlbClear" title="只清空这里的日志与进度显示，已下载的文件不动">清除记录</button>
     <span class="bar dlbar" title="进度"><i id="wxAlbBar" style="width:${dlBar(wxa)}%"></i></span><span class="dlpct" id="wxAlbPct">${dlBar(wxa)}%</span>
+    <span class="dlspd" id="wxAlbSpd"></span>
    </div>
    <pre class="log" id="wxAlbLog">${esc((wxa.lines||[]).join("\n")||"（还没有日志）")}</pre>
    <div class="dlfoot muted">专辑里每篇文章单独成篇：<code>专辑名/001-标题/index.md</code>，并生成 <code>专辑名/index.md</code> 目录主页（表格链接到每一篇）。<br>
@@ -120,6 +126,17 @@ async function vImport(only){
  const ref=()=>vImport(only);
  if($("#yqRef"))$("#yqRef").onclick=ref;
  if($("#wxRef"))$("#wxRef").onclick=ref;
+ // 「清除」：只清界面上的日志/进度/结果，已下载的文件一个都不动；任务在跑时后端会拒绝
+ const dlClear=async kind=>{
+  if(!confirm("清空这块的日志和进度显示？\n\n只清面板记录，已下载的文件不会删；下次下载会重新开始显示。"))return;
+  try{
+   await api("/api/job/clear",{method:"POST",body:JSON.stringify({kind})});
+   toast("已清除"); dlPoll();
+  }catch(e){toast(e.message)}
+ };
+ if($("#yqClear"))$("#yqClear").onclick=()=>dlClear("yq");
+ if($("#wxClear"))$("#wxClear").onclick=()=>dlClear("wx");
+ if($("#wxAlbClear"))$("#wxAlbClear").onclick=()=>dlClear("wxa");
  if($("#yqNewKb"))$("#yqNewKb").onclick=()=>newKb($("#yqDest"));
  if($("#wxNewKb"))$("#wxNewKb").onclick=()=>newKb($("#wxDest"));
  if($("#yqGo"))$("#yqGo").onclick=async()=>{

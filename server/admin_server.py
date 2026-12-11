@@ -52,7 +52,7 @@ FM = re.compile(r"\A---\s*\n(.*?)\n---\s*\n", re.S)
 USERS_FILE = BACKUP / "users.json"
 EXT_TOKEN_FILE = BACKUP / "ext_token"   # 浏览器扩展用的访问令牌（明文，面板可查看/重置）
 PAUSE_FILE = BACKUP / "collect_pause.json"   # 「暂停采集」开关：暂停后拒绝新的采集入库
-APP_VER = "1.7.6"          # 面板版本号（前端 header 显示）
+APP_VER = "1.7.7"          # 面板版本号（前端 header 显示）
 EXT_VER = "1.7.1"          # 期望的扩展版本号（扩展 v 比它小就提示更新）
 _token_lock = threading.Lock()
 
@@ -1614,6 +1614,7 @@ def _yq_push(s: str):
         YQ["lines"].append((s or "").rstrip())
         if len(YQ["lines"]) > 600:
             del YQ["lines"][:-600]
+    _log_write("yuque", s)
     try:
         _yq_progress(s)
     except Exception:  # noqa: BLE001
@@ -1736,11 +1737,21 @@ def yuque_run(url: str, dest: str = "") -> dict:
 
 def yuque_status() -> dict:
     with YQ_LOCK:
-        return {"running": YQ["running"], "url": YQ["url"], "dest": YQ["dest"],
-                "ok": YQ["ok"], "count": YQ["count"],
-                "done": YQ["done"], "total": YQ["total"],
-                "elapsed": round((time.time() - YQ["t0"]) if YQ["t0"] else 0, 1),
-                "lines": list(YQ["lines"][-300:])}
+        d = {"running": YQ["running"], "url": YQ["url"], "dest": YQ["dest"],
+             "ok": YQ["ok"], "count": YQ["count"],
+             "done": YQ["done"], "total": YQ["total"],
+             "elapsed": round((time.time() - YQ["t0"]) if YQ["t0"] else 0, 1),
+             "lines": list(YQ["lines"][-300:])}
+    if d["running"] and d["dest"]:
+        sp = _speed_sample("yq", DOCS / d["dest"])
+        d["bytes"] = sp["bytes"]
+        d["bps"] = int(max(0, sp["bps"]))
+    else:
+        d["bytes"] = 0
+        d["bps"] = 0
+    d["phase"] = ("同步中" if d["running"] and not d["total"] else
+                  "下载中" if d["running"] else "")
+    return d
 
 
 # ---------------------------------------------------------------- 微信文章下载
@@ -1810,11 +1821,103 @@ def job_state_load():
             box["resumed"] = bool(d.get("finished_at"))
 
 
+# ---------------------------------------------------------------- 下载日志（按天存 + 定时压缩）
+LOG_DIR = BACKUP / "logs"
+_LOG_FH = {}
+_LOG_LOCK = threading.Lock()
+
+
+def _log_write(kind: str, line: str):
+    """写当日日志：backup/admin/logs/<kind>-YYYYMMDD.log，跨天自动换文件。"""
+    day = time.strftime("%Y%m%d")
+    key = (kind, day)
+    try:
+        LOG_DIR.mkdir(parents=True, exist_ok=True)
+        with _LOG_LOCK:
+            fh = _LOG_FH.get(key)
+            if fh is None:
+                # 关掉昨天以前的句柄，避免句柄堆积
+                for k in [k for k in _LOG_FH if k[1] != day]:
+                    try:
+                        _LOG_FH.pop(k).close()
+                    except OSError:
+                        pass
+                fh = open(LOG_DIR / ("%s-%s.log" % (kind, day)), "a", encoding="utf-8")
+                _LOG_FH[key] = fh
+            fh.write(line.rstrip() + "\n")
+            fh.flush()
+    except OSError:
+        pass
+
+
+def _dir_bytes(path) -> int:
+    total = 0
+    try:
+        for root, _dirs, files in os.walk(str(path)):
+            for f in files:
+                try:
+                    total += os.path.getsize(os.path.join(root, f))
+                except OSError:
+                    pass
+    except OSError:
+        pass
+    return total
+
+
+# 下载速度采样：每 6 秒统计一次目标目录体积，差值即速度
+_SPEED = {}
+_SPEED_LOCK = threading.Lock()
+
+
+def _speed_sample(kind: str, path) -> dict:
+    now = time.time()
+    with _SPEED_LOCK:
+        s = _SPEED.setdefault(kind, {"ts": 0.0, "bytes": 0, "bps": 0.0})
+        if now - s["ts"] < 10 and s["ts"]:
+            return dict(s)
+    b = _dir_bytes(path) if path else 0
+    with _SPEED_LOCK:
+        s = _SPEED.setdefault(kind, {"ts": 0.0, "bytes": 0, "bps": 0.0})
+        if s["ts"]:
+            dt = now - s["ts"]
+            if dt > 0.5:
+                inst = (b - s["bytes"]) / dt
+                s["bps"] = inst if s["bps"] <= 0 else s["bps"] * 0.6 + inst * 0.4
+        s["ts"], s["bytes"] = now, b
+        return dict(s)
+
+
+def _speed_reset(kind: str):
+    with _SPEED_LOCK:
+        _SPEED.pop(kind, None)
+
+
+def job_clear(kind: str) -> dict:
+    """清空某个下载任务的界面记录（日志/进度/结果），任务在跑时不允许清。"""
+    pair = {"wx": (WX, WX_LOCK), "wxa": (WXA, WXA_LOCK), "yq": (YQ, YQ_LOCK)}.get(kind)
+    if not pair:
+        raise ValueError("未知任务类型")
+    box, lock = pair
+    with lock:
+        if box.get("running"):
+            raise ValueError("任务还在跑，等它结束再清")
+        box.update({"lines": [], "ok": None, "count": 0, "done": 0, "total": 0,
+                    "url": "", "dest": "", "album": ""})
+        box["t0"] = 0.0
+        box.pop("resumed", None)
+    if kind in ("wx", "wxa"):
+        _job_save(kind, force=True)
+    _speed_reset(kind)
+    _log_write(kind, "[%s] 清除记录" % time.strftime("%Y-%m-%d %H:%M:%S"))
+    return {"ok": True}
+
+
 def _wx_push(s: str):
     with WX_LOCK:
         WX["lines"].append((s or "").rstrip())
         if len(WX["lines"]) > 600:
             del WX["lines"][:-600]
+    _log_write("wechat", s)
     _job_save("wx")
 
 
@@ -1878,6 +1981,13 @@ def wechat_run(urls: str, dest: str = "") -> dict:
                 WX["ok"] = ok_all
                 WX["count"] = sum(1 for x in target.rglob("*/index.md"))
                 lines = list(WX["lines"])[-200:]
+            _sp = _speed_sample("wx", target)
+            _wx_push("[%s] 结束：%s，共 %d 篇，本轮 %s，用时 %ds" %
+                     (time.strftime("%Y-%m-%d %H:%M:%S"),
+                      "成功" if ok_all else "有失败", WX["count"],
+                      "%.1f MB" % (_sp["bytes"] / 1048576.0),
+                      int(time.time() - (WX["t0"] or time.time()))))
+            _speed_reset("wx")
             try:
                 with open(WX_LOG, "a", encoding="utf-8") as f:
                     f.write("\n[%s] %d 篇\n" % (time.strftime("%Y-%m-%d %H:%M:%S"), len(raw)))
@@ -1892,12 +2002,18 @@ def wechat_run(urls: str, dest: str = "") -> dict:
 
 def wechat_status() -> dict:
     with WX_LOCK:
-        return {"running": WX["running"], "url": WX["url"], "dest": WX["dest"],
-                "ok": WX["ok"], "count": WX["count"],
-                "done": WX["done"], "total": WX["total"],
-                "resumed": bool(WX.get("resumed")),
-                "elapsed": round((time.time() - WX["t0"]) if WX["t0"] else 0, 1),
-                "lines": list(WX["lines"][-300:])}
+        d = {"running": WX["running"], "url": WX["url"], "dest": WX["dest"],
+             "ok": WX["ok"], "count": WX["count"],
+             "done": WX["done"], "total": WX["total"],
+             "resumed": bool(WX.get("resumed")),
+             "elapsed": round((time.time() - WX["t0"]) if WX["t0"] else 0, 1),
+             "lines": list(WX["lines"][-300:])}
+    sp = _speed_sample("wx", DOCS / d["dest"]) if (d["running"] and d["dest"]) else {"bytes": 0, "bps": 0.0}
+    d["bytes"] = sp["bytes"]
+    d["bps"] = int(max(0, sp["bps"]))
+    d["phase"] = ("下载中" if d["total"] and d["done"] < d["total"] else
+                  "收尾" if d["running"] else "")
+    return d
 
 
 # ---------------------------------------------------------------- 微信专辑整本下载
@@ -1911,6 +2027,7 @@ def _wxa_push(s: str):
         WXA["lines"].append((s or "").rstrip())
         if len(WXA["lines"]) > 600:
             del WXA["lines"][:-600]
+    _log_write("album", s)
     _job_save("wxa")
 
 
@@ -1974,6 +2091,13 @@ def wechat_album_run(url: str, dest: str = "") -> dict:
                 WXA["ok"] = ok_all
                 WXA["count"] = max(0, n)
                 lines = list(WXA["lines"])[-200:]
+            _sp = _speed_sample("wxa", target)
+            _wxa_push("[%s] 结束：%s，专辑共 %d 篇，目录 %s，用时 %ds" %
+                      (time.strftime("%Y-%m-%d %H:%M:%S"),
+                       "成功" if ok_all else "有失败", max(0, n),
+                       "%.1f MB" % (_sp["bytes"] / 1048576.0),
+                       int(time.time() - (WXA["t0"] or time.time()))))
+            _speed_reset("wxa")
             try:
                 with open(BACKUP / "wechat_album.log", "a", encoding="utf-8") as f:
                     f.write("\n[%s] %s\n" % (time.strftime("%Y-%m-%d %H:%M:%S"), url[:160]))
@@ -1988,12 +2112,23 @@ def wechat_album_run(url: str, dest: str = "") -> dict:
 
 def wechat_album_status() -> dict:
     with WXA_LOCK:
-        return {"running": WXA["running"], "url": WXA["url"], "dest": WXA["dest"],
-                "album": WXA["album"], "ok": WXA["ok"], "count": WXA["count"],
-                "done": WXA["done"], "total": WXA["total"],
-                "resumed": bool(WXA.get("resumed")),
-                "elapsed": round((time.time() - WXA["t0"]) if WXA["t0"] else 0, 1),
-                "lines": list(WXA["lines"][-300:])}
+        d = {"running": WXA["running"], "url": WXA["url"], "dest": WXA["dest"],
+             "album": WXA["album"], "ok": WXA["ok"], "count": WXA["count"],
+             "done": WXA["done"], "total": WXA["total"],
+             "resumed": bool(WXA.get("resumed")),
+             "elapsed": round((time.time() - WXA["t0"]) if WXA["t0"] else 0, 1),
+             "lines": list(WXA["lines"][-300:])}
+    if d["running"] and d["dest"]:
+        sp = _speed_sample("wxa", DOCS / d["dest"])
+        d["bytes"] = sp["bytes"]
+        d["bps"] = int(max(0, sp["bps"]))
+    else:
+        d["bytes"] = 0
+        d["bps"] = 0
+    d["phase"] = ("读取目录" if d["running"] and not d["total"] else
+                  "下载中" if d["running"] and d["done"] < d["total"] else
+                  "收尾" if d["running"] else "")
+    return d
 
 
 job_state_load()
@@ -2989,6 +3124,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(wechat_run(b.get("urls", ""), b.get("dest", "")))
             if u.path == "/api/wechat/album":
                 return self._json(wechat_album_run(b.get("url", ""), b.get("dest", "")))
+            if u.path == "/api/job/clear":
+                return self._json(job_clear(b.get("kind", "wxa")))
             if u.path == "/api/docs/clean":
                 return self._json(docs_clean(b.get("action", "scan"), b.get("root", ""),
                                              b.get("pattern", ""), bool(b.get("apply"))))

@@ -714,7 +714,21 @@ function dlPoll(){
   if(py)py.innerHTML=`<b>语雀</b>${dlPill("yq",yq)}`;
   if(pw)pw.innerHTML=`<b>公众号</b>${dlPill("wx",wx)}`;
   if(pa)pa.innerHTML=`<b>专辑</b>${dlPill("wxa",wxa)}`;
-  const bar=$("#wxBar"); if(bar)bar.style.width=dlBar(wx)+"%";
+  // 速度/已下体积：任务在跑时显示「阶段 · 已下 X · Y/s」，结束后显示结果
+ const spdTxt=s=>{
+  if(!s||!s.running){return s&&s.ok===true?`完成 · 共 ${s.count||0} 篇`:s&&s.ok===false?"上次失败":"安静";}
+  const ph=s.phase||(Number(s.total)?"下载中":"读取中");
+  const by=Number(s.bytes)||0, bp=Number(s.bps)||0;
+  return `${ph} · 已下 ${fmtB(by)}${bp?` · ${fmtB(bp)}/s`:""}`;
+ };
+ [["yqSpd",yq],["wxSpd",wx],["wxAlbSpd",wxa]].forEach(([id,s])=>{
+  const el=$("#"+id); if(el)el.textContent=spdTxt(s);
+ });
+ // 清除按钮：任务在跑时禁用，结束后可点
+ [["wxAlbClear",wxa],["wxClear",wx],["yqClear",yq]].forEach(([id,s])=>{
+  const el=$("#"+id); if(el){el.disabled=dlBusy(s);el.title=dlBusy(s)?"任务进行中，结束后才能清除":"只清空本块日志与进度显示，已下载文件不动";}
+ });
+ const bar=$("#wxBar"); if(bar)bar.style.width=dlBar(wx)+"%";
   const wp=$("#wxPct"); if(wp)wp.textContent=(wx.running&&!(Number(wx.total)||0))?"同步中":dlBar(wx)+"%";
   const abar=$("#wxAlbBar"); if(abar)abar.style.width=dlBar(wxa)+"%";
   const ap=$("#wxAlbPct"); if(ap)ap.textContent=(wxa.running&&!(Number(wxa.total)||0))?"读取目录":dlBar(wxa)+"%";
