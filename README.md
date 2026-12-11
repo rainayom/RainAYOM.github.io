@@ -50,6 +50,7 @@
 | 网页编辑器 | 单预览、28 项工具栏、导出 PDF、未保存拦截 |
 | 管理面板 | `:8090` 单文件零依赖（标准库）：服务/推送状态、手动触发发布、文档编辑、标签、整库备份、语雀下载、SMB 共享向导、备份推到 GitHub |
 | 语雀导入 | 粘贴语雀公开链接（单篇 / 整本知识库）一键下载成 md，每篇一个目录 + `index.md` + `assets/`，图片路径自动修正 |
+| 公众号导入 | 单篇批量（≤20 篇）抓成 md；「专辑」整本下载：先取全量目录再逐篇下载，自动生成目录主页，已下载的自动跳过 |
 | 多版本 | mike 管理版本与 `latest` 别名，版本号跟随 git tag |
 | 文件共享 | Samba 共享写到 `/etc/samba/kb-shares.conf`，面板里新建/删除，自动建目录与权限 |
 | 远程备份 | 备份包 commit 到仓库 `backups/` 并推送 GitHub，任意机器 clone 后可直接拉取恢复 |
@@ -180,6 +181,7 @@ mkdir -p secrets && cp ~/.ssh/id_ed25519 secrets/github_deploy2 && chmod 600 sec
 | 标签 | 扫描 front-matter 统计每个标签的篇数，点击标签名可全局重命名；下方「文档标签」表可逐篇增删标签并写回 front-matter |
 | 知识库 | 新建 / 重命名 / 删除知识库（自动建 `index.md` 与 `.pages`，改父级导航引用）、篇数与字数统计、一键跳到该库加文档 |
 | 语雀 | 粘贴语雀公开链接（`yuque.com` 单篇或整本），下载到 `docs/<目标目录>`，实时日志、进度、篇数与耗时；完成后自动统一图片路径与文件名 |
+| 公众号 | 单篇批量：一行一个（最多 20 篇），抓到 `docs/<知识库>`，每篇 `标题/index.md` + `assets/`；**专辑**：粘贴带 `album_id` 的专辑链接，先读全量目录再逐篇下载，生成 `专辑名/index.md` 目录主页，断点续传 |
 | 共享 | SMB 共享向导：列出当前共享、新建（自动建目录、`root:docs`、`2775`、`testparm`、`reload`）、删除；写入 `/etc/samba/kb-shares.conf` |
 | 备份/恢复 | 一键打包 `docs/ + mkdocs.yml + hooks/ + overrides/ + requirements*`（不含 site、.git），可下载/删除；任意备份可一键恢复，恢复前自动快照 `pre-restore-*`（可回滚），也支持上传外部 `.tar.gz`；另有「传到 GitHub」把备份推到仓库 `backups/`，并从远程列表一键拉取恢复 |
 | 外观 | 明/暗切换（配色沿用默认强调色），存在浏览器 `localStorage` |
@@ -187,6 +189,8 @@ mkdir -p secrets && cp ~/.ssh/id_ed25519 secrets/github_deploy2 && chmod 600 sec
 **远程备份怎么走**：`传入 GitHub` 会在仓库里生成 `backups/<包名>.tar.gz` 并 commit 推送（默认上游就是本仓库 main），新机器 `git clone` 后即可在「远程备份」卡里看到同一份列表，点「下载并恢复」= 从远端取包 → 本地落盘 → 自动 `pre-restore` 快照 → 覆盖 `docs/`。认证优先用面板「推送到 GitHub」里配的 token（走 https），没配 token 时用服务器上的 deploy key（ssh）。130 这台机器对外只有 443，token 方式是主路径。
 
 **语雀图片为什么以前是坏的**：三个叠加原因——静态服务器拿未 `unquote` 的 `self.path` 拼文件系统路径，中文目录永远判不存在、把请求改写成 `index.html`（表现是图返回 200 但内容是 HTML）；md 渲染到 `/X/` 而图片写 `X.assets/`，相对路径少一层；单篇下载未目录化。现在下载即「一篇一目录 + `index.md` + `assets/`」，`hooks/assets_path.py` 兜住历史文档的路径改写。
+
+**公众号专辑是怎么下的**：专辑页（`mp.weixin.qq.com/mp/appmsgalbum?...&album_id=...`）在地址后加 `&f=json` 就直接返回结构化列表；`continue_flag=1` 时用上一页最后一条的 `begin_msgid` + `begin_itemidx` 翻页，一页 10 篇。条目按 `msgid + itemidx` 去重（同一条推文的不同图文 idx 不同，只按 msgid 去重会漏），编号取 `pos_num`，所以标题重名也不会撞目录。产物是 `docs/<知识库>/<专辑名>/NNN-标题/index.md` 加同目录 `assets/`，最后统一重写 `专辑名/index.md`（统计 + 逐篇表格）与 `.album.json`（增量状态），中途断了重跑只补缺的那几篇。单篇链接请用上面的批量导入，专辑链接必须有 `album_id` 才会走这条路径。
 
 ```bash
 systemctl status mkdocs-admin            # 服务单元 deploy/mkdocs-admin.service

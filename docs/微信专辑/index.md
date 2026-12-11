@@ -11,7 +11,7 @@ tags:
 
 | 专辑 | 公众号 | 篇数 | 内容 |
 | --- | --- | --- | --- |
-| [Linux 系统常用命令](Linux 系统常用命令/) | 民工哥技术之路 | 147 | 每天一个 Linux 命令全系列 + 运维实战长文（find/lsof/awk/SSH 隧道/LVM 等） |
+| [Linux 系统常用命令](Linux 系统常用命令/index.md) | 民工哥技术之路 | 147 | 每天一个 Linux 命令全系列 + 运维实战长文（find/lsof/awk/SSH 隧道/LVM 等） |
 
 ## 怎么再下一本
 
