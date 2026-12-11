@@ -145,13 +145,9 @@ def build_index(album_dir, base, rows):
     if desc:
         lines += ["> %s" % desc, ""]
     lines += [
-        '<div class="album-meta" markdown>',
-        "",
         "| 公众号 | 篇数 | 总字数 | 图片 | 最近更新 |",
         "| --- | --- | --- | --- | --- |",
         "| %s | %d | %s | %d | %s |" % (nick or "—", total, f"{words:,}", imgs, latest or "—"),
-        "",
-        "</div>",
         "",
         "共 %d 篇，已收录 %d 篇。点标题进入单篇文档；专辑原文地址："
         " [打开微信专辑](%s)。" % (total, len(rows), base.get("__url") or ""),
