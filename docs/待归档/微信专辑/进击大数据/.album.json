@@ -1,0 +1,198 @@
+{
+ "album": {
+  "title": "进击大数据",
+  "nickname": "民工哥技术之路",
+  "count": 17,
+  "url": "https://mp.weixin.qq.com/mp/appmsgalbum?__biz=MzI0MDQ4MTM5NQ==&action=getalbum&album_id=2957050176765198340&scene=21#wechat_redirect",
+  "synced_at": "2026-12-11 15:30:27"
+ },
+ "articles": [
+  {
+   "pos": 1,
+   "dir": "001-进击大数据系列（一）：Hadoop 基本概念与生态介绍",
+   "title": "进击大数据系列（一）：Hadoop 基本概念与生态介绍",
+   "words": 13287,
+   "images": 31,
+   "date": "2023-06-09",
+   "msgid": "2247540481",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247540481&idx=2&sn=8ffa5830531cc6c902a769b241abfafd&chksm=e9183a1dde6fb30bd1f284f9c26f93bc1b7225bd6ec5d3d93a0363d2e8de7c12cef08b9d6489#rd"
+  },
+  {
+   "pos": 2,
+   "dir": "002-进击大数据系列（二）：Hadoop 安装（HDFS+YARN+MapReduce）实战操作",
+   "title": "进击大数据系列（二）：Hadoop 安装（HDFS+YARN+MapReduce）实战操作",
+   "words": 17889,
+   "images": 33,
+   "date": "2023-06-10",
+   "msgid": "2247540535",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247540535&idx=2&sn=e9abb986580725a2d7073a3802f69e23&chksm=e9183a2bde6fb33db4be370fba94df4f7fe7e71ac2c9c48f546825a9cba40c0253c90d185a5f#rd"
+  },
+  {
+   "pos": 3,
+   "dir": "003-进击大数据系列（三）：Hadoop 常用命令介绍",
+   "title": "进击大数据系列（三）：Hadoop 常用命令介绍",
+   "words": 8131,
+   "images": 2,
+   "date": "2023-06-11",
+   "msgid": "2247540545",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247540545&idx=2&sn=f42bbb7693572d4444915d111ba1696a&chksm=e9183a5dde6fb34b4e09fec8504a5f002285a4c6872520361c96f5c5e34c53a20ca54db6b854#rd"
+  },
+  {
+   "pos": 4,
+   "dir": "004-进击大数据系列（四）：Hadoop 架构基石分布式文件系统 HDFS",
+   "title": "进击大数据系列（四）：Hadoop 架构基石分布式文件系统 HDFS",
+   "words": 13858,
+   "images": 19,
+   "date": "2023-06-12",
+   "msgid": "2247540803",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247540803&idx=2&sn=a21544c9759b353d8ffe13901acf2bf8&chksm=e918455fde6fcc4970e2cf710feaf5c920c0b116194fc10d77b3f7683e698b9595e7fca99d3c#rd"
+  },
+  {
+   "pos": 5,
+   "dir": "005-进击大数据系列（五）：Hadoop 统一资源管理和调度平台 YARN",
+   "title": "进击大数据系列（五）：Hadoop 统一资源管理和调度平台 YARN",
+   "words": 10096,
+   "images": 19,
+   "date": "2023-06-13",
+   "msgid": "2247540804",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247540804&idx=2&sn=c9a5fc6569b634023f12403f96b107dc&chksm=e9184558de6fcc4e0540ec7e5860868d756cef6977d7d5aba943821d6b4f542f386fd559e67d#rd"
+  },
+  {
+   "pos": 6,
+   "dir": "006-进击大数据系列（六）：Hadoop 分布式计算框架 MapReduce",
+   "title": "进击大数据系列（六）：Hadoop 分布式计算框架 MapReduce",
+   "words": 17781,
+   "images": 12,
+   "date": "2023-06-14",
+   "msgid": "2247540852",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247540852&idx=2&sn=efde8d81319a219491df6704ef50f0eb&chksm=e9184568de6fcc7e1c3b22f6abd69e71ded850e937c19e7ca68d4fd999967fdf2fcad81d4ede#rd"
+  },
+  {
+   "pos": 7,
+   "dir": "007-进击大数据系列（七）： Hadoop 数据仓库 Hive",
+   "title": "进击大数据系列（七）： Hadoop 数据仓库 Hive",
+   "words": 13990,
+   "images": 12,
+   "date": "2023-06-15",
+   "msgid": "2247540920",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247540920&idx=2&sn=1c8c5fab69c725ac231880c5d7233456&chksm=e91845a4de6fccb23f5da97901f968d8c3f0c47559e93db16aeeef110a4221c3ef004005c50e#rd"
+  },
+  {
+   "pos": 8,
+   "dir": "008-进击大数据系列（八）Hadoop 通用计算引擎 Spark",
+   "title": "进击大数据系列（八）Hadoop 通用计算引擎 Spark",
+   "words": 16535,
+   "images": 16,
+   "date": "2023-06-16",
+   "msgid": "2247540973",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247540973&idx=2&sn=14e2e330cb018303d5275abe831d40b4&chksm=e91845f1de6fcce7e95dc19ea227486d3e65de710fa153c7eb7fd437528de9d05adc389cf7ca#rd"
+  },
+  {
+   "pos": 9,
+   "dir": "009-进击大数据系列（九）Hadoop 实时计算流计算引擎 Flink",
+   "title": "进击大数据系列（九）Hadoop 实时计算流计算引擎 Flink",
+   "words": 17338,
+   "images": 32,
+   "date": "2023-06-17",
+   "msgid": "2247541075",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247541075&idx=2&sn=4499caa6a894a50ad907e9d05aea6b34&chksm=e918444fde6fcd59635632b670f34975dfee328769e9cee109be897bd1f5818b03b5f871326d#rd"
+  },
+  {
+   "pos": 10,
+   "dir": "010-进击大数据系列（九）Hadoop 架构数据库 Hbase",
+   "title": "进击大数据系列（九）Hadoop 架构数据库 Hbase",
+   "words": 26186,
+   "images": 16,
+   "date": "2023-06-18",
+   "msgid": "2247541112",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247541112&idx=2&sn=980a220e97ed593d917ddb9c59248037&chksm=e9184464de6fcd72680c2d4e352fc6e3a88a8da3a48b8b16daad8004c843e4e25544391936d1#rd"
+  },
+  {
+   "pos": 11,
+   "dir": "011-进击大数据系列（十一）Hadoop 任务调度框架 Oozie",
+   "title": "进击大数据系列（十一）Hadoop 任务调度框架 Oozie",
+   "words": 20090,
+   "images": 11,
+   "date": "2023-06-19",
+   "msgid": "2247541129",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247541129&idx=2&sn=b46af6495c30aaa8fd74f1e974219057&chksm=e9184495de6fcd83b0d39dfa559d0f22a46cf4fd24a49039b8f2ea18a6a596728170823967f8#rd"
+  },
+  {
+   "pos": 12,
+   "dir": "012-进击大数据系列（十一）Hadoop 数据同步工具 Sqoop",
+   "title": "进击大数据系列（十一）Hadoop 数据同步工具 Sqoop",
+   "words": 27734,
+   "images": 32,
+   "date": "2023-06-20",
+   "msgid": "2247541165",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247541165&idx=2&sn=e97d4238f5d08ac1fa75996e2f3a28dd&chksm=e91844b1de6fcda77f0e8804562af1d0683a49c740e5bc11e62bf31fee8b2c8dc275dbfc9d85#rd"
+  },
+  {
+   "pos": 13,
+   "dir": "013-进击大数据系列（十三）Hadoop 分布式日志采集系统 Flume",
+   "title": "进击大数据系列（十三）Hadoop 分布式日志采集系统 Flume",
+   "words": 16558,
+   "images": 20,
+   "date": "2023-06-21",
+   "msgid": "2247541238",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247541238&idx=2&sn=b1867cf4c716c5242bf1e7116aa8fc8f&chksm=e91844eade6fcdfc05f067596eba3527155ed9bc87701639b9e01d2ddba87ee381cccdfad438#rd"
+  },
+  {
+   "pos": 14,
+   "dir": "014-进击大数据系列（十四）Hadoop 数据分析引擎 Apache Pig",
+   "title": "进击大数据系列（十四）Hadoop 数据分析引擎 Apache Pig",
+   "words": 16203,
+   "images": 10,
+   "date": "2023-06-25",
+   "msgid": "2247541239",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247541239&idx=2&sn=dbf5f400e97c0efb57caf45b93b5bba0&chksm=e91844ebde6fcdfdbe7058368a0c274e4ebd739f6a874c8c4634d9886be4263739beeed2f8da#rd"
+  },
+  {
+   "pos": 15,
+   "dir": "015-进击大数据系列（十五）Hadoop 图形化管理系统 Hue",
+   "title": "进击大数据系列（十五）Hadoop 图形化管理系统 Hue",
+   "words": 11168,
+   "images": 19,
+   "date": "2023-06-26",
+   "msgid": "2247541291",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247541291&idx=2&sn=18a29fe8be91ac33e45b121654ee221a&chksm=e9184737de6fce21bf81f76b288b5a8c2b862a941002d98c2838098b7acdebe05c9f13dc4987#rd"
+  },
+  {
+   "pos": 16,
+   "dir": "016-进击大数据系列（十六）Hadoop 性能优化与运维",
+   "title": "进击大数据系列（十六）Hadoop 性能优化与运维",
+   "words": 17045,
+   "images": 4,
+   "date": "2023-06-27",
+   "msgid": "2247541397",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247541397&idx=2&sn=d1a0a98bacb64fc4050d3854138338a7&chksm=e9184789de6fce9f6d4d41a81c41deb67890edcbccaa054f2b77dfb10d5a509be6191a82c12c#rd"
+  },
+  {
+   "pos": 17,
+   "dir": "017-终于卷完了！ 大数据 Hadoop 打怪升级进阶成神之路（ 2023最新版 ）",
+   "title": "终于卷完了！ 大数据 Hadoop 打怪升级进阶成神之路（ 2023最新版 ）",
+   "words": 5715,
+   "images": 3,
+   "date": "2023-06-28",
+   "msgid": "2247541429",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247541429&idx=2&sn=2f619e137836b2c15d251ad0b1314455&chksm=e91847a9de6fcebfe7bbad64740603d5782b68e4e16b7e2f1234ea9190dd34f8c5fd2cb040b2#rd"
+  }
+ ]
+}

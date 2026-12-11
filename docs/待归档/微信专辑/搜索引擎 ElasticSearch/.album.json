@@ -1,0 +1,165 @@
+{
+ "album": {
+  "title": "搜索引擎 ElasticSearch",
+  "nickname": "民工哥技术之路",
+  "count": 16,
+  "url": "https://mp.weixin.qq.com/mp/appmsgalbum?__biz=MzI0MDQ4MTM5NQ==&action=getalbum&album_id=2931171682919415809&scene=21#wechat_redirect",
+  "synced_at": "2026-12-11 15:23:45"
+ },
+ "articles": [
+  {
+   "pos": 1,
+   "dir": "001-边学边实战系列（一）：ElasticSearch 基础概念、生态和应用场景",
+   "title": "边学边实战系列（一）：ElasticSearch 基础概念、生态和应用场景",
+   "words": 12786,
+   "images": 24,
+   "date": "2023-05-24",
+   "msgid": "2247539667",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247539667&idx=2&sn=7ddffcbee09c41c6c7ae160f4968c954&chksm=e9183ecfde6fb7d93c96d4f2add1fa583b0c2c021f8885266ce799a5a1185addb74672a856e5#rd"
+  },
+  {
+   "pos": 2,
+   "dir": "002-边学边实战系列（二）：ElasticSearch 技术原理图解",
+   "title": "边学边实战系列（二）：ElasticSearch 技术原理图解",
+   "words": 8713,
+   "images": 36,
+   "date": "2023-05-25",
+   "msgid": "2247539744",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247539744&idx=2&sn=38093c6e2da073a364ab886bb9e2f1b6&chksm=e918393cde6fb02a4cd462a4faf57fd8f8e02335dac044d9a0722ac5f4407be38cce86d36e0b#rd"
+  },
+  {
+   "pos": 4,
+   "dir": "004-边学边实战系列（四）：ElasticSearch 索引管理",
+   "title": "边学边实战系列（四）：ElasticSearch 索引管理",
+   "words": 8281,
+   "images": 17,
+   "date": "2023-05-27",
+   "msgid": "2247539868",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247539868&idx=2&sn=7d44b906248c84f8de261c6c81a7e9df&chksm=e9183980de6fb0969794e87cdffe908bd78fdb678464a0281ee2313dbe0b6a7a893a07cc1abc#rd"
+  },
+  {
+   "pos": 5,
+   "dir": "005-边学边实战系列（五）：ElasticSearch DSL 查询原理与实践",
+   "title": "边学边实战系列（五）：ElasticSearch DSL 查询原理与实践",
+   "words": 17728,
+   "images": 42,
+   "date": "2023-05-28",
+   "msgid": "2247539928",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247539928&idx=2&sn=2679d1427b947e539fbae5fbfb3356fd&chksm=e91839c4de6fb0d2ae338f7487702cadb750c1a0ef27d99aa5c6285cf863dd67b604ed39bfec#rd"
+  },
+  {
+   "pos": 6,
+   "dir": "006-边学边实战系列（六）：ElasticSearch 聚合查询原理与实践",
+   "title": "边学边实战系列（六）：ElasticSearch 聚合查询原理与实践",
+   "words": 23048,
+   "images": 20,
+   "date": "2023-05-29",
+   "msgid": "2247539972",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247539972&idx=2&sn=b42701ddd96fa91af58f862e95d4c108&chksm=e9183818de6fb10efc25a9bce65308535734c21582a36946654f0c1e792bf099abdf835694cb#rd"
+  },
+  {
+   "pos": 8,
+   "dir": "008-边学边实战系列（八）：ElasticSearch 集群部署、分片与故障转移",
+   "title": "边学边实战系列（八）：ElasticSearch 集群部署、分片与故障转移",
+   "words": 10401,
+   "images": 11,
+   "date": "2023-05-31",
+   "msgid": "2247540052",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247540052&idx=2&sn=e62c0fe3319e03555f731749397891c5&chksm=e9183848de6fb15e021cab61a535a69e02708cf7ae30cd71dc2c9421026fcce7b7702eaf9b6d#rd"
+  },
+  {
+   "pos": 9,
+   "dir": "009-边学边实战系列（九）：ElasticSearch 集群规划与运维经验总结",
+   "title": "边学边实战系列（九）：ElasticSearch 集群规划与运维经验总结",
+   "words": 5977,
+   "images": 8,
+   "date": "2023-06-01",
+   "msgid": "2247540072",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247540072&idx=2&sn=65e5aa395a70c093b33aca7f1b19216b&chksm=e9183874de6fb16277268409622a6dbe8bdc4abaa2c10ce7b6250a627c493fdbf9d3956399c7#rd"
+  },
+  {
+   "pos": 10,
+   "dir": "010-边学边实战系列（十）：ElasticSearch 分片副本与数据操作流程",
+   "title": "边学边实战系列（十）：ElasticSearch 分片/副本与数据操作流程",
+   "words": 8992,
+   "images": 8,
+   "date": "2023-06-02",
+   "msgid": "2247540140",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247540140&idx=2&sn=59b2e0a53094bd037cdf53000a514dc9&chksm=e91838b0de6fb1a64242f911e0387aa5041901a9d6c47af379a9c3d60fe10b157fbc92498888#rd"
+  },
+  {
+   "pos": 11,
+   "dir": "011-边学边实战系列（十一）：ElasticSearch 数据备份与迁移",
+   "title": "边学边实战系列（十一）：ElasticSearch 数据备份与迁移",
+   "words": 10500,
+   "images": 4,
+   "date": "2023-06-03",
+   "msgid": "2247540150",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247540150&idx=2&sn=7b2e673c6709236ddffb074ecab9d00d&chksm=e91838aade6fb1bcd75bdcc1be3ba6469eddcac64ce3df2efae463f0351fb6a43e886d961447#rd"
+  },
+  {
+   "pos": 12,
+   "dir": "012-边学边实战系列（十二）：ElasticSearch 常用 Curl 命令实践",
+   "title": "边学边实战系列（十二）：ElasticSearch 常用 Curl 命令实践",
+   "words": 17010,
+   "images": 3,
+   "date": "2023-06-04",
+   "msgid": "2247540230",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247540230&idx=2&sn=3bb7d0291246326533ac68e84c1a47db&chksm=e9183b1ade6fb20c653fec912df9ddf10e20dd85d35ee0e81c604d3a84e1b1b8bfcf9f1a3580#rd"
+  },
+  {
+   "pos": 13,
+   "dir": "013-边学边实战系列（十三）：ElasticSearch 可视化管理工具",
+   "title": "边学边实战系列（十三）：ElasticSearch 可视化管理工具",
+   "words": 6104,
+   "images": 13,
+   "date": "2023-06-05",
+   "msgid": "2247540242",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247540242&idx=2&sn=9d29855ef28b78d99ac44d0065c44617&chksm=e9183b0ede6fb218b1f495580674a784c5ac332c917ed6e24b2ba2f3986d8929e0287c882d59#rd"
+  },
+  {
+   "pos": 14,
+   "dir": "014-边学边实战系列（十四）：ElasticSearch 性能优化详解",
+   "title": "边学边实战系列（十四）：ElasticSearch 性能优化详解",
+   "words": 18015,
+   "images": 4,
+   "date": "2023-06-06",
+   "msgid": "2247540283",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247540283&idx=2&sn=27da38118a7a89ae1db1d698d6a714be&chksm=e9183b27de6fb231b2f0545f6ab9cc8a3a7e45a825cf28b6aa7aabf04583012a082e37c262b8#rd"
+  },
+  {
+   "pos": 15,
+   "dir": "015-边学边实战系列（十五）：ElasticSearch 性能监控",
+   "title": "边学边实战系列（十五）：ElasticSearch 性能监控",
+   "words": 23063,
+   "images": 31,
+   "date": "2023-06-07",
+   "msgid": "2247540363",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247540363&idx=2&sn=9e05122729cab5397c9b5a783d6b9ff5&chksm=e9183b97de6fb2816dc9171a728671959cec86967ec1a22b885df6c6b08fd99c24374784d758#rd"
+  },
+  {
+   "pos": 16,
+   "dir": "016-终于卷完了！ ElasticSearch 打怪升级进阶成神之路（ 2023最新版 ）",
+   "title": "终于卷完了！ ElasticSearch 打怪升级进阶成神之路（ 2023最新版 ）",
+   "words": 5551,
+   "images": 3,
+   "date": "2023-06-08",
+   "msgid": "2247540366",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247540366&idx=2&sn=ac6fabde6f37563aa7937014ad710823&chksm=e9183b92de6fb284cd2028d0089a2bd9684f78be79706a6b887eb307ab19e75715fe2858e36a#rd"
+  }
+ ]
+}

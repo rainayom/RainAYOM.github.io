@@ -1,0 +1,187 @@
+{
+ "album": {
+  "title": "NoSQL 数据库之 MongoDB",
+  "nickname": "民工哥技术之路",
+  "count": 17,
+  "url": "https://mp.weixin.qq.com/mp/appmsgalbum?__biz=MzI0MDQ4MTM5NQ==&action=getalbum&album_id=2893529094972538880&scene=21#wechat_redirect",
+  "synced_at": "2026-12-11 15:15:26"
+ },
+ "articles": [
+  {
+   "pos": 1,
+   "dir": "001-硬卷 NoSQL 数据库系列（一）：MongoDB 知识体系与基础概念",
+   "title": "硬卷 NoSQL 数据库系列（一）：MongoDB  知识体系与基础概念",
+   "words": 8204,
+   "images": 19,
+   "date": "2023-05-04",
+   "msgid": "2247539122",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247539122&idx=2&sn=437351196ae35c460cec6016f7b52e15&chksm=e9183caede6fb5b86b41112b86b3eb34a4866fdfb5eec941cde8517df118dfc1c35b063414fc#rd"
+  },
+  {
+   "pos": 2,
+   "dir": "002-硬卷 NoSQL 数据库系列（二）：MongoDB 安装与 CURD 基本操作",
+   "title": "硬卷 NoSQL 数据库系列（二）：MongoDB 安装与 CURD 基本操作",
+   "words": 19054,
+   "images": 10,
+   "date": "2023-05-05",
+   "msgid": "2247539123",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247539123&idx=2&sn=a6295ebf41cd6e0b471789bf8cb38192&chksm=e9183cafde6fb5b9dc73b02a617c20a48c5387c206a7f3811670bab98211aa7c3fe4a8c9a42f#rd"
+  },
+  {
+   "pos": 3,
+   "dir": "003-硬卷 NoSQL 数据库系列（三）：MongoDB 索引与聚合",
+   "title": "硬卷 NoSQL 数据库系列（三）：MongoDB 索引与聚合",
+   "words": 12227,
+   "images": 12,
+   "date": "2023-05-06",
+   "msgid": "2247539163",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247539163&idx=2&sn=f53e7d0025314ca85fb0f20a853a887d&chksm=e9183cc7de6fb5d169982db9ec833e3ab8b54f9c70c4238d509dd319334e761b137ead30df45#rd"
+  },
+  {
+   "pos": 4,
+   "dir": "004-硬卷 NoSQL 数据库系列（四）：MongoDB 基本使用（工具、API、Spring 集成）",
+   "title": "硬卷 NoSQL 数据库系列（四）：MongoDB 基本使用（工具、API、Spring 集成）",
+   "words": 6735,
+   "images": 20,
+   "date": "2023-05-08",
+   "msgid": "2247539209",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247539209&idx=2&sn=3b381be03821365d1d85d35323d834fb&chksm=e9183f15de6fb60338040b158b9b1ae930daffe2fb50dec691996dcae5b94e8ee7fe9d27dd36#rd"
+  },
+  {
+   "pos": 5,
+   "dir": "005-硬卷 NoSQL 数据库系列（五）：MongoDB 常用管理命令与授权认证",
+   "title": "硬卷 NoSQL 数据库系列（五）：MongoDB 常用管理命令与授权认证",
+   "words": 7968,
+   "images": 11,
+   "date": "2023-05-09",
+   "msgid": "2247539237",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247539237&idx=2&sn=246ae59c4951b9609428c054978955d3&chksm=e9183f39de6fb62f778c0740c51fd9f6b04fa5edf39e32572e3647bde99c6aa7908c63ae93ae#rd"
+  },
+  {
+   "pos": 6,
+   "dir": "006-硬卷 NoSQL 数据库系列（六）：MongoDB 存储引擎 WiredTiger 技术详解",
+   "title": "硬卷 NoSQL 数据库系列（六）：MongoDB 存储引擎 WiredTiger 技术详解",
+   "words": 32714,
+   "images": 24,
+   "date": "2023-05-10",
+   "msgid": "2247539311",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247539311&idx=2&sn=fde636ce5a026d7ade6921a019779e39&chksm=e9183f73de6fb665bf5d4be1c5cd24101f435d628663e04984cacee192cee92f2818ceba42c1#rd"
+  },
+  {
+   "pos": 7,
+   "dir": "007-硬卷 NoSQL 数据库系列（七）：MongoDB 复制集技术原理详解",
+   "title": "硬卷 NoSQL 数据库系列（七）：MongoDB 复制集技术原理详解",
+   "words": 11186,
+   "images": 11,
+   "date": "2023-05-11",
+   "msgid": "2247539338",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247539338&idx=2&sn=fc1630228936db57662823a4de574018&chksm=e9183f96de6fb680d6c14412cf62bfae78a2a32e3f5342b071c046e34adf6ec36c66d2e5546d#rd"
+  },
+  {
+   "pos": 8,
+   "dir": "008-硬卷 NoSQL 数据库系列（八）：MongoDB 集群部署与配置实践",
+   "title": "硬卷 NoSQL 数据库系列（八）：MongoDB 集群部署与配置实践",
+   "words": 11422,
+   "images": 23,
+   "date": "2023-05-12",
+   "msgid": "2247539405",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247539405&idx=2&sn=9acede409e253695bd164266747b89db&chksm=e9183fd1de6fb6c7d53f381c03de5063b5c64909b4ed96cbc3ad550adb64a483f976ddebaccd#rd"
+  },
+  {
+   "pos": 9,
+   "dir": "009-硬卷 NoSQL 数据库系列（九）：MongoDB 分片（sharding）技术",
+   "title": "硬卷 NoSQL 数据库系列（九）：MongoDB 分片（sharding）技术",
+   "words": 7238,
+   "images": 13,
+   "date": "2023-05-13",
+   "msgid": "2247539457",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247539457&idx=2&sn=6701346d4383af02ecbd6f89f2c266e5&chksm=e9183e1dde6fb70bb8c3d859dc195ea50f938ceb4874ac234d6bd83efc5a37f3f2100e7464aa#rd"
+  },
+  {
+   "pos": 10,
+   "dir": "010-硬卷 NoSQL 数据库系列（十）：MongoDB 数据库备份与恢复",
+   "title": "硬卷 NoSQL 数据库系列（十）：MongoDB 数据库备份与恢复",
+   "words": 13739,
+   "images": 25,
+   "date": "2023-05-15",
+   "msgid": "2247539471",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247539471&idx=2&sn=6218c36d00ee67d0b4dc0c4dc6d1fbda&chksm=e9183e13de6fb705efd9cf83f92da4ef76d90403f6506081682c47d7d9bb48c9fbfd0941cc75#rd"
+  },
+  {
+   "pos": 11,
+   "dir": "011-硬卷 NoSQL 数据库系列（十一）：MongoDB 状态检测与性能追踪",
+   "title": "硬卷 NoSQL 数据库系列（十一）：MongoDB 状态检测与性能追踪",
+   "words": 6151,
+   "images": 5,
+   "date": "2023-05-16",
+   "msgid": "2247539506",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247539506&idx=2&sn=1a78e6c0a172fe3051808e14dfafe56b&chksm=e9183e2ede6fb73889922fcfcaf5930356269a0958669e8fb22ebe5a199ba9ed0004127413d8#rd"
+  },
+  {
+   "pos": 12,
+   "dir": "012-硬卷 NoSQL 数据库系列（十二）：MongoDB 客户端管理工具",
+   "title": "硬卷 NoSQL 数据库系列（十二）：MongoDB 客户端管理工具",
+   "words": 18745,
+   "images": 13,
+   "date": "2023-05-17",
+   "msgid": "2247539543",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247539543&idx=2&sn=3cc5c2153c20266db0709d483c738953&chksm=e9183e4bde6fb75d795b13ccfb8feee5c7d74e7a46e14f96128dd55f56e049e1f9e3abe9c30e#rd"
+  },
+  {
+   "pos": 13,
+   "dir": "013-硬卷 NoSQL 数据库系列（十三）：MongoDB 日志分析工具",
+   "title": "硬卷 NoSQL 数据库系列（十三）：MongoDB 日志分析工具",
+   "words": 11052,
+   "images": 4,
+   "date": "2023-05-18",
+   "msgid": "2247539592",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247539592&idx=2&sn=ccba687cf304b13104775de0d3c0cb7c&chksm=e9183e94de6fb78203ad071825bc8abd7e057d32b37b6602f20cfe0140ca91eda25af1ee71a2#rd"
+  },
+  {
+   "pos": 15,
+   "dir": "015-硬卷 NoSQL 数据库系列（十五）：MongoDB 数据库设计开发规范",
+   "title": "硬卷 NoSQL 数据库系列（十五）：MongoDB 数据库设计开发规范",
+   "words": 9048,
+   "images": 5,
+   "date": "2023-05-22",
+   "msgid": "2247539609",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247539609&idx=2&sn=85ecc081c2f159421604928537da1ad5&chksm=e9183e85de6fb7937982f04fc1c50d1bb0d4ca90b0eb689f2ad34bb6befe45e7c4f32e2fab71#rd"
+  },
+  {
+   "pos": 16,
+   "dir": "016-硬卷完了！MongoDB 打怪升级进阶成神之路（2023 最新版）！",
+   "title": "硬卷完了！MongoDB 打怪升级进阶成神之路（2023 最新版）！",
+   "words": 2502,
+   "images": 4,
+   "date": "2023-05-23",
+   "msgid": "2247539639",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247539639&idx=2&sn=e0a951c1736df69d96b8164c7f46b2a0&chksm=e9183eabde6fb7bd0b696114b51aa304a4f568a2ec022314fece4fe90d5705f3c4885b77ced5#rd"
+  },
+  {
+   "pos": 17,
+   "dir": "017-讲实话！牛逼哄哄的 MongoDB 你可能只会 30%。。。（保姆级教程）",
+   "title": "讲实话！牛逼哄哄的 MongoDB 你可能只会 30%。。。（保姆级教程）",
+   "words": 23923,
+   "images": 17,
+   "date": "2025-03-20",
+   "msgid": "2247568604",
+   "itemidx": "1",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247568604&idx=1&sn=c7009163173e3f03a2001587f299af07&chksm=e919a9c0de6e20d6fa8bfd32273dd97d3459753afb51d5437c9df503adafa74b6df3a7a7f428#rd"
+  }
+ ]
+}

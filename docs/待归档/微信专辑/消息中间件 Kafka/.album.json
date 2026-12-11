@@ -1,0 +1,253 @@
+{
+ "album": {
+  "title": "消息中间件 Kafka",
+  "nickname": "民工哥技术之路",
+  "count": 22,
+  "url": "https://mp.weixin.qq.com/mp/appmsgalbum?__biz=MzI0MDQ4MTM5NQ==&action=getalbum&album_id=3002038547455180802&scene=21#wechat_redirect",
+  "synced_at": "2026-12-11 16:00:46"
+ },
+ "articles": [
+  {
+   "pos": 1,
+   "dir": "001-进击消息中间件系列（一）：Kafka 入门（基本概念与架构）",
+   "title": "进击消息中间件系列（一）：Kafka 入门（基本概念与架构）",
+   "words": 10129,
+   "images": 8,
+   "date": "2023-07-26",
+   "msgid": "2247542083",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247542083&idx=2&sn=4cadf1b97d6820eb220f6e43fc22bf7f&chksm=e918405fde6fc94999c7af29328b2953cb595eee12c21920ed9cdd3363cd599f2d9d11a68f3d#rd"
+  },
+  {
+   "pos": 2,
+   "dir": "002-进击消息中间件系列（二）：Kafka 单机与集群部署实践",
+   "title": "进击消息中间件系列（二）：Kafka 单机与集群部署实践",
+   "words": 14727,
+   "images": 23,
+   "date": "2023-07-27",
+   "msgid": "2247542115",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247542115&idx=2&sn=bf4b74fd31da85706a37215b6bda5477&chksm=e918407fde6fc9691c443c361704583a38cc159154d3f79af7a74e7a5366c5a45fc66a6bca53#rd"
+  },
+  {
+   "pos": 3,
+   "dir": "003-进击消息中间件系列（三）：Kafka 中 shell 命令使用",
+   "title": "进击消息中间件系列（三）：Kafka 中 shell 命令使用",
+   "words": 15025,
+   "images": 9,
+   "date": "2023-07-28",
+   "msgid": "2247542128",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247542128&idx=2&sn=ad32bdecc07866000d3a3240cd000ae7&chksm=e918406cde6fc97a055d027a3544cc3414cfb836a30fa7833fdb6b10cfc960d6d872dec2917a#rd"
+  },
+  {
+   "pos": 4,
+   "dir": "004-进击消息中间件系列（四）：Kafka 服务器 Broker",
+   "title": "进击消息中间件系列（四）：Kafka 服务器 Broker",
+   "words": 17119,
+   "images": 19,
+   "date": "2023-07-29",
+   "msgid": "2247542228",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247542228&idx=2&sn=28195c8dadf700fe7c3ababb934c6ca9&chksm=e91840c8de6fc9deb5cc091d38d8d5d1a7efb9ed6401254d854ae024b3f222c0ffc101b287bd#rd"
+  },
+  {
+   "pos": 5,
+   "dir": "005-进击消息中间件系列（五）：Kafka 生产者 Producer",
+   "title": "进击消息中间件系列（五）：Kafka 生产者 Producer",
+   "words": 18384,
+   "images": 17,
+   "date": "2023-07-30",
+   "msgid": "2247542249",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247542249&idx=2&sn=196548853daf9a566a4a731526804907&chksm=e91840f5de6fc9e37212b53edf0edcd3c6b2c98815a6e99458c72c1f321b40b949e1794e1e6c#rd"
+  },
+  {
+   "pos": 6,
+   "dir": "006-进击消息中间件系列（六）：Kafka 消费者Consumer",
+   "title": "进击消息中间件系列（六）：Kafka 消费者Consumer",
+   "words": 11990,
+   "images": 27,
+   "date": "2023-07-31",
+   "msgid": "2247542302",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247542302&idx=2&sn=b053230effa1b89a0a8d2d41a3748107&chksm=e9184302de6fca14ce5f3b12a9ed8c63769e8baf0141dc681c5061ac9c1953ed225327e480e1#rd"
+  },
+  {
+   "pos": 7,
+   "dir": "007-进击消息中间件系列（七）：Kafka 控制器 Controller",
+   "title": "进击消息中间件系列（七）：Kafka 控制器 Controller",
+   "words": 11865,
+   "images": 7,
+   "date": "2023-08-01",
+   "msgid": "2247542370",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247542370&idx=2&sn=8212524e1113c79830599529c5bf5ae7&chksm=e918437ede6fca68e62f022eab9fd093aa40c231e10731a7b10c54d520a63bbc74da2468820a#rd"
+  },
+  {
+   "pos": 8,
+   "dir": "008-进击消息中间件系列（八）：Kafka 主题与分区",
+   "title": "进击消息中间件系列（八）：Kafka 主题与分区",
+   "words": 19600,
+   "images": 5,
+   "date": "2023-08-02",
+   "msgid": "2247542397",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247542397&idx=2&sn=b7a9fe51da2d77c2a06d05b991504283&chksm=e9184361de6fca77de375178455a4cd2f5eb8ecd6be842a9d990a6307be19bd51d45c2d19c47#rd"
+  },
+  {
+   "pos": 9,
+   "dir": "009-进击消息中间件系列（九）：Kafka 各类 API 使用",
+   "title": "进击消息中间件系列（九）：Kafka 各类 API 使用",
+   "words": 14738,
+   "images": 4,
+   "date": "2023-08-03",
+   "msgid": "2247542407",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247542407&idx=2&sn=d01d6dd6047ffae8762789f8f15bfa76&chksm=e918439bde6fca8dd334a2c026e1135f09fa7493e782053f8ef414520164c472a270b3c76c30#rd"
+  },
+  {
+   "pos": 10,
+   "dir": "010-进击消息中间件系列（十）：Kafka 副本（Replication）机制",
+   "title": "进击消息中间件系列（十）：Kafka 副本（Replication）机制",
+   "words": 12022,
+   "images": 13,
+   "date": "2023-08-04",
+   "msgid": "2247542424",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247542424&idx=2&sn=d64269ddd543d03ecb60b80dccf5e696&chksm=e9184384de6fca921f87ec14ef485c5e17d8a79aa43ada2079dc86a36c410df000c68af8238d#rd"
+  },
+  {
+   "pos": 11,
+   "dir": "011-进击消息中间件系列（十一）：Kafka 存储机制",
+   "title": "进击消息中间件系列（十一）：Kafka 存储机制",
+   "words": 12362,
+   "images": 21,
+   "date": "2023-08-05",
+   "msgid": "2247542492",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247542492&idx=2&sn=fd79c71b33f8a1127ac6841ccfab2165&chksm=e91843c0de6fcad6b10b097f07ab1016a14d4cf73ff3108cbf429ad57a5c782f3808af515c5a#rd"
+  },
+  {
+   "pos": 12,
+   "dir": "012-进击消息中间件系列（十二）：Kafka 事务机制",
+   "title": "进击消息中间件系列（十二）：Kafka 事务机制",
+   "words": 14015,
+   "images": 7,
+   "date": "2023-08-06",
+   "msgid": "2247542510",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247542510&idx=2&sn=21f5b8dee7c20114f6399ff84aac8354&chksm=e91843f2de6fcae481c369167c40d84264d04dee15877d0aa4c9793a467d80318c8bbc57da1a#rd"
+  },
+  {
+   "pos": 13,
+   "dir": "013-进击消息中间件系列（十三）：Kafka 高可用与生产消费过程",
+   "title": "进击消息中间件系列（十三）：Kafka 高可用与生产消费过程",
+   "words": 18588,
+   "images": 12,
+   "date": "2023-08-07",
+   "msgid": "2247542568",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247542568&idx=2&sn=13e6bb4ce6cb2c3c47ce3aeb4e536ac4&chksm=e9184234de6fcb22c6e1d85af34bb41078b494372073c9a2c37c67868f5762e9c68bd32f09cd#rd"
+  },
+  {
+   "pos": 14,
+   "dir": "014-进击消息中间件系列（十四）：Kafka 流式 SQL 引擎 KSQL",
+   "title": "进击消息中间件系列（十四）：Kafka 流式 SQL 引擎 KSQL",
+   "words": 21021,
+   "images": 11,
+   "date": "2023-08-08",
+   "msgid": "2247542607",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247542607&idx=2&sn=e4900ad106e3e44ff6bfc7323bb79b08&chksm=e9184253de6fcb4586ab5282c458c944eedb81acb43143c7d772addd11ca3ff50812bd668dad#rd"
+  },
+  {
+   "pos": 15,
+   "dir": "015-进击消息中间件系列（十五）：Kafka 日志存储与清除策略",
+   "title": "进击消息中间件系列（十五）：Kafka 日志存储与清除策略",
+   "words": 9232,
+   "images": 14,
+   "date": "2023-08-09",
+   "msgid": "2247542637",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247542637&idx=2&sn=1a780b14035e112964c6f0957eefaf66&chksm=e9184271de6fcb671a8cd7b2127090c22b827986208a72c28e6f655dbf14392f8d8811def5a1#rd"
+  },
+  {
+   "pos": 16,
+   "dir": "016-进击消息中间件系列（十六）：Kafka 数据备份与恢复",
+   "title": "进击消息中间件系列（十六）：Kafka 数据备份与恢复",
+   "words": 7993,
+   "images": 5,
+   "date": "2023-08-10",
+   "msgid": "2247542672",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247542672&idx=2&sn=cc3573864d5572e44e5a8fa03897732f&chksm=e918428cde6fcb9a9101338a0289850e1503ee3937109301219bd5eed4d74eff2f948a132645#rd"
+  },
+  {
+   "pos": 17,
+   "dir": "017-进击消息中间件系列（十七）：Kafka 集群管理工具 CMAK",
+   "title": "进击消息中间件系列（十七）：Kafka 集群管理工具 CMAK",
+   "words": 7575,
+   "images": 20,
+   "date": "2023-08-11",
+   "msgid": "2247542728",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247542728&idx=2&sn=347f0260bb44e0fc18efd1e389fb5d09&chksm=e91842d4de6fcbc25b2682f6b7e79c9975626e9648165825f7bccb2c47e04d11a768560cc85f#rd"
+  },
+  {
+   "pos": 18,
+   "dir": "018-进击消息中间件系列（十八）：Kafka 可视化管理平台EFAK",
+   "title": "进击消息中间件系列（十八）：Kafka 可视化管理平台EFAK",
+   "words": 7391,
+   "images": 16,
+   "date": "2023-08-14",
+   "msgid": "2247542783",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247542783&idx=2&sn=833bf4211e1e6c4d92331f87e8b00521&chksm=e91842e3de6fcbf551ad0b5f7b94eb96798efd82d3b0541cbf881cc27b7c4a6aa3ad18d2985c#rd"
+  },
+  {
+   "pos": 19,
+   "dir": "019-进击消息中间件系列（十九）：Kafka 安全配置最佳实践",
+   "title": "进击消息中间件系列（十九）：Kafka 安全配置最佳实践",
+   "words": 14122,
+   "images": 2,
+   "date": "2023-08-15",
+   "msgid": "2247542789",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247542789&idx=2&sn=74f79a4f14adc7466ff7d57bb91e4e20&chksm=e9184d19de6fc40f31ca2f1650736b1740038f4937a1a70ac2de913db009f680926b053ab339#rd"
+  },
+  {
+   "pos": 20,
+   "dir": "020-进击消息中间件系列（二十）：Kafka 生产调优最佳实践",
+   "title": "进击消息中间件系列（二十）：Kafka 生产调优最佳实践",
+   "words": 18502,
+   "images": 3,
+   "date": "2023-08-16",
+   "msgid": "2247542809",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247542809&idx=2&sn=78a4f9cfa022d3af58248d6679b7d5bf&chksm=e9184d05de6fc413ca47a4be56b32037bcd5a01fabe48668d59f12585d4bc841ea43acde440c#rd"
+  },
+  {
+   "pos": 21,
+   "dir": "021-进击消息中间件系列（二十一）：Kafka 监控最佳实践",
+   "title": "进击消息中间件系列（二十一）：Kafka 监控最佳实践",
+   "words": 10714,
+   "images": 12,
+   "date": "2023-08-17",
+   "msgid": "2247542825",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247542825&idx=2&sn=eefa2fcd8482ba810a96dbbbbf110731&chksm=e9184d35de6fc4235eb12dee9c4d2e0563b1d1229b35d545434bc3727a8e1f66bc6b9d314dd4#rd"
+  },
+  {
+   "pos": 22,
+   "dir": "022-终于产完了！Kafka 打怪升级进阶成神之路（2023最新版）",
+   "title": "终于产完了！Kafka 打怪升级进阶成神之路（2023最新版）",
+   "words": 2608,
+   "images": 2,
+   "date": "2023-08-18",
+   "msgid": "2247542902",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247542902&idx=2&sn=8788ed18bbb38c59367edd8f7e5e9085&chksm=e9184d6ade6fc47c4bf442133a6924d8619913568d45f9bc00bb85300858bb7704bef73dcabe#rd"
+  }
+ ]
+}

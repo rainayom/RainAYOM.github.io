@@ -1,0 +1,198 @@
+{
+ "album": {
+  "title": "消息中间件 RabbitMQ",
+  "nickname": "民工哥技术之路",
+  "count": 17,
+  "url": "https://mp.weixin.qq.com/mp/appmsgalbum?__biz=MzI0MDQ4MTM5NQ==&action=getalbum&album_id=3091862520287756292&scene=21#wechat_redirect",
+  "synced_at": "2026-12-11 16:06:01"
+ },
+ "articles": [
+  {
+   "pos": 1,
+   "dir": "001-硬卷消息中间件系列（一）：RabbitMQ 入门（核心概念与架构）",
+   "title": "硬卷消息中间件系列（一）：RabbitMQ 入门（核心概念与架构）",
+   "words": 9450,
+   "images": 11,
+   "date": "2023-09-08",
+   "msgid": "2247543674",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247543674&idx=2&sn=cf13587eaaa2d8a5d441cd4ad169bdcc&chksm=e9184e66de6fc770035dfbff41ee91d7e6205482b7c45c8f0a31f29b266750e2fc2d2aae2a63#rd"
+  },
+  {
+   "pos": 2,
+   "dir": "002-硬卷消息中间件系列（二）：RabbitMQ 安装与简单使用",
+   "title": "硬卷消息中间件系列（二）：RabbitMQ 安装与简单使用",
+   "words": 10728,
+   "images": 21,
+   "date": "2023-09-09",
+   "msgid": "2247543715",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247543715&idx=2&sn=8480dbe0d3bcd46dbf404061f919176f&chksm=e9184ebfde6fc7a9e829383f8589729f93f089907364e4b90b020c10fa53ef4018525c5412e2#rd"
+  },
+  {
+   "pos": 3,
+   "dir": "003-硬卷消息中间件系列（三）：RabbitMQ 基础配置",
+   "title": "硬卷消息中间件系列（三）：RabbitMQ 基础配置",
+   "words": 18494,
+   "images": 18,
+   "date": "2023-09-10",
+   "msgid": "2247543745",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247543745&idx=2&sn=03a2b6f5ebb52ca1de1bc3df2f64340f&chksm=e9184eddde6fc7cba5271b81226cccdfdd2ad18ac269237362082eb389ba2486b02f59647635#rd"
+  },
+  {
+   "pos": 4,
+   "dir": "004-硬卷消息中间件系列（四）：RabbitMQ 管理界面详解",
+   "title": "硬卷消息中间件系列（四）：RabbitMQ 管理界面详解",
+   "words": 8218,
+   "images": 32,
+   "date": "2023-09-11",
+   "msgid": "2247543793",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247543793&idx=2&sn=b678505bc97598184e212722c097678a&chksm=e9184eedde6fc7fb529e7b3a8aa7bf55a69959c070e5211de90926557e8c9c3bb61dda6e6ff4#rd"
+  },
+  {
+   "pos": 5,
+   "dir": "005-硬卷消息中间件系列（五）：RabbitMQ 常用 API",
+   "title": "硬卷消息中间件系列（五）：RabbitMQ 常用 API",
+   "words": 18320,
+   "images": 4,
+   "date": "2023-09-12",
+   "msgid": "2247543801",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247543801&idx=2&sn=bed682c62b594be9b7af9afc21498f62&chksm=e9184ee5de6fc7f30ea5bb4090af51a81ebe3aa20faa0fd8e859a0ca68ec696fdcf97863184e#rd"
+  },
+  {
+   "pos": 6,
+   "dir": "006-硬卷消息中间件系列（六）：RabbitMQ 消息收发与交换机详解",
+   "title": "硬卷消息中间件系列（六）：RabbitMQ 消息收发与交换机详解",
+   "words": 20289,
+   "images": 17,
+   "date": "2023-09-13",
+   "msgid": "2247543843",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247543843&idx=2&sn=22f46be9cd9d3cc88ecf54887579c11d&chksm=e918493fde6fc02966bc888ba93d521d5f7ed56c33259f67d4bafbe97e5a0e8e2fe72cc3f670#rd"
+  },
+  {
+   "pos": 7,
+   "dir": "007-硬卷消息中间件系列（七）：RabbitMQ 消息确认机制详解",
+   "title": "硬卷消息中间件系列（七）：RabbitMQ 消息确认机制详解",
+   "words": 11813,
+   "images": 4,
+   "date": "2023-09-14",
+   "msgid": "2247543851",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247543851&idx=2&sn=394dc8d511c3f24ad0fc316124e093bf&chksm=e9184937de6fc021b52eb5d34fd003058343790ccaa25b820e2e3f6ff6e9ffd0a432ff1cce27#rd"
+  },
+  {
+   "pos": 8,
+   "dir": "008-硬卷消息中间件系列（八）：RabbitMQ 重试机制详解",
+   "title": "硬卷消息中间件系列（八）：RabbitMQ 重试机制详解",
+   "words": 8801,
+   "images": 5,
+   "date": "2023-09-15",
+   "msgid": "2247543877",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247543877&idx=2&sn=41a5c7966e6f4860afd6aa4e8a35e2ff&chksm=e9184959de6fc04fe9ef015459cd214742add148c142d4b5719f4e57b1658d9aa7a6b7908fc4#rd"
+  },
+  {
+   "pos": 9,
+   "dir": "009-硬卷消息中间件系列（九）：RabbitMQ 队列与消息过期",
+   "title": "硬卷消息中间件系列（九）：RabbitMQ 队列与消息过期",
+   "words": 9046,
+   "images": 28,
+   "date": "2023-09-16",
+   "msgid": "2247543911",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247543911&idx=2&sn=5f3a1fa1af58a4ae65f3591e7e6ca802&chksm=e918497bde6fc06dd50eb2a72fafcc86aaee416262859c529ce00f7a8f7ded0c789c53637564#rd"
+  },
+  {
+   "pos": 10,
+   "dir": "010-硬卷消息中间件系列（十）：RabbitMQ 持久化、存储与内存管理",
+   "title": "硬卷消息中间件系列（十）：RabbitMQ 持久化、存储与内存管理",
+   "words": 13964,
+   "images": 46,
+   "date": "2023-09-17",
+   "msgid": "2247543967",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247543967&idx=2&sn=eda9950e20d3f52839d59981c6d7b12b&chksm=e9184983de6fc0952b8d649c42224b15a0ebcf9ed8f173b5798a14d6669bb8eac90382e35ddf#rd"
+  },
+  {
+   "pos": 11,
+   "dir": "011-硬卷消息中间件系列（十一）：RabbitMQ 流控、镜像队列、网络分区",
+   "title": "硬卷消息中间件系列（十一）：RabbitMQ 流控、镜像队列、网络分区",
+   "words": 18619,
+   "images": 38,
+   "date": "2023-09-18",
+   "msgid": "2247544065",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247544065&idx=2&sn=831cfe14f461b49ada493cd466471886&chksm=e918481dde6fc10bc0e185086681da9c66d3a6ef79c95d015cc855aaf7488d9c9b4a9d1bb1c9#rd"
+  },
+  {
+   "pos": 12,
+   "dir": "012-硬卷消息中间件系列（十二）：RabbitMQ 单机多节点、多机集群部署",
+   "title": "硬卷消息中间件系列（十二）：RabbitMQ 单机多节点、多机集群部署",
+   "words": 11306,
+   "images": 62,
+   "date": "2023-09-19",
+   "msgid": "2247544249",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247544249&idx=2&sn=4ad15cb1434f82f02a0aef62a9af85a7&chksm=e91848a5de6fc1b3307aa13eb9d09ca1227dd6172ce2c30a7ad8434f1fb6a6548a5bf4280ee8#rd"
+  },
+  {
+   "pos": 13,
+   "dir": "013-硬卷消息中间件系列（十三）：RabbitMQ 高可用集群部署",
+   "title": "硬卷消息中间件系列（十三）：RabbitMQ 高可用集群部署",
+   "words": 12062,
+   "images": 16,
+   "date": "2023-09-20",
+   "msgid": "2247544279",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247544279&idx=2&sn=9f130cbeffca5868f9cc8a6f766f7727&chksm=e91848cbde6fc1dd75e89ffece3ae643cfecce81bd6f625bb16bdb4393aa567c2c3797e66335#rd"
+  },
+  {
+   "pos": 14,
+   "dir": "014-硬卷消息中间件系列（十四）：RabbitMQ 集群运维管理",
+   "title": "硬卷消息中间件系列（十四）：RabbitMQ 集群运维管理",
+   "words": 21557,
+   "images": 68,
+   "date": "2023-09-21",
+   "msgid": "2247544360",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247544360&idx=2&sn=cc16a0477e305fd8681838502d4b24da&chksm=e9184b34de6fc22299033ac5257586f165507a49f0ca1127777d5e452cdf039c739563cd5bb3#rd"
+  },
+  {
+   "pos": 15,
+   "dir": "015-硬卷消息中间件系列（十五）：RabbitMQ 之 Java 调用的三种方式",
+   "title": "硬卷消息中间件系列（十五）：RabbitMQ 之 Java 调用的三种方式",
+   "words": 14995,
+   "images": 15,
+   "date": "2023-09-22",
+   "msgid": "2247544438",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247544438&idx=2&sn=bb441f585a47da3f109d0347a7502447&chksm=e9184b6ade6fc27c9c1a51cd594656d81baa5f6f901a3a851d05abc696e99e938676b69e6c1b#rd"
+  },
+  {
+   "pos": 16,
+   "dir": "016-硬卷消息中间件系列（十六）：RabbitMQ 运维监控",
+   "title": "硬卷消息中间件系列（十六）：RabbitMQ 运维监控",
+   "words": 11053,
+   "images": 10,
+   "date": "2023-09-23",
+   "msgid": "2247544469",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247544469&idx=2&sn=0191fdd47fde7e770f79670556a3e025&chksm=e9184b89de6fc29fd16a4328b21cf937bfa0260cd43cdb80004aa0bfe8645c573d6d08be0c60#rd"
+  },
+  {
+   "pos": 17,
+   "dir": "017-硬卷完了！RabbitMQ 打怪升级进阶成神之路（2023最新版）",
+   "title": "硬卷完了！RabbitMQ 打怪升级进阶成神之路（2023最新版）",
+   "words": 6673,
+   "images": 3,
+   "date": "2023-09-25",
+   "msgid": "2247544472",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247544472&idx=2&sn=5bb548e4ba63fcdad7cc319283922462&chksm=e9184b84de6fc292c66a825828488be111d8ec70cbe76eb5194e456e28ff2255c4ad71ca326d#rd"
+  }
+ ]
+}

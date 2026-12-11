@@ -1,0 +1,6 @@
+nav:
+  - index.md
+  - Linux 系统常用命令
+  - MySQL 数据库
+  - PostgreSQL 数据库
+  - NoSQL 数据库之 MongoDB

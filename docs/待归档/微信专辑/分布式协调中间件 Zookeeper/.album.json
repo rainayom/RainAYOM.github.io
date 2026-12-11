@@ -1,0 +1,209 @@
+{
+ "album": {
+  "title": "分布式协调中间件 Zookeeper",
+  "nickname": "民工哥技术之路",
+  "count": 18,
+  "url": "https://mp.weixin.qq.com/mp/appmsgalbum?__biz=MzI0MDQ4MTM5NQ==&action=getalbum&album_id=3065821236393705475&scene=21#wechat_redirect",
+  "synced_at": "2026-12-11 16:08:49"
+ },
+ "articles": [
+  {
+   "pos": 1,
+   "dir": "001-进阶分布式系统架构系列（一）：Zookeeper 基础概念、功能与应用场景",
+   "title": "进阶分布式系统架构系列（一）：Zookeeper 基础概念、功能与应用场景",
+   "words": 8540,
+   "images": 12,
+   "date": "2023-08-19",
+   "msgid": "2247542967",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247542967&idx=2&sn=b58d8308d5286dc469ff1b326ae836f0&chksm=e9184dabde6fc4bd570349cf883ac507772e943f91a62434c354ee56d09b597fcd214c35f8c7#rd"
+  },
+  {
+   "pos": 2,
+   "dir": "002-进阶分布式系统架构系列（二）：Zookeeper 典型应用场景详解",
+   "title": "进阶分布式系统架构系列（二）：Zookeeper 典型应用场景详解",
+   "words": 15598,
+   "images": 16,
+   "date": "2023-08-20",
+   "msgid": "2247543023",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247543023&idx=2&sn=60348091bcf9277e1fb796a280de74d2&chksm=e9184df3de6fc4e51b06893966284af8ae81590d272d9747bef03bc8b5b2df90213bb4409478#rd"
+  },
+  {
+   "pos": 3,
+   "dir": "003-进阶分布式系统架构系列（三）：Zookeeper 部署（单机与集群）实践",
+   "title": "进阶分布式系统架构系列（三）：Zookeeper 部署（单机与集群）实践",
+   "words": 8069,
+   "images": 16,
+   "date": "2023-08-21",
+   "msgid": "2247543063",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247543063&idx=2&sn=45dac46d0cd888e7b97efdcfb7244cb8&chksm=e9184c0bde6fc51d3633115814896548c93a99ce40bb77c07d6a0da4e1f6b58f54e3fbf1c47b#rd"
+  },
+  {
+   "pos": 4,
+   "dir": "004-进阶分布式系统架构系列（四）：Zookeeper 常用管理命令",
+   "title": "进阶分布式系统架构系列（四）：Zookeeper 常用管理命令",
+   "words": 7533,
+   "images": 18,
+   "date": "2023-08-22",
+   "msgid": "2247543132",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247543132&idx=2&sn=aee6ac475262615dab2f4c001c1163a9&chksm=e9184c40de6fc55620b488dbce2e1a21602b3a51807b25e9e1b8b403c805653539ac7fddd528#rd"
+  },
+  {
+   "pos": 5,
+   "dir": "005-进阶分布式系统架构系列（五）：Zookeeper 节点（znode）详解",
+   "title": "进阶分布式系统架构系列（五）：Zookeeper 节点（znode）详解",
+   "words": 7916,
+   "images": 7,
+   "date": "2023-08-23",
+   "msgid": "2247543179",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247543179&idx=2&sn=2f161aebde42156430e1c40d98d0ec3e&chksm=e9184c97de6fc581fd0588968c16b1a18577d12764f256d5c3c19603ad7efd4f4eaa5e49d60f#rd"
+  },
+  {
+   "pos": 6,
+   "dir": "006-进阶分布式系统架构系列（六）：Zookeeper 选举机制",
+   "title": "进阶分布式系统架构系列（六）：Zookeeper 选举机制",
+   "words": 6727,
+   "images": 5,
+   "date": "2023-08-24",
+   "msgid": "2247543207",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247543207&idx=2&sn=3cd6519c4219fb7aecde9539ed994f96&chksm=e9184cbbde6fc5ad1e1ff770b9453b17088f6943bde1982515b881c83c782791ccb51c122654#rd"
+  },
+  {
+   "pos": 7,
+   "dir": "007-进阶分布式系统架构系列（七）：Zookeeper 监听机制",
+   "title": "进阶分布式系统架构系列（七）：Zookeeper 监听机制",
+   "words": 18332,
+   "images": 6,
+   "date": "2023-08-25",
+   "msgid": "2247543242",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247543242&idx=2&sn=e7dbd33cabb7dff5849fcc1baa04b184&chksm=e9184cd6de6fc5c02e54ee32f82a1fb20095b8441582bcb11a03ae5f5467cf92162f823a1258#rd"
+  },
+  {
+   "pos": 8,
+   "dir": "008-进阶分布式系统架构系列（八）：Zookeeper 集群 ZAB 协议",
+   "title": "进阶分布式系统架构系列（八）：Zookeeper 集群 ZAB 协议",
+   "words": 9765,
+   "images": 8,
+   "date": "2023-08-28",
+   "msgid": "2247543254",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247543254&idx=2&sn=6f30476c18ec31d76a2e30ce30633349&chksm=e9184ccade6fc5dcf99807e92a9b677265d1cf5c7cbbdd209c0c1d5ccfea849bdb2e69b2fa6c#rd"
+  },
+  {
+   "pos": 9,
+   "dir": "009-进阶分布式系统架构系列（九）：Zookeeper 配置中心",
+   "title": "进阶分布式系统架构系列（九）：Zookeeper 配置中心",
+   "words": 23871,
+   "images": 18,
+   "date": "2023-08-29",
+   "msgid": "2247543321",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247543321&idx=2&sn=f3d1285ad435622f6568fe374d7a4f7b&chksm=e9184f05de6fc61311d2c3992182f4875536f066ae5d5290c32a2bef2cdd17d2e3eb20f6c419#rd"
+  },
+  {
+   "pos": 10,
+   "dir": "010-进阶分布式系统架构系列（十）：Zookeeper 注册中心",
+   "title": "进阶分布式系统架构系列（十）：Zookeeper 注册中心",
+   "words": 28589,
+   "images": 14,
+   "date": "2023-08-30",
+   "msgid": "2247543376",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247543376&idx=2&sn=c9a1e43a714bb71df0cfa4a103a32e3f&chksm=e9184f4cde6fc65a1f92adcf35e0657c87d5615c520d586c9929227f98c1c7632bc5d9e43601#rd"
+  },
+  {
+   "pos": 11,
+   "dir": "011-进阶分布式系统架构系列（十一）：Zookeeper 数据与存储管理",
+   "title": "进阶分布式系统架构系列（十一）：Zookeeper 数据与存储管理",
+   "words": 9375,
+   "images": 5,
+   "date": "2023-08-31",
+   "msgid": "2247543394",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247543394&idx=2&sn=36ddbfd1b17aed9a0ff5184de0980446&chksm=e9184f7ede6fc6688187cd1663463837d7f9c93934a14daf5714e35961f36709571771e4ecc9#rd"
+  },
+  {
+   "pos": 12,
+   "dir": "012-进阶分布式系统架构系列（十二）：Zookeeper 会话与事务管理",
+   "title": "进阶分布式系统架构系列（十二）：Zookeeper 会话与事务管理",
+   "words": 13158,
+   "images": 9,
+   "date": "2023-09-01",
+   "msgid": "2247543407",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247543407&idx=2&sn=f4b15c9a1e3f1e5b05f5fcf560d8517a&chksm=e9184f73de6fc66565a146e3e7458035bad180f21a4ac5b7244c6fb852f1947ec8bc9b215337#rd"
+  },
+  {
+   "pos": 13,
+   "dir": "013-进阶分布式系统架构系列（十三）：Zookeeper 分布式锁原理与实现",
+   "title": "进阶分布式系统架构系列（十三）：Zookeeper 分布式锁原理与实现",
+   "words": 13746,
+   "images": 12,
+   "date": "2023-09-02",
+   "msgid": "2247543435",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247543435&idx=2&sn=9ffa76fb4d4b6404e8a68315b63ca33e&chksm=e9184f97de6fc681c0ce1b31f254383c193dcb11ef0bad1a90853bfc976bd021160d19e269df#rd"
+  },
+  {
+   "pos": 14,
+   "dir": "014-进阶分布式系统架构系列（十四）：Zookeeper 开源客户端工具",
+   "title": "进阶分布式系统架构系列（十四）：Zookeeper 开源客户端工具",
+   "words": 16690,
+   "images": 2,
+   "date": "2023-09-03",
+   "msgid": "2247543468",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247543468&idx=2&sn=17b27ce9566741c10ab9e142a0af4125&chksm=e9184fb0de6fc6a6fe4d9a1bad507a3bce0f8a61d302feafde37f24c34364ac95358b5896776#rd"
+  },
+  {
+   "pos": 15,
+   "dir": "015-进阶分布式系统架构系列（十五）：Zookeeper 可视化工具",
+   "title": "进阶分布式系统架构系列（十五）：Zookeeper 可视化工具",
+   "words": 7704,
+   "images": 25,
+   "date": "2023-09-04",
+   "msgid": "2247543497",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247543497&idx=2&sn=fbeb1542f406bc683845dbdc059653de&chksm=e9184fd5de6fc6c30ddc143bb2630b75dfa62d67414abb8d514565897b0eeea515572929f65a#rd"
+  },
+  {
+   "pos": 16,
+   "dir": "016-进阶分布式系统架构系列（十六）：Zookeeper 实战（基于 kafka 实现的日志收集平台）",
+   "title": "进阶分布式系统架构系列（十六）：Zookeeper 实战（基于 kafka 实现的日志收集平台）",
+   "words": 14755,
+   "images": 16,
+   "date": "2023-09-05",
+   "msgid": "2247543569",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247543569&idx=2&sn=6a7cad9d3fe58219fc8883267ea7d624&chksm=e9184e0dde6fc71bdb76328a5722089187615f7ccee31829d8adb5d63ce17741781bccc69d10#rd"
+  },
+  {
+   "pos": 17,
+   "dir": "017-进阶分布式系统架构系列（十七）：Zookeeper 运维实践经验总结",
+   "title": "进阶分布式系统架构系列（十七）：Zookeeper 运维实践经验总结",
+   "words": 17645,
+   "images": 8,
+   "date": "2023-09-06",
+   "msgid": "2247543599",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247543599&idx=2&sn=4f7c59b63d4e11a0c97f00a63d20f956&chksm=e9184e33de6fc725b13ea7e46e93435c9efc266ddf8729b864e25bd7aee468667f73689458b7#rd"
+  },
+  {
+   "pos": 18,
+   "dir": "018-终于产完了！Zookeeper 打怪升级进阶成神之路（2023最新版）",
+   "title": "终于产完了！Zookeeper 打怪升级进阶成神之路（2023最新版）",
+   "words": 7072,
+   "images": 4,
+   "date": "2023-09-07",
+   "msgid": "2247543638",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247543638&idx=2&sn=e3a7cc360ce55d6203124f9578f61e64&chksm=e9184e4ade6fc75c57f4a2af6b9d5c85b8bfd8515445e9f609e043823d72299bcf262da9e34b#rd"
+  }
+ ]
+}

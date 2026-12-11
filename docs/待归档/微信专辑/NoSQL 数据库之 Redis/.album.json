@@ -1,0 +1,275 @@
+{
+ "album": {
+  "title": "NoSQL 数据库之 Redis",
+  "nickname": "民工哥技术之路",
+  "count": 24,
+  "url": "https://mp.weixin.qq.com/mp/appmsgalbum?__biz=MzI0MDQ4MTM5NQ==&action=getalbum&album_id=2859886684946333701&scene=21#wechat_redirect",
+  "synced_at": "2026-12-11 15:37:22"
+ },
+ "articles": [
+  {
+   "pos": 1,
+   "dir": "001-死磕 NoSQL 数据库系列（一）：Redis 基础理论与安装配置",
+   "title": "死磕 NoSQL 数据库系列（一）：Redis 基础理论与安装配置",
+   "words": 13829,
+   "images": 14,
+   "date": "2023-03-30",
+   "msgid": "2247537510",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247537510&idx=2&sn=d33f3c4ed393ee49a9103f75f0ced0fc&chksm=e918367ade6fbf6cf439b29a8afd7521e17da4712ced1a0c4104f87d1792c3094214c59ffbc8#rd"
+  },
+  {
+   "pos": 2,
+   "dir": "002-死磕 NoSQL 数据库系列（二）： Redis 9 种数据类型和应用场景",
+   "title": "死磕 NoSQL 数据库系列（二）： Redis 9 种数据类型和应用场景",
+   "words": 23550,
+   "images": 22,
+   "date": "2023-03-31",
+   "msgid": "2247537550",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247537550&idx=2&sn=f3e48a2acef5927ac6433ece8413caf2&chksm=e9183692de6fbf844def0e8df867df830567d6818ba74bd1d2c17c9723c2cfaacb895e89acb7#rd"
+  },
+  {
+   "pos": 3,
+   "dir": "003-死磕 NoSQL 数据库系列（三）：Redis 常用管理命令",
+   "title": "死磕 NoSQL 数据库系列（三）：Redis 常用管理命令",
+   "words": 7623,
+   "images": 21,
+   "date": "2023-04-03",
+   "msgid": "2247537688",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247537688&idx=2&sn=1bfd3def78d00fa065535d10bf688266&chksm=e9183104de6fb81259727962c4de0e1d4af4a925f049539d9999922c12e8594806603f0f10b7#rd"
+  },
+  {
+   "pos": 4,
+   "dir": "004-死磕 NoSQL 数据库系列（四）：Redis 发布与订阅(pubsub)",
+   "title": "死磕 NoSQL 数据库系列（四）：Redis 发布与订阅(pub/sub)",
+   "words": 10996,
+   "images": 19,
+   "date": "2023-04-04",
+   "msgid": "2247537749",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247537749&idx=2&sn=ac1a8e8ed9800b4e82b897094c44c989&chksm=e9183149de6fb85f0e0b455419cbdec488bd7c1e1651922cb0752d7579a30cfa4b66d89ddfe3#rd"
+  },
+  {
+   "pos": 5,
+   "dir": "005-死磕 NoSQL 数据库系列（五）：Redis 事件机制详解",
+   "title": "死磕 NoSQL 数据库系列（五）：Redis 事件机制详解",
+   "words": 7996,
+   "images": 9,
+   "date": "2023-04-06",
+   "msgid": "2247537863",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247537863&idx=2&sn=41382754242ffab0e73a2b8d6ce842c6&chksm=e91831dbde6fb8cdcd6ba6a7898035edbdd8ffed2a1f43dc7f6469cb0e3041eebda6e937bf46#rd"
+  },
+  {
+   "pos": 6,
+   "dir": "006-死磕 NoSQL 数据库系列（六）：Redis 事务详解",
+   "title": "死磕 NoSQL 数据库系列（六）：Redis 事务详解",
+   "words": 7458,
+   "images": 6,
+   "date": "2023-04-07",
+   "msgid": "2247537967",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247537967&idx=2&sn=033434a398d614532dcc8290b103b51f&chksm=e9183033de6fb9256149bc89f33e9dd05a89f052f9d2163142cb7433bc7e9711c26792abe392#rd"
+  },
+  {
+   "pos": 7,
+   "dir": "007-死磕 NoSQL 数据库系列（七）：Redis 持久化（RDB和AOF）",
+   "title": "死磕 NoSQL 数据库系列（七）：Redis 持久化（RDB和AOF）",
+   "words": 13606,
+   "images": 15,
+   "date": "2023-04-08",
+   "msgid": "2247537989",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247537989&idx=2&sn=374c05e1c490edeab1f9bd85d668eac9&chksm=e9183059de6fb94f62692bb813e487e34a22b3d0fec58d38b69e6016b3bf9833b0c709c2e226#rd"
+  },
+  {
+   "pos": 8,
+   "dir": "008-死磕 NoSQL 数据库系列（八）：Redis 主从复制及数据恢复实践",
+   "title": "死磕 NoSQL 数据库系列（八）：Redis 主从复制及数据恢复实践",
+   "words": 19077,
+   "images": 13,
+   "date": "2023-04-10",
+   "msgid": "2247538076",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247538076&idx=2&sn=539b3413b390e7e4b7452e9a20ca7e06&chksm=e9183080de6fb996c223c217c0a99d4eb72dfa814d503e9f76e96f9ca0038046346cfa6a710d#rd"
+  },
+  {
+   "pos": 9,
+   "dir": "009-死磕 NoSQL 数据库系列（九）：Redis sentinel 哨兵集群原理、部署及数据恢复",
+   "title": "死磕 NoSQL 数据库系列（九）：Redis sentinel 哨兵集群原理、部署及数据恢复",
+   "words": 15137,
+   "images": 21,
+   "date": "2023-04-11",
+   "msgid": "2247538118",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247538118&idx=2&sn=c6554423c1d7a0040be974900e5a9598&chksm=e91830dade6fb9cc7916856d2c44df8519e63cf461c179380d53b0c8078da9193e9e0656e5c6#rd"
+  },
+  {
+   "pos": 10,
+   "dir": "010-死磕 NoSQL 数据库系列（十）：Redis Cluster 集群分片技术",
+   "title": "死磕 NoSQL 数据库系列（十）：Redis Cluster 集群分片技术",
+   "words": 17136,
+   "images": 14,
+   "date": "2023-04-12",
+   "msgid": "2247538179",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247538179&idx=2&sn=6c74f77561dc2a0f5c54cf9173538a4a&chksm=e918331fde6fba09e37d94fd0e9983b95f6f0128fc6c5d2c737c3f0ca058a3dec7f1504df3a5#rd"
+  },
+  {
+   "pos": 11,
+   "dir": "011-死磕 NoSQL 数据库系列（十一）：Redis Cluster 交叉复制与故障切换实战",
+   "title": "死磕 NoSQL 数据库系列（十一）：Redis Cluster 交叉复制与故障切换实战",
+   "words": 24670,
+   "images": 24,
+   "date": "2023-04-13",
+   "msgid": "2247538180",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247538180&idx=2&sn=1a9a8d19949c888b9ade1900c59a0b8c&chksm=e9183318de6fba0e1e1d862afd5529ed23c187401008761296fc58e1f14eeb42a9005246d950#rd"
+  },
+  {
+   "pos": 12,
+   "dir": "012-死磕 NoSQL 数据库系列（十二）：使用 Redis 官方工具自动部署 Cluster 集群实践",
+   "title": "死磕 NoSQL 数据库系列（十二）：使用 Redis 官方工具自动部署 Cluster 集群实践",
+   "words": 8647,
+   "images": 10,
+   "date": "2023-04-14",
+   "msgid": "2247538261",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247538261&idx=2&sn=da7a9ef79e50aaeff720197485172f5d&chksm=e9183349de6fba5fead9896c79ed434b89a0d5c4a40b8f21c3e32f5f365959a636e13e45684a#rd"
+  },
+  {
+   "pos": 13,
+   "dir": "013-死磕 NoSQL 数据库系列（十三）：Redis Cluster 集群扩容原理与实践",
+   "title": "死磕 NoSQL 数据库系列（十三）：Redis Cluster 集群扩容原理与实践",
+   "words": 10151,
+   "images": 20,
+   "date": "2023-04-17",
+   "msgid": "2247538272",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247538272&idx=2&sn=af26088216a1724215fad73de51f2ba6&chksm=e918337cde6fba6ab2271c992c2eb64a38546b4620d83779e4a24cac336cc0fd52a3366041ba#rd"
+  },
+  {
+   "pos": 14,
+   "dir": "014-死磕 NoSQL 数据库系列（十四）：Redis Cluster 集群收缩原理与实践",
+   "title": "死磕 NoSQL 数据库系列（十四）：Redis Cluster 集群收缩原理与实践",
+   "words": 8361,
+   "images": 25,
+   "date": "2023-04-18",
+   "msgid": "2247538317",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247538317&idx=2&sn=0c02a095f302b4c5f25185f52240a1d3&chksm=e9183391de6fba8717156b67cc31a7d18879606a06e7017e12b2cf38c09a5ebf8a17cd412f6b#rd"
+  },
+  {
+   "pos": 15,
+   "dir": "015-死磕 NoSQL 数据库系列（十五）：Redis 与JavaPhpSpringboot 等应用的连接与使用",
+   "title": "死磕 NoSQL 数据库系列（十五）：Redis 与Java\\\\Php\\\\Springboot 等应用的连接与使用",
+   "words": 13836,
+   "images": 10,
+   "date": "2023-04-19",
+   "msgid": "2247538380",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247538380&idx=2&sn=0b6d05c00381d14a68c02b92bcf3cba2&chksm=e91833d0de6fbac6ade230b44406d84f6ecccbf063948c6127235a93c4a760ddea9e073126a8#rd"
+  },
+  {
+   "pos": 16,
+   "dir": "016-死磕 NoSQL 数据库系列（十六）：Redis 常用运维脚本",
+   "title": "死磕 NoSQL 数据库系列（十六）：Redis 常用运维脚本",
+   "words": 11189,
+   "images": 5,
+   "date": "2023-04-20",
+   "msgid": "2247538464",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247538464&idx=2&sn=e0f3058ffb6b58404a6e7c86ccfad35b&chksm=e918323cde6fbb2a8f8ba4a384deed338c39f97f11037038db1f1e3a7dbaf43a4c64eb611fe7#rd"
+  },
+  {
+   "pos": 17,
+   "dir": "017-死磕 NoSQL 数据库系列（十七）： Redis 缓存问题（一致性、击穿、穿透、雪崩、污染）",
+   "title": "死磕 NoSQL 数据库系列（十七）： Redis 缓存问题（一致性、击穿、穿透、雪崩、污染）",
+   "words": 10212,
+   "images": 9,
+   "date": "2023-04-21",
+   "msgid": "2247538612",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247538612&idx=2&sn=be834b4ff6a0ccd976a103668918b622&chksm=e91832a8de6fbbbe4aff9267073e305b91dda9449045e531faf76e15c6b63fb973af5cf41e8a#rd"
+  },
+  {
+   "pos": 18,
+   "dir": "018-死磕 NoSQL 数据库系列（十八）： Redis 内存消耗及回收",
+   "title": "死磕 NoSQL 数据库系列（十八）：  Redis 内存消耗及回收",
+   "words": 8623,
+   "images": 8,
+   "date": "2023-04-23",
+   "msgid": "2247538768",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247538768&idx=2&sn=cd9b557edb2876e55165142fbcc1c6fa&chksm=e9183d4cde6fb45ab7c348d27af800dab9bba90479d4a34f4adc5b3cda8ad34368374944a6da#rd"
+  },
+  {
+   "pos": 19,
+   "dir": "019-死磕 NoSQL 数据库系列（十九）： Redis Key 过期时间相关的命令、注意事项、回收策略",
+   "title": "死磕 NoSQL 数据库系列（十九）： Redis Key 过期时间相关的命令、注意事项、回收策略",
+   "words": 9477,
+   "images": 5,
+   "date": "2023-04-24",
+   "msgid": "2247538816",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247538816&idx=2&sn=2601d2957ddc62f04bd17cfcbed86429&chksm=e9183d9cde6fb48a56e1a42fa010267bd9702bdc69cdd18b86c40fb357a48a980e1ad91622c8#rd"
+  },
+  {
+   "pos": 20,
+   "dir": "020-死磕 NoSQL 数据库系列（二十）：Redis 性能优化与问题排查",
+   "title": "死磕 NoSQL 数据库系列（二十）：Redis 性能优化与问题排查",
+   "words": 13295,
+   "images": 9,
+   "date": "2023-04-25",
+   "msgid": "2247538955",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247538955&idx=2&sn=b0f17389d0d7c6586e214be1991ec4d5&chksm=e9183c17de6fb501a2533b9213cacaa25335a6b9e39eb59d9ac83dfd3f6ac0db73622b406ff1#rd"
+  },
+  {
+   "pos": 21,
+   "dir": "021-死磕 NoSQL 数据库系列（二十一）：Redis 性能测试及相关工具使用",
+   "title": "死磕 NoSQL 数据库系列（二十一）：Redis 性能测试及相关工具使用",
+   "words": 8390,
+   "images": 4,
+   "date": "2023-04-26",
+   "msgid": "2247538977",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247538977&idx=2&sn=af3a0ea7d67d553fdb27d1ed0a10593e&chksm=e9183c3dde6fb52b117ff07d869947203d04ec2364d1d45b8445029d86a179eebf9a5a7dbbc0#rd"
+  },
+  {
+   "pos": 22,
+   "dir": "022-死磕 NoSQL 数据库系列（二十二）：Redis 运维监控（指标、体系建设、工具使用）",
+   "title": "死磕 NoSQL 数据库系列（二十二）：Redis 运维监控（指标、体系建设、工具使用）",
+   "words": 22206,
+   "images": 13,
+   "date": "2023-04-27",
+   "msgid": "2247539037",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247539037&idx=2&sn=a2ea1a7b41510dc05f6cae926b3059b0&chksm=e9183c41de6fb557455a36842f394d9b257b606c257fd80e9dd4df5b4a72be4a63238d173f44#rd"
+  },
+  {
+   "pos": 23,
+   "dir": "023-死磕 NoSQL 数据库系列（二十三）：Redis 开发规范",
+   "title": "死磕 NoSQL 数据库系列（二十三）：Redis 开发规范",
+   "words": 8245,
+   "images": 4,
+   "date": "2023-04-28",
+   "msgid": "2247539073",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247539073&idx=2&sn=3ff35f4e842cc73e45e9ec688b9ec7b7&chksm=e9183c9dde6fb58b0b9b650cb5dc44a1263306244ec5028fd0ef5c196bd0fbfcbf06f47ce357#rd"
+  },
+  {
+   "pos": 24,
+   "dir": "024-终于卷完了！Redis 打怪升级进阶成神之路（2023 最新版）！",
+   "title": "终于卷完了！Redis 打怪升级进阶成神之路（2023 最新版）！",
+   "words": 8097,
+   "images": 6,
+   "date": "2023-04-29",
+   "msgid": "2247539081",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247539081&idx=2&sn=d7bf6e87400b2d4dce5190ec806be5fc&chksm=e9183c95de6fb583be78d4a3c2a0f5eb6b0d5afba4e1ac3d25ac51d1828e89504c9cb88f18cb#rd"
+  }
+ ]
+}
