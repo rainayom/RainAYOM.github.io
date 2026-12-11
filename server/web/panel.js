@@ -38,6 +38,7 @@ async function loadPagesMeta(){
  TABS=PAGES.filter(p=>!p.group).sort((a,b)=>(a.order||0)-(b.order||0))
    .map(p=>({key:p.key,title:p.title,icon:p.icon}));
  if(!TABS.some(t=>t.key===TAB)) TAB=(TABS[0]||{}).key||"overview";
+ prefetchPages();
 }
 /* ---------------- 「内容」分组：文档 / 文件 / 知识库 共用一个入口，左侧栏切换 ---------------- */
 const grpList=()=>PAGES.filter(p=>p.group==="content").sort((a,b)=>(a.order||0)-(b.order||0))
@@ -640,9 +641,32 @@ function navList(){
 function nav(){$("#nav").innerHTML=navList().map(({key:k,title:t,icon:ic})=>`<button data-k="${k}" class="${k===TAB?"on":""}" title="${t}"><span class="nic">${ic||""}</span><span>${t}</span></button>`).join("");
  $("#nav").onclick=e=>{const b=e.target.closest("button[data-k]");const k=b&&b.dataset.k;
   if(k&&k!==TAB){goTab(k);}};}
-/* 渲染当前页：先按需加载该页脚本，再交给它自己画 */
+/* 骨架屏：页面脚本还没到位时先把版式画出来，别让用户对着白屏等 */
+function sklPage(title,icon){
+ return `<div class="sklhead">${icon?`<span class="skic">${icon}</span>`:""}<b>${esc(title||"加载中")}</b><span class="spin" style="margin-left:2px"></span></div>
+ <div class="sklgrid">
+  ${`<div class="card sklcard"><i class="skl w40"></i><i class="skl w70"></i><i class="skl w55"></i></div>`.repeat(3)}
+ </div>
+ <div class="card sklcard" style="margin-top:12px"><i class="skl w40"></i><i class="skl w70"></i><i class="skl w55"></i><i class="skl w40"></i></div>`;
+}
+/* 空闲时预取其它页面的 js：点过去不用等下载（几 KB，一次就够） */
+let __PREFETCHED=0;
+function prefetchPages(){
+ if(__PREFETCHED)return; __PREFETCHED=1;
+ const list=(PAGES||[]).map(p=>p.file).filter(Boolean);
+ list.forEach((f,i)=>setTimeout(()=>{
+  if(__LOADED[f])return;
+  const l=document.createElement("link");
+  l.rel="prefetch"; l.as="script";
+  l.href="/static/pages/"+f+"?v="+encodeURIComponent(CFG.ver||"");
+  document.head.appendChild(l);
+ },300+i*120));
+}
+/* 渲染当前页：先画骨架 → 等页面脚本 → 交给它自己画 */
 async function render(){nav();syncRefresh();GRPW=null;
  if(TAB==="content"){vContent();return}
+ const meta=PAGES.find(p=>p.key===TAB);
+ if(!__PAGES[TAB]) V().innerHTML=sklPage(meta&&meta.title,meta&&meta.icon);
  const page=await ensurePage(TAB);
  if(page&&page.render)page.render();
  else V().innerHTML='<div class="card"><b>页面没加载出来</b><div class="muted" style="margin-top:6px">检查 web/pages/ 下有没有 '+esc(TAB)+'.js，或刷新重试。</div></div>';
@@ -672,6 +696,7 @@ async function vContent(){
  $("#grpHide").onclick=()=>{GRPUI.mode="hide";saveGrp();vContent()};
  if($("#grpShow"))$("#grpShow").onclick=()=>{GRPUI.mode="pin";saveGrp();vContent()};
  GRPW=$("#grpBody");
+ if(!__PAGES[CTAB]) GRPW.innerHTML=sklPage(g[1],g[2]);
  const page=await ensurePage(CTAB);
  if(page&&page.render)page.render();
  else if(GRPW)GRPW.innerHTML='<div class="muted">这个子页面没加载出来：'+esc(CTAB)+'</div>';

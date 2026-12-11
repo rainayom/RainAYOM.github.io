@@ -143,11 +143,32 @@ window.addEventListener("resize",()=>{clearTimeout(RZ);RZ=setTimeout(()=>{
   drawChart($("#cDoc"),o.doc,{zero:true,h:150,fmt:v=>v.toFixed(0)});
   if($("#cCus")&&o.cus&&o.cus.length)drawChart($("#cCus"),o.cus,{zero:true,h:150,fmt:v=>v.toFixed(0)})}},200)});
 
+/* 先把版式画出来（KPI 卡 / 图表框 / 服务条都在），数据到了再往里填 —— 不让用户对着白屏等 */
+function vOverviewSkeleton(){
+ const linkHtml=(CFG.links||[]).map(l=>`<a class="btn" href="${esc(l.url)}" target="_blank" rel="noopener">${linkIcon(l.url,l.label)}${esc(l.label)}</a>`).join("");
+ return `<div class="row" style="margin-bottom:10px">${linkHtml}<span style="flex:1"></span>
+  <span class="muted"><span class="spin" style="vertical-align:-2px"></span> 正在读取服务器状态…</span></div>
+ <div class="grid">
+  ${`<div class="card"><h3>&nbsp;</h3><div class="kpi skl w55"></div><div class="muted skl w70" style="margin-top:8px"></div></div>`.repeat(4)}
+ </div>
+ <div class="card" style="margin-top:12px">
+  <div class="skl w40" style="height:14px;margin-bottom:12px"></div>
+  <div class="skl" style="height:150px;border-radius:8px"></div>
+ </div>`;
+}
+
 async function vOverview(){
- if(!window.SILENT)V().innerHTML='<div class="muted">加载中…</div>';
+ if(!window.SILENT)V().innerHTML=vOverviewSkeleton();
  let d,h,ex;
- try{[d,h]=await Promise.all([api("/api/status"),api(histUrl()).catch(()=>null)]);ex=await api("/api/ext/info").catch(()=>null)}
- catch(e){V().innerHTML=`<div class="card">加载失败：${esc(e.message)}</div>`;return}
+ try{
+  // 三个接口并行；历史曲线/扩展信息失败不影响主体
+  const [rd,rh,re]=await Promise.all([
+   api("/api/status"),
+   api(histUrl()).catch(()=>null),
+   api("/api/ext/info").catch(()=>null)]);
+  d=rd;h=rh;ex=re;
+ }
+ catch(e){V().innerHTML=`<div class="card">加载失败：${esc(e.message)} <button class="btn" onclick="vOverview()">重试</button></div>`;return}
  if(TAB!=="overview")return;
  const P=(h&&h.points)||[];
  const GAP=(h&&h.gap)||60;

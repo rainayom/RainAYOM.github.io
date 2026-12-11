@@ -70,6 +70,18 @@ body[data-theme=light] .btn.warn:disabled{background:#f6f7f9;color:#adb5c2;borde
 .dlspd{font-size:12px;color:var(--dim);white-space:nowrap;font-variant-numeric:tabular-nums}
 /* 窄屏时速度单独一行，别和进度条挤在一起 */
 #yqSpd,#wxSpd,#wxAlbSpd{flex-basis:100%;margin-top:2px}
+/* ---------------- 骨架屏：页面元素先出来，数据后填 ---------------- */
+.sklhead{display:flex;align-items:center;gap:8px;margin:0 0 12px;font-size:15px}
+.sklhead .skic{font-size:16px}
+.sklhead .spin{width:12px;height:12px;border-width:2px}
+.skl{display:block;height:11px;border-radius:5px;
+ background:linear-gradient(90deg,rgba(255,255,255,.06),rgba(255,255,255,.15),rgba(255,255,255,.06));
+ background-size:200% 100%;animation:sklShine 1.15s linear infinite}
+@keyframes sklShine{0%{background-position:200% 0}100%{background-position:-200% 0}}
+.skl.w40{width:40%}.skl.w55{width:55%}.skl.w70{width:70%}
+.sklcard{display:flex;flex-direction:column;gap:9px;justify-content:center;min-height:78px}
+.sklgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+body[data-theme=light] .skl{background:linear-gradient(90deg,#eef1f6,#e2e7f0,#eef1f6);background-size:200% 100%}
 .btn.icon{padding:5px 9px;font-size:15px;line-height:1;min-width:34px;text-align:center}
 select{padding:5px 6px;border:1px solid var(--line);border-radius:6px;background:#222836;color:var(--fg);font-size:12px;outline:none;cursor:pointer}
 select:hover,select:focus{border-color:var(--acc)}

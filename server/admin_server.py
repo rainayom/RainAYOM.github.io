@@ -52,7 +52,7 @@ FM = re.compile(r"\A---\s*\n(.*?)\n---\s*\n", re.S)
 USERS_FILE = BACKUP / "users.json"
 EXT_TOKEN_FILE = BACKUP / "ext_token"   # 浏览器扩展用的访问令牌（明文，面板可查看/重置）
 PAUSE_FILE = BACKUP / "collect_pause.json"   # 「暂停采集」开关：暂停后拒绝新的采集入库
-APP_VER = "1.7.7"          # 面板版本号（前端 header 显示）
+APP_VER = "1.7.8"          # 面板版本号（前端 header 显示）
 EXT_VER = "1.7.1"          # 期望的扩展版本号（扩展 v 比它小就提示更新）
 _token_lock = threading.Lock()
 
@@ -411,7 +411,39 @@ def uptime_str(sec: float) -> str:
 
 
 # ---------------------------------------------------------------- 数据接口
-def api_status():
+def api_status(force: bool = False):
+    """带缓存的状态汇总：docs 字数统计 + 若干 git/systemctl 调用本来要 2~3 秒，
+    缓存 20 秒并让后台线程预热，页面打开时基本是秒出。"""
+    now = time.time()
+    _STATUS_LAST_HIT[0] = now
+    with _STATUS_LOCK:
+        cached = _STATUS_CACHE["data"]
+        if not force and cached is not None and now - _STATUS_CACHE["ts"] < 20:
+            return cached
+        # 持锁计算：预热线程和用户请求同时到达时只算一遍，别叠加成 6 秒
+        data = _status_compute()
+        _STATUS_CACHE["ts"] = time.time()
+        _STATUS_CACHE["data"] = data
+        return data
+
+
+_STATUS_CACHE = {"ts": 0.0, "data": None}
+_STATUS_LOCK = threading.Lock()
+_STATUS_LAST_HIT = [0.0]
+
+
+def _status_warmer():
+    """有人用过面板就每 40 秒后台刷一次缓存，下次进页面直接命中。"""
+    while True:
+        time.sleep(40)
+        try:
+            if time.time() - _STATUS_LAST_HIT[0] < 900:
+                api_status(force=True)
+        except Exception:  # noqa: BLE001
+            pass
+
+
+def _status_compute():
     services = [svc(s) for s in discover_services()]
     rc, failed, _ = run(["systemctl", "list-units", "--state=failed", "--no-legend",
                          "--no-pager", "--plain"], 8, dict(os.environ))
@@ -1908,7 +1940,8 @@ def job_clear(kind: str) -> dict:
     if kind in ("wx", "wxa"):
         _job_save(kind, force=True)
     _speed_reset(kind)
-    _log_write(kind, "[%s] 清除记录" % time.strftime("%Y-%m-%d %H:%M:%S"))
+    _log_write({"wx": "wechat", "wxa": "album", "yq": "yuque"}.get(kind, kind),
+               "[%s] 清除记录" % time.strftime("%Y-%m-%d %H:%M:%S"))
     return {"ok": True}
 
 
@@ -2132,6 +2165,8 @@ def wechat_album_status() -> dict:
 
 
 job_state_load()
+# 状态缓存预热：面板有人用的时候后台每 40 秒刷一次，进「运行监控」不用干等 3 秒
+threading.Thread(target=_status_warmer, daemon=True).start()
 
 
 # ---------------------------------------------------------------- 文档净化（去广告 / 去重复段落）
