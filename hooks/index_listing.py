@@ -51,6 +51,9 @@ def on_page_markdown(markdown, page, config, files):
             fs = _normalize(f.src_path)
             if not fs.endswith(".md") or fs == "index.md":
                 continue
+            # 隐藏目录（.incoming 下载中转等）不列，构建时本来也不收
+            if any(seg.startswith(".") for seg in fs.split("/")):
+                continue
             if public and fs.startswith("待归档/"):
                 continue
             parent = str(Path(fs).parent)
