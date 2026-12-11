@@ -45,9 +45,13 @@ def on_page_markdown(markdown, page, config, files):
     if MARKER_ALL in markdown:
         groups = {}
         count = 0
+        # 公网（GitHub Pages）不列待归档：归档只在 7.130:8000 看
+        public = "github.io" in (config.get("site_url") or "")
         for f in files:
             fs = _normalize(f.src_path)
             if not fs.endswith(".md") or fs == "index.md":
+                continue
+            if public and fs.startswith("待归档/"):
                 continue
             parent = str(Path(fs).parent)
             label = "根目录" if parent == "." else parent

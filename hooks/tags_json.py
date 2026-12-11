@@ -34,11 +34,16 @@ def on_post_build(config):
 
     for root, dirs, files in os.walk(docs_dir):
         dirs[:] = [d for d in dirs if not d.startswith(".") and not d.endswith(".assets")]
+        # 公网（GitHub Pages）不索引待归档：归档是外采文章，只在 7.130:8000 看
+        if "github.io" in (config.get("site_url") or ""):
+            dirs[:] = [d for d in dirs if d != "待归档"]
         for name in files:
             if not name.endswith(".md"):
                 continue
             path = os.path.join(root, name)
             rel = os.path.relpath(path, docs_dir).replace(os.sep, "/")
+            if "github.io" in (config.get("site_url") or "") and rel.startswith("待归档/"):
+                continue
             try:
                 text = open(path, encoding="utf-8").read()
             except OSError:
