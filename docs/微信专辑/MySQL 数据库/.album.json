@@ -1,0 +1,22 @@
+{
+ "album": {
+  "title": "MySQL 数据库",
+  "nickname": "民工哥技术之路",
+  "count": 32,
+  "url": "https://mp.weixin.qq.com/mp/appmsgalbum?__biz=MzI0MDQ4MTM5NQ==&action=getalbum&album_id=2796093473857929216&scene=21#wechat_redirect",
+  "synced_at": "2026-12-11 15:05:03"
+ },
+ "articles": [
+  {
+   "pos": 0,
+   "dir": "000-终于卷完了！MySQL 打怪升级进阶成神之路（2023 最新版）！",
+   "title": "终于卷完了！MySQL 打怪升级进阶成神之路（2023 最新版）！",
+   "words": 12664,
+   "images": 6,
+   "date": "2023-03-29",
+   "msgid": "2247537464",
+   "itemidx": "2",
+   "url": "https://mp.weixin.qq.com/s?__biz=MzI0MDQ4MTM5NQ==&mid=2247537464&idx=2&sn=e1c3aab270ee81d045584a10dcbe788b&chksm=e9183624de6fbf3255c6810f3c572ee4ea411d65bccf19c61e4ff98f32faf809e1f92a774618#rd"
+  }
+ ]
+}
