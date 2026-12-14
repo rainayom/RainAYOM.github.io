@@ -45,14 +45,14 @@ DOMAINS = {
 
 
 def probe(host: str, ip: str, timeout: float = 6.0):
-    """完整 HTTP 探测：TCP 连接 + TLS 握手 + 真发一个请求并读到状态行。
+    """完整 HTTP 探测：TCP + TLS（校验证书）+ 真发一个请求并读到状态行。
     只做握手是不够的——线路被干扰时握手能过、请求会挂死到超时，
     这样的 IP 一旦写进 hosts，git push 就会卡 21 秒再失败。"""
     t0 = time.time()
     try:
         ctx = ssl.create_default_context()
-        ctx.check_hostname = False
-        ctx.verify_mode = ssl.CERT_NONE
+        ctx.check_hostname = True
+        ctx.verify_mode = ssl.CERT_REQUIRED
         with socket.create_connection((ip, 443), timeout=timeout) as s:
             s.settimeout(timeout)
             with ctx.wrap_socket(s, server_hostname=host) as ss:
