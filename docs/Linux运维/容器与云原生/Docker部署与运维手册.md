@@ -817,7 +817,7 @@ journalctl -u docker -n 50 --no-pager
 管理入口：
 
 - Portainer：http://192.168.7.130:9000
-- 知识库面板：http://192.168.7.130:8090（本站）
+- 知识库面板：http://192.168.7.40:8090（本站）
 
 数据卷：`portainer_data`、`portainer_data_zh`。网络：仅默认 `bridge` / `host` / `none`，未建自定义网络。
 

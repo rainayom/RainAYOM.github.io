@@ -1,3 +1,12 @@
+## 2026-12-14（服务器迁移：192.168.7.130 → 192.168.7.40）
+
+- **7.130 整机故障**，`/srv` 已全量拷贝到 7.40 的 `/root/srv/srv`，原样还原到 `/srv/mkdocs`（5.1 GB）。按文件里记的属主重建了 `mkdocs`（uid 991）与 `docs`（gid 1002），权限不变。
+- **脚本与单元重新落地**：`kb-inner-config`、`kb-site-build`（原子构建到 `site.tmp`、成功才换 `site`）、`kb-log-rotate` 三个脚本按 12-11 的最终版本重建；systemd 单元恢复为 `mkdocs-serve`(8000 静态) / `mkdocs-admin`(8090) / `mkdocs-editor`(8080) / `mkdocs-sitebuild.timer`(每 10 分钟) / `kb-log-rotate.timer`(每天 00:10) / `mkdocs-autopush{,-hourly}.timer`。
+- **站点地址改到新机器**：内网配置生成器、`mkdocs.local.yml`、面板 `settings.json` 的链接都改成 `http://192.168.7.40:8000/`；文档里 6 个带端口的旧地址（`guide.md`、`地址与账号总览/服务与账号总览.md`、Docker 手册、`admin-guide/*`）一并替换。7.130 的主机清单描述没有改动。
+- **GitHub 推送改走 token**：7.130 的部署私钥在 `/var/lib/mkdocs/.ssh`，不在 `/srv` 里，没随备份过来。改用 `backup/admin/gh_token` 的 HTTPS 方式（系统级 `url.insteadOf` + `credential.helper store`，凭据放 `/var/lib/mkdocs/.git-credentials`），面板 `settings.json` 的 `github.auth` 由 `ssh` 改 `token`。已实测 main 与 gh-pages 都能推送。
+- **验证**：8000 首页 / 待归档 / 微信专辑、8090 面板、8080 编辑器全 200；面板 v1.7.9 的状态缓存生效（`/api/status` 约 2 毫秒）；docs 925 篇、站点 886 MB。
+- **收尾**：7.130 故障时正在下的「Tools 系列」专辑（269 篇，已完成 190 篇）在 7.40 上续传，下完合入 `待归档/微信专辑` 并重生成专辑总览。
+
 ## 未发布 — 2026-12-11（面板 v1.7.9：微信下载落点固定在待归档）
 
 - **整本专辑下载不再问目标库**：专辑卡的「目标知识库」下拉换成固定文案「待归档/微信专辑（不进正式库、不同步 Pages）」，前端把 `dest` 写死，避免手选成 `Linux运维/_清洗验证3` 这类目录，把同一本专辑下出两份（本次 Openstack 就是这样重复的）。

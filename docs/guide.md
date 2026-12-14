@@ -134,7 +134,7 @@ sudo bash install.sh --prefix /opt/kb  # 换安装目录（单元文件会跟着
 | 离线装报缺依赖 | wheels 版本与目标 Python 不匹配 | 在同版本 Python 上重跑 `packaging/build-bundles.sh` |
 ## 7. 管理面板（:8090）
 
-站点之外还有一个单文件的管理面板：`http://192.168.7.130:8090`（`server/admin_server.py`，零依赖，systemd `mkdocs-admin.service`）。它负责日常运维：看服务与服务器状态、改文档、管标签和知识库、做备份恢复、一键推送发布、发布到 GitHub、管账号。
+站点之外还有一个单文件的管理面板：`http://192.168.7.40:8090`（`server/admin_server.py`，零依赖，systemd `mkdocs-admin.service`）。它负责日常运维：看服务与服务器状态、改文档、管标签和知识库、做备份恢复、一键推送发布、发布到 GitHub、管账号。
 
 - **[管理面板手册](admin-guide/index.md)**：能干什么、权限模型、三分钟上手。
 - **[面板功能逐项说明](admin-guide/panel.md)**：概览指标怎么来的、时间范围与刷新策略、文档/标签/知识库/备份/设置。
