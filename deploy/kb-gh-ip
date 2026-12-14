@@ -28,12 +28,16 @@ GH_NET = ["52.192.72.89", "52.69.186.44", "13.114.40.48", "15.164.81.25", "52.78
           "20.200.245.247", "20.205.243.166", "20.27.177.113", "20.27.177.116",
           "20.175.192.148", "20.233.83.145", "20.201.28.151", "4.237.22.38"]
 RAW = ["185.199.108.133", "185.199.109.133", "185.199.110.133", "185.199.111.133"]
+# api.github.com 有独立入口（x.x.x.5/.6 与 20.x），复用 github.com 的 .3 会拿到网页前端的 404
+API_NET = ["140.82.112.5", "140.82.113.5", "140.82.114.5", "140.82.116.5", "140.82.121.5",
+           "140.82.121.6", "20.205.243.168", "20.27.177.116", "20.200.245.245",
+           "20.233.83.145", "20.201.28.151", "4.237.22.38"]
 PAGES = ["185.199.108.153", "185.199.109.153", "185.199.110.153", "185.199.111.153"]
 
 DOMAINS = {
     "github.com": GH_NET,
     "codeload.github.com": GH_NET,
-    "api.github.com": GH_NET,
+    "api.github.com": API_NET,
     "raw.githubusercontent.com": RAW,
     "objects.githubusercontent.com": RAW,
     "rainayom.github.io": PAGES,
@@ -105,7 +109,7 @@ def measure():
     hosts = dict(DOMAINS)
     hosts["github.com"] = list(dict.fromkeys(GH_NET + extra["gh"]))[:18]
     hosts["codeload.github.com"] = hosts["github.com"]
-    hosts["api.github.com"] = hosts["github.com"]
+    hosts["api.github.com"] = list(dict.fromkeys(API_NET))
     hosts["raw.githubusercontent.com"] = list(dict.fromkeys(RAW + extra["raw"]))[:8]
     hosts["objects.githubusercontent.com"] = hosts["raw.githubusercontent.com"]
 
