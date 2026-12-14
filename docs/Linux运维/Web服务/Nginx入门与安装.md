@@ -69,7 +69,7 @@ Nginx 同时具备三种身份，很多初学者只把它当「放网页的」�
 
 ### 2.1 master / worker 模型
 
-![Nginx master/worker 工作模型](assets/nginx-master-worker.png)
+![Nginx master/worker 工作模型](Nginx入门与安装/nginx-master-worker.png)
 
 - **master** 只干三件事：读配置、管理 worker、监听端口。它不处理请求。
 - **worker** 才是真正干活的，数量默认等于 CPU 核数。
