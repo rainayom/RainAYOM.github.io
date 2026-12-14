@@ -5,7 +5,7 @@ date: 2026-12-02
 source: https://mp.weixin.qq.com/s/YCahg5KMf8M9rziTTJK2yw
 tags: [wechat]
 ---
-![](assets/img_001.png)
+![](基于 Prometheus 监控 Nginx 服务/img_001.png)
 
 **Prometheus** 是一套开源的系统与服务监控告警框架，最初由 SoundCloud 于 2012 年开发，2016 年加入 CNCF（Cloud Native Computing Foundation），是继 Kubernetes 之后第二个从 CNCF 毕业的项目。其核心设计思想是**基于时间序列的拉取（Pull）模型**：Prometheus Server 周期性地通过 HTTP 主动抓取（scrape）被监控目标暴露的指标端点。
 
@@ -28,7 +28,7 @@ Prometheus 采用 **Pull（拉取）模型**：Prometheus Server 周期性向被
 
 Nginx 自身不直接输出 Prometheus 格式指标，但可通过 `ngx_http_stub_status_module` 模块暴露一个纯文本状态页，内容包含：
 
-![](assets/img_002.png)
+![](基于 Prometheus 监控 Nginx 服务/img_002.png)
 
 **（3）nginx-prometheus-exporter 的作用**
 
@@ -36,15 +36,15 @@ Exporter 定期抓取 `stub_status` 页面，将其转换为标准 Prometheus �
 
 ### 实验架构图
 
-![](assets/img_003.png)
+![](基于 Prometheus 监控 Nginx 服务/img_003.png)
 
 ### 数据流时序图
 
-![](assets/img_004.png)
+![](基于 Prometheus 监控 Nginx 服务/img_004.png)
 
 ### 关键指标说明
 
-![](assets/img_005.png)
+![](基于 Prometheus 监控 Nginx 服务/img_005.png)
 
 ## 实验过程
 
@@ -57,7 +57,7 @@ Exporter 定期抓取 `stub_status` 页面，将其转换为标准 Prometheus �
 [root@serverc ~]# systemctl status grafana-server.service
 ```
 
-![](assets/img_006.png)
+![](基于 Prometheus 监控 Nginx 服务/img_006.png)
 
 ### Step 2：Nginx源码编译
 
@@ -124,7 +124,7 @@ make -j$(nproc) && make install
 /usr/local/nginx/sbin/nginx -V
 ```
 
-![](assets/img_007.png)
+![](基于 Prometheus 监控 Nginx 服务/img_007.png)
 
 #### 配置systemd服务管理
 
@@ -157,7 +157,7 @@ systemctl enable --now nginx
 systemctl status nginx
 ```
 
-![](assets/img_008.png)
+![](基于 Prometheus 监控 Nginx 服务/img_008.png)
 
 ### Step 3：Nginx 开启 `stub_status` 模块
 
@@ -215,9 +215,9 @@ chown -R nginx:nginx /usr/local/nginx
 systemctl reload nginx
 ```
 
-![](assets/img_009.png)
+![](基于 Prometheus 监控 Nginx 服务/img_009.png)
 
-![](assets/img_010.png)
+![](基于 Prometheus 监控 Nginx 服务/img_010.png)
 
 ```
 [root@serverc conf]# curl -s http://127.0.0.1/nginx_status
@@ -330,7 +330,7 @@ systemctl enable --now nginx-prometheus-exporter
 systemctl status nginx-prometheus-exporter --no-pager
 ```
 
-![](assets/img_011.png)
+![](基于 Prometheus 监控 Nginx 服务/img_011.png)
 
 ```
 # 检查 9113 端口监听
@@ -340,7 +340,7 @@ ss -lntp | grep 9113
 curl -s http://127.0.0.1:9113/metrics | grep '^nginx_'
 ```
 
-![](assets/img_012.webp)
+![](基于 Prometheus 监控 Nginx 服务/img_012.webp)
 
 ### Step 6：配置 Prometheus 抓取 Nginx Exporter
 
@@ -377,7 +377,7 @@ scrape_configs:
 promtool check config /etc/prometheus/prometheus.yml
 ```
 
-![](assets/img_013.webp)
+![](基于 Prometheus 监控 Nginx 服务/img_013.webp)
 
 ```
 # 重载配置
@@ -389,7 +389,7 @@ curl -X POST http://192.168.1.103:9090/-/reload
 
 > 浏览器打开 `http://192.168.1.103:9090/targets`，应看到 `nginx` 任务状态为 **UP**，`Last Scrape` 时间在 15 秒内刷新。
 
-![](assets/img_014.webp)
+![](基于 Prometheus 监控 Nginx 服务/img_014.webp)
 
 ### Step 7：使用 PromQL 查询 Nginx 核心指标
 
@@ -411,14 +411,14 @@ ss -s
 uptime
 ```
 
-![](assets/img_015.webp)
+![](基于 Prometheus 监控 Nginx 服务/img_015.webp)
 
 ```
 # 查询 1：当前活跃连接数（Gauge，直接取值）
 nginx_connections_active
 ```
 
-![](assets/img_016.webp)
+![](基于 Prometheus 监控 Nginx 服务/img_016.webp)
 
 ```
 # 查询 2：最近 1 分钟每秒请求速率（Counter 必须用 rate 计算）
@@ -426,28 +426,28 @@ nginx_connections_active
 rate(nginx_http_requests_total[1m])
 ```
 
-![](assets/img_017.webp)
+![](基于 Prometheus 监控 Nginx 服务/img_017.webp)
 
 ```
 # 查询 3：累计请求数（直接取 Counter 值）
 nginx_http_requests_total
 ```
 
-![](assets/img_018.webp)
+![](基于 Prometheus 监控 Nginx 服务/img_018.webp)
 
 ```
 # 查询 4：连接处理率（handled/accepted 比值，反映 Nginx 处理能力）
 rate(nginx_connections_handled[5m]) / rate(nginx_connections_accepted[5m])
 ```
 
-![](assets/img_019.webp)
+![](基于 Prometheus 监控 Nginx 服务/img_019.webp)
 
 ```
 # 查询 5：Exporter 与 Nginx 连通性（告警常用）
 nginx_up
 ```
 
-![](assets/img_020.webp)
+![](基于 Prometheus 监控 Nginx 服务/img_020.webp)
 
 ### Step 8：在 Grafana 中配置数据源并导入仪表盘
 
@@ -485,7 +485,7 @@ nginx_up
 for i in $(seq 1 100); do curl -s -o /dev/null http://127.0.0.1/; done
 ```
 
-![](assets/img_021.webp)
+![](基于 Prometheus 监控 Nginx 服务/img_021.webp)
 
 ### Step 9：配置告警规则并触发验证
 
@@ -534,7 +534,7 @@ promtool check config /etc/prometheus/prometheus.yml
 curl -X POST http://192.168.1.103:9090/-/reload
 ```
 
-![](assets/img_022.webp)
+![](基于 Prometheus 监控 Nginx 服务/img_022.webp)
 
 #### 触发验证
 
@@ -554,6 +554,6 @@ systemctl start nginx-prometheus-exporter
 # 约 1 分钟内状态应回到 Inactive
 ```
 
-![](assets/img_023.webp)
+![](基于 Prometheus 监控 Nginx 服务/img_023.webp)
 
-![](assets/img_024.png)
+![](基于 Prometheus 监控 Nginx 服务/img_024.png)

@@ -9,7 +9,7 @@ tags: [wechat]
 
 > 今天这篇，我带你从零搭一套 **Prometheus + Grafana** 监控。不讲虚的架构概念，先把东西装起来、把图跑出来，让你亲眼看到自己服务器的"心电图"。全程命令复制粘贴，**零基础也能跟到底**。
 
-![](assets/img_001.png)
+![](Prometheus + Grafana 监控保姆级部署教程：从零开始，小白也能一次装通/img_001.png)
 
 ## 先别急着装，搞懂这几个"黑话"
 
@@ -54,7 +54,7 @@ tags: [wechat]
 
 > 打个比方：Exporter 是**体温计**，Prometheus 是**拿着本子定时记录体温的护士**，Grafana 是**把记录画成体温曲线的医生**。三者配合，你就能看到服务器的"体温变化图"。
 
-![](assets/img_002.png)
+![](Prometheus + Grafana 监控保姆级部署教程：从零开始，小白也能一次装通/img_002.png)
 
 ## 准备工作：先把"地基"打好
 
@@ -346,7 +346,7 @@ curl -X POST http://localhost:9090/-/reload
 
 再回到浏览器 **Status → Targets**，现在应该能看到 **两个** job 都是绿色 **UP**——恭喜，采集链路通了！
 
-![](assets/img_003.png)
+![](Prometheus + Grafana 监控保姆级部署教程：从零开始，小白也能一次装通/img_003.png)
 
 ## 第五步：安装 Grafana（请出"画图大屏"）
 
@@ -433,7 +433,7 @@ Grafana 强大的地方在于——全世界网友分享了海量现成仪表盘
 
 瞬间，一张信息量巨大的监控大屏就出来了——CPU 曲线、内存占用、磁盘读写、网络流量全都有，还在实时跳动！
 
-![](assets/img_004.png)
+![](Prometheus + Grafana 监控保姆级部署教程：从零开始，小白也能一次装通/img_004.png)
 
 > **想导入更多大屏？** 去 grafana.com/dashboards 搜索，找到喜欢的记下 ID，用同样方法导入。常用 ID：1860（主机监控）、9276（Docker 监控）、11074（MySQL 监控）。
 
@@ -543,7 +543,7 @@ promtool check config /etc/prometheus/prometheus.yml
 
 把日志里红色的报错信息复制到搜索引擎，**99% 的问题前人都遇到过**。
 
-![](assets/img_005.png)
+![](Prometheus + Grafana 监控保姆级部署教程：从零开始，小白也能一次装通/img_005.png)
 
 ## 收尾：一张清单 + 三句心里话
 
