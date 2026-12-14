@@ -1,0 +1,188 @@
+#!/usr/bin/env python3
+"""kb-autosync —— SMB 改动自动同步到 8000 站点。
+
+做的事：
+  1. 每 5 秒扫一遍 docs（只看目录和 .md/图片的 mtime，很轻）；
+  2. 新出现的空目录（没有 md）自动补一个 index.md（带 tags 和 H1）；
+  3. 有任何新增/删除/改名/改内容 → 去抖 8 秒后触发一次站点重建（kb-site-build 是原子构建，构建期间旧站照常可看）；
+  4. 构建串行，不会和 mkdocs-sitebuild.timer 抢。
+
+状态文件：/var/lib/mkdocs/autosync.json
+日志：/var/log/kb-autosync.log（同时进 journal）
+"""
+import json
+import os
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+DOCS = Path("/srv/mkdocs/repo/docs")
+STATE = Path("/var/lib/mkdocs/autosync.json")
+LOG = Path("/var/log/kb-autosync.log")
+IGNORE_TOP = {"site", "site.tmp", "site.old", ".git", "node_modules"}
+SCAN_EVERY = 5.0
+DEBOUNCE = 8.0
+EXTS = {".md", ".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg", ".pdf", ".drawio"}
+
+
+def log(msg: str):
+    line = "[%s] %s" % (time.strftime("%Y-%m-%d %H:%M:%S"), msg)
+    print(line, flush=True)
+    try:
+        with LOG.open("a", encoding="utf-8") as f:
+            f.write(line + "\n")
+    except OSError:
+        pass
+
+
+def scan():
+    """返回 (dirs, files)：相对路径 -> mtime。"""
+    dirs, files = {}, {}
+    root = str(DOCS)
+    for cur, dnames, fnames in os.walk(root):
+        rel_cur = os.path.relpath(cur, root)
+        if rel_cur == ".":
+            rel_cur = ""
+            dnames[:] = [d for d in dnames if d not in IGNORE_TOP]
+        else:
+            dnames[:] = [d for d in dnames if d not in ("__pycache__",)]
+        try:
+            dm = os.stat(cur).st_mtime
+        except OSError:
+            dm = 0
+        dirs[rel_cur] = int(dm)
+        for fn in fnames:
+            if os.path.splitext(fn)[1].lower() not in EXTS:
+                continue
+            p = os.path.join(cur, fn)
+            rel = os.path.join(rel_cur, fn) if rel_cur else fn
+            try:
+                files[rel] = int(os.stat(p).st_mtime)
+            except OSError:
+                continue
+    return dirs, files
+
+
+def ensure_index(rel_dir: str) -> int:
+    """目录里没有 md 就补一个 index.md；返回新建数量。"""
+    d = DOCS / rel_dir if rel_dir else DOCS
+    try:
+        entries = list(d.iterdir())
+    except OSError:
+        return 0
+    if any(e.suffix.lower() == ".md" for e in entries if e.is_file()):
+        return 0
+    title = d.name if rel_dir else "首页"
+    p = d / "index.md"
+    if p.exists():
+        return 0
+    body = (
+        "---\n"
+        "tags:\n"
+        "  - %s\n"
+        "---\n\n"
+        "# %s\n\n"
+        "> 本页在通过 SMB 新建目录时自动生成，可直接在此补充概述；"
+        "目录下的文章会自动出现在左侧导航里。\n" % (title, title)
+    )
+    try:
+        p.write_text(body, encoding="utf-8")
+        os.chmod(p, 0o664)
+        try:
+            subprocess.run(["chown", "mkdocs:docs", str(p)], check=False,
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        except Exception:
+            pass
+        log("新建索引页：%s" % (p.relative_to(DOCS).as_posix()))
+        return 1
+    except OSError as e:
+        log("写索引页失败 %s：%s" % (p, e))
+        return 0
+
+
+def build() -> bool:
+    try:
+        r = subprocess.run(["flock", "-n", "/run/kb-site-build.lock",
+                            "/usr/local/bin/kb-site-build"],
+                           timeout=1800, stdout=subprocess.DEVNULL,
+                           stderr=subprocess.DEVNULL)
+        ok = r.returncode == 0
+        log("站点重建%s" % ("完成" if ok else "失败（下次改动会再试）"))
+        return ok
+    except subprocess.TimeoutExpired:
+        log("站点重建超时")
+        return False
+    except Exception as e:  # noqa: BLE001
+        log("站点重建异常：%s" % e)
+        return False
+
+
+def load_state():
+    try:
+        d = json.loads(STATE.read_text(encoding="utf-8"))
+        return d.get("dirs", {}), d.get("files", {})
+    except Exception:  # noqa: BLE001
+        return {}, {}
+
+
+def save_state(dirs, files):
+    STATE.parent.mkdir(parents=True, exist_ok=True)
+    tmp = STATE.with_suffix(".tmp")
+    tmp.write_text(json.dumps({"dirs": dirs, "files": files,
+                               "at": time.strftime("%Y-%m-%d %H:%M:%S")}),
+                   encoding="utf-8")
+    tmp.replace(STATE)
+
+
+def main():
+    if not DOCS.is_dir():
+        log("docs 目录不存在，退出")
+        return 1
+    log("启动：监听 %s，去抖 %.0fs" % (DOCS, DEBOUNCE))
+    prev_dirs, prev_files = load_state()
+    if not prev_dirs:
+        prev_dirs, prev_files = scan()
+        save_state(prev_dirs, prev_files)
+        log("首次启动，已记录基线：%d 个目录 / %d 个文件" % (len(prev_dirs), len(prev_files)))
+
+    pending_since = 0.0
+    while True:
+        time.sleep(SCAN_EVERY)
+        try:
+            dirs, files = scan()
+        except Exception as e:  # noqa: BLE001
+            log("扫描失败：%s" % e)
+            continue
+
+        new_dirs = [d for d in dirs if d not in prev_dirs]
+        made = 0
+        for d in new_dirs:
+            made += ensure_index(d)
+
+        changed = bool(new_dirs) or made > 0
+        if not changed:
+            # 文件新增/删除/改动
+            if set(files) != set(prev_files):
+                changed = True
+            else:
+                changed = any(files[k] != prev_files.get(k) for k in files)
+        if not changed and set(dirs) != set(prev_dirs):
+            changed = True  # 目录被删/改名
+
+        # 新目录即使刚补了 index.md 也要重建
+        if changed:
+            pending_since = pending_since or time.time()
+            prev_dirs, prev_files = dirs, files
+            save_state(dirs, files)
+        elif pending_since and time.time() - pending_since >= DEBOUNCE:
+            build()
+            pending_since = 0.0
+        elif pending_since and time.time() - pending_since > 600:
+            log("改动未落定超过 10 分钟，强制重建一次")
+            build()
+            pending_since = 0.0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
