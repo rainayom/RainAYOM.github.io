@@ -54,7 +54,7 @@ USERS_FILE = BACKUP / "users.json"
 EXT_TOKEN_FILE = BACKUP / "ext_token"   # 浏览器扩展用的访问令牌（明文，面板可查看/重置）
 PAUSE_FILE = BACKUP / "collect_pause.json"   # 「暂停采集」开关：暂停后拒绝新的采集入库
 _STATIC_GZ: dict = {}   # 静态资源 gzip 结果缓存：(路径, mtime) -> bytes
-APP_VER = "1.7.12"          # 面板版本号（前端 header 显示）
+APP_VER = "1.7.13"          # 面板版本号（前端 header 显示）
 EXT_VER = "1.7.1"          # 期望的扩展版本号（扩展 v 比它小就提示更新）
 _token_lock = threading.Lock()
 
@@ -317,12 +317,12 @@ def _unit_exists(name: str) -> bool:
             return True
     return False
 
-FIXED_SERVICES = ("smb.service", "nginx.service")
+FIXED_SERVICES = ("smb.service", "nmb.service", "sshd.service", "nginx.service")
 _svc_cache = {"t": 0.0, "v": []}
 
 
 def discover_services() -> list[str]:
-    """systemd 里所有 mkdocs* 的 service/timer，加上固定的 smb/nginx。
+    """systemd 里所有 mkdocs*/kb-* 的 service/timer，加上固定的 smb/nmb/sshd/nginx。
 
     新装一个 mkdocs-xxx.service 不用改代码，刷新面板就出现在「服务可用趋势」里。
     """
@@ -339,7 +339,8 @@ def discover_services() -> list[str]:
         if not parts:
             continue
         unit = parts[0].lstrip("●*× ")
-        if unit.startswith("mkdocs") and unit.endswith((".service", ".timer")):
+        if (unit.startswith("mkdocs") or unit.startswith("kb-")) \
+                and unit.endswith((".service", ".timer")):
             names.append(unit)
 
     # 有 unit 文件但当前没被加载（disabled / 刚写完还没 daemon-reload）的也列上
@@ -347,7 +348,8 @@ def discover_services() -> list[str]:
                        "--no-legend", "--no-pager"], 8, dict(os.environ))
     for line in out2.splitlines():
         parts = line.split()
-        if parts and parts[0].startswith("mkdocs") and parts[0] not in names:
+        if parts and (parts[0].startswith("mkdocs") or parts[0].startswith("kb-")) \
+                and parts[0] not in names:
             names.append(parts[0])
 
     ordered = sorted(set(names))
