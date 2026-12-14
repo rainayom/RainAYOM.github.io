@@ -6,7 +6,11 @@ set -euo pipefail
 
 ROOT="${ROOT:-/srv/mkdocs/repo}"
 VENV="${VENV:-/srv/mkdocs/.venv}"
-# 版本号：显式 VERSION 优先，否则取最近的 git tag（v1.5.2 -> 1.5）
+# 版本号：显式 VERSION 优先；其次仓库根 VERSION 文件（1.5.4）；最后取最近的 git tag（v1.5.2 -> 1.5）
+if [ -z "${VERSION:-}" ] && [ -f "$ROOT/VERSION" ]; then
+  VERSION="$(head -1 "$ROOT/VERSION" | tr -d '[:space:]')"
+  [ -n "$VERSION" ] || VERSION=""
+fi
 if [ -z "${VERSION:-}" ]; then
   _tag="$(git -C "$ROOT" describe --tags --abbrev=0 2>/dev/null || true)"
   if [ -n "$_tag" ]; then
