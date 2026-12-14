@@ -610,7 +610,7 @@ function siteUrl(p){
   return base+"latest/"+(parts?parts+"/":"");
 }
 /* ---------------- 采集白名单 ---------------- */
-window._SKIP=["192.168.7.130","localhost","127.0.0.1"];
+window._SKIP=[(location.hostname||""),"localhost","127.0.0.1","192.168.7.130"];
 function skipHit(u){
  const s=String(u||"").toLowerCase(); if(!s)return false;
  let h=""; try{h=new URL(s).hostname.toLowerCase()}catch(e){}

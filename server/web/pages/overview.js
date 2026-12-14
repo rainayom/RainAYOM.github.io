@@ -193,7 +193,7 @@ async function vOverview(){
   <span class="muted">时间范围：${esc(rangeLabel())} · ${P.length} 个采样点</span>
  </div>
  ${foldS("kpi","关键指标",`<div class="grid">
-  <div class="card"><h3>文档总数</h3><div class="kpi">${d.docs.files}</div><div class="muted">约 ${(d.docs.words/10000).toFixed(1)} 万字 · 最近更新 ${esc(d.docs.newest)}</div></div>
+  <div class="card"><h3>文档总数</h3><div class="kpi">${d.docs.files}</div><div class="muted">约 ${(d.docs.words/10000).toFixed(1)} 万字 · 最近更新 ${esc(d.docs.newest)}<br>不含待归档（待归档在「存储」页单独算）</div></div>
   <div class="card"><h3>推送状态</h3><div class="kpi" style="color:${push?"var(--ok)":"var(--warn)"}">${push?"已同步":"待推送"}</div>
     <div class="muted">本地改动 ${d.git.changed} 个 · 领先 ${esc(d.git.ahead)} / 落后 ${esc(d.git.behind)}</div></div>
   <div class="card"><h3>自动发布</h3><div class="kpi">${esc(d.autopush.last_run||"-")}</div>
@@ -239,7 +239,7 @@ async function vOverview(){
    <div class="spread" style="padding-right:34px"><h3 style="margin:0">文档占用趋势</h3>
     <span class="muted">${d.docs.files} 篇 · 图 ${d.docs.images||0} 张 · 共 ${fmtB(d.docs.bytes||0)}</span></div>
    <div class="chart" id="cDoc"></div>
-   <div class="muted" style="margin-top:6px">整体 ${fmtB(d.docs.bytes||0)} = 正文 ${fmtB(d.docs.md_bytes||0)} + 引用图片 ${fmtB(d.docs.img_bytes||0)}；${GAP} 秒一点，滚动保留 7 天</div>
+   <div class="muted" style="margin-top:6px">整体 ${fmtB(d.docs.bytes||0)} = 正文 ${fmtB(d.docs.md_bytes||0)} + 引用图片 ${fmtB(d.docs.img_bytes||0)}（不含待归档)；${GAP} 秒一点，滚动保留 7 天</div>
   </div>
   ${(CFG.custom&&CFG.custom.length)?`<div class="card">${zoomBtn}
    <div class="spread" style="padding-right:34px"><h3 style="margin:0">自定义指标</h3>

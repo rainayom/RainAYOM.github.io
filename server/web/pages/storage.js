@@ -3,6 +3,11 @@
    数据来源：/api/pages/size（gh-pages 分支各版本目录实占）、/api/docs/size（docs 目录）
    改这个文件不会影响其他页面；删掉它顶栏就没有「存储」这一项。 */
 
+/* 内网站点地址跟着当前访问的主机走：换服务器 IP 时按钮自动跟着变 */
+const KB_HOST = location.hostname || "localhost";
+const ARC_URL = location.protocol + "//" + KB_HOST + ":8000/%E5%BE%85%E5%BD%92%E6%A1%A3/";
+const ARC_TITLE = "归档文章只在 " + KB_HOST + ":8000 显示，不进 GitHub Pages";
+
 const SZ_COLORS = ["#4f7cff", "#22c1a4", "#f5a623", "#e5556e", "#9b6bff",
   "#3aa0ff", "#7bc043", "#e58a3b", "#5bc0de", "#b06bb8", "#8a94a6"];
 
@@ -47,7 +52,7 @@ function hbar(frac, color) {
 async function vStorage() {
   V().innerHTML = `<div class="card"><div class="spread"><div class="row">
     <b>存储与配额</b><span class="muted" id="szTip">正在统计…</span></div>
-    <div class="row"><a class="btn" id="szArc" href="http://192.168.7.130:8000/%E5%BE%85%E5%BD%92%E6%A1%A3/" target="_blank" rel="noopener" title="归档文章只在 7.130:8000 显示，不进 GitHub Pages">📦 待归档（8000）</a>
+    <div class="row"><a class="btn" id="szArc" href="${ARC_URL}" target="_blank" rel="noopener" title="${ARC_TITLE}">📦 待归档（8000）</a>
     <button class="btn" id="szRe">重新统计</button></div></div></div>
    <div class="card" style="margin-top:12px" id="szPages"></div>
    <div class="card" style="margin-top:12px" id="szDocs"></div>`;
@@ -110,9 +115,15 @@ async function vStorage() {
     const kbs = d.kbs || [];
     const maxKb = Math.max(1, ...kbs.map(k => k.bytes));
     const list = (d.docs || []).filter(x => !kb || x.kb === kb).slice(0, 40);
-    box.innerHTML = `<h3>docs 占用排查</h3>
+    const A = d.arc || {docs:0,bytes:0,md:0,img:0,files:0};
+box.innerHTML = `<h3>docs 占用排查</h3>
+     <div class="card" style="margin:0 0 12px;background:var(--bg2)">
+      <div class="spread"><div><b>待归档（内网 8000，不进 GitHub Pages）</b>
+       <div class="muted" style="margin-top:4px">${A.docs||0} 篇 · 合计 ${fmtG(A.bytes||0)} = 正文 ${fmtB(A.md||0)} + 图片 ${fmtB(A.img||0)} · 文件 ${A.files||0} 个</div></div>
+       <a class="btn" href="${ARC_URL}" target="_blank" rel="noopener" title="${esc(ARC_TITLE)}">📦 打开待归档</a></div>
+     </div>
      <div class="row" style="gap:18px;flex-wrap:wrap;margin-bottom:10px">
-      <div><div class="muted">docs 合计</div><div class="kpi">${fmtG(t.bytes)}</div></div>
+      <div><div class="muted">文档合计（不含待归档）</div><div class="kpi">${fmtG(t.bytes)}</div></div>
       <div><div class="muted">Markdown</div><div class="kpi">${fmtG(t.md)}</div></div>
       <div><div class="muted">图片</div><div class="kpi">${fmtG(t.img)}</div></div>
       <div><div class="muted">文件数</div><div class="kpi">${t.files || 0}</div></div>

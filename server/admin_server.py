@@ -52,7 +52,7 @@ FM = re.compile(r"\A---\s*\n(.*?)\n---\s*\n", re.S)
 USERS_FILE = BACKUP / "users.json"
 EXT_TOKEN_FILE = BACKUP / "ext_token"   # 浏览器扩展用的访问令牌（明文，面板可查看/重置）
 PAUSE_FILE = BACKUP / "collect_pause.json"   # 「暂停采集」开关：暂停后拒绝新的采集入库
-APP_VER = "1.7.9"          # 面板版本号（前端 header 显示）
+APP_VER = "1.7.10"          # 面板版本号（前端 header 显示）
 EXT_VER = "1.7.1"          # 期望的扩展版本号（扩展 v 比它小就提示更新）
 _token_lock = threading.Lock()
 
@@ -478,18 +478,24 @@ def _status_compute():
     df_line = df.splitlines()[-1].split() if df else []
 
     md_files = list(iter_md())
-    total_words = 0
-    md_bytes = 0
-    img_bytes = 0
-    img_set = set()
-    newest = 0.0
+    # 分成两组统计：docs 只算正常文档，待归档单独一组（在「存储」页管理）
+    groups = {
+        "docs": {"files": 0, "words": 0, "md": 0, "img": 0, "imgs": set(), "newest": 0.0},
+        "arc": {"files": 0, "words": 0, "md": 0, "img": 0, "imgs": set(), "newest": 0.0},
+    }
     for p in md_files:
         try:
+            rel = p.relative_to(DOCS).as_posix()
+        except ValueError:
+            rel = p.name
+        g = groups["arc"] if (rel == "待归档" or rel.startswith("待归档/")) else groups["docs"]
+        g["files"] += 1
+        try:
             st = p.stat()
-            md_bytes += st.st_size
-            newest = max(newest, st.st_mtime)
+            g["md"] += st.st_size
+            g["newest"] = max(g["newest"], st.st_mtime)
             text = p.read_text(encoding="utf-8", errors="ignore")
-            total_words += words_of(text)
+            g["words"] += words_of(text)
         except OSError:
             continue
         # 统计本文引用的图片（同一张图多处引用只算一次）
@@ -500,20 +506,22 @@ def _status_compute():
             ref = urllib.parse.unquote(ref.split("#")[0].split("?")[0])
             try:
                 ip = (p.parent / ref).resolve()
-                if DOCS not in ip.parents or ip in img_set or not ip.is_file():
+                if DOCS not in ip.parents or ip in g["imgs"] or not ip.is_file():
                     continue
-                img_set.add(ip)
-                img_bytes += ip.stat().st_size
+                g["imgs"].add(ip)
+                g["img"] += ip.stat().st_size
             except OSError:
                 continue
-    total_bytes = md_bytes + img_bytes
+    dg, ag = groups["docs"], groups["arc"]
+    total_bytes = dg["md"] + dg["img"]
+    arc_bytes = ag["md"] + ag["img"]
 
     host = host_metrics()
     ok_cnt = sum(1 for s in services if s["ok"])
     global _last_sample
-    _last_sample = (len(md_files), total_bytes, ok_cnt, len(services),
+    _last_sample = (dg["files"], total_bytes, ok_cnt, len(services),
                     df_line[4] if len(df_line) > 4 else "0%",
-                    host.get("cpu"), host.get("mem_pct"), img_bytes, md_bytes)
+                    host.get("cpu"), host.get("mem_pct"), dg["img"], dg["md"])
     hist_add(*_last_sample)
 
     return {
@@ -531,9 +539,12 @@ def _status_compute():
                  "used": df_line[2] if len(df_line) > 2 else "",
                  "avail": df_line[3] if len(df_line) > 3 else "",
                  "pct": df_line[4] if len(df_line) > 4 else ""},
-        "docs": {"files": len(md_files), "words": total_words, "bytes": total_bytes,
-                 "md_bytes": md_bytes, "img_bytes": img_bytes, "images": len(img_set),
-                 "newest": time.strftime("%Y-%m-%d %H:%M", time.localtime(newest)) if newest else "-"},
+        "docs": {"files": dg["files"], "words": dg["words"], "bytes": total_bytes,
+                 "md_bytes": dg["md"], "img_bytes": dg["img"], "images": len(dg["imgs"]),
+                 "newest": time.strftime("%Y-%m-%d %H:%M", time.localtime(dg["newest"])) if dg["newest"] else "-"},
+        "archive": {"files": ag["files"], "words": ag["words"], "bytes": arc_bytes,
+                    "md_bytes": ag["md"], "img_bytes": ag["img"], "images": len(ag["imgs"]),
+                    "newest": time.strftime("%Y-%m-%d %H:%M", time.localtime(ag["newest"])) if ag["newest"] else "-"},
     }
 
 
@@ -2858,10 +2869,16 @@ def docs_size(root: str = "", top: int = 40, force: bool = False) -> dict:
                     drec["has_index"] = True
     for kr in kbs.values():
         kr["docs"] = sum(1 for d in docs.values() if d["kb"] == kr["name"] and d["has_index"])
+    # 待归档从「文档占用」里摘出去，单独一块给「存储」页
+    arc = kbs.pop("待归档", None) or {"name": "待归档", "bytes": 0, "md": 0, "img": 0, "files": 0, "docs": 0}
+    arc["docs"] = sum(1 for d in docs.values() if d["kb"] == "待归档" and d["has_index"])
+    for k in ("bytes", "md", "img", "files"):
+        tot[k] = max(0, tot[k] - arc[k])
     kl = sorted(kbs.values(), key=lambda x: -x["bytes"])
-    dl = sorted(docs.values(), key=lambda x: -x["bytes"])[:max(5, min(200, top))]
-    d = {"ok": True, "root": root or "", "total": tot, "kbs": kl, "docs": dl,
-         "doc_count": len(docs), "at": time.strftime("%Y-%m-%d %H:%M:%S")}
+    dl = sorted([x for x in docs.values() if x["kb"] != "待归档"], key=lambda x: -x["bytes"])[:max(5, min(200, top))]
+    d = {"ok": True, "root": root or "", "total": tot, "kbs": kl, "docs": dl, "arc": arc,
+         "doc_count": sum(1 for x in docs.values() if x["kb"] != "待归档"),
+         "at": time.strftime("%Y-%m-%d %H:%M:%S")}
     _size_cache["docs"][key] = {"t": time.time(), "d": d}
     return d
 

@@ -28,6 +28,16 @@ export HOME="${HOME:-/var/lib/mkdocs}"
 log() { printf '[%s] %s\n' "$(date +'%F %T')" "$*"; }
 die() { printf '[err] %s\n' "$*" >&2; exit 1; }
 
+# 推送带重试：GitHub 时通时断，失败就记一笔跳过，别把整个单元标成 failed
+push_retry() {   # $1=分支
+  local br="$1" i
+  for i in 1 2 3; do
+    if git push -q origin "$br" 2>/tmp/autopush-push.err; then return 0; fi
+    sleep 6
+  done
+  return 1
+}
+
 [[ -d "$ROOT/.git" ]] || die "不是 git 仓库：$ROOT"
 [[ -x "$VENV/bin/mike" ]] || die "缺少 mike：$VENV/bin/mike"
 
@@ -80,13 +90,19 @@ if git rev-parse --verify -q origin/main >/dev/null; then
   AHEAD="$(git rev-list --count origin/main..main)"
   if [[ "$AHEAD" -gt 0 ]]; then
     log "推送 main（$AHEAD 个提交）"
-    git push -q origin main
+    if ! push_retry main; then
+      log "推送 main 失败：GitHub 连不上，本轮跳过（改动留在本地，下一轮自动重试）"
+      exit 0
+    fi
   else
     log "main 与远端一致"
   fi
 else
   log "远端 main 未知，直接推送"
-  git push -q -u origin main
+  if ! push_retry main; then
+    log "推送 main 失败：GitHub 连不上，本轮跳过（改动留在本地，下一轮自动重试）"
+    exit 0
+  fi
 fi
 
 # 3) 本次没有可发布内容就不白跑构建
@@ -100,8 +116,12 @@ log "mike deploy $VERSION -> $ALIAS"
 if mike deploy --update-aliases "$VERSION" "$ALIAS" 2>&1 | tail -3; then
   mike set-default "$ALIAS" >/dev/null 2>&1 || true
   log "推送 gh-pages"
-  git push -q origin gh-pages
-  log "完成，Pages 约 1 分钟后更新：https://rainayom.github.io/"
+  if push_retry gh-pages; then
+    log "完成，Pages 约 1 分钟后更新：https://rainayom.github.io/"
+  else
+    log "推送 gh-pages 失败：GitHub 连不上，部署已留在本地，下一轮重试"
+    exit 0
+  fi
 else
   die "mike deploy 失败"
 fi

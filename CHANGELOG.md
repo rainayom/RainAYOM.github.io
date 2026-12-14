@@ -1,3 +1,10 @@
+## 2026-12-14（面板口径与稳定性：文档=不含待归档、待归档独立、地址跟随主机、推送失败不标红）
+
+- **文档统计口径拆分**：`docs` 只算正常文档（现 110 篇 / 23 MB），`待归档/` 另算一块（892 篇 / 981 MB，图片 7943 张）。首页「文档总数」、概览「文档占用趋势」都改成不含待归档，趋势采样也换新口径。
+- **待归档在「存储」页单独管理**：`/api/docs/size` 返回值新增 `arc`，知识库表与「docs 合计」都把 `待归档` 摘出去；存储页多一块「待归档（内网 8000，不进 GitHub Pages）」，显示篇数、合计、正文、图片、文件数。
+- **地址不再写死 7.130**：存储页「待归档（8000）」按钮和它的悬浮提示改成读 `location.hostname`，换服务器 IP 后按钮自动跟着变；面板采集白名单的默认值也改成当前主机。
+- **推送失败不再把单元标成 failed**：`autopush.sh` 的 `git push` 改成 3 次重试，网络确实不通时打印「本轮跳过，下一轮自动重试」并正常退出（退出码 0），改动留在本地等下一轮；此前 GitHub 网络抖动会让 `mkdocs-autopush.service` / `-hourly` 反复进 failed 状态，概览显示 8/10。
+- 面板版本升到 **1.7.10**，`panel.js?v=20261214b`，避免浏览器拿旧前端。
 ## 2026-12-14（SMB 共享恢复 + 面板读日志权限）
 
 - **重装 samba 并重建共享**：7.40 迁移时 samba 没跟着装回来，面板「共享」页报 `缺少 /usr/local/bin/kb-smb`。已 `dnf install samba samba-client`，重建 `mdftp`（uid 990、`/sbin/nologin`、入 `docs` 组，系统库与 Samba 库密码统一为同一值），执行 `deploy/install-smb-helper.sh` 装回 `/usr/local/sbin/kb-smb` 与 sudoers 规则，建 `[docs]` 共享 → `/srv/mkdocs/repo/docs`（`valid users = mdftp`、`read only = no`、`force group = docs`、`create mask 0664`、`directory mask 2775`）。`smb`/`nmb` 已 `enable --now`；Windows 实测 `\\192.168.7.40\docs` 可读写，新建文件属主 `mdftp:docs`。
