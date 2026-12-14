@@ -131,8 +131,8 @@ def fill_missing(dirs) -> int:
 
 def build() -> bool:
     try:
-        r = subprocess.run(["flock", "-n", "/run/kb-site-build.lock",
-                            "/usr/local/bin/kb-site-build"],
+        # kb-site-build 自己 flock（排队等待），这里再套一层就会自己锁死自己
+        r = subprocess.run(["/usr/local/bin/kb-site-build"],
                            timeout=1800, stdout=subprocess.DEVNULL,
                            stderr=subprocess.DEVNULL)
         ok = r.returncode == 0
