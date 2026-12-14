@@ -1,3 +1,9 @@
+## 2026-12-14（发布版本收敛 + 面板服务清单按实际装机过滤）
+
+- **gh-pages 只留两个版本**：原来堆了 `1.2 / 1.3 / 1.5 / 1.5.2 / 1.5.4`，而 `latest` 还指向 `1.3`，所以线上 `https://rainayom.github.io/1.5.4/` 是 12-08 的旧快照，跟内网 7.40 不一致。已 `mike deploy 1.5.4 --update-aliases latest` 并用 `mike delete` 删掉 `1.2 / 1.5 / 1.5.2`，`versions.json` 现在只有 **1.5.4（latest）+ 1.3**。
+- **版本号改为读仓库 `VERSION` 文件**：两个 autopush 单元原来写死 `Environment=VERSION=1.3`，于是每次发版都往 1.3 目录里写。现在单元里删掉该变量，`autopush.sh` 按「显式 VERSION → 仓库根 `VERSION`（当前 1.5.4）→ 最近 tag」的顺序取值，发下一版只要改 `VERSION` 文件。
+- **面板「服务可用趋势」按实际装机过滤**：`smb.service`、`nginx.service` 是 7.130 时代装过的，7.40 上根本没装，一直显示成两个红点（9/11 在线）。`admin_server.py` 的 `FIXED_SERVICES` 现在会先判断 unit 文件是否存在，不存在就不列；装回来又会自动出现。现在显示 9/9 全绿。
+
 ## 2026-12-14（使用指南重组 + Tools 系列专辑入库）
 
 - **导航重组**：`docs/guide.md` 改为 `docs/使用指南/index.md`，`docs/admin-guide/` 改为 `docs/使用指南/管理面板/`，`docs/地址与账号总览/` 改为 `docs/使用指南/地址与账号总览/`，新增 `docs/使用指南/.pages` 固定顺序。一级导航不再单列「管理面板」「地址与账号总览」。面板里「手册」「看说明」链接同步改到 `latest/使用指南/管理面板/`，`panel.js` 版本号升到 `20261214a`。

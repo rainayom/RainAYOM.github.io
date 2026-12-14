@@ -308,6 +308,13 @@ def svc(name: str):
 
 
 # 固定列出的周边服务；mkdocs 开头的单元由 systemd 自动发现
+def _unit_exists(name: str) -> bool:
+    """unit 文件是否存在；不存在就不进「服务可用趋势」（换机器后没装的别再报红）。"""
+    for base in ("/etc/systemd/system", "/usr/lib/systemd/system", "/run/systemd/system"):
+        if os.path.exists(os.path.join(base, name)):
+            return True
+    return False
+
 FIXED_SERVICES = ("smb.service", "nginx.service")
 _svc_cache = {"t": 0.0, "v": []}
 
@@ -342,7 +349,7 @@ def discover_services() -> list[str]:
             names.append(parts[0])
 
     ordered = sorted(set(names))
-    ordered += [s for s in FIXED_SERVICES if s not in ordered]
+    ordered += [s for s in FIXED_SERVICES if s not in ordered and _unit_exists(s)]
     _svc_cache.update(t=now, v=ordered)
     return list(ordered)
 
