@@ -7,9 +7,10 @@ cd /srv/mkdocs/repo || exit 1
 LOG=/tmp/site-build.log
 mkdir -p /run
 exec 9>/run/kb-site-build.lock
-if ! flock -n 9; then
-  echo "[$(date '+%F %T')] 已有构建在进行，跳过本次" >>"$LOG"
-  exit 0
+# 最多排队 10 分钟：定时器和 autosync 撞车时排队，而不是直接丢掉这次改动
+if ! flock -w 600 9; then
+  echo "[$(date '+%F %T')] 等待构建锁超时，本次跳过（下次改动会再触发）" >>"$LOG"
+  exit 75
 fi
 /usr/local/bin/kb-inner-config || exit 1
 rm -rf site.tmp
