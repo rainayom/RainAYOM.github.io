@@ -4659,7 +4659,7 @@
 <ul>
 <li>每篇开头写 <code>---</code> 围起来的 front-matter，至少带 <code>tags</code>，便于标签页聚合；</li>
 <li>命令一律用围栏代码块并标语言（<code>bash</code> / <code>yaml</code> / <code>conf</code>），前台才有高亮与复制按钮；</li>
-<li>图片放在同目录的 <code>assets/</code> 下，用相对路径引用（MkDocs 只收 docs 目录内的静态资源）；</li>
+<li>每篇文章是「<code>文章名.md</code> + 同名文件夹 <code>文章名/</code>」，图片放同名文件夹里，正文用相对路径引用（<code>![](文章名/img_001.png)</code>，MkDocs 只收 docs 目录内的静态资源）；语雀/微信/网页下载的文章都已按这个规范落盘；</li>
 <li>结尾保留一节「速查卡」或「常见问题」，让文档可当手册用而不只是笔记。</li>
 </ul>
 <div class="admonition tip">
