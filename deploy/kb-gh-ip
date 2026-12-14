@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# kb-gh-ip —— GitHub 线路优选：并发测各站点候选 IP 的 TLS 握手耗时，挑最快的写进 /etc/hosts
+# kb-gh-ip —— GitHub 线路优选：并发对每个候选 IP 发真实 HTTP 请求，挑「能访问且最快」的写进 /etc/hosts
 #   用法：
 #     kb-gh-ip --json        只测速并输出 JSON（不改 hosts）
 #     kb-gh-ip               测速并写入 /etc/hosts（默认，root）
@@ -40,8 +40,10 @@ DOMAINS = {
 }
 
 
-def probe(host: str, ip: str, timeout: float = 2.5):
-    """TCP 连接 + TLS 握手，返回毫秒；失败返回 None。"""
+def probe(host: str, ip: str, timeout: float = 6.0):
+    """完整 HTTP 探测：TCP 连接 + TLS 握手 + 真发一个请求并读到状态行。
+    只做握手是不够的——线路被干扰时握手能过、请求会挂死到超时，
+    这样的 IP 一旦写进 hosts，git push 就会卡 21 秒再失败。"""
     t0 = time.time()
     try:
         ctx = ssl.create_default_context()
@@ -49,9 +51,26 @@ def probe(host: str, ip: str, timeout: float = 2.5):
         ctx.verify_mode = ssl.CERT_NONE
         with socket.create_connection((ip, 443), timeout=timeout) as s:
             s.settimeout(timeout)
-            with ctx.wrap_socket(s, server_hostname=host):
-                pass
-        return int((time.time() - t0) * 1000)
+            with ctx.wrap_socket(s, server_hostname=host) as ss:
+                req = ("GET / HTTP/1.1\r\nHost: %s\r\nUser-Agent: kb-gh-ip\r\n"
+                       "Accept: */*\r\nConnection: close\r\n\r\n") % host
+                ss.sendall(req.encode())
+                buf = b""
+                while b"\r\n" not in buf and len(buf) < 512:
+                    chunk = ss.recv(256)
+                    if not chunk:
+                        break
+                    buf += chunk
+        if not buf.startswith(b"HTTP/"):
+            return None
+        try:
+            code = int(buf.split(b" ")[1][:3])
+        except Exception:
+            return None
+        ms = int((time.time() - t0) * 1000)
+        if code >= 500 or code in (407, 429, 451):
+            return None
+        return ms
     except Exception:
         return None
 
@@ -94,7 +113,7 @@ def measure():
     best = {}
     with cf.ThreadPoolExecutor(max_workers=24) as ex:
         futs = {ex.submit(probe, h, ip): (h, ip) for h, ip in jobs}
-        for f in cf.as_completed(futs, timeout=25):
+        for f in cf.as_completed(futs, timeout=40):
             h, ip = futs[f]
             try:
                 ms = f.result()
