@@ -5380,6 +5380,13 @@ sudo<span class="w"> </span>systemctl<span class="w"> </span>restart<span class=
 <td>状态 <code>/var/lib/mkdocs/autosync.json</code>，日志 <code>journalctl -u kb-autosync</code> / <code>/var/log/kb-autosync.log</code>；构建带 <code>flock</code>，不会和 <code>mkdocs-sitebuild.timer</code> 撞车</td>
 </tr>
 <tr>
+<td><code>s302-1000.service</code></td>
+<td>127.0.0.1:443 / 80（本机回环）</td>
+<td><code>s302</code>（uid 1000），进程 <code>steamcommunity_302.cli</code> + <code>caddy</code></td>
+<td><strong>GitHub 通道</strong>：把 <code>github.com</code>、<code>api.github.com</code>、<code>codeload</code>、<code>raw.githubusercontent.com</code>、<code>objects.githubusercontent.com</code>、<code>rainayom.github.io</code> 等域名在 hosts 里指到 <code>127.0.0.1</code>，由内置 Caddy 反代出去并做加速</td>
+<td>hosts 条目带 <code>#S302</code> 标记（由 302 自己维护，重装/重启会重写）；运行配置 <code>/var/lib/Steamcommunity_302/caddy-runtime/generated.caddyfile</code>；证书由内置本地 CA 签发（<code>/var/lib/Steamcommunity_302/caddy-storage/pki/authorities/local/</code>），有效期 3 天自动续；控制入口 <code>/run/s302/1000/control.sock</code></td>
+</tr>
+<tr>
 <td><code>sshd.service</code></td>
 <td>22</td>
 <td>root</td>
@@ -5418,12 +5425,6 @@ sudo<span class="w"> </span>systemctl<span class="w"> </span>restart<span class=
 <td>同上但带 <code>AUTOPUSH_ALL=1</code>，把一般不入库的 <code>server/</code> 面板代码、脚本等一起提交发布</td>
 </tr>
 <tr>
-<td><code>kb-gh-ip.timer</code></td>
-<td>每 30 分钟</td>
-<td><code>kb-gh-ip.service</code>（root）</td>
-<td>执行 <code>/usr/local/sbin/kb-gh-ip</code>：对每个候选 IP 真发一次 HTTPS 请求（<strong>TLS 校验证书域名</strong>，只握手不够——被干扰的线路握手能过、请求会挂死；证书对不上的镜像也直接淘汰），按响应耗时排序后<strong>再用 <code>git ls-remote</code> 实测一次</strong>（探测能过、git 未必能过），第一个真通的写进 <code>/etc/hosts</code> 带标记的块里，并保证「本次没测到的域名保留上次的 IP」，不会把解析删空。<code>github.com</code>/<code>codeload</code> 共用一组前端 IP，<code>api.github.com</code> 用独立入口（<code>x.x.x.5/.6</code> 与 <code>20.x</code>，复用 <code>.3</code> 会被网页前端回 404），<code>raw</code>/<code>objects</code> 用 <code>185.199.x.133</code>，Pages 用 <code>185.199.x.153</code>；换来换去也不用手改 hosts，推送/发布不再卡几十分钟</td>
-</tr>
-<tr>
 <td><code>kb-log-rotate.timer</code></td>
 <td>每天 00:10</td>
 <td><code>kb-log-rotate.service</code>（root）</td>
@@ -5438,6 +5439,7 @@ sudo<span class="w"> </span>systemctl<span class="w"> </span>restart<span class=
 <li>面板以 <code>mkdocs</code> 身份运行，凡是需要 root 的动作（改 SMB 共享、读 systemd 单元状态）都通过 sudoers 里列明的单一助手脚本完成，例如 <code>/usr/local/sbin/kb-smb</code>。</li>
 <li><strong>SMB 里直接改文档就是发布动作</strong>：目录统一 <code>2775</code>（setgid + 组可写）、文件 <code>664</code>，<code>mdftp</code> 能在任意子目录里新建/移动/删除；改完 8–15 秒 <code>8000</code> 上的页面就更新，面板「知识库」读的是实时目录，不用手动刷新缓存。</li>
 <li><strong>文件夹即页面</strong>：新建空文件夹会自动生成带 <code>tags</code>/<code>H1</code> 的 <code>index.md</code>，页面立刻出现在导航里；把文章拖进去或整个文件夹删掉，重建后页面与导航一起消失。注意「文章名.md 的同名文件夹」是图片目录，不会被塞 <code>index.md</code>。</li>
+<li><strong>GitHub 走本机 302，不再手工改 hosts</strong>：<code>github.com</code> 等域名由 <code>s302-1000.service</code> 解析到 <code>127.0.0.1:443</code> 再由 Caddy 加速出去，<code>git push</code>、面板拉远程备份、<code>curl</code> 都走这条通道；<code>kb-gh-ip</code>（hosts 优选 IP）已整体删除——手工写死 IP 反而会顶掉 302 的解析，导致推送卡 21 秒超时。302 没起来时 <code>systemctl restart s302-1000.service</code>，面板备份页的「检查通道」也会自动拉起。</li>
 <li>「历史推送日志」读的是 <code>mkdocs-autopush*</code> 的 journal，所以 <code>mkdocs</code> 必须在 <code>systemd-journal</code> 组里，否则会报 <code>No journal files were opened due to insufficient permissions</code>。</li>
 </ul>
 <h2 id="7">7. 变更记录<a class="headerlink" href="#7" title="Permanent link">&para;</a></h2>
@@ -5449,6 +5451,14 @@ sudo<span class="w"> </span>systemctl<span class="w"> </span>restart<span class=
 </tr>
 </thead>
 <tbody>
+<tr>
+<td>2026-12-14</td>
+<td><strong>GitHub 通道改由 <code>s302-1000.service</code>（Steamcommunity 302）承担</strong>，hosts 交给它维护；删除 <code>kb-gh-ip</code> 脚本、单元、sudoers 与状态文件，面板备份页改为显示 302 通道状态</td>
+</tr>
+<tr>
+<td>2026-12-14</td>
+<td>修复站点偶发缺目录：<code>kb-site-build</code> 自持 <code>flock</code>，定时器与自动同步不再并发构建；8000 换成多线程 <code>kb-serve</code>（HTML <code>no-cache</code>、静态资源 1 小时缓存）；<code>.pages</code> 统一补 <code>- ...</code> 让新目录自动进导航</td>
+</tr>
 <tr>
 <td>2026-12-14</td>
 <td>新增 <code>kb-autosync.service</code>：SMB 改动自动重建站点、新建文件夹自动生成 <code>index.md</code>；目录权限统一 2775 让 <code>mdftp</code> 可写全库</td>
