@@ -1,3 +1,11 @@
+## 2026-12-14（文章目录统一 + GitHub 加速换 UsbEAm 池）
+
+- **文章目录统一成「文章名.md + 同名文件夹放图片」**：语雀的 `X.md + X.assets/`、微信/网页的 `X/index.md + X/assets/` 全部转成 `X.md + X/`，正文图片引用同步改写成 `X/img_001.png`。一次性迁移 712 篇、7888 张图，站点与面板阅读页均已验证（页面 200、图片 200）。
+- **下载链路同步改造**：`wechat_md` / `wechat_album` / `yuque_md` / `web_md` 以及扩展直传 `web_upload` 都按新布局落盘；面板「整理」按钮（`normalize_docs`）方向反转，旧目录再点一次即可归位。
+- **专辑目录主页链接跟着改**：`X/index.md` → `X.md`，24 个专辑首页已批量修正。
+- **GitHub 线路候选池换成 UsbEAm Hosts Editor 的 GitHub 规则 IP**：`kb-gh-ip` 的 `github.com / codeload / api` 候选改为羽翼城整理的全球节点（52.x / 13.x / 140.82.x / 192.30.x / 20.x 等 26 个），仍按 TLS 握手耗时挑最快写 `/etc/hosts`，每 30 分钟自动重测。本轮实测 `github.com → 140.82.121.4`、`api → 140.82.121.4`。
+- **推送恢复稳定**：换池后 autopush 连续两次自动提交并推送成功（main `f56a5c49`），gh-pages 已随之发布 `1.5.4`。
+
 ## 2026-12-14（GitHub 线路自动优选 + 面板首屏/内存优化）
 
 - **自动测速优选 GitHub 线路**：新增 `deploy/kb-gh-ip`（装到 `/usr/local/sbin/kb-gh-ip`）+ `kb-gh-ip.timer` 每 30 分钟跑一次。并发探测 `github.com`、`codeload.github.com`、`api.github.com`、`raw.githubusercontent.com`、`objects.githubusercontent.com`、`rainayom.github.io` 的候选 IP（内置表 + `api.github.com/meta` 官方段），按 TLS 握手耗时挑最快的写进 `/etc/hosts` 的标记块，替换旧的手工固定 IP。实测把 `github.com` 切到 20.27.177.113（约 270ms）。
