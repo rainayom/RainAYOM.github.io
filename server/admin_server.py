@@ -56,7 +56,7 @@ USERS_FILE = BACKUP / "users.json"
 EXT_TOKEN_FILE = BACKUP / "ext_token"   # 浏览器扩展用的访问令牌（明文，面板可查看/重置）
 PAUSE_FILE = BACKUP / "collect_pause.json"   # 「暂停采集」开关：暂停后拒绝新的采集入库
 _STATIC_GZ: dict = {}   # 静态资源 gzip 结果缓存：(路径, mtime) -> bytes
-APP_VER = "1.7.15"          # 面板版本号（前端 header 显示）
+APP_VER = "1.7.16"          # 面板版本号（前端 header 显示）
 EXT_VER = "1.7.1"          # 期望的扩展版本号（扩展 v 比它小就提示更新）
 _token_lock = threading.Lock()
 
@@ -308,7 +308,18 @@ def svc(name: str):
     label = active
     if not ok and typ == "oneshot" and active == "inactive":
         ok, label = True, "待触发"
-    return {"name": name, "active": label, "enabled": enabled, "ok": ok}
+    item = {"name": name, "active": label, "enabled": enabled, "ok": ok}
+    if name.endswith(".timer"):
+        driven = name[:-6] + ".service"
+        _rc, out2, _ = run(["systemctl", "show", driven, "-p", "ActiveState"],
+                           6, dict(os.environ))
+        dst = dict(l.split("=", 1) for l in out2.splitlines() if "=" in l).get("ActiveState", "")
+        item["drives"] = driven
+        if dst in ("active", "activating"):
+            item.update(active="运行中", ok=True, running=True)
+        elif active == "active":
+            item.update(active="定时运行", ok=True)
+    return item
 
 
 # 固定列出的周边服务；mkdocs 开头的单元由 systemd 自动发现
@@ -353,6 +364,11 @@ def discover_services() -> list[str]:
         if parts and (parts[0].startswith("mkdocs") or parts[0].startswith("kb-")) \
                 and parts[0] not in names:
             names.append(parts[0])
+
+    # 由 timer 驱动的 oneshot 服务不再单列（否则同一件事出现两行：timer + 待触发的 service）
+    allnames = set(names)
+    names = [n for n in names
+             if not (n.endswith(".service") and (n[:-8] + ".timer") in allnames)]
 
     ordered = sorted(set(names))
     ordered += [s for s in FIXED_SERVICES if s not in ordered and _unit_exists(s)]
