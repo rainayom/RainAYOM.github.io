@@ -7,6 +7,7 @@
   拉远程失败时会自动 `systemctl restart s302-1000.service`。面板 1.7.14。
 - **修站点偶发只剩几百个文件**：`kb-site-build` 现在自己 `flock`，`mkdocs-sitebuild.timer` 与 `kb-autosync` 同时触发时只跑一个，
   不再出现两个构建同时写 `site.tmp`、换站换出半成品的情况（现 1006 个 html / 9246 个文件）。
+- **修 autosync 与构建锁自锁**：`kb-site-build` 自己持 `flock -w 600` 排队，`kb-autosync` 不再套第二层锁（同一文件双层锁会把自己锁死，表现就是「新建目录后页面一直 404」）；构建失败保留待重建标记，下一轮自动重试。实测新建文件夹约 110 秒页面 200、删除约 105 秒 404。
 - **8000 换多线程服务** `kb-serve.py`：HTML 一律 `no-cache`（改完 8 秒重建好，刷新即见新页面），css/js/图片 1 小时缓存，HTTP/1.1 长连接。
 - **左侧导航自动生成**：docs 下 13 个 `.pages` 统一补 `- ...`，新拖进来的目录不用再手改导航；新建文件夹仍自动补 `index.md`（模板带 `<!-- KB-CARDS -->`，子目录/文章卡片自动列出），
   并收紧规则：`img`/`assets`/`images`/`stylesheets` 这类素材目录和「文章同名图片夹」不再被塞索引页。
