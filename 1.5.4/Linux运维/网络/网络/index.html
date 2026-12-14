@@ -5479,20 +5479,20 @@
 <span class="w">    </span>程控交换机（存储程序控制交换机，配置管理，思科、华为、华三、锐捷、中兴、瑞斯康达）
 </code></pre></div>
 
-<p><img alt="image-20210817155756979" src="../%E7%BD%91%E7%BB%9C.assets/image-20210817155756979.png" /></p>
+<p><img alt="image-20210817155756979" src="image-20210817155756979.png" /></p>
 <p>​                                                                                           思科交换机硬件设备</p>
 <p>交换机工作流程：</p>
-<p><img src="./网络.assets/image-20260822133750651.png" alt="image-20260822133750651" style="zoom:50%;" /></p>
-<p><img src="./网络.assets/image-20260811102016357.png" alt="image-20260811102016357" style="zoom:50%;" /></p>
+<p><img src="网络/image-20260822133750651.png" alt="image-20260822133750651" style="zoom:50%;" /></p>
+<p><img src="网络/image-20260811102016357.png" alt="image-20260811102016357" style="zoom:50%;" /></p>
 <p>通信流程：交换机通过ARP缓存寻找mac地址进行传输数据，没有会进行广播。</p>
 <p>广播风暴：多个交换机互联，同时多台PC进行传输数据交换机进行广播会产生广播风暴。</p>
 <p>解决广播风暴：分成多个不同网段进程通信，使用路由器连接不同网段的PC进行通信。</p>
 <p>路由器功能：隔离广播域，不同网段进行互联</p>
-<p><img src="网络.assets/image-20221018211903970.png" alt="image-20221018211903970" style="zoom: 67%;" /></p>
-<p><img src="./网络.assets/image-20260811110647793.png" alt="image-20260811110647793" style="zoom: 67%;" /></p>
+<p><img src="网络/image-20221018211903970.png" alt="image-20221018211903970" style="zoom: 67%;" /></p>
+<p><img src="网络/image-20260811110647793.png" alt="image-20260811110647793" style="zoom: 67%;" /></p>
 <p>案例：PC端出网访问百度的流程</p>
-<p><img alt="image-20260814162947466" src="../%E7%BD%91%E7%BB%9C.assets/image-20260814162947466.png" /></p>
-<p><img src="./网络.assets/image-20260811161046570.png" alt="image-20260811161046570" style="zoom:67%;" /></p>
+<p><img alt="image-20260814162947466" src="image-20260814162947466.png" /></p>
+<p><img src="网络/image-20260811161046570.png" alt="image-20260811161046570" style="zoom:67%;" /></p>
 <h4 id="2_1">2.什么是路由器<a class="headerlink" href="#2_1" title="Permanent link">&para;</a></h4>
 <div class="codehilite" data-lang="sh"><pre><span></span><code>实现不同局域网之间主机通讯，可以隔离广播风暴（路由不同的接口连接不同广播域）
 
@@ -5524,7 +5524,7 @@
 <span class="w">   </span>实现不同网段之间通讯需要经过一条必经之路，这条路称为网关
 </code></pre></div>
 
-<p><img src="./网络.assets/image-20260811150523813.png" alt="image-20260811150523813" style="zoom: 67%;" /></p>
+<p><img src="网络/image-20260811150523813.png" alt="image-20260811150523813" style="zoom: 67%;" /></p>
 <p>路由器实现不同网段之间通信:</p>
 <div class="codehilite" data-lang="sh"><pre><span></span><code>路由器实现不同网段之间通信:
 Router&gt;<span class="w">         </span><span class="c1"># 用户模式</span>
@@ -5543,7 +5543,7 @@ Router<span class="o">(</span>config-if<span class="o">)</span><span class="c1">
 Router<span class="o">(</span>config-if<span class="o">)</span><span class="c1">#no shut       # 开启接口</span>
 </code></pre></div>
 
-<p><img src="./网络.assets/image-20260811150705714.png" alt="image-20260811150705714" style="zoom:67%;" /></p>
+<p><img src="网络/image-20260811150705714.png" alt="image-20260811150705714" style="zoom:67%;" /></p>
 <p>两个路由器实现不同网段通信</p>
 <div class="codehilite" data-lang="sh"><pre><span></span><code><span class="m">1</span>.首先配置R1路由器两个接口地址<span class="w"> </span><span class="m">10</span>.0.0.254<span class="w"> </span><span class="m">1</span>.1.1.1
 <span class="c1">#10.0.0.254已经配置过了</span>
@@ -5654,7 +5654,7 @@ traceroute<span class="w"> </span>to<span class="w"> </span>baidu.com<span class
 <span class="w"> </span><span class="m">3</span><span class="w">  </span><span class="m">192</span>.168.1.1<span class="w">  </span><span class="m">1</span>.805<span class="w"> </span>ms<span class="w">  </span><span class="m">1</span>.807<span class="w"> </span>ms<span class="w">  </span><span class="m">1</span>.789<span class="w"> </span>ms
 </code></pre></div>
 
-<p><img src="./网络.assets/image-20260811113425627.png" alt="image-20260811113425627" style="zoom:50%;" /></p>
+<p><img src="网络/image-20260811113425627.png" alt="image-20260811113425627" style="zoom:50%;" /></p>
 <h5 id="3">3.路由器实现通信（静态）<a class="headerlink" href="#3" title="Permanent link">&para;</a></h5>
 <p>路由器实现不同网段之间通信:</p>
 <div class="codehilite" data-lang="sh"><pre><span></span><code>路由器实现不同网段之间通信:
@@ -5678,7 +5678,7 @@ ping命令<span class="w">   </span>测试网络是否可达
 tracert<span class="w"> </span>-d<span class="w"> </span>www.baidu.com<span class="w">  </span>测试到目标的跳数<span class="o">(</span>经过路由器的个数<span class="o">)</span>
 </code></pre></div>
 
-<p><img src="./网络.assets/image-20260811150705714.png" alt="image-20260811150705714" style="zoom:67%;" /></p>
+<p><img src="网络/image-20260811150705714.png" alt="image-20260811150705714" style="zoom:67%;" /></p>
 <p>两个路由器实现不同网段通信</p>
 <div class="codehilite" data-lang="sh"><pre><span></span><code><span class="m">1</span>.首先配置R1路由器两个接口地址<span class="w"> </span><span class="m">10</span>.0.0.254<span class="w"> </span><span class="m">1</span>.1.1.1
 <span class="c1">#10.0.0.254已经配置过了</span>
@@ -5730,7 +5730,7 @@ tracert<span class="w"> </span>-d<span class="w"> </span>www.baidu.com<span clas
 </code></pre></div>
 
 <h5 id="4">4.多台路由通信(静态)<a class="headerlink" href="#4" title="Permanent link">&para;</a></h5>
-<p><img alt="image-20260813171636291" src="../%E7%BD%91%E7%BB%9C.assets/image-20260813171636291.png" /></p>
+<p><img alt="image-20260813171636291" src="image-20260813171636291.png" /></p>
 <div class="codehilite" data-lang="sh"><pre><span></span><code><span class="c1"># R1路由器配置</span>
 no
 <span class="nb">enable</span>
@@ -5777,7 +5777,7 @@ ip<span class="w"> </span>route<span class="w"> </span><span class="m">10</span>
 </code></pre></div>
 
 <h5 id="5">5.动态路由（宣告）<a class="headerlink" href="#5" title="Permanent link">&para;</a></h5>
-<p><img alt="image-20260822145211151" src="../%E7%BD%91%E7%BB%9C.assets/image-20260822145211151.png" /></p>
+<p><img alt="image-20260822145211151" src="image-20260822145211151.png" /></p>
 <div class="codehilite" data-lang="sh"><pre><span></span><code><span class="c1"># 删除静态路由:（前面加一个no）</span>
 R1<span class="o">(</span>config<span class="o">)</span><span class="c1">#no ip route 192.168.3.0 255.255.255.0 192.168.2.2</span>
 R1<span class="o">(</span>config<span class="o">)</span><span class="c1">#no ip route 192.168.4.0 255.255.255.0 192.168.2.2</span>
@@ -5868,7 +5868,7 @@ network<span class="w"> </span><span class="m">192</span>.168.1.0
 三层交换机：支持物理层，数据链路层及网络层协议。
 </code></pre></div>
 
-<p>​                                               <img alt="image-20210817155930026" src="../%E7%BD%91%E7%BB%9C.assets/image-20210817155930026-1666498354408.png" />                      </p>
+<p>​                                               <img alt="image-20210817155930026" src="image-20210817155930026-1666498354408.png" />                      </p>
 <p>​                                                                           基本网络层次划分标准示意图</p>
 <h4 id="2_2">2.网络类型<a class="headerlink" href="#2_2" title="Permanent link">&para;</a></h4>
 <div class="codehilite" data-lang="sh"><pre><span></span><code>局域网：本地私有的一个网络范围。规模较大的局域网，也会称为园区网。
@@ -5881,16 +5881,16 @@ network<span class="w"> </span><span class="m">192</span>.168.1.0
 </code></pre></div>
 
 <p><strong>每层含义：</strong></p>
-<p><img alt="image-20221023123237979" src="../%E7%BD%91%E7%BB%9C.assets/image-20221023123237979.png" /></p>
+<p><img alt="image-20221023123237979" src="image-20221023123237979.png" /></p>
 <p><strong>OSI七层模型功能介绍</strong></p>
-<p><img alt="image-20210817160109314" src="../%E7%BD%91%E7%BB%9C.assets/image-20210817160109314.png" /></p>
+<p><img alt="image-20210817160109314" src="image-20210817160109314.png" /></p>
 <p>​                                                                                   OSI 7层模型形象比喻示意图</p>
-<p><img alt="image-20210817160213069" src="../%E7%BD%91%E7%BB%9C.assets/image-20210817160213069.png" /></p>
+<p><img alt="image-20210817160213069" src="image-20210817160213069.png" /></p>
 <p>​                                                                                   OSI 7层模型结构示意图</p>
 <h4 id="4osi">4.OSI七层模型详解<a class="headerlink" href="#4osi" title="Permanent link">&para;</a></h4>
-<p><img alt="723135b6-e295-4808-8f36-f36bcdc602d9" src="../%E7%BD%91%E7%BB%9C.assets/723135b6-e295-4808-8f36-f36bcdc602d9.png" /></p>
+<p><img alt="723135b6-e295-4808-8f36-f36bcdc602d9" src="723135b6-e295-4808-8f36-f36bcdc602d9.png" /></p>
 <p><strong>应用层</strong></p>
-<p><img alt="image-20210817160301909" src="../%E7%BD%91%E7%BB%9C.assets/image-20210817160301909.png" /></p>
+<p><img alt="image-20210817160301909" src="image-20210817160301909.png" /></p>
 <div class="codehilite" data-lang="sh"><pre><span></span><code>主要就是提供应用程序可以接入网络接口，并根据程序的不同对应不同的接口协议。
 应用层就是传输数据的（数据有可能是 小说 新闻）
 http(80):web服务器网站服务器，我们要访问这个网站，数据会返回我们浏览器上面
@@ -5903,23 +5903,23 @@ dns（53）：域名解析
 </code></pre></div>
 
 <p><strong>表示层</strong></p>
-<p><img alt="image-20210817160315608" src="../%E7%BD%91%E7%BB%9C.assets/image-20210817160315608.png" /></p>
+<p><img alt="image-20210817160315608" src="image-20210817160315608.png" /></p>
 <p><strong>会话层</strong></p>
-<p><img alt="image-20210817160328747" src="../%E7%BD%91%E7%BB%9C.assets/image-20210817160328747.png" /></p>
+<p><img alt="image-20210817160328747" src="image-20210817160328747.png" /></p>
 <p><strong>传输层</strong></p>
-<p><img alt="image-20210817160338799" src="../%E7%BD%91%E7%BB%9C.assets/image-20210817160338799.png" /></p>
+<p><img alt="image-20210817160338799" src="image-20210817160338799.png" /></p>
 <div class="codehilite" data-lang="sh"><pre><span></span><code>负责网络中端到端的连接（TCP、UDP）。
 </code></pre></div>
 
 <p><strong>网络层</strong></p>
-<p><img alt="image-20210817160349954" src="../%E7%BD%91%E7%BB%9C.assets/image-20210817160349954.png" /></p>
+<p><img alt="image-20210817160349954" src="image-20210817160349954.png" /></p>
 <div class="codehilite" data-lang="sh"><pre><span></span><code>网络层的主要作用就是路由和寻址，主要接触到的是IP协议，即IP地址。 路由器
 </code></pre></div>
 
 <p><strong>数据链路层</strong></p>
-<p><img alt="image-20210817160415249" src="../%E7%BD%91%E7%BB%9C.assets/image-20210817160415249.png" /></p>
+<p><img alt="image-20210817160415249" src="image-20210817160415249.png" /></p>
 <p><strong>物理层</strong></p>
-<p><img alt="image-20210817160440042" src="../%E7%BD%91%E7%BB%9C.assets/image-20210817160440042.png" /></p>
+<p><img alt="image-20210817160440042" src="image-20210817160440042.png" /></p>
 <div class="codehilite" data-lang="sh"><pre><span></span><code>Layer1物理层：物理层标准规定了信号、连接器和电缆要求、接口类型、线缆类型、设备（集线器hub）。
 
 单工： （广播电台）通讯时候。只有一方作为发送方，另一方作为接受方
@@ -5937,7 +5937,7 @@ dns（53）：域名解析
 <span class="w">        </span>物理层：位<span class="w">      </span>数据成为比特
 </code></pre></div>
 
-<p><img alt="image-20210817160502667" src="../%E7%BD%91%E7%BB%9C.assets/image-20210817160502667.png" /></p>
+<p><img alt="image-20210817160502667" src="image-20210817160502667.png" /></p>
 <h4 id="2_3">2.解封装<a class="headerlink" href="#2_3" title="Permanent link">&para;</a></h4>
 <div class="codehilite" data-lang="sh"><pre><span></span><code>拆包过程：由下至上进行拆包
         物理层：位  比特
@@ -5951,12 +5951,12 @@ cat /proc/sys/net/ipv4/ip_local_port_range
 地址：https://www.processon.com/view/link/5e17c772e4b079d58d1fe24f
 </code></pre></div>
 
-<p><img alt="image-20210817160515381" src="../%E7%BD%91%E7%BB%9C.assets/image-20210817160515381.png" /></p>
+<p><img alt="image-20210817160515381" src="image-20210817160515381.png" /></p>
 <h2 id="5tcip4">5.TC/IP模型（4层模型）<a class="headerlink" href="#5tcip4" title="Permanent link">&para;</a></h2>
 <h4 id="1osi7tcpipdod">1.OSI7层模型与TCP/IP模型（DOD）对应关系<a class="headerlink" href="#1osi7tcpipdod" title="Permanent link">&para;</a></h4>
-<p><img alt="image-20210817160534394" src="../%E7%BD%91%E7%BB%9C.assets/image-20210817160534394.png" /></p>
+<p><img alt="image-20210817160534394" src="image-20210817160534394.png" /></p>
 <h4 id="2-tcpip">2. TCP/IP协议簇相关协议汇总<a class="headerlink" href="#2-tcpip" title="Permanent link">&para;</a></h4>
-<p><img alt="image-20210817160545871" src="../%E7%BD%91%E7%BB%9C.assets/image-20210817160545871.png" /></p>
+<p><img alt="image-20210817160545871" src="image-20210817160545871.png" /></p>
 <h4 id="3_2">3. 应用层协议介绍<a class="headerlink" href="#3_2" title="Permanent link">&para;</a></h4>
 <div class="codehilite" data-lang="sh"><pre><span></span><code>FTP         21          明文协议,文件传输协议，基于TCP
 TFTP        69          简单文件传输协议，基于UDP
@@ -5970,8 +5970,8 @@ DHCP        67/68/546   动态主机设置协议,C(67),S(68),546(V6)
 </code></pre></div>
 
 <h5 id="1dhcp">1.DHCP原理图<a class="headerlink" href="#1dhcp" title="Permanent link">&para;</a></h5>
-<p><img src="网络.assets/image-20210817161652276.png" alt="image-20210817161652276" style="zoom:50%;" /></p>
-<p><img src="网络.assets/image-20210817161312702.png" alt="image-20210817161312702" style="zoom: 67%;" /></p>
+<p><img src="网络/image-20210817161652276.png" alt="image-20210817161652276" style="zoom:50%;" /></p>
+<p><img src="网络/image-20210817161312702.png" alt="image-20210817161312702" style="zoom: 67%;" /></p>
 <p>​                                                                       家用路由器DHCP设置</p>
 <div class="codehilite" data-lang="sh"><pre><span></span><code>DNS称为域名系统，在网站运行中起到了至关重要的作用，主要作用是负责把网站域名解析为对应的IP地址。
 一般域名提供商，提供的dns服务器，都是走udp53端口的。
@@ -6028,8 +6028,8 @@ DNS域名解析流程:说的windows的解析流程
 目前全球一共有13个根域名服务器（这里并不是指13台服务器，是指13个ip地址，按字母a-m编号），为了能更高效完成全球所有域名的解析请求，根域名服务器本身并不会直接去解析域名，而是会把不同的解析请求分配给下面的其他服务器去完成，下面是dns域名系统的
 </code></pre></div>
 
-<p><img src="网络.assets/image-20210817162007709.png" alt="image-20210817162007709" style="zoom: 67%;" /></p>
-<p><img alt="image-20260814161437535" src="../%E7%BD%91%E7%BB%9C.assets/image-20260814161437535.png" /></p>
+<p><img src="网络/image-20210817162007709.png" alt="image-20210817162007709" style="zoom: 67%;" /></p>
+<p><img alt="image-20260814161437535" src="image-20260814161437535.png" /></p>
 <div class="codehilite" data-lang="sh"><pre><span></span><code>注意dns域名服务器一般分三种，分别是根域名服务器<span class="o">(</span>.<span class="o">)</span>、顶级域名服务器<span class="o">(</span>.com<span class="o">)</span>、权威域名服务<span class="o">(</span>.baidu.com<span class="o">)</span><span class="w"> </span>。
 
 当根域名接收到本地dns的解析请求后，发现是后缀是.com，于是就把负责.com的顶级域名服务器ip地址返给本地dns。
@@ -6047,7 +6047,7 @@ DNS域名解析流程:说的windows的解析流程
 下面用一张图来展示上面迭代查询的过程。
 </code></pre></div>
 
-<p><img src="网络.assets/image-20210817162205500.png" alt="image-20210817162205500" style="zoom: 50%;" /></p>
+<p><img src="网络/image-20210817162205500.png" alt="image-20210817162205500" style="zoom: 50%;" /></p>
 <div class="codehilite" data-lang="sh"><pre><span></span><code>解析期间涉及到两个特殊查询：
 客户端---本地dns服务器：递归查询
 本地dns服务器---根域名服务器<span class="w">  </span>顶级域名服务器<span class="w">  </span>权威域名服务器：迭代查询
@@ -6096,7 +6096,7 @@ seq序列号：将大的数据进行拆分后标记序列信息，便于接收�
 </blockquote>
 <h4 id="6-tcp">6. TCP三次握手<a class="headerlink" href="#6-tcp" title="Permanent link">&para;</a></h4>
 <p><strong>TCP三次握手过程如下图所示：</strong></p>
-<p><img src="./网络.assets/image-20260814163014257.png" alt="image-20260814163014257" style="zoom:50%;" /></p>
+<p><img src="网络/image-20260814163014257.png" alt="image-20260814163014257" style="zoom:50%;" /></p>
 <div class="codehilite" data-lang="sh"><pre><span></span><code>TCP是面向连接的，无论哪一方向另一方发送数据之前，都必须先在双方之间建立一条连接。
 
 刚开始, 客户端和服务器都处于CLOSED状态. 
@@ -6181,7 +6181,7 @@ TCP是可靠传输协议，三次握手是为了确认双方的收发能力都�
 <span class="w">   </span>回复确认:<span class="w"> </span>分手吧:<span class="w"> </span><span class="nv">ACK</span><span class="o">=</span><span class="mi">1</span>
 </code></pre></div>
 
-<p><img alt="image-20210817163145513" src="../%E7%BD%91%E7%BB%9C.assets/image-20210817163145513.png" /></p>
+<p><img alt="image-20210817163145513" src="image-20210817163145513.png" /></p>
 <p><strong>为什么要四次分手？</strong></p>
 <div class="codehilite" data-lang="sh"><pre><span></span><code><span class="w">    </span>那四次分手又是为何呢？TCP协议是一种面向连接的、可靠的、基于字节流的传输层通信协议。TCP是全双工模式，这就意味着，当主机1发出FIN报文段时，只是表示主机1已经没有数据要发送了，主机1告诉主机2，它的数据已经全部发送完毕了；但是，这个时候主机1还是可以接受来自主机2的数据；当主机2返回ACK报文段时，表示它已经知道主机1没有数据发送了，但是主机2还是可以发送数据到主机1的；当主机2也发送了FIN报文段时，这个时候就表示主机2也没有数据要发送了，就会告诉主机1，我也没有数据要发送了，主机1收到主机2的FIN报文段时，回复ACK，表示知道主机2也没有数据传输了，之后彼此就会愉快的中断这次TCP连接。
 
@@ -6195,7 +6195,7 @@ TCP是可靠传输协议，三次握手是为了确认双方的收发能力都�
 </code></pre></div>
 
 <h4 id="8-tcp">8. TCP协议的十一种状态集转换<a class="headerlink" href="#8-tcp" title="Permanent link">&para;</a></h4>
-<p><img alt="image-20210817163206885" src="../%E7%BD%91%E7%BB%9C.assets/image-20210817163206885.png" /></p>
+<p><img alt="image-20210817163206885" src="image-20210817163206885.png" /></p>
 <p><strong>TCP11种状态集表示含义</strong></p>
 <div class="codehilite" data-lang="sh"><pre><span></span><code>各个状态的意义如下：
 
@@ -6223,7 +6223,7 @@ LAST_ACK<span class="w"> </span>：当被动关闭的一方在发送FIN报文后
 </code></pre></div>
 
 <p>展示图片：</p>
-<p><img alt="image-20221023123658488" src="../%E7%BD%91%E7%BB%9C.assets/image-20221023123658488.png" /></p>
+<p><img alt="image-20221023123658488" src="image-20221023123658488.png" /></p>
 <p>十一种状态：</p>
 <div class="codehilite" data-lang="sh"><pre><span></span><code><span class="m">1</span>.<span class="w"> </span>客户端和服务器处于CLOSED状态
 <span class="m">2</span>.<span class="w"> </span>服务器开启服务CLOSED状态--&gt;<span class="w"> </span>Listen状态
@@ -6287,10 +6287,10 @@ FDDI<span class="w">        </span>光纤分布式数据接口，在光缆网络
 <span class="w">    </span>IP地址层次：分为网络号和主机号两个层次。网络号表示主机所属网络，主机号表示主机本身。网络号与主机号的位数与IP地址分类有关。
 </code></pre></div>
 
-<p><img alt="image-20210817163349416" src="../%E7%BD%91%E7%BB%9C.assets/image-20210817163349416.png" /></p>
+<p><img alt="image-20210817163349416" src="image-20210817163349416.png" /></p>
 <p>​                                                                       IP地址十进制与二进制对应关系</p>
-<p>​       <img alt="image-20210817163558516" src="../%E7%BD%91%E7%BB%9C.assets/image-20210817163558516.png" /></p>
-<p><img alt="image-20210817163639163" src="../%E7%BD%91%E7%BB%9C.assets/image-20210817163639163.png" /></p>
+<p>​       <img alt="image-20210817163558516" src="image-20210817163558516.png" /></p>
+<p><img alt="image-20210817163639163" src="image-20210817163639163.png" /></p>
 <h4 id="3-ip">3. IP地址分配<a class="headerlink" href="#3-ip" title="Permanent link">&para;</a></h4>
 <div class="codehilite" data-lang="sh"><pre><span></span><code>IP地址分配的基本原则是：要为同一网络（子网、网段）内不同主机分配相同的网络号，不同的主机号。
 </code></pre></div>
@@ -6412,12 +6412,12 @@ C类IP地址的子网掩码为255.255.255.0，每个网络支持的最大主机�
 <span class="w">    </span>一个局域网中的地址在使用时要预留一个作为网关地址
 </code></pre></div>
 
-<p><img alt="image-20210817163953073" src="../%E7%BD%91%E7%BB%9C.assets/image-20210817163953073.png" /></p>
+<p><img alt="image-20210817163953073" src="image-20210817163953073.png" /></p>
 <p>网络位向右移动，占用主机位，即向主机位借位，生成新的网络位</p>
 <p>其中/16就表示了子网掩码所指定的网络位个数，A类一般是/8 B类一般是/16 C类/24</p>
-<p><img alt="image-20210817164124813" src="../%E7%BD%91%E7%BB%9C.assets/image-20210817164124813.png" /></p>
-<p><img alt="image-20210817164340756" src="../%E7%BD%91%E7%BB%9C.assets/image-20210817164340756.png" /></p>
-<p><img alt="image-20210817164409648" src="../%E7%BD%91%E7%BB%9C.assets/image-20210817164409648.png" /></p>
+<p><img alt="image-20210817164124813" src="image-20210817164124813.png" /></p>
+<p><img alt="image-20210817164340756" src="image-20210817164340756.png" /></p>
+<p><img alt="image-20210817164409648" src="image-20210817164409648.png" /></p>
 <h2 id="8">8. 网关<a class="headerlink" href="#8" title="Permanent link">&para;</a></h2>
 <div class="codehilite" data-lang="sh"><pre><span></span><code>网关（Gateway）又称网间连接器，就是一个网络连接到另一个网络的“关口”。
 
@@ -6442,19 +6442,19 @@ VMware Network Adepter VMnet8：Host用于与NAT虚拟网络进行通信的虚�
 <div class="codehilite" data-lang="sh"><pre><span></span><code>桥接网络是指虚拟网卡通过VMnet0虚拟交换机和本地物理网卡进行桥接，那么物理网卡和虚拟网卡就相当于处于同一个网段，虚拟交换机就相当于一台现实网络中的交换机。所以要想虚拟机也可以连接到互联网中，那么两个网卡的IP地址也要设置为同一网段。
 </code></pre></div>
 
-<p><img alt="0d596cd4-ca34-42ad-9c2a-932defa3b619" src="../%E7%BD%91%E7%BB%9C.assets/0d596cd4-ca34-42ad-9c2a-932defa3b619.png" /></p>
+<p><img alt="0d596cd4-ca34-42ad-9c2a-932defa3b619" src="0d596cd4-ca34-42ad-9c2a-932defa3b619.png" /></p>
 <h4 id="22nat">2.2NAT网络<a class="headerlink" href="#22nat" title="Permanent link">&para;</a></h4>
 <p>相当于：网络地址转换</p>
 <div class="codehilite" data-lang="sh"><pre><span></span><code>在NAT网络中，会用到VMware<span class="w"> </span>Network<span class="w"> </span>Adepter<span class="w"> </span>VMnet8虚拟网卡，主机上的VMware<span class="w"> </span>Network<span class="w"> </span>Adepter<span class="w"> </span>VMnet8虚拟网卡被直接连接到VMnet8虚拟交换机上与虚拟网卡进行通信。VMware<span class="w"> </span>Network<span class="w"> </span>Adepter<span class="w"> </span>VMnet8虚拟网卡的作用仅限于和VMnet8网段进行通信，它不给VMnet8网段提供路由功能，所以虚拟机虚拟一个NAT服务器，使虚拟网卡可以连<span class="w"> </span>接到Internet。<span class="w"> 　　</span>VMware<span class="w"> </span>Network<span class="w"> </span>Adepter<span class="w"> </span>VMnet8虚拟网卡的IP地址是在安装VMware时由系统指定生成的，我们尽量不要修改这个数值，否则可能会使主机和虚拟机无法通信。
 </code></pre></div>
 
-<p><img alt="231a4937-ede8-46ff-a7cd-9a463f0657f6" src="../%E7%BD%91%E7%BB%9C.assets/231a4937-ede8-46ff-a7cd-9a463f0657f6.png" /></p>
+<p><img alt="231a4937-ede8-46ff-a7cd-9a463f0657f6" src="231a4937-ede8-46ff-a7cd-9a463f0657f6.png" /></p>
 <h4 id="23host-only">2.3Host-Only模式<a class="headerlink" href="#23host-only" title="Permanent link">&para;</a></h4>
 <p>相当于：无网络进不去出不来</p>
 <div class="codehilite" data-lang="sh"><pre><span></span><code>在Host-Only模式下，虚拟网络是一个全封闭的网络，它唯一能够访问的就是物理真机。其实Host-Only网络和NAT网络很相似，不同的地方就是Host-Only网络没有NAT服务，所以虚拟网络不能连接到Internet。主机和虚拟机之间的通信是通过VMware<span class="w"> </span>Network<span class="w"> </span>Adepter<span class="w"> </span>VMnet1虚拟网卡来实现的。
 </code></pre></div>
 
-<p><img alt="b6822d52-1c3d-46df-835f-beeccee8715d" src="../%E7%BD%91%E7%BB%9C.assets/b6822d52-1c3d-46df-835f-beeccee8715d.png" /></p>
+<p><img alt="b6822d52-1c3d-46df-835f-beeccee8715d" src="b6822d52-1c3d-46df-835f-beeccee8715d.png" /></p>
 <div class="codehilite" data-lang="sh"><pre><span></span><code>总结：
 <span class="m">1</span>.<span class="w"> </span>vmware产品会有哪些网络设备
 <span class="w">  </span>-<span class="w"> </span>三个虚拟交换机
