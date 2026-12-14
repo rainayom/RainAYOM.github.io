@@ -4929,7 +4929,7 @@
 </table>
 <p>文档只有一份，就在 <code>docs/</code>；两个站的区别只在构建配置：Pages 用 <code>mkdocs.yml</code>（<code>exclude_docs</code> 排掉 <code>待归档/</code>），内网 8000 用 <code>mkdocs.local.yml</code>（<code>INHERIT</code> 上面那份，只改 <code>site_url</code>，不排除归档）。没有第二个归档站，也不复制文档。</p>
 <p>8000 是<strong>静态服务</strong>（<code>mkdocs-serve.service</code>，<code>python3 -m http.server</code> 指向 <code>site/</code>），配合 <code>mkdocs-sitebuild.timer</code> 每 3 分钟做一次增量构建。构建是「先建到 <code>site.tmp</code>，成功后再整体换成 <code>site</code>」，所以构建期间页面照常可看，构建失败保留上一版。日志在 <code>/tmp/site-build.log</code>。</p>
-<p>公网页面不会引用 <code>192.168.7.130</code> 的图片：归档内容不进 Pages 构建，图片也跟着留在 <code>docs/待归档</code> 里，两边各用各的。</p>
+<p>公网页面不会引用 <code>192.168.7.40</code> 的图片：归档内容不进 Pages 构建，图片也跟着留在 <code>docs/待归档</code> 里，两边各用各的。</p>
 <h2 id="_10">备份<a class="headerlink" href="#_10" title="Permanent link">&para;</a></h2>
 <p>整库备份 <code>make_backup()</code> 打的是 <code>docs/</code> 整棵树，<strong>待归档一起进包</strong>（<code>docs/待归档/**</code> 全部带上），恢复时也一并还原。实测一份含归档的备份约 274 MB，压缩包里 <code>docs/待归档/</code> 有 3300+ 条目。</p>
 <p>注意保留策略是普通备份 15 份，按现在体积约 4 GB，磁盘紧张时把 <code>KEEP_BACKUPS</code> 调小。</p>

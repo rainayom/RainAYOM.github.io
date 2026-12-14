@@ -4626,6 +4626,45 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="6. systemd 单元">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#61" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6.1 常驻服务
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#62" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6.2 定时任务
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#63" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6.3 维护约定
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -4764,6 +4803,45 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="6. systemd 单元">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#61" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6.1 常驻服务
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#62" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6.2 定时任务
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#63" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6.3 维护约定
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -4853,38 +4931,38 @@
 </tr>
 <tr>
 <td>SMB 共享（Windows 映射盘）</td>
-<td><code>\\192.168.7.130\share</code></td>
+<td><code>\\192.168.7.40\docs</code>（共享名 <code>docs</code>）</td>
 <td>445 / SMB</td>
 <td><code>mdftp</code></td>
 <td><code>/var/lib/samba/private/passdb.tdb</code></td>
 </tr>
 <tr>
 <td>SFTP（客户端上传）</td>
-<td><code>sftp://192.168.7.130/</code>，chroot 后落 <code>/repo</code></td>
+<td><code>sftp://192.168.7.40/</code>，chroot 后落 <code>/repo</code>（7.40 迁移后暂未配 chroot）</td>
 <td>22 / SSH</td>
 <td><code>mdftp</code></td>
 <td><code>/etc/shadow</code></td>
 </tr>
 <tr>
 <td>SSH 运维</td>
-<td><code>ssh root@192.168.7.130</code></td>
+<td><code>ssh root@192.168.7.40</code></td>
 <td>22 / SSH</td>
 <td><code>root</code></td>
 <td><code>/etc/shadow</code></td>
 </tr>
 <tr>
-<td>Git 远端</td>
-<td><code>git@github.com:rainayom/RainAYOM.github.io.git</code></td>
-<td>22 / SSH</td>
-<td>deploy key</td>
-<td><code>/root/.ssh/github_deploy2</code>（600）</td>
+<td>Git 远端（推送）</td>
+<td><code>https://github.com/rainayom/RainAYOM.github.io.git</code></td>
+<td>443 / HTTPS</td>
+<td>token（<code>github_pat_…</code>）</td>
+<td><code>/var/lib/mkdocs/.git-credentials</code>（600）、<code>/home/mkdocs/.git-credentials</code></td>
 </tr>
 <tr>
 <td>公网展示</td>
-<td>Cloudflare Pages（<code>site_url</code> 待填）</td>
+<td><code>https://rainayom.github.io/1.5.4/</code>（<code>/latest/</code> 指向它，另保留 <code>1.3</code>）</td>
 <td>443 / HTTPS</td>
-<td>Cloudflare 账号</td>
-<td>控制台</td>
+<td>GitHub Pages 自动发布</td>
+<td>—</td>
 </tr>
 </tbody>
 </table>
@@ -4908,13 +4986,13 @@
 <tr>
 <td><code>mkdocs</code></td>
 <td>系统账号（<code>/usr/sbin/nologin</code>）</td>
-<td>运行 <code>mkdocs serve</code> 常驻服务</td>
-<td>只能写 <code>/srv/mkdocs/repo</code>；systemd 沙箱 + 无 capability</td>
+<td>跑 8000 站点、8090 面板、8080 编辑器、发布脚本</td>
+<td>只能写 <code>/srv/mkdocs/repo</code>；systemd 沙箱；附加 <code>systemd-journal</code> 组（面板要读发布日志）</td>
 </tr>
 <tr>
 <td><code>mdftp</code></td>
-<td>共享账号（<code>/usr/sbin/nologin</code>）</td>
-<td>SMB / SFTP 读写 <code>docs/</code></td>
+<td>共享账号（<code>/usr/sbin/nologin</code>，属 <code>docs</code> 组）</td>
+<td>SMB 读写 <code>docs/</code>（<code>valid users = mdftp</code>、<code>force group = docs</code>）</td>
 <td>不能登录 shell；<code>site/</code> 只读（2755）</td>
 </tr>
 </tbody>
@@ -5015,56 +5093,149 @@ sudo<span class="w"> </span>systemctl<span class="w"> </span>restart<span class=
 <td>8000</td>
 <td><code>mkdocs-serve</code></td>
 <td><code>0.0.0.0</code></td>
-<td>文档站</td>
+<td>文档站（含 <code>待归档/</code>，只在内网）</td>
+</tr>
+<tr>
+<td>8080</td>
+<td><code>mkdocs-editor</code></td>
+<td><code>0.0.0.0</code></td>
+<td>网页编辑器（md-editor-v3），页面右下角「编辑本页」跳这里</td>
+</tr>
+<tr>
+<td>8090</td>
+<td><code>mkdocs-admin</code></td>
+<td><code>0.0.0.0</code></td>
+<td>管理面板（Basic 认证 <code>admin</code>）</td>
 </tr>
 <tr>
 <td>22</td>
 <td><code>sshd</code></td>
 <td><code>0.0.0.0</code></td>
-<td>SSH 运维 + SFTP（<code>mdftp</code> chroot）</td>
+<td>SSH 运维；SFTP 的 <code>mdftp</code> chroot 在 7.40 迁移后未重配</td>
 </tr>
 <tr>
 <td>445</td>
-<td><code>smb</code></td>
+<td><code>smb</code>（<code>smbd</code>）</td>
 <td><code>0.0.0.0</code></td>
-<td>SMB 共享</td>
+<td>SMB 共享 <code>docs</code></td>
 </tr>
 <tr>
 <td>139</td>
-<td><code>smb</code></td>
+<td><code>smb</code>（<code>smbd</code>）</td>
 <td><code>0.0.0.0</code></td>
 <td>SMB 旧协议兼容</td>
+</tr>
+<tr>
+<td>137 / 138 (UDP)</td>
+<td><code>nmb</code>（<code>nmbd</code>）</td>
+<td><code>0.0.0.0</code></td>
+<td>NetBIOS 名称解析，Windows 里能按主机名发现共享</td>
 </tr>
 </tbody>
 </table>
 <p>原来的 FTP（21 + 被动 21200-21210）已下线，端口不再监听。</p>
 <h2 id="6-systemd">6. systemd 单元<a class="headerlink" href="#6-systemd" title="Permanent link">&para;</a></h2>
+<p>面板「运行监控 → 服务可用趋势」读的就是下面这些单元：<strong>按 unit 文件是否真实存在动态过滤</strong>，机器上没装的不会显示成红点，装回来会自动出现（本次重装 samba 后 <code>smb.service</code> 重新计入，现 10/10 在线）。</p>
+<h3 id="61">6.1 常驻服务<a class="headerlink" href="#61" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
 <tr>
 <th>单元</th>
-<th>用户</th>
-<th>说明</th>
+<th>端口</th>
+<th>运行用户</th>
+<th>功能</th>
+<th>关键信息</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td><code>mkdocs-serve.service</code></td>
-<td><code>mkdocs</code></td>
-<td><code>mkdocs serve -a 0.0.0.0:8000</code>，<code>Restart=always</code>，沙箱评分 1.7 OK</td>
+<td>8000</td>
+<td><code>mkdocs:docs</code></td>
+<td>文档站：用 <code>python3 -m http.server</code> 直接托管 <code>/srv/mkdocs/site</code> 这个构建产物目录，<code>Restart=always</code></td>
+<td>只读静态；站点内容由 <code>mkdocs-sitebuild</code> 每 10 分钟重建，不要手改 <code>site/</code></td>
 </tr>
 <tr>
-<td><code>smb.service</code> / <code>nmb.service</code></td>
-<td>—</td>
-<td>Samba 文件共享</td>
+<td><code>mkdocs-admin.service</code></td>
+<td>8090</td>
+<td><code>mkdocs:docs</code> + <code>systemd-journal</code> 组</td>
+<td>管理面板：文档统计、微信专辑下载、清理、发布、SMB 共享管理、资源与日志监控</td>
+<td>环境变量 <code>MK_HOME=/srv/mkdocs</code>、<code>ADMIN_PORT=8090</code>、<code>HOME=/var/lib/mkdocs</code>；Basic 认证 <code>admin</code>；服务清单、<code>kb-smb</code> 调用都靠这个身份</td>
+</tr>
+<tr>
+<td><code>mkdocs-editor.service</code></td>
+<td>8080</td>
+<td><code>mkdocs:docs</code></td>
+<td>网页编辑器（md-editor-v3）：站点页右下角「编辑本页」跳转进来直接改 Markdown</td>
+<td>只在局域网可用；公网 Pages 上给的是 GitHub 网页编辑入口</td>
+</tr>
+<tr>
+<td><code>smb.service</code></td>
+<td>445 / 139</td>
+<td>root（<code>smbd</code>，登录后降到会话用户）</td>
+<td>Windows 映射盘 <code>\\192.168.7.40\docs</code>，写进 <code>/srv/mkdocs/repo/docs</code></td>
+<td>共享定义由 <code>/etc/samba/kb-shares.conf</code> 管理（面板「共享」页写这个文件）；<code>valid users = mdftp</code>、<code>force group = docs</code>、<code>create mask 0664</code>、<code>directory mask 2775</code></td>
+</tr>
+<tr>
+<td><code>nmb.service</code></td>
+<td>137 / 138 (UDP)</td>
+<td>root（<code>nmbd</code>）</td>
+<td>NetBIOS 名称解析，Windows 资源管理器里能按主机名发现共享</td>
+<td>与 <code>smb</code> 成对启停</td>
 </tr>
 <tr>
 <td><code>sshd.service</code></td>
-<td>—</td>
-<td>SSH 与 SFTP chroot</td>
+<td>22</td>
+<td>root</td>
+<td>SSH 运维入口；SFTP 的 <code>mdftp</code> chroot 在 7.40 迁移后没有重配</td>
+<td>需要 SFTP 时再配 <code>Subsystem sftp internal-sftp</code> + <code>ChrootDirectory /srv/mkdocs</code></td>
 </tr>
 </tbody>
 </table>
+<h3 id="62">6.2 定时任务<a class="headerlink" href="#62" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>定时器</th>
+<th>周期</th>
+<th>触发的 service（运行用户）</th>
+<th>功能</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>mkdocs-sitebuild.timer</code></td>
+<td>每 10 分钟</td>
+<td><code>mkdocs-sitebuild.service</code>（root）</td>
+<td>执行 <code>/usr/local/bin/kb-site-build</code>：先生成内网配置，再原子构建（<code>site.tmp</code> → <code>site</code>），含 <code>待归档/</code>；日志 <code>/tmp/site-build.log</code></td>
+</tr>
+<tr>
+<td><code>mkdocs-autopush.timer</code></td>
+<td>每 5 分钟</td>
+<td><code>mkdocs-autopush.service</code>（mkdocs）</td>
+<td>跑仓库里的 <code>autopush.sh</code>：有改动就 <code>commit</code> + <code>push main</code>，再 <code>mike deploy &lt;VERSION&gt; --update-aliases latest</code> 发到 <code>gh-pages</code>；版本号读仓库根 <code>VERSION</code>（当前 <code>1.5.4</code>）</td>
+</tr>
+<tr>
+<td><code>mkdocs-autopush-hourly.timer</code></td>
+<td>每 1 小时</td>
+<td><code>mkdocs-autopush-hourly.service</code>（mkdocs）</td>
+<td>同上但带 <code>AUTOPUSH_ALL=1</code>，把一般不入库的 <code>server/</code> 面板代码、脚本等一起提交发布</td>
+</tr>
+<tr>
+<td><code>kb-log-rotate.timer</code></td>
+<td>每天 00:10</td>
+<td><code>kb-log-rotate.service</code>（root）</td>
+<td>执行 <code>/usr/local/bin/kb-log-rotate</code>，把面板按天产生的下载/发布日志切分压缩，避免把磁盘写满</td>
+</tr>
+</tbody>
+</table>
+<h3 id="63">6.3 维护约定<a class="headerlink" href="#63" title="Permanent link">&para;</a></h3>
+<ul>
+<li>单元文件在 <code>/etc/systemd/system/</code>，仓库 <code>deploy/</code> 下留有同名副本；改完先 <code>systemctl daemon-reload</code> 再 <code>restart</code>。</li>
+<li>只开内网端口，公网只走 GitHub Pages；<code>8000</code> 上的 <code>待归档/</code> 不会被推送出去。</li>
+<li>面板以 <code>mkdocs</code> 身份运行，凡是需要 root 的动作（改 SMB 共享、读 systemd 单元状态）都通过 sudoers 里列明的单一助手脚本完成，例如 <code>/usr/local/sbin/kb-smb</code>。</li>
+<li>「历史推送日志」读的是 <code>mkdocs-autopush*</code> 的 journal，所以 <code>mkdocs</code> 必须在 <code>systemd-journal</code> 组里，否则会报 <code>No journal files were opened due to insufficient permissions</code>。</li>
+</ul>
 <h2 id="7">7. 变更记录<a class="headerlink" href="#7" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -5076,7 +5247,7 @@ sudo<span class="w"> </span>systemctl<span class="w"> </span>restart<span class=
 <tbody>
 <tr>
 <td>2026-11-26</td>
-<td>部署 MkDocs Material、systemd 常驻、SFTP chroot 共享</td>
+<td>部署 MkDocs Material（8000）、管理面板（8090）、网页编辑器（8080）与 systemd 常驻</td>
 </tr>
 <tr>
 <td>2026-11-26</td>
@@ -5084,11 +5255,15 @@ sudo<span class="w"> </span>systemctl<span class="w"> </span>restart<span class=
 </tr>
 <tr>
 <td>2026-11-27</td>
-<td>增加 SMB 共享（<code>[share]</code> → <code>docs/</code>，<code>valid users = @docs</code>）</td>
+<td>增加 SMB 共享</td>
 </tr>
 <tr>
 <td>2026-12-01</td>
-<td><strong>下线 FTP</strong>（单元、程序、凭据文件全部移除，21 端口释放）；<code>mdftp</code> 的 SMB 与系统密码统一；修复 chroot 根属主导致 SFTP 无法登录</td>
+<td><strong>下线 FTP</strong>（单元、程序、凭据文件全部移除，21 端口释放）；<code>mdftp</code> 的 SMB 与系统密码统一</td>
+</tr>
+<tr>
+<td>2026-12-14</td>
+<td><strong>整机迁移到 <code>192.168.7.40</code></strong>：重装 samba，重建 <code>mdftp</code> 与 <code>[docs]</code> 共享（路径 <code>/srv/mkdocs/repo/docs</code>，<code>valid users = mdftp</code>），<code>smb</code>/<code>nmb</code> 已 enable；面板身份加入 <code>systemd-journal</code> 组修好发布日志读取；<code>gh-pages</code> 收敛为 <code>1.5.4</code>（latest）+ <code>1.3</code></td>
 </tr>
 </tbody>
 </table>
