@@ -4,9 +4,10 @@ async function vBackup(){
  const rows=await api("/api/backups");
  if(TAB!=="backup")return;
  const tot=rows.reduce((a,b)=>a+b.size,0);
- const kindTxt={kb:"常规",pre:"恢复前快照",up:"上传"};
+ const kindTxt={kb:"常规",pre:"恢复前快照",up:"上传",archive:"待归档"};
  V().innerHTML=`<div class="card"><div class="spread"><h3>整库备份（${rows.length} 份，共 ${tot.toFixed(1)} MB）</h3>
   <div class="row"><button class="btn pri" id="mk">立即备份</button>
+   <button class="btn" id="mkArc">待归档单独备份</button>
    <label class="btn" style="cursor:pointer">上传备份包<input type="file" id="up" accept=".gz,.tgz" class="hide"></label>
    <span class="muted">常规保留 15 份 · 快照保留 5 份</span></div></div>
   <table><thead><tr><th>文件</th><th>类型</th><th>大小</th><th>时间</th><th style="width:300px"></th></tr></thead><tbody>
@@ -16,11 +17,14 @@ async function vBackup(){
    <button class="btn" data-up="${esc(r.name)}">传到 GitHub</button>
    <button class="btn danger" data-x="${esc(r.name)}">删</button></td></tr>`).join("")||'<tr><td colspan="5" class="muted">还没有备份</td></tr>'}
   </tbody></table>
-  <div class="muted" style="margin-top:8px">备份内容：docs/ + mkdocs.yml + hooks/ + overrides/ + requirements*.txt（不含 site、.git）。<br>
-  恢复会先把当前状态快照为 <code>pre-restore-*</code>，再整体覆盖；恢复完点「立即推送发布」重建站点。</div></div>`;
+  <div class="muted" style="margin-top:8px">备份内容：docs/ + mkdocs.yml + hooks/ + overrides/ + requirements*.txt（不含 site、.git）。<br>「立即备份」<b>不含 docs/待归档</b>（约 1 GB）；待归档请点「待归档单独备份」生成 <code>arc-*</code> 包，恢复时只覆盖待归档目录，不动正式文档。<br>恢复会先把当前状态快照为 <code>pre-restore-*</code>，再整体覆盖；恢复完点「立即推送发布」重建站点。</div></div>`;
 
  $("#mk").onclick=async()=>{const b=$("#mk");b.disabled=true;b.textContent="打包中…";
   try{const r=await api("/api/backup",{method:"POST",body:"{}"});toast(`已生成 ${r.name}（${r.size} MB）`);vBackup()}catch(e){toast(e.message);b.disabled=false;b.textContent="立即备份"}};
+
+ $("#mkArc").onclick=async()=>{const b=$("#mkArc");b.disabled=true;b.textContent="打包中…";
+  try{const r=await api("/api/backup/archive",{method:"POST",body:"{}"});toast(`待归档已单独备份 ${r.name}（${r.size} MB）`);vBackup()}
+  catch(e){toast(e.message)}finally{b.disabled=false;b.textContent="待归档单独备份"}};
 
  $("#up").onchange=async e=>{const f=e.target.files[0];if(!f)return;
   if(!confirm(`上传「${f.name}」并准备恢复？\n当前状态会先自动快照。`))return;

@@ -47,6 +47,7 @@ TRASH = BACKUP / "_deleted"
 TOKEN_FILE = Path(os.environ.get("TOKEN_FILE", f"{HOME}/admin.token"))
 PORT = int(os.environ.get("ADMIN_PORT", "8090"))
 KEEP_BACKUPS = int(os.environ.get("KEEP_BACKUPS", "15"))
+ARCHIVE_DIR = "待归档"          # 未归档内容：不进备份包，恢复时原样保留
 GIT_ENV = {**os.environ,
            "GIT_SSH_COMMAND": "ssh -i /var/lib/mkdocs/.ssh/github_deploy2 -o IdentitiesOnly=yes -o StrictHostKeyChecking=no"}
 LOCK = threading.Lock()
@@ -55,7 +56,7 @@ USERS_FILE = BACKUP / "users.json"
 EXT_TOKEN_FILE = BACKUP / "ext_token"   # 浏览器扩展用的访问令牌（明文，面板可查看/重置）
 PAUSE_FILE = BACKUP / "collect_pause.json"   # 「暂停采集」开关：暂停后拒绝新的采集入库
 _STATIC_GZ: dict = {}   # 静态资源 gzip 结果缓存：(路径, mtime) -> bytes
-APP_VER = "1.7.14"          # 面板版本号（前端 header 显示）
+APP_VER = "1.7.15"          # 面板版本号（前端 header 显示）
 EXT_VER = "1.7.1"          # 期望的扩展版本号（扩展 v 比它小就提示更新）
 _token_lock = threading.Lock()
 
@@ -1491,25 +1492,37 @@ def api_backups():
     rows = []
     for p in sorted(BACKUP.glob("*.tar.gz"), reverse=True):
         st = p.stat()
-        kind = "pre" if p.name.startswith("pre-restore-") else ("up" if p.name.startswith("up-") else "kb")
+        kind = ("pre" if p.name.startswith("pre-restore-")
+                else "archive" if p.name.startswith("arc-")
+                else "up" if p.name.startswith("up-") else "kb")
         rows.append({"name": p.name, "size": round(st.st_size / 1048576, 2), "kind": kind,
                      "mtime": time.strftime("%Y-%m-%d %H:%M", time.localtime(st.st_mtime))})
     return rows
 
 
-def make_backup(prefix="kb"):
+def make_backup(prefix="kb", include_archive=False):
+    """打包 docs + 配置。默认不含 docs/待归档（占 1G，日常备份没必要背它）。"""
     BACKUP.mkdir(parents=True, exist_ok=True)
     name = f"{prefix}-{time.strftime('%Y%m%d-%H%M%S')}.tar.gz"
     dest = BACKUP / name
     targets = []
-    for rel in ("docs", "mkdocs.yml", "hooks", "overrides", "requirements.txt", "requirements.lock.txt"):
+    for rel in ("docs", "mkdocs.yml", "hooks", "overrides", "requirements.txt",
+                "requirements.lock.txt", "VERSION"):
         p = REPO / rel
         if p.exists():
             targets.append(rel)
+
+    def _filt(ti):
+        n = "/" + ti.name.strip("/") + "/"
+        if "/site/" in n or "/.git/" in n:
+            return None
+        if not include_archive and ("/" + ARCHIVE_DIR + "/") in n:
+            return None
+        return ti
+
     with tarfile.open(dest, "w:gz") as tar:
         for rel in targets:
-            tar.add(str(REPO / rel), arcname=rel,
-                    filter=lambda ti: None if ("/site/" in ti.name or "/.git/" in ti.name) else ti)
+            tar.add(str(REPO / rel), arcname=rel, filter=_filt)
     size = round(dest.stat().st_size / 1048576, 2)
     # 普通备份保留 15 份，恢复前快照保留 5 份
     for pat, keep in (("kb-*.tar.gz", KEEP_BACKUPS), ("pre-restore-*.tar.gz", 5)):
@@ -1518,7 +1531,60 @@ def make_backup(prefix="kb"):
                 p.unlink()
             except OSError:
                 pass
-    return {"ok": True, "name": name, "size": size}
+    return {"ok": True, "name": name, "size": size,
+            "include_archive": include_archive,
+            "note": "含 待归档" if include_archive else "不含 待归档（未归档内容请到「存储」页单独备份）"}
+
+
+ARC_KEEP = int(os.environ.get("ARC_KEEP", "3"))
+
+
+def make_backup_archive():
+    """只打包 docs/待归档 —— 体积大、更新频繁，跟主库分开管。"""
+    src = REPO / "docs" / ARCHIVE_DIR
+    if not src.is_dir():
+        raise FileNotFoundError("没有 docs/待归档 目录")
+    BACKUP.mkdir(parents=True, exist_ok=True)
+    name = f"arc-{time.strftime('%Y%m%d-%H%M%S')}.tar.gz"
+    dest = BACKUP / name
+    with tarfile.open(dest, "w:gz") as tar:
+        tar.add(str(src), arcname=f"docs/{ARCHIVE_DIR}")
+    for p in sorted(BACKUP.glob("arc-*.tar.gz"), reverse=True)[ARC_KEEP:]:
+        try:
+            p.unlink()
+        except OSError:
+            pass
+    return {"ok": True, "name": name, "size": round(dest.stat().st_size / 1048576, 2),
+            "note": "只含 docs/待归档，恢复时只覆盖该目录，不动正式文档"}
+
+
+def restore_archive(name):
+    """恢复 arc- 包：只替换 docs/待归档，正式文档不动。"""
+    if not name.startswith("arc-"):
+        raise ValueError("不是待归档备份包")
+    p = BACKUP / name
+    if not p.exists():
+        raise FileNotFoundError(name)
+    snap = make_backup("pre-restore")
+    tmp = Path(f"/tmp/kbadmin-arc-{int(time.time())}")
+    shutil.rmtree(tmp, ignore_errors=True)
+    tmp.mkdir(parents=True, exist_ok=True)
+    try:
+        with tarfile.open(p, "r:gz") as tar:
+            for m in tar.getmembers():
+                if m.name.startswith("/") or ".." in Path(m.name).parts:
+                    raise ValueError(f"非法成员：{m.name}")
+            tar.extractall(tmp)
+        src = tmp / "docs" / ARCHIVE_DIR
+        if not src.is_dir():
+            raise ValueError("包里没有 docs/待归档")
+        dst = REPO / "docs" / ARCHIVE_DIR
+        shutil.rmtree(dst, ignore_errors=True)
+        shutil.copytree(src, dst)
+        return {"ok": True, "from": name, "mode": "archive", "restored": ["docs/待归档"],
+                "snapshot": snap["name"], "hint": "待归档已恢复，点「立即推送发布」重建站点"}
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
 
 
 SAFE_TOP = {"docs", "mkdocs.yml", "hooks", "overrides", "requirements.txt",
@@ -1567,6 +1633,14 @@ def restore_backup(name, mode="docs"):
             if not src.exists():
                 continue
             dst = REPO / top
+            keep = None
+            if top == "docs":
+                arc = dst / ARCHIVE_DIR
+                if arc.is_dir():                # 待归档不在备份里，恢复前后原样搬回
+                    keep = REPO / ".restore-keep"
+                    shutil.rmtree(keep, ignore_errors=True)
+                    keep.parent.mkdir(parents=True, exist_ok=True)
+                    shutil.move(str(arc), str(keep))
             if dst.is_dir():
                 shutil.rmtree(dst)
             elif dst.exists():
@@ -1575,6 +1649,8 @@ def restore_backup(name, mode="docs"):
                 shutil.copytree(src, dst)
             else:
                 shutil.copy2(src, dst)
+            if keep is not None and keep.is_dir():
+                shutil.move(str(keep), str(dst / ARCHIVE_DIR))
             restored.append(top)
         return {"ok": True, "from": name, "mode": mode, "restored": restored,
                 "md": info["md"], "snapshot": snap["name"],
@@ -3362,6 +3438,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(set_collect_paused(bool(on)))
             if u.path == "/api/gh/ip/refresh":
                 return self._json(gh_ip_refresh())
+            if u.path == "/api/backup/archive":
+                return self._json(make_backup_archive())
             if u.path == "/api/backup/push":
                 return self._json(backup_push(b.get("name", "")))
             if u.path == "/api/backup/pull":
@@ -3389,12 +3467,15 @@ class Handler(BaseHTTPRequestHandler):
             if u.path == "/api/fs/mkdir":
                 return self._json(fs_mkdir(b.get("kb", ""), b.get("sub", ""), b.get("name", "")))
             if u.path == "/api/restore":
-                return self._json(restore_backup(b.get("name", ""), b.get("mode", "docs")))
+                nm = b.get("name", "")
+                if nm.startswith("arc-"):
+                    return self._json(restore_archive(nm))
+                return self._json(restore_backup(nm, b.get("mode", "docs")))
             if u.path == "/api/autopush":
                 return self._json(trigger_autopush())
             if u.path == "/api/backup/delete":
                 name = b.get("name", "")
-                if not re.fullmatch(r"kb-[\d-]+\.tar\.gz", name):
+                if not re.fullmatch(r"(kb|arc|up)-[\w.\-]+\.tar\.gz", name):
                     raise ValueError("非法文件名")
                 (BACKUP / name).unlink(missing_ok=True)
                 return self._json({"ok": True})

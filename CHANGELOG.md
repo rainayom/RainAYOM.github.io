@@ -1,3 +1,10 @@
+
+## 1.5.4 · 备份拆分（2026-12-14）
+
+- 「立即备份」排除 `docs/待归档`：整包 972 MB → 23 MB，15 份保留不再吃满磁盘。
+- 新增「待归档单独备份」：`arc-YYYYmmdd-HHMMSS.tar.gz`，只打 `docs/待归档`，保留 3 份，恢复只覆盖该目录，正式文档不受影响。
+- 恢复主库时先把 `docs/待归档` 挪开、恢复完搬回，避免「整目录重建」把未归档内容删掉。
+- 面板 1.7.15，备份页类型新增「待归档」。
 ## 2026-12-14 · GitHub 通道交给 Steamcommunity 302 + 导航/站点自动同步收尾
 
 - **删除 `kb-gh-ip` 全套**（脚本、`kb-gh-ip.timer`/`service`、`/etc/sudoers.d/kb-admin-gh`、`/var/lib/mkdocs/gh-ip.json`）。
