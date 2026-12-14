@@ -19,3 +19,6 @@ backup/
 docs/.incoming/
 site.tmp/
 site-pub/
+
+# 面板备份包不入库（体积大，只在服务器本地留）
+backups/
