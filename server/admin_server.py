@@ -1085,6 +1085,11 @@ def doc_html(path: str) -> dict:
     if not p.exists():
         raise FileNotFoundError(path)
     text = p.read_text(encoding="utf-8", errors="ignore")
+    # 去掉 front-matter，别把 title/author/date 当正文渲染出来
+    if text.startswith("---"):
+        m_fm = re.match(r"^---\s*\n.*?\n---\s*\n", text, re.S)
+        if m_fm:
+            text = text[m_fm.end():]
     rel = p.relative_to(DOCS).as_posix()
     base = rel.rsplit("/", 1)[0] if "/" in rel else ""
     md = _md_lib()
