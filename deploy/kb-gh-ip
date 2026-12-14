@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
-# kb-gh-ip —— GitHub 线路优选：并发对每个候选 IP 发真实 HTTP 请求，挑「能访问且最快」的写进 /etc/hosts
+# kb-gh-ip —— GitHub 线路优选
+#   对每个候选 IP 真发一次 HTTPS 请求（TLS 校验证书 + 读到状态行），
+#   按耗时排序后用 git ls-remote 实测，第一个真能通的写进 /etc/hosts 标记块。
 #   用法：
-#     kb-gh-ip --json        只测速并输出 JSON（不改 hosts）
-#     kb-gh-ip               测速并写入 /etc/hosts（默认，root）
-#   写入块带标记，重复执行只替换本块，不动 hosts 里其它内容。
+#     kb-gh-ip --json   只测速并输出 JSON（不改 hosts）
+#     kb-gh-ip          测速 + 实测 + 写 hosts（root）
+#   写入块带标记，重复执行只替换本块，不动 hosts 其它内容；
+#   某个域名这次没测到结果时保留上一次的 IP，绝不把域名解析删空。
 import concurrent.futures as cf
 import json
 import os
-import re
 import socket
 import ssl
 import subprocess
@@ -18,9 +20,9 @@ HOSTS = "/etc/hosts"
 MARK_B = "# >>> kb-gh-ip (auto) >>>"
 MARK_E = "# <<< kb-gh-ip (auto) <<<"
 STATE = "/var/lib/mkdocs/gh-ip.json"
+REPO_URL = "https://github.com/rainayom/RainAYOM.github.io.git"
 
-# github.com / codeload / api 的候选池：取 UsbEAm Hosts Editor「GitHub 开源社区 → GitHub.com」
-# 规则里的那批全球节点（羽翼城整理），运行时会再和 api.github.com/meta 的探测点合并去重。
+# github.com / codeload 的前端 IP：UsbEAm Hosts Editor「GitHub 开源社区 → GitHub.com」那批全球节点
 GH_NET = ["52.192.72.89", "52.69.186.44", "13.114.40.48", "15.164.81.25", "52.78.231.108",
           "13.229.188.59", "13.250.177.223", "13.234.210.38", "13.234.210.48",
           "140.82.112.3", "140.82.112.4", "140.82.113.3", "140.82.114.3", "140.82.116.3",
@@ -28,9 +30,9 @@ GH_NET = ["52.192.72.89", "52.69.186.44", "13.114.40.48", "15.164.81.25", "52.78
           "20.200.245.247", "20.205.243.166", "20.27.177.113", "20.27.177.116",
           "20.175.192.148", "20.233.83.145", "20.201.28.151", "4.237.22.38"]
 RAW = ["185.199.108.133", "185.199.109.133", "185.199.110.133", "185.199.111.133"]
-# api.github.com 有独立入口（x.x.x.5/.6 与 20.x），复用 github.com 的 .3 会拿到网页前端的 404
+# api.github.com 是独立入口（x.x.x.5/.6 与 20.x）；复用 .3 拿到的是网页前端，一律 404
 API_NET = ["140.82.112.5", "140.82.113.5", "140.82.114.5", "140.82.116.5", "140.82.121.5",
-           "140.82.121.6", "20.205.243.168", "20.27.177.116", "20.200.245.245",
+           "140.82.121.6", "20.27.177.116", "20.205.243.168", "20.200.245.245",
            "20.233.83.145", "20.201.28.151", "4.237.22.38"]
 PAGES = ["185.199.108.153", "185.199.109.153", "185.199.110.153", "185.199.111.153"]
 
@@ -44,10 +46,9 @@ DOMAINS = {
 }
 
 
-def probe(host: str, ip: str, timeout: float = 6.0):
-    """完整 HTTP 探测：TCP + TLS（校验证书）+ 真发一个请求并读到状态行。
-    只做握手是不够的——线路被干扰时握手能过、请求会挂死到超时，
-    这样的 IP 一旦写进 hosts，git push 就会卡 21 秒再失败。"""
+def probe(host: str, ip: str, timeout: float = 5.0):
+    """完整 HTTPS 探测：TCP + TLS（校验证书域名）+ 真发 GET 并读到状态行，返回毫秒。
+    只握手是不够的——线路被干扰时握手能过、请求挂死；证书不匹配的镜像也会被这里挡掉。"""
     t0 = time.time()
     try:
         ctx = ssl.create_default_context()
@@ -71,64 +72,53 @@ def probe(host: str, ip: str, timeout: float = 6.0):
             code = int(buf.split(b" ")[1][:3])
         except Exception:
             return None
-        ms = int((time.time() - t0) * 1000)
         if code >= 500 or code in (407, 429, 451):
             return None
-        return ms
+        if host == "api.github.com" and code != 200:
+            return None
+        return int((time.time() - t0) * 1000)
     except Exception:
         return None
 
 
-def meta_ips():
-    """从 api.github.com/meta 补一些官方 CIDR 里的探测点（拿不到就用内置表）。"""
-    out = {"gh": [], "raw": []}
+def measure(timeout: float = 5.0):
+    """逐域名并发探测，返回 (best, scores)。域名之间串行，避免线程池被慢域名拖垮。"""
+    best, scores = {}, {}
+    for host, ips in DOMAINS.items():
+        ips = list(dict.fromkeys(ips))
+        if host in ("codeload.github.com", "objects.githubusercontent.com"):
+            src = "github.com" if host == "codeload.github.com" else "raw.githubusercontent.com"
+            if src in best:
+                best[host] = dict(best[src])
+                scores[host] = dict(scores.get(src, {}))
+                continue
+        found = {}
+        with cf.ThreadPoolExecutor(max_workers=min(18, max(1, len(ips)))) as ex:
+            futs = {ex.submit(probe, host, ip, timeout): ip for ip in ips}
+            for f in cf.as_completed(futs):
+                ip = futs[f]
+                try:
+                    ms = f.result()
+                except Exception:
+                    ms = None
+                if ms is not None:
+                    found[ip] = ms
+        if found:
+            scores[host] = found
+            ip = min(found, key=found.get)
+            best[host] = {"ip": ip, "ms": found[ip]}
+    return best, scores
+
+
+def git_ok(timeout: float = 20.0):
+    """真客户端验证：git ls-remote 通不通（公开仓库，不需要令牌）。"""
     try:
-        import urllib.request
-        with urllib.request.urlopen("https://api.github.com/meta", timeout=5) as r:
-            d = json.loads(r.read().decode())
-        for cidr in (d.get("git") or [])[:8]:
-            base = cidr.split("/")[0]
-            if ":" in base:
-                continue
-            parts = base.split(".")
-            ip = ".".join(parts[:3]) + ".3"
-            out["gh"].append(ip)
-        for cidr in (d.get("web") or [])[:4]:
-            base = cidr.split("/")[0]
-            if ":" in base:
-                continue
-            parts = base.split(".")
-            out["raw"].append(".".join(parts[:3]) + ".133")
+        r = subprocess.run(["git", "-c", "http.sslVerify=true", "ls-remote", "--heads", REPO_URL],
+                           capture_output=True, timeout=timeout,
+                           env=dict(os.environ, GIT_TERMINAL_PROMPT="0"))
+        return r.returncode == 0 and b"refs/heads" in r.stdout
     except Exception:
-        pass
-    return out
-
-
-def measure():
-    extra = meta_ips()
-    hosts = dict(DOMAINS)
-    hosts["github.com"] = list(dict.fromkeys(GH_NET + extra["gh"]))[:18]
-    hosts["codeload.github.com"] = hosts["github.com"]
-    hosts["api.github.com"] = list(dict.fromkeys(API_NET))
-    hosts["raw.githubusercontent.com"] = list(dict.fromkeys(RAW + extra["raw"]))[:8]
-    hosts["objects.githubusercontent.com"] = hosts["raw.githubusercontent.com"]
-
-    jobs = [(h, ip) for h, ips in hosts.items() for ip in ips]
-    best = {}
-    with cf.ThreadPoolExecutor(max_workers=24) as ex:
-        futs = {ex.submit(probe, h, ip): (h, ip) for h, ip in jobs}
-        for f in cf.as_completed(futs, timeout=40):
-            h, ip = futs[f]
-            try:
-                ms = f.result()
-            except Exception:
-                ms = None
-            if ms is None:
-                continue
-            cur = best.get(h)
-            if cur is None or ms < cur["ms"]:
-                best[h] = {"ip": ip, "ms": ms}
-    return best
+        return False
 
 
 def read_hosts():
@@ -138,21 +128,39 @@ def read_hosts():
         return ""
 
 
-def apply(best):
+def previous():
+    """上一次写进标记块里的 IP，用来兜底（本次没测到就保留）。"""
+    prev, inblk = {}, False
+    for ln in read_hosts().splitlines():
+        st = ln.strip()
+        if st == MARK_B:
+            inblk = True
+            continue
+        if st == MARK_E:
+            inblk = False
+            continue
+        if inblk:
+            parts = ln.split()
+            if len(parts) >= 2 and parts[1] in DOMAINS:
+                prev[parts[1]] = {"ip": parts[0], "ms": -1}
+    return prev
+
+
+def apply(best, prev=None):
+    prev = prev or {}
     lines = read_hosts().splitlines()
-    # 去掉旧的本脚本块
     out, skip = [], False
     for ln in lines:
-        if ln.strip() == MARK_B:
+        st = ln.strip()
+        if st == MARK_B:
             skip = True
             continue
-        if ln.strip() == MARK_E:
+        if st == MARK_E:
             skip = False
             continue
         if skip:
             continue
         out.append(ln)
-    # 去掉这些域名上的旧解析行（历史手工写的 IP）
     keep = []
     for ln in out:
         parts = ln.split()
@@ -163,24 +171,46 @@ def apply(best):
     block = [MARK_B]
     stamp = time.strftime("%Y-%m-%d %H:%M")
     block.append("# 由 kb-gh-ip 自动优选，%s；每 30 分钟重测" % stamp)
+    final = {}
     for h in DOMAINS:
-        if h in best:
-            block.append("%-16s %s" % (best[h]["ip"], h))
+        v = best.get(h) or prev.get(h)
+        if v:
+            final[h] = v
+            block.append("%-16s %s" % (v["ip"], h))
     block.append(MARK_E)
-    text = "\n".join(out + [""] + block) + "\n"
-    open(HOSTS, "w", encoding="utf-8").write(text)
+    open(HOSTS, "w", encoding="utf-8").write("\n".join(out + [""] + block) + "\n")
     try:
         os.makedirs(os.path.dirname(STATE), exist_ok=True)
-        json.dump({"at": stamp, "best": best}, open(STATE, "w"), ensure_ascii=False, indent=1)
+        json.dump({"at": stamp, "best": final}, open(STATE, "w"), ensure_ascii=False, indent=1)
     except Exception:
         pass
-    # 让内核知道 hosts 变了（nscd 没装也无所谓）
     subprocess.run(["getent", "hosts", "github.com"], capture_output=True)
+    return final
+
+
+def verify_git(best, scores, prev):
+    """按探测耗时从快到慢换 IP，用 git 实测，第一个通的留下（最多试 4 个）。"""
+    ranked = [ip for ip, _ in sorted(scores.get("github.com", {}).items(), key=lambda kv: kv[1])]
+    if prev.get("github.com"):
+        ranked = ranked + [prev["github.com"]["ip"]]
+    if not ranked:
+        return best, prev
+    for ip in ranked[:4]:
+        trial = dict(best)
+        ms = scores.get("github.com", {}).get(ip, -1)
+        trial["github.com"] = {"ip": ip, "ms": ms}
+        trial["codeload.github.com"] = {"ip": ip, "ms": ms}
+        final = apply(trial, prev)
+        if git_ok():
+            print("git 实测通过：github.com -> %s（%sms）" % (ip, ms))
+            return trial, final
+        print("git 实测失败，换下一个：%s" % ip)
+    return best, prev
 
 
 def main():
     as_json = "--json" in sys.argv
-    best = measure()
+    best, scores = measure()
     if not best:
         if as_json:
             print(json.dumps({"ok": False, "error": "所有候选 IP 都连不上"}, ensure_ascii=False))
@@ -191,11 +221,15 @@ def main():
         print(json.dumps({"ok": True, "best": best, "at": time.strftime("%Y-%m-%d %H:%M")},
                          ensure_ascii=False))
         return 0
-    apply(best)
-    g = best.get("github.com")
-    print("已写入 /etc/hosts：github.com -> %s（%sms）" % (g["ip"], g["ms"]) if g else "已写入")
-    for h, v in best.items():
-        print("  %-32s %-16s %sms" % (h, v["ip"], v["ms"]))
+    prev = previous()
+    best, final = verify_git(best, scores, prev)
+    g = final.get("github.com") or best.get("github.com")
+    if g:
+        print("已写入 /etc/hosts：github.com -> %s（%sms）" % (g["ip"], g.get("ms", "?")))
+    else:
+        print("已写入 /etc/hosts（github.com 本次无结果，保留原记录）")
+    for h, v in final.items():
+        print("  %-32s %-16s %sms" % (h, v["ip"], v.get("ms", "?")))
     return 0
 
 
