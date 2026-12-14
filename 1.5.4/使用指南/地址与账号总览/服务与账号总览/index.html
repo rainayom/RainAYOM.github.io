@@ -4969,7 +4969,7 @@ sudo<span class="w"> </span>systemctl<span class="w"> </span>restart<span class=
 <td>8000</td>
 <td><code>mkdocs:docs</code></td>
 <td>文档站：用 <code>python3 -m http.server</code> 直接托管 <code>/srv/mkdocs/site</code> 这个构建产物目录，<code>Restart=always</code></td>
-<td>只读静态；站点内容由 <code>mkdocs-sitebuild</code> 每 10 分钟重建，不要手改 <code>site/</code></td>
+<td>只读静态；站点内容由 <code>mkdocs-sitebuild</code> 每 10 分钟兜底重建、SMB 有改动时由 <code>kb-autosync</code> 立即重建，不要手改 <code>site/</code></td>
 </tr>
 <tr>
 <td><code>mkdocs-admin.service</code></td>
@@ -4998,6 +4998,13 @@ sudo<span class="w"> </span>systemctl<span class="w"> </span>restart<span class=
 <td>root（<code>nmbd</code>）</td>
 <td>NetBIOS 名称解析，Windows 资源管理器里能按主机名发现共享</td>
 <td>与 <code>smb</code> 成对启停</td>
+</tr>
+<tr>
+<td><code>kb-autosync.service</code></td>
+<td>—</td>
+<td>root（<code>Nice=10</code>）</td>
+<td>SMB 改动自动同步：每 5 秒扫一遍 <code>docs/</code>（只看目录与 md/图片的 mtime），新建的空文件夹自动补 <code>index.md</code>，任何新增/删除/改名/改内容都去抖 8 秒后触发一次 <code>kb-site-build</code></td>
+<td>状态 <code>/var/lib/mkdocs/autosync.json</code>，日志 <code>journalctl -u kb-autosync</code> / <code>/var/log/kb-autosync.log</code>；构建带 <code>flock</code>，不会和 <code>mkdocs-sitebuild.timer</code> 撞车</td>
 </tr>
 <tr>
 <td><code>sshd.service</code></td>
@@ -5056,6 +5063,8 @@ sudo<span class="w"> </span>systemctl<span class="w"> </span>restart<span class=
 <li>单元文件在 <code>/etc/systemd/system/</code>，仓库 <code>deploy/</code> 下留有同名副本；改完先 <code>systemctl daemon-reload</code> 再 <code>restart</code>。</li>
 <li>只开内网端口，公网只走 GitHub Pages；<code>8000</code> 上的 <code>待归档/</code> 不会被推送出去。</li>
 <li>面板以 <code>mkdocs</code> 身份运行，凡是需要 root 的动作（改 SMB 共享、读 systemd 单元状态）都通过 sudoers 里列明的单一助手脚本完成，例如 <code>/usr/local/sbin/kb-smb</code>。</li>
+<li><strong>SMB 里直接改文档就是发布动作</strong>：目录统一 <code>2775</code>（setgid + 组可写）、文件 <code>664</code>，<code>mdftp</code> 能在任意子目录里新建/移动/删除；改完 8–15 秒 <code>8000</code> 上的页面就更新，面板「知识库」读的是实时目录，不用手动刷新缓存。</li>
+<li><strong>文件夹即页面</strong>：新建空文件夹会自动生成带 <code>tags</code>/<code>H1</code> 的 <code>index.md</code>，页面立刻出现在导航里；把文章拖进去或整个文件夹删掉，重建后页面与导航一起消失。注意「文章名.md 的同名文件夹」是图片目录，不会被塞 <code>index.md</code>。</li>
 <li>「历史推送日志」读的是 <code>mkdocs-autopush*</code> 的 journal，所以 <code>mkdocs</code> 必须在 <code>systemd-journal</code> 组里，否则会报 <code>No journal files were opened due to insufficient permissions</code>。</li>
 </ul>
 <h2 id="7">7. 变更记录<a class="headerlink" href="#7" title="Permanent link">&para;</a></h2>
@@ -5067,6 +5076,14 @@ sudo<span class="w"> </span>systemctl<span class="w"> </span>restart<span class=
 </tr>
 </thead>
 <tbody>
+<tr>
+<td>2026-12-14</td>
+<td>新增 <code>kb-autosync.service</code>：SMB 改动自动重建站点、新建文件夹自动生成 <code>index.md</code>；目录权限统一 2775 让 <code>mdftp</code> 可写全库</td>
+</tr>
+<tr>
+<td>2026-12-14</td>
+<td>文章目录统一成「<code>文章名.md</code> + 同名文件夹放图片」，语雀/微信/网页下载链路与面板「整理」同步改造</td>
+</tr>
 <tr>
 <td>2026-11-26</td>
 <td>部署 MkDocs Material（8000）、管理面板（8090）、网页编辑器（8080）与 systemd 常驻</td>
