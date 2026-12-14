@@ -73,7 +73,7 @@ docs/待归档/
 
 8000 是**静态服务**（`mkdocs-serve.service`，`python3 -m http.server` 指向 `site/`），配合 `mkdocs-sitebuild.timer` 每 3 分钟做一次增量构建。构建是「先建到 `site.tmp`，成功后再整体换成 `site`」，所以构建期间页面照常可看，构建失败保留上一版。日志在 `/tmp/site-build.log`。
 
-公网页面不会引用 `192.168.7.130` 的图片：归档内容不进 Pages 构建，图片也跟着留在 `docs/待归档` 里，两边各用各的。
+公网页面不会引用 `192.168.7.40` 的图片：归档内容不进 Pages 构建，图片也跟着留在 `docs/待归档` 里，两边各用各的。
 
 ## 备份
 

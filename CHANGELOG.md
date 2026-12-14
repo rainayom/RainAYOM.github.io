@@ -1,3 +1,10 @@
+## 2026-12-14（SMB 共享恢复 + 面板读日志权限）
+
+- **重装 samba 并重建共享**：7.40 迁移时 samba 没跟着装回来，面板「共享」页报 `缺少 /usr/local/bin/kb-smb`。已 `dnf install samba samba-client`，重建 `mdftp`（uid 990、`/sbin/nologin`、入 `docs` 组，系统库与 Samba 库密码统一为同一值），执行 `deploy/install-smb-helper.sh` 装回 `/usr/local/sbin/kb-smb` 与 sudoers 规则，建 `[docs]` 共享 → `/srv/mkdocs/repo/docs`（`valid users = mdftp`、`read only = no`、`force group = docs`、`create mask 0664`、`directory mask 2775`）。`smb`/`nmb` 已 `enable --now`；Windows 实测 `\\192.168.7.40\docs` 可读写，新建文件属主 `mdftp:docs`。
+- **面板「历史推送日志」修复**：以 `mkdocs` 身份读 journal，报 `No journal files were opened due to insufficient permissions`。已 `usermod -aG systemd-journal mkdocs` 并重启 `mkdocs-admin`，现在能正常列出发布记录。
+- **服务趋势重新计入 smb**：`smb.service` 装回后按 `_unit_exists()` 逻辑自动回到服务清单，现为 **10/10 在线**。
+- **地址收口到 7.40**：`地址与账号总览` 的 SMB / SFTP / SSH 三行、`使用指南/index.md`、`管理面板/archive.md` 里的 `192.168.7.130` 全部改为 `192.168.7.40`，SMB 共享名由 `share` 改为 `docs`；`/srv/mkdocs/CREDENTIALS.local.md` 同步更新。
+
 ## 2026-12-14（发布版本收敛 + 面板服务清单按实际装机过滤）
 
 - **gh-pages 只留两个版本**：原来堆了 `1.2 / 1.3 / 1.5 / 1.5.2 / 1.5.4`，而 `latest` 还指向 `1.3`，所以线上 `https://rainayom.github.io/1.5.4/` 是 12-08 的旧快照，跟内网 7.40 不一致。已 `mike deploy 1.5.4 --update-aliases latest` 并用 `mike delete` 删掉 `1.2 / 1.5 / 1.5.2`，`versions.json` 现在只有 **1.5.4（latest）+ 1.3**。
