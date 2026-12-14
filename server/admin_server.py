@@ -2678,7 +2678,7 @@ def _s302_ok() -> tuple[bool, int]:
     t0 = time.time()
     try:
         with socket.create_connection(("127.0.0.1", 443), timeout=3):
-            ms = int((time.time() - t0) * 1000)
+            ms = max(1, int((time.time() - t0) * 1000))
     except Exception:
         return False, 0
     rc, out, _ = run(["systemctl", "is-active", "s302-1000.service"], 5, dict(os.environ))
