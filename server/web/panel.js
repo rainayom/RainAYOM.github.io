@@ -711,7 +711,7 @@ setInterval(()=>{$("#clock").textContent=new Date().toLocaleString("zh-CN",{hour
 function fmtB(b){b=Number(b)||0;return b>=1048576?(b/1048576).toFixed(1)+" MB":b>=1024?(b/1024).toFixed(0)+" KB":b+" B"}
 function MURL(page,anchor){
   const base=(CFG.site_base||"https://rainayom.github.io/").replace(/\/?$/,"/");
-  return base+"latest/admin-guide/"+page+(anchor?"#"+anchor:"");
+  return base+"latest/使用指南/管理面板/"+page+(anchor?"#"+anchor:"");
 }
 let DLT=0;   /* 下载轮询定时器（页面切走也继续跑） */
 const dlBusy=s=>!!(s&&s.running);
