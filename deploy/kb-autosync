@@ -24,6 +24,8 @@ STATE = Path("/var/lib/mkdocs/autosync.json")
 LOG = Path("/var/log/kb-autosync.log")
 IGNORE_TOP = {"site", "site.tmp", "site.old", ".git", "node_modules"}
 SKIP_NAMES = {"images", "javascripts", "stylesheets", "__pycache__"}
+ASSET_SEG = {"img", "imgs", "image", "images", "assets", "asset", "pics", "pic",
+             "static", "media", "attachments", "files", "stylesheets", "javascripts"}
 SCAN_EVERY = 5.0
 DEBOUNCE = 8.0
 EXTS = {".md", ".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg", ".pdf", ".drawio"}
@@ -72,9 +74,20 @@ def ensure_index(rel_dir: str) -> int:
     d = DOCS / rel_dir if rel_dir else DOCS
     if not d.is_dir():
         return 0
-    # 这是某篇文章的图片文件夹（同级有 文章名.md），不要往里塞 index.md
-    if rel_dir and (d.parent / (d.name + ".md")).exists():
-        return 0
+    # 路径里任何一段是图片/素材目录就直接跳过（img/xxx/uuid 这种嵌套也一样）
+    if rel_dir:
+        for seg in rel_dir.split("/"):
+            if seg.startswith(".") or seg in ASSET_SEG:
+                return 0
+    # 某一级存在同名 .md（文章图片夹），不往里塞 index.md
+    if rel_dir:
+        cur = d
+        for _ in range(4):
+            if (cur.parent / (cur.name + ".md")).exists():
+                return 0
+            cur = cur.parent
+            if cur == DOCS or cur.parent == DOCS:
+                break
     if d.name.startswith(".") or d.name in SKIP_NAMES:
         return 0
     p = d / "index.md"
