@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# 原子构建 8000 站点：先建到 site.tmp，成功再整体替换 site（构建期间旧页面照常可看）
+# 全脚本自持 flock：定时器、autosync、手工触发同时来也只会有一个真正在构建，
+# 其余直接退出，避免两个构建同时往 site.tmp 写、换站时换出半成品。
+set -u
+cd /srv/mkdocs/repo || exit 1
+LOG=/tmp/site-build.log
+mkdir -p /run
+exec 9>/run/kb-site-build.lock
+if ! flock -n 9; then
+  echo "[$(date '+%F %T')] 已有构建在进行，跳过本次" >>"$LOG"
+  exit 0
+fi
+/usr/local/bin/kb-inner-config || exit 1
+rm -rf site.tmp
+for i in 1 2 3; do
+  if sudo -n -u mkdocs /srv/mkdocs/.venv/bin/python -m mkdocs build -f .mkdocs.inner.yml -d site.tmp -q >>"$LOG" 2>&1; then
+    rm -rf site.old
+    mv site site.old 2>/dev/null || true
+    mv site.tmp site
+    rm -rf site.old
+    echo "[$(date '+%F %T')] build ok (try $i)，html $(find site -name '*.html' | wc -l) 个" >>"$LOG"
+    exit 0
+  fi
+  echo "[$(date '+%F %T')] build fail (try $i)" >>"$LOG"
+  sleep 30
+done
+rm -rf site.tmp
+exit 1
