@@ -5222,6 +5222,12 @@ sudo<span class="w"> </span>systemctl<span class="w"> </span>restart<span class=
 <td>同上但带 <code>AUTOPUSH_ALL=1</code>，把一般不入库的 <code>server/</code> 面板代码、脚本等一起提交发布</td>
 </tr>
 <tr>
+<td><code>kb-gh-ip.timer</code></td>
+<td>每 30 分钟</td>
+<td><code>kb-gh-ip.service</code>（root）</td>
+<td>执行 <code>/usr/local/sbin/kb-gh-ip</code>：并发测 <code>github.com</code> / <code>codeload</code> / <code>api</code> / <code>raw.githubusercontent.com</code> / <code>objects.githubusercontent.com</code> / <code>rainayom.github.io</code> 各候选 IP 的 TLS 握手耗时，把最快的写进 <code>/etc/hosts</code> 带标记的块里；换来换去也不用手改 hosts，推送/发布不再卡几十分钟</td>
+</tr>
+<tr>
 <td><code>kb-log-rotate.timer</code></td>
 <td>每天 00:10</td>
 <td><code>kb-log-rotate.service</code>（root）</td>
