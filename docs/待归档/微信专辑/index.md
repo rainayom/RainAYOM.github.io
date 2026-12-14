@@ -7,7 +7,7 @@ tags:
 
 公众号「专辑」（`appmsgalbum` 页面）整本下载：专辑里每篇文章单独成篇，专辑目录下自动生成一个**目录主页**，主页表格里逐篇链接过去。正文已自动去掉头尾引流、关注、推荐阅读与广告图。
 
-## 已有专辑（16 本 · 600 篇）
+## 已有专辑（17 本 · 868 篇）
 
 | 专辑 | 公众号 | 篇数 |
 | --- | --- | ---: |
@@ -18,6 +18,7 @@ tags:
 | [NoSQL 数据库之 MongoDB](NoSQL 数据库之 MongoDB/index.md) | 民工哥技术之路 | 16 |
 | [NoSQL 数据库之 Redis](NoSQL 数据库之 Redis/index.md) | 民工哥技术之路 | 24 |
 | [PostgreSQL 数据库](PostgreSQL 数据库/index.md) | 民工哥技术之路 | 27 |
+| [Tools 系列](Tools 系列/index.md) | 民工哥技术之路 | 268 |
 | [k8s 技术实践](k8s 技术实践/index.md) | 民工哥技术之路 | 78 |
 | [企业常见应用与服务](企业常见应用与服务/index.md) | 民工哥技术之路 | 12 |
 | [企业级云计算平台 Openstack](企业级云计算平台 Openstack/index.md) | 民工哥技术之路 | 19 |
