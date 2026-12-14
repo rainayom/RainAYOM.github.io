@@ -5048,7 +5048,7 @@ sudo<span class="w"> </span>systemctl<span class="w"> </span>restart<span class=
 <td><code>kb-gh-ip.timer</code></td>
 <td>每 30 分钟</td>
 <td><code>kb-gh-ip.service</code>（root）</td>
-<td>执行 <code>/usr/local/sbin/kb-gh-ip</code>：对每个候选 IP 真发一次 HTTPS 请求（<strong>TLS 校验证书域名</strong>，只握手不够——被干扰的线路握手能过、请求会挂死；证书对不上的镜像也直接淘汰），按响应耗时挑「能访问且最快」的写进 <code>/etc/hosts</code> 带标记的块里。<code>github.com</code>/<code>codeload</code> 共用一组前端 IP，<code>api.github.com</code> 用独立入口（<code>x.x.x.5/.6</code> 与 <code>20.x</code>，复用 <code>.3</code> 会被网页前端回 404），<code>raw</code>/<code>objects</code> 用 <code>185.199.x.133</code>，Pages 用 <code>185.199.x.153</code>；换来换去也不用手改 hosts，推送/发布不再卡几十分钟</td>
+<td>执行 <code>/usr/local/sbin/kb-gh-ip</code>：对每个候选 IP 真发一次 HTTPS 请求（<strong>TLS 校验证书域名</strong>，只握手不够——被干扰的线路握手能过、请求会挂死；证书对不上的镜像也直接淘汰），按响应耗时排序后<strong>再用 <code>git ls-remote</code> 实测一次</strong>（探测能过、git 未必能过），第一个真通的写进 <code>/etc/hosts</code> 带标记的块里，并保证「本次没测到的域名保留上次的 IP」，不会把解析删空。<code>github.com</code>/<code>codeload</code> 共用一组前端 IP，<code>api.github.com</code> 用独立入口（<code>x.x.x.5/.6</code> 与 <code>20.x</code>，复用 <code>.3</code> 会被网页前端回 404），<code>raw</code>/<code>objects</code> 用 <code>185.199.x.133</code>，Pages 用 <code>185.199.x.153</code>；换来换去也不用手改 hosts，推送/发布不再卡几十分钟</td>
 </tr>
 <tr>
 <td><code>kb-log-rotate.timer</code></td>
