@@ -73,6 +73,12 @@ def ensure_index(rel_dir: str) -> int:
         return 0
     if any(e.suffix.lower() == ".md" for e in entries if e.is_file()):
         return 0
+    # 这是某篇文章的图片文件夹（同级有 文章名.md），不要往里塞 index.md
+    if rel_dir and (d.parent / (d.name + ".md")).exists():
+        return 0
+    # 也不处理隐藏目录 / MkDocs 的素材目录
+    if d.name.startswith(".") or d.name in ("images", "javascripts", "stylesheets"):
+        return 0
     title = d.name if rel_dir else "首页"
     p = d / "index.md"
     if p.exists():
