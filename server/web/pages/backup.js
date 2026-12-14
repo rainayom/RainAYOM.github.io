@@ -63,8 +63,8 @@ function appendRemoteCard(){
    <div class="row"><button class="btn pri" id="rbPush">立即备份并上传</button>
    <button class="btn" id="rbRef">刷新远程列表</button></div></div>
   <div class="row" id="rbLine" style="gap:8px;margin-top:8px;align-items:center;flex-wrap:wrap">
-   <span class="muted">GitHub 线路：<code id="rbIp">读取中…</code></span>
-   <button class="btn mini" id="rbOpt" title="重新测一遍 GitHub 各 IP 的握手速度，挑最快的写进 hosts">测速优选</button>
+   <span class="muted">GitHub 通道：<code id="rbIp">读取中…</code></span>
+   <button class="btn mini" id="rbOpt" title="检查 Steamcommunity 302 是否在跑，没起来就拉起来">检查通道</button>
    <span class="muted" id="rbIpHint"></span></div>
   <div id="rbBox" class="muted" style="margin-top:10px">正在读取远程…</div>
   <div class="hint" style="margin-top:10px">用仓库的 deploy key 提交到 <code>main</code> 分支 <code>backups/</code> 目录，不用另配 token；
@@ -86,8 +86,8 @@ async function loadLine(){
  try{
   const st=await api("/api/gh/ip");
   const g=(st.best||{})["github.com"]||{};
-  if($("#rbIp"))$("#rbIp").textContent=g.ip?(g.ip+" · "+g.ms+"ms"):"未测速";
-  if($("#rbIpHint"))$("#rbIpHint").textContent=st.at?("上次优选 "+st.at):"";
+  if($("#rbIp"))$("#rbIp").textContent=st.ok?("Steamcommunity 302 · "+g.ms+"ms"):"302 未运行";
+  if($("#rbIpHint"))$("#rbIpHint").textContent=st.ok?"（解析到本机 127.0.0.1，自带加速）":"（点「检查通道」会尝试拉起）";
  }catch(e){ if($("#rbIp"))$("#rbIp").textContent="读取失败"; }
 }
 
@@ -119,13 +119,13 @@ async function loadRemote(force){
    }catch(e){toast("拉取失败："+e.message);b.disabled=false;b.textContent="拉取并恢复"}});
  }catch(e){
   if(!force&&Date.now()-t0<3000){          /* 首次失败：等 2 秒自动再来一次（线路刚换过常见） */
-   box.innerHTML=`<div class="muted">线路刚切换，2 秒后自动重试…</div>`;
+   box.innerHTML=`<div class="muted">通道刚建立，2 秒后自动重试…</div>`;
    setTimeout(()=>loadRemote(true),2000);
    return;
   }
   box.innerHTML=`<div class="muted">读取远程失败：${esc(e.message)}</div>
    <div class="row" style="margin-top:8px"><button class="btn" id="rbTry">再试一次</button>
-   <button class="btn" id="rbOpt2">测速优选线路</button></div>`;
+   <button class="btn" id="rbOpt2">检查 GitHub 通道</button></div>`;
   if($("#rbTry"))$("#rbTry").onclick=()=>loadRemote(true);
   if($("#rbOpt2"))$("#rbOpt2").onclick=()=>optLine(true);
  }finally{

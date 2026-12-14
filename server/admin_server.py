@@ -27,6 +27,7 @@ import os
 import re
 import secrets
 import shutil
+import socket
 import subprocess
 import tarfile
 import threading
@@ -54,7 +55,7 @@ USERS_FILE = BACKUP / "users.json"
 EXT_TOKEN_FILE = BACKUP / "ext_token"   # 浏览器扩展用的访问令牌（明文，面板可查看/重置）
 PAUSE_FILE = BACKUP / "collect_pause.json"   # 「暂停采集」开关：暂停后拒绝新的采集入库
 _STATIC_GZ: dict = {}   # 静态资源 gzip 结果缓存：(路径, mtime) -> bytes
-APP_VER = "1.7.13"          # 面板版本号（前端 header 显示）
+APP_VER = "1.7.14"          # 面板版本号（前端 header 显示）
 EXT_VER = "1.7.1"          # 期望的扩展版本号（扩展 v 比它小就提示更新）
 _token_lock = threading.Lock()
 
@@ -2672,36 +2673,44 @@ def _git(*args, timeout=180):
 GH_IP_STATE = Path("/var/lib/mkdocs/gh-ip.json")
 
 
-def gh_ip_state() -> dict:
-    """当前 hosts 里用的 GitHub 线路（由 kb-gh-ip 定时优选写入）。"""
+def _s302_ok() -> tuple[bool, int]:
+    """本机 Steamcommunity 302 是否在跑、本地反代 443 通不通，返回 (ok, 毫秒)。"""
+    t0 = time.time()
     try:
-        d = json.loads(GH_IP_STATE.read_text(encoding="utf-8"))
-        return {"ok": True, "at": d.get("at", ""), "best": d.get("best", {})}
+        with socket.create_connection(("127.0.0.1", 443), timeout=3):
+            ms = int((time.time() - t0) * 1000)
     except Exception:
-        return {"ok": False, "at": "", "best": {}}
+        return False, 0
+    rc, out, _ = run(["systemctl", "is-active", "s302-1000.service"], 5, dict(os.environ))
+    return (out.strip() == "active"), ms
+
+
+def gh_ip_state() -> dict:
+    """GitHub 通道状态：hosts 由 Steamcommunity 302 接管，解析到本机 127.0.0.1:443 反代。"""
+    ok, ms = _s302_ok()
+    return {"ok": ok, "mode": "s302", "at": time.strftime("%Y-%m-%d %H:%M"),
+            "best": {"github.com": {"ip": "127.0.0.1", "ms": ms}} if ok else {}}
 
 
 def gh_ip_refresh() -> dict:
-    """让 root 助手重测一遍线路（面板以 mkdocs 身份跑，走 sudo 白名单）。"""
-    rc, out, err = run(["sudo", "-n", "/usr/local/sbin/kb-gh-ip", "--json"], 60, dict(os.environ))
-    try:
-        d = json.loads((out or "").strip().splitlines()[-1])
-    except Exception:
-        return {"ok": False, "error": _mask((err or out).strip())[:300] or "优选脚本没有返回结果"}
-    if d.get("ok"):
-        state = gh_ip_state()
-        return {"ok": True, "at": state.get("at") or d.get("at", ""), "best": d.get("best", state.get("best", {}))}
-    return d
+    """重新探一次通道（302 没起来就顺手拉起来）。"""
+    ok, _ = _s302_ok()
+    if not ok:
+        run(["sudo", "-n", "systemctl", "restart", "s302-1000.service"], 20, dict(os.environ))
+        time.sleep(2)
+    return gh_ip_state()
 
 
 def _kick_gh_ip():
-    """后台异步跑一次优选，别让接口等它。"""
-    try:
-        subprocess.Popen(["sudo", "-n", "/usr/local/sbin/kb-gh-ip"],
-                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                         env=dict(os.environ))
-    except Exception:
-        pass
+    """GitHub 拉取失败时，确保 302 在跑（不再换 hosts）。"""
+    ok, _ = _s302_ok()
+    if not ok:
+        try:
+            subprocess.Popen(["sudo", "-n", "systemctl", "restart", "s302-1000.service"],
+                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                             env=dict(os.environ))
+        except Exception:
+            pass
 
 
 def _pull_remote() -> str:
@@ -2712,7 +2721,7 @@ def _pull_remote() -> str:
                         "fetch", url, "main", "--quiet", timeout=25)
     if rc != 0:
         _kick_gh_ip()
-        raise RuntimeError("GitHub 连不上（已自动重测线路，约 10 秒后再点刷新）")
+        raise RuntimeError("GitHub 连不上（已尝试拉起 Steamcommunity 302，约 5 秒后再点刷新）")
     return url
 
 

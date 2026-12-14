@@ -1,3 +1,16 @@
+## 2026-12-14 · GitHub 通道交给 Steamcommunity 302 + 导航/站点自动同步收尾
+
+- **删除 `kb-gh-ip` 全套**（脚本、`kb-gh-ip.timer`/`service`、`/etc/sudoers.d/kb-admin-gh`、`/var/lib/mkdocs/gh-ip.json`）。
+  改为由本机 `s302-1000.service`（Steamcommunity 302 v15）把 `github.com` / `api` / `codeload` / `raw` / `objects` / `rainayom.github.io`
+  解析到 `127.0.0.1:443`，由内置 Caddy 反代加速；实测 `curl https://github.com/` 200（1.5s）、`api.github.com` 200（0.6s）、`git ls-remote` 与 `git push --dry-run` 均正常。
+- 面板「备份」页的线路卡改成 **302 通道状态**（本机 443 连通 + `s302-1000.service` 是否 active），不再调用已删除的优选脚本；
+  拉远程失败时会自动 `systemctl restart s302-1000.service`。面板 1.7.14。
+- **修站点偶发只剩几百个文件**：`kb-site-build` 现在自己 `flock`，`mkdocs-sitebuild.timer` 与 `kb-autosync` 同时触发时只跑一个，
+  不再出现两个构建同时写 `site.tmp`、换站换出半成品的情况（现 1006 个 html / 9246 个文件）。
+- **8000 换多线程服务** `kb-serve.py`：HTML 一律 `no-cache`（改完 8 秒重建好，刷新即见新页面），css/js/图片 1 小时缓存，HTTP/1.1 长连接。
+- **左侧导航自动生成**：docs 下 13 个 `.pages` 统一补 `- ...`，新拖进来的目录不用再手改导航；新建文件夹仍自动补 `index.md`（模板带 `<!-- KB-CARDS -->`，子目录/文章卡片自动列出），
+  并收紧规则：`img`/`assets`/`images`/`stylesheets` 这类素材目录和「文章同名图片夹」不再被塞索引页。
+
 ## 2026-12-14 · GitHub 线路优选改为真实请求探测
 
 - 原来只测 TLS 握手：握手能过但请求挂死的线路也会被选中，`git push` 依旧卡 21 秒报 `Couldn't connect to server`。
