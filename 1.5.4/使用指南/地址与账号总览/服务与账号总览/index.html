@@ -5440,6 +5440,7 @@ sudo<span class="w"> </span>systemctl<span class="w"> </span>restart<span class=
 <li><strong>SMB 里直接改文档就是发布动作</strong>：目录统一 <code>2775</code>（setgid + 组可写）、文件 <code>664</code>，<code>mdftp</code> 能在任意子目录里新建/移动/删除；改完约 1–2 分钟 <code>8000</code> 上的页面就更新（去抖 8 秒 + 整站重建 40 秒左右），面板「知识库」读的是实时目录，不用手动刷新缓存。</li>
 <li><strong>文件夹即页面</strong>：新建空文件夹会自动生成带 <code>tags</code>/<code>H1</code> 的 <code>index.md</code>，重建后页面与导航一起出现；把文章拖进去或整个文件夹删掉，重建后页面与导航一起消失。注意「文章名.md 的同名文件夹」是图片目录，不会被塞 <code>index.md</code>。</li>
 <li><strong>GitHub 走本机 302，不再手工改 hosts</strong>：<code>github.com</code> 等域名由 <code>s302-1000.service</code> 解析到 <code>127.0.0.1:443</code> 再由 Caddy 加速出去，<code>git push</code>、面板拉远程备份、<code>curl</code> 都走这条通道；<code>kb-gh-ip</code>（hosts 优选 IP）已整体删除——手工写死 IP 反而会顶掉 302 的解析，导致推送卡 21 秒超时。302 没起来时 <code>systemctl restart s302-1000.service</code>，面板备份页的「检查通道」也会自动拉起。</li>
+<li><strong>备份与待归档分开打包</strong>：面板「立即备份」只打 <code>docs/</code>（不含 <code>docs/待归档</code>）+ <code>mkdocs.yml</code> + <code>hooks/</code> + <code>overrides/</code> + <code>requirements*</code> + <code>VERSION</code>，约 23 MB，常规保留 15 份；待归档约 1 GB，由「待归档单独备份」生成 <code>arc-*.tar.gz</code>（保留 3 份），恢复时只覆盖 <code>docs/待归档</code>，不动正式文档。</li>
 <li>「历史推送日志」读的是 <code>mkdocs-autopush*</code> 的 journal，所以 <code>mkdocs</code> 必须在 <code>systemd-journal</code> 组里，否则会报 <code>No journal files were opened due to insufficient permissions</code>。</li>
 </ul>
 <h2 id="7">7. 变更记录<a class="headerlink" href="#7" title="Permanent link">&para;</a></h2>
@@ -5486,6 +5487,10 @@ sudo<span class="w"> </span>systemctl<span class="w"> </span>restart<span class=
 <tr>
 <td>2026-12-14</td>
 <td><strong>整机迁移到 <code>192.168.7.40</code></strong>：重装 samba，重建 <code>mdftp</code> 与 <code>[docs]</code> 共享（路径 <code>/srv/mkdocs/repo/docs</code>，<code>valid users = mdftp</code>），<code>smb</code>/<code>nmb</code> 已 enable；面板身份加入 <code>systemd-journal</code> 组修好发布日志读取；<code>gh-pages</code> 收敛为 <code>1.5.4</code>（latest）+ <code>1.3</code></td>
+</tr>
+<tr>
+<td>2026-12-14</td>
+<td><strong>备份拆分</strong>：「立即备份」排除 <code>docs/待归档</code>（972 MB → 23 MB），新增「待归档单独备份」生成 <code>arc-*</code> 包并可单独恢复；恢复主库时自动保留待归档目录</td>
 </tr>
 </tbody>
 </table>
