@@ -1092,8 +1092,9 @@ def doc_html(path: str) -> dict:
         html = md.markdown(text, extensions=["fenced_code", "tables", "toc", "sane_lists"])
     else:
         html = "<pre>" + html_lib.escape(text) + "</pre>"
-    html = re.sub(r'(<img\b[^>]*?\bsrc=")([^"]+)(")',
-                  lambda m: m.group(1) + _asset_url(base, m.group(2)) + m.group(3), html)
+    html = re.sub(r'(<img\b)([^>]*?)(\bsrc=")([^"]+)(")',
+                  lambda m: (m.group(1) + ' loading="lazy" decoding="async"' + m.group(2)
+                             + m.group(3) + _asset_url(base, m.group(4)) + m.group(5)), html)
     return {"ok": True, "path": rel, "html": html, "words": words_of(text),
             "archived": rel.startswith("待归档/"), "mtime": time.strftime("%Y-%m-%d %H:%M", time.localtime(p.stat().st_mtime))}
 
@@ -3010,7 +3011,8 @@ class Handler(BaseHTTPRequestHandler):
         self.send_response(code)
         self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(body)))
-        self.send_header("Cache-Control", "no-store")
+        if "Cache-Control" not in (extra or {}):
+            self.send_header("Cache-Control", "no-store")
         # 允许浏览器扩展（chrome-extension://）直接调接口：鉴权走 Authorization 头，不用 cookie
         self.send_header("Access-Control-Allow-Origin", "*")
         self.send_header("Access-Control-Allow-Headers", "Authorization, Content-Type, X-KB-Token")
@@ -3199,14 +3201,21 @@ class Handler(BaseHTTPRequestHandler):
                    {"Content-Disposition": f'attachment; filename="{name}"'})
 
     def _asset(self, path):
-        """docs 下的原始文件（图片等），给面板内阅读用。"""
+        """docs 下的原始文件（图片等），给面板内阅读用。
+        图片基本不变：给 1 天缓存 + ETag，翻页/回看时直接 304，不再每次重下几 MB。"""
         p = safe_file(path)
         if not p.is_file():
             raise FileNotFoundError(path)
-        if p.stat().st_size > 40 * 1048576:
+        st = p.stat()
+        if st.st_size > 40 * 1048576:
             raise ValueError("文件太大")
+        etag = '"%x-%x"' % (int(st.st_mtime), st.st_size)
+        if (self.headers.get("If-None-Match") or "") == etag:
+            return self._send(304, b"", "text/plain; charset=utf-8",
+                              {"ETag": etag, "Cache-Control": "max-age=86400"})
         ctype = MIME.get(p.suffix.lower(), "application/octet-stream")
-        self._send(200, p.read_bytes(), ctype, {"Cache-Control": "max-age=3600"})
+        self._send(200, p.read_bytes(), ctype,
+                   {"Cache-Control": "max-age=86400", "ETag": etag})
 
     def do_POST(self):
         if not self._auth():
