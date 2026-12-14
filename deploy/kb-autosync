@@ -3,9 +3,11 @@
 
 做的事：
   1. 每 5 秒扫一遍 docs（只看目录和 .md/图片的 mtime，很轻）；
-  2. 新出现的空目录（没有 md）自动补一个 index.md（带 tags 和 H1）；
-  3. 有任何新增/删除/改名/改内容 → 去抖 8 秒后触发一次站点重建（kb-site-build 是原子构建，构建期间旧站照常可看）；
-  4. 构建串行，不会和 mkdocs-sitebuild.timer 抢。
+  2. 任何目录少了 index.md 就补一个（带 tags、H1 和 `<!-- KB-CARDS -->`，
+     页面上的分类卡片会自动列出子目录与文章），图片目录（同级有 文章名.md）跳过；
+  3. 有任何新增/删除/改名/改内容 → 去抖 8 秒后触发一次站点重建
+     （kb-site-build 是原子构建，构建期间旧站照常可看）；
+  4. 构建串行（flock），不会和 mkdocs-sitebuild.timer 抢。
 
 状态文件：/var/lib/mkdocs/autosync.json
 日志：/var/log/kb-autosync.log（同时进 journal）
@@ -21,6 +23,7 @@ DOCS = Path("/srv/mkdocs/repo/docs")
 STATE = Path("/var/lib/mkdocs/autosync.json")
 LOG = Path("/var/log/kb-autosync.log")
 IGNORE_TOP = {"site", "site.tmp", "site.old", ".git", "node_modules"}
+SKIP_NAMES = {"images", "javascripts", "stylesheets", "__pycache__"}
 SCAN_EVERY = 5.0
 DEBOUNCE = 8.0
 EXTS = {".md", ".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg", ".pdf", ".drawio"}
@@ -46,7 +49,7 @@ def scan():
             rel_cur = ""
             dnames[:] = [d for d in dnames if d not in IGNORE_TOP]
         else:
-            dnames[:] = [d for d in dnames if d not in ("__pycache__",)]
+            dnames[:] = [d for d in dnames if d not in SKIP_NAMES and not d.startswith(".")]
         try:
             dm = os.stat(cur).st_mtime
         except OSError:
@@ -65,32 +68,28 @@ def scan():
 
 
 def ensure_index(rel_dir: str) -> int:
-    """目录里没有 md 就补一个 index.md；返回新建数量。"""
+    """目录缺 index.md 就补一个；返回新建数量。"""
     d = DOCS / rel_dir if rel_dir else DOCS
-    try:
-        entries = list(d.iterdir())
-    except OSError:
-        return 0
-    if any(e.suffix.lower() == ".md" for e in entries if e.is_file()):
+    if not d.is_dir():
         return 0
     # 这是某篇文章的图片文件夹（同级有 文章名.md），不要往里塞 index.md
     if rel_dir and (d.parent / (d.name + ".md")).exists():
         return 0
-    # 也不处理隐藏目录 / MkDocs 的素材目录
-    if d.name.startswith(".") or d.name in ("images", "javascripts", "stylesheets"):
+    if d.name.startswith(".") or d.name in SKIP_NAMES:
         return 0
-    title = d.name if rel_dir else "首页"
     p = d / "index.md"
     if p.exists():
         return 0
+    title = d.name if rel_dir else "首页"
     body = (
         "---\n"
         "tags:\n"
         "  - %s\n"
         "---\n\n"
         "# %s\n\n"
-        "> 本页在通过 SMB 新建目录时自动生成，可直接在此补充概述；"
-        "目录下的文章会自动出现在左侧导航里。\n" % (title, title)
+        "> 本页由 SMB 同步自动生成，可直接在此补充概述；"
+        "下面的分类卡片与左侧导航都会随目录内容自动更新。\n\n"
+        "<!-- KB-CARDS -->\n" % (title, title)
     )
     try:
         p.write_text(body, encoding="utf-8")
@@ -100,11 +99,21 @@ def ensure_index(rel_dir: str) -> int:
                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         except Exception:
             pass
-        log("新建索引页：%s" % (p.relative_to(DOCS).as_posix()))
+        log("新建索引页：%s" % (p.relative_to(DOCS).as_posix() if rel_dir else "index.md"))
         return 1
     except OSError as e:
         log("写索引页失败 %s：%s" % (p, e))
         return 0
+
+
+def fill_missing(dirs) -> int:
+    """给所有缺 index.md 的目录补一个（幂等）。"""
+    made = 0
+    for d in dirs:
+        if d and d.split("/")[0] in IGNORE_TOP:
+            continue
+        made += ensure_index(d)
+    return made
 
 
 def build() -> bool:
@@ -153,6 +162,7 @@ def main():
         log("首次启动，已记录基线：%d 个目录 / %d 个文件" % (len(prev_dirs), len(prev_files)))
 
     pending_since = 0.0
+    missing_done_at = 0.0
     while True:
         time.sleep(SCAN_EVERY)
         try:
@@ -168,7 +178,6 @@ def main():
 
         changed = bool(new_dirs) or made > 0
         if not changed:
-            # 文件新增/删除/改动
             if set(files) != set(prev_files):
                 changed = True
             else:
@@ -176,7 +185,14 @@ def main():
         if not changed and set(dirs) != set(prev_dirs):
             changed = True  # 目录被删/改名
 
-        # 新目录即使刚补了 index.md 也要重建
+        # 空闲时顺手把「老目录缺 index.md」补齐（每 5 分钟最多一次，避免频繁 stat）
+        if not changed and not pending_since and time.time() - missing_done_at > 300:
+            missing_done_at = time.time()
+            n = fill_missing(dirs)
+            if n:
+                log("补建索引页 %d 个（老目录）" % n)
+                changed = True
+
         if changed:
             pending_since = pending_since or time.time()
             prev_dirs, prev_files = dirs, files
