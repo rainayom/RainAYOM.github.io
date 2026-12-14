@@ -7,8 +7,8 @@
 
 产物:
     <目标目录>/<专辑名>/index.md          ← 目录主页（链接到每一篇）
-    <目标目录>/<专辑名>/001-标题/index.md  ← 单篇文档
-    <目标目录>/<专辑名>/001-标题/assets/   ← 单篇图片
+    <目标目录>/<专辑名>/001-标题.md        ← 单篇文档
+    <目标目录>/<专辑名>/001-标题/          ← 单篇图片
     <目标目录>/<专辑名>/.album.json        ← 增量状态（下次只补新增）
 
 专辑页走微信的 action=getalbum 接口（加 &f=json 直接拿结构化列表），
@@ -156,7 +156,7 @@ def build_index(album_dir, base, rows):
         "| --- | --- | ---: | ---: | --- |",
     ]
     for r in rows:
-        href = urllib.parse.quote("%s/index.md" % r["dir"])
+        href = urllib.parse.quote("%s.md" % r["dir"])
         lines.append("| %03d | [%s](%s) | %s | %d | %s |" % (
             r["pos"], r["title"].replace("|", "\\|"), href,
             f'{r["words"]:,}' if r.get("words") else "—",
@@ -204,7 +204,7 @@ def sync(url, dest_root, force=False, limit=0, delay=1.5):
         rec = by_pos.get(pos)
         slug = wechat_md.safe_dirname(a.get("title") or "")
         d = "%03d-%s" % (pos, slug)
-        if rec and (album_dir / rec["dir"] / "index.md").is_file() and not force:
+        if rec and (album_dir / (rec["dir"] + ".md")).is_file() and not force:
             continue
         todo.append((pos, d, a))
     if limit:
@@ -220,13 +220,21 @@ def sync(url, dest_root, force=False, limit=0, delay=1.5):
         for attempt in (1, 2):
             try:
                 r = wechat_md.convert(url_a, album_dir)
-                target = album_dir / d
-                src = Path(r["path"]).parent
-                if src != target:
-                    if target.exists():
-                        shutil.rmtree(target)
-                    src.rename(target)
-                    r["path"] = str(target / "index.md")
+                src_md = Path(r["path"])
+                src_dir = src_md.with_suffix("")
+                tgt_md = album_dir / (d + ".md")
+                tgt_dir = album_dir / d
+                if src_md.stem != d:
+                    txt = src_md.read_text(encoding="utf-8", errors="ignore")
+                    txt = txt.replace("](" + src_md.stem + "/", "](" + d + "/")
+                    txt = txt.replace('src="' + src_md.stem + "/", 'src="' + d + "/")
+                    if tgt_dir.exists():
+                        shutil.rmtree(tgt_dir)
+                    if src_dir.is_dir():
+                        src_dir.rename(tgt_dir)
+                    tgt_md.write_text(txt, encoding="utf-8")
+                    src_md.unlink()
+                r["path"] = str(tgt_md)
                 by_pos[pos] = {"pos": pos, "dir": d, "title": r["title"],
                                "words": r["words"], "images": r["images"],
                                "date": fmt_date(a.get("create_time")),

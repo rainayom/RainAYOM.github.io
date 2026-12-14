@@ -6,8 +6,8 @@
     python3 wechat_md.py <文章URL> <目标目录>
 
 产物（与语雀下载保持一致的结构）:
-    <目标目录>/<标题>/index.md
-    <目标目录>/<标题>/assets/img_001.png ...
+    <目标目录>/<标题>.md
+    <目标目录>/<标题>/img_001.png ...
 """
 from __future__ import annotations
 
@@ -194,8 +194,9 @@ def fix_cmd_spaces(code):
 
 # ---------------------------------------------------------------- 渲染
 class Ctx:
-    def __init__(self, asset_dir):
+    def __init__(self, asset_dir, prefix="assets/"):
         self.asset_dir = asset_dir
+        self.prefix = prefix
         self.seq = 0
         self.cache = {}
         self.warn = []
@@ -234,7 +235,7 @@ def save_image(src, ctx):
                 raise ValueError("返回内容过小，可能被防盗链拦了")
             path.write_bytes(data)
             ctx.images += 1
-            rel = "assets/" + name
+            rel = ctx.prefix + name
             ctx.cache[key] = rel
             log("      %s  %.1f KB" % (name, len(data) / 1024))
             return rel
@@ -429,8 +430,8 @@ def convert(url, dest_dir):
         raise RuntimeError("正文容器 js_content 解析失败")
 
     slug = safe_dirname(meta["title"])
-    art_dir = dest_dir / slug
-    asset_dir = art_dir / "assets"
+    art_dir = dest_dir / slug          # 图片直接放这个同名文件夹里
+    asset_dir = art_dir
     asset_dir.mkdir(parents=True, exist_ok=True)
     for old in asset_dir.glob("img_*"):
         try:
@@ -438,7 +439,7 @@ def convert(url, dest_dir):
         except OSError:
             pass
 
-    ctx = Ctx(asset_dir)
+    ctx = Ctx(asset_dir, prefix=slug + "/")
     blocks = []
     for ch in body.children:
         if isinstance(ch, Node):
@@ -462,7 +463,7 @@ def convert(url, dest_dir):
         "",
     ]
     md = "\n".join(fm) + text + "\n"
-    out = art_dir / "index.md"
+    out = dest_dir / (slug + ".md")
     # 落盘前先净化：去掉头尾引流/关注/推荐阅读/广告图，删掉正文里的运营话术
     try:
         import doc_clean

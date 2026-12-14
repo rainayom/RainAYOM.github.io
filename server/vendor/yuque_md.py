@@ -9,7 +9,7 @@
                 按目录层级生成文件夹与 Markdown，并生成 _目录.md 索引
 
 图片:
-    默认把图片下载到与 md 同目录的「<文档名>.assets」文件夹，正文用相对路径，离线可看。
+    默认把图片下载到与 md 同名的「<文档名>」文件夹，正文用相对路径，离线可看。
     加 --remote 则保留网络链接，不下载图片。
 
 用法:
@@ -305,12 +305,12 @@ def unique_img_name(fname, used):
 
 
 def download_images(md, md_path, referer):
-    """把图片下载到 md 同目录下的 <文档名>.assets，正文改为相对路径。"""
+    """把图片下载到 md 同目录下的同名文件夹 <文档名>/，正文改为相对路径。"""
     links = re.findall(r"!\[[^\]]*\]\((https?://[^)\s]+)\)", md)
     if not links:
         return md
     stem = os.path.splitext(os.path.basename(md_path))[0]
-    assets_dir = os.path.join(os.path.dirname(md_path), stem + ".assets")
+    assets_dir = os.path.join(os.path.dirname(md_path), stem)
     os.makedirs(assets_dir, exist_ok=True)
 
     mapping, used = {}, set()
@@ -327,7 +327,7 @@ def download_images(md, md_path, referer):
             except Exception:
                 used.discard(fname)
                 continue
-        mapping[url] = f"{stem}.assets/{fname}"
+        mapping[url] = f"{stem}/{fname}"
 
     for url, rel in mapping.items():
         md = md.replace("](" + url + ")", "](" + rel + ")")

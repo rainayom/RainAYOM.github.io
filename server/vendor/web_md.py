@@ -12,7 +12,7 @@
     4) 其它网页                                        → 抓 HTML，挑正文容器，转成 Markdown
 
 产物（与语雀 / 公众号下载保持一致的目录结构）:
-    <目标目录>/<标题>/index.md
+    <目标目录>/<标题>.md
 """
 from __future__ import annotations
 
@@ -347,15 +347,15 @@ def main() -> int:
         return 1
 
     safe = slugify(title, url)
-    outdir = dest / safe
-    outdir.mkdir(parents=True, exist_ok=True)
+    dest.mkdir(parents=True, exist_ok=True)
+    outfile = dest / (safe + ".md")
     head = ["---",
             "title: %s" % re.sub(r"\s+", " ", title).strip().replace("\n", " "),
             "source: %s" % url,
             "date: %s" % datetime.date.today().isoformat(),
             "---", ""]
-    (outdir / "index.md").write_text("\n".join(head) + body + "\n", encoding="utf-8")
-    log("写入: %s（%d 字）" % (outdir / "index.md", len(body)))
+    outfile.write_text("\n".join(head) + body + "\n", encoding="utf-8")
+    log("写入: %s（%d 字）" % (outfile, len(body)))
     return 0
 
 

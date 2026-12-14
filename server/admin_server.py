@@ -54,7 +54,7 @@ USERS_FILE = BACKUP / "users.json"
 EXT_TOKEN_FILE = BACKUP / "ext_token"   # 浏览器扩展用的访问令牌（明文，面板可查看/重置）
 PAUSE_FILE = BACKUP / "collect_pause.json"   # 「暂停采集」开关：暂停后拒绝新的采集入库
 _STATIC_GZ: dict = {}   # 静态资源 gzip 结果缓存：(路径, mtime) -> bytes
-APP_VER = "1.7.11"          # 面板版本号（前端 header 显示）
+APP_VER = "1.7.12"          # 面板版本号（前端 header 显示）
 EXT_VER = "1.7.1"          # 期望的扩展版本号（扩展 v 比它小就提示更新）
 _token_lock = threading.Lock()
 
@@ -1685,59 +1685,106 @@ def _yq_push(s: str):
         pass
 
 
+def count_articles(root, nested_only=False) -> int:
+    """数文章页：新布局「文章名.md + 文章名/」，旧布局「文章名/index.md」。
+
+    index.md 如果和别的 md 同级，只算目录主页，不计入文章数。
+    """
+    root = Path(root)
+    n = 0
+    try:
+        items = list(root.rglob("*.md"))
+    except OSError:
+        return 0
+    for p in items:
+        if nested_only and p.parent == root:
+            continue
+        if p.name == "index.md":
+            try:
+                if any(x.suffix == ".md" and x != p for x in p.parent.iterdir()):
+                    continue
+            except OSError:
+                pass
+        n += 1
+    return n
+
+
 def normalize_docs(root: Path) -> dict:
-    """把「X.md + X.assets/」整理成「X/index.md + X/assets/」，正文引用同步改写。"""
+    """把文章统一成「文章名.md + 同名文件夹放图片」。
+
+    X/index.md + X/assets/**  →  X.md + X/**
+    X.md + X.assets/**        →  X.md + X/**
+    """
     moved = fixed = 0
+    root = Path(root)
     if not root.is_dir():
         return {"moved": 0, "fixed": 0}
-    for md in sorted(root.rglob("*.md")):
-        if md.name.lower() == "index.md":
-            continue
-        stem = md.stem
-        parent = md.parent
-        assets = None
+
+    def merge_into(src: Path, dst: Path):
+        for f in sorted(src.rglob("*")):
+            if f.is_dir():
+                continue
+            rel = f.relative_to(src)
+            tgt = dst / rel
+            tgt.parent.mkdir(parents=True, exist_ok=True)
+            if tgt.exists():
+                continue
+            shutil.move(str(f), str(tgt))
+        for d in sorted(src.rglob("*"), reverse=True):
+            if d.is_dir():
+                try:
+                    d.rmdir()
+                except OSError:
+                    pass
         try:
-            for p in parent.iterdir():
-                if p.is_dir() and p.name.lower() == (stem + ".assets").lower():
-                    assets = p
-                    break
+            src.rmdir()
         except OSError:
             pass
-        is_readme = md.name.lower() == "readme.md"
-        if is_readme or parent.name.lower() == stem.lower():
-            tgt_dir, tgt_md = parent, parent / "index.md"
-        else:
-            tgt_dir, tgt_md = parent / stem, parent / stem / "index.md"
+
+    for md in sorted(root.rglob("*.md")):
+        stem = md.stem
+        parent = md.parent
         try:
+            # 情形一：旧微信/网页布局，文章目录里 index.md + assets/
+            if md.name == "index.md":
+                assets = parent / "assets"
+                if not assets.is_dir():
+                    continue
+                tgt_md = parent.parent / (parent.name + ".md")
+                if tgt_md.exists():
+                    continue
+                txt = md.read_text(encoding="utf-8", errors="ignore")
+                new = re.sub(r"\((\./)?assets/", "(" + parent.name + "/", txt)
+                new = re.sub(r'src="(\./)?assets/', 'src="' + parent.name + "/", new)
+                merge_into(assets, parent)
+                tgt_md.write_text(new, encoding="utf-8")
+                if new != txt:
+                    fixed += 1
+                md.unlink()
+                moved += 1
+                continue
+
+            # 情形二：语雀布局，X.md + X.assets/
+            assets = None
+            for cand in (parent / (stem + ".assets"),):
+                if cand.is_dir():
+                    assets = cand
+                    break
+            if assets is None:
+                continue
+            tgt_dir = parent / stem
             tgt_dir.mkdir(parents=True, exist_ok=True)
-            if assets is not None:
-                dst = tgt_dir / "assets"
-                if dst.exists():
-                    for f in list(assets.iterdir()):
-                        if f.is_file():
-                            shutil.move(str(f), str(dst / f.name))
-                    try:
-                        assets.rmdir()
-                    except OSError:
-                        pass
-                else:
-                    shutil.move(str(assets), str(dst))
             txt = md.read_text(encoding="utf-8", errors="ignore")
             new = txt
             for pre in (stem + ".assets/", "./" + stem + ".assets/"):
-                new = new.replace("(" + pre, "(assets/")
-            new = new.replace('src="' + stem + '.assets/', 'src="assets/')
+                new = new.replace("(" + pre, "(" + stem + "/")
+            new = new.replace('src="' + stem + '.assets/', 'src="' + stem + "/")
+            new = new.replace('src="./' + stem + '.assets/', 'src="' + stem + "/")
+            merge_into(assets, tgt_dir)
             if new != txt:
                 md.write_text(new, encoding="utf-8")
                 fixed += 1
-            if tgt_md.exists() and tgt_md != md:
-                if is_readme:
-                    tgt_md.unlink()
-                else:
-                    continue
-            if md != tgt_md:
-                shutil.move(str(md), str(tgt_md))
-                moved += 1
+            moved += 1
         except OSError as e:
             _yq_push("整理失败 %s：%s" % (md.name, e))
     return {"moved": moved, "fixed": fixed}
@@ -2032,7 +2079,7 @@ def wechat_run(urls: str, dest: str = "") -> dict:
                     _wx_push("异常：%r" % (e,))
                 with WX_LOCK:
                     WX["done"] = i
-            n = sum(1 for x in target.rglob("*/index.md"))
+            n = count_articles(target)
             _wx_push("")
             _wx_push("共 %d 篇，%s；%s 下现有 %d 篇" %
                      (len(raw), "全部成功" if ok_all else "有失败，看上面对应段落",
@@ -2044,7 +2091,7 @@ def wechat_run(urls: str, dest: str = "") -> dict:
             with WX_LOCK:
                 WX["running"] = False
                 WX["ok"] = ok_all
-                WX["count"] = sum(1 for x in target.rglob("*/index.md"))
+                WX["count"] = count_articles(target)
                 lines = list(WX["lines"])[-200:]
             _sp = _speed_sample("wx", target)
             _wx_push("[%s] 结束：%s，共 %d 篇，本轮 %s，用时 %ds" %
@@ -2149,8 +2196,7 @@ def wechat_album_run(url: str, dest: str = "") -> dict:
             ok_all = False
             _wxa_push("异常：%r" % (e,))
         finally:
-            n = sum(1 for x in target.rglob("*/index.md")) - sum(
-                1 for x in target.glob("*/index.md"))
+            n = count_articles(target, nested_only=True)
             with WXA_LOCK:
                 WXA["running"] = False
                 WXA["ok"] = ok_all
@@ -2299,7 +2345,7 @@ def web_run(urls, dest: str = "") -> dict:
                     _web_push("异常：%r" % (e,))
                 with WEBJOB_LOCK:
                     WEBJOB["done"] = i
-            n = sum(1 for x in target.rglob("*/index.md"))
+            n = count_articles(target)
             _web_push("")
             _web_push("共 %d 条，%s；%s 下现有 %d 篇" %
                       (len(raw), "全部成功" if ok_all else "有失败，看上面对应段落", d, n))
@@ -2310,7 +2356,7 @@ def web_run(urls, dest: str = "") -> dict:
             with WEBJOB_LOCK:
                 WEBJOB["running"] = False
                 WEBJOB["ok"] = ok_all
-                WEBJOB["count"] = sum(1 for x in target.rglob("*/index.md"))
+                WEBJOB["count"] = count_articles(target)
                 lines = list(WEBJOB["lines"])[-200:]
             try:
                 with open(WEB_LOG, "a", encoding="utf-8") as f:
@@ -2345,7 +2391,7 @@ def _slug_web(t: str, url: str = "") -> str:
 def web_upload(url: str, title: str = "", md: str = "", dest: str = "") -> dict:
     """浏览器端把 Markdown 原文推上来（服务器访问不了 GitHub 时的兜底）。
 
-    扩展在页面里取到 raw 文本后调这里，直接落盘成 docs/<dest>/<标题>/index.md，
+    扩展在页面里取到 raw 文本后调这里，直接落盘成 docs/<dest>/<标题>.md，
     front matter 带 source:，于是采集归档里立刻显示「已下载」。
     """
     u = _norm_url(url)
@@ -2366,15 +2412,15 @@ def web_upload(url: str, title: str = "", md: str = "", dest: str = "") -> dict:
     if not t:
         m = re.search(r"^#\s+(.+)$", body, re.M)
         t = m.group(1).strip() if m else (u.rsplit("/", 1)[-1] or u)
-    outdir = target / _slug_web(t, u)
-    outdir.mkdir(parents=True, exist_ok=True)
+    target.mkdir(parents=True, exist_ok=True)
+    outfile = target / (_slug_web(t, u) + ".md")
     lines = ["---", "title: %s" % t.replace("\n", " "),
              "source: %s" % u,
              "date: %s" % datetime.date.today().isoformat(),
              "from: 浏览器扩展", "---", ""]
-    (outdir / "index.md").write_text("\n".join(lines) + body + "\n", encoding="utf-8")
+    outfile.write_text("\n".join(lines) + body + "\n", encoding="utf-8")
     _SRC_CACHE["t"] = 0.0  # 让「已下载」立刻刷新
-    rel = (outdir / "index.md").relative_to(DOCS).as_posix()
+    rel = outfile.relative_to(DOCS).as_posix()
     _web_push("浏览器直传: %s → %s（%d 字）" % (u, rel, len(body)))
     links_add(u)
     return {"ok": True, "path": rel, "chars": len(body), "title": t}
