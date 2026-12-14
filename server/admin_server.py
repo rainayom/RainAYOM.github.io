@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import base64
 import datetime
+import gzip
 import hashlib
 import hmac
 import html as html_lib
@@ -52,7 +53,8 @@ FM = re.compile(r"\A---\s*\n(.*?)\n---\s*\n", re.S)
 USERS_FILE = BACKUP / "users.json"
 EXT_TOKEN_FILE = BACKUP / "ext_token"   # 浏览器扩展用的访问令牌（明文，面板可查看/重置）
 PAUSE_FILE = BACKUP / "collect_pause.json"   # 「暂停采集」开关：暂停后拒绝新的采集入库
-APP_VER = "1.7.10"          # 面板版本号（前端 header 显示）
+_STATIC_GZ: dict = {}   # 静态资源 gzip 结果缓存：(路径, mtime) -> bytes
+APP_VER = "1.7.11"          # 面板版本号（前端 header 显示）
 EXT_VER = "1.7.1"          # 期望的扩展版本号（扩展 v 比它小就提示更新）
 _token_lock = threading.Lock()
 
@@ -488,8 +490,19 @@ def _status_compute():
             rel = p.relative_to(DOCS).as_posix()
         except ValueError:
             rel = p.name
-        g = groups["arc"] if (rel == "待归档" or rel.startswith("待归档/")) else groups["docs"]
+        is_arc = rel == "待归档" or rel.startswith("待归档/")
+        g = groups["arc"] if is_arc else groups["docs"]
         g["files"] += 1
+        if is_arc:
+            # 待归档只统计篇数/体积，不读正文、不扫图片：900 多篇读一遍要 1 秒多，
+            # 待归档的明细在「存储」页单独算，这里不需要
+            try:
+                st = p.stat()
+                g["md"] += st.st_size
+                g["newest"] = max(g["newest"], st.st_mtime)
+            except OSError:
+                pass
+            continue
         try:
             st = p.stat()
             g["md"] += st.st_size
@@ -542,8 +555,8 @@ def _status_compute():
         "docs": {"files": dg["files"], "words": dg["words"], "bytes": total_bytes,
                  "md_bytes": dg["md"], "img_bytes": dg["img"], "images": len(dg["imgs"]),
                  "newest": time.strftime("%Y-%m-%d %H:%M", time.localtime(dg["newest"])) if dg["newest"] else "-"},
-        "archive": {"files": ag["files"], "words": ag["words"], "bytes": arc_bytes,
-                    "md_bytes": ag["md"], "img_bytes": ag["img"], "images": len(ag["imgs"]),
+        # 待归档只给篇数与正文体积；图片/总占用在「存储」页的 /api/docs/size 里精确统计
+        "archive": {"files": ag["files"], "md_bytes": ag["md"], "approx": True,
                     "newest": time.strftime("%Y-%m-%d %H:%M", time.localtime(ag["newest"])) if ag["newest"] else "-"},
     }
 
@@ -2602,16 +2615,62 @@ def _git(*args, timeout=180):
     return run(["git"] + list(args), timeout=timeout, env=_git_env_for())
 
 
+GH_IP_STATE = Path("/var/lib/mkdocs/gh-ip.json")
+
+
+def gh_ip_state() -> dict:
+    """当前 hosts 里用的 GitHub 线路（由 kb-gh-ip 定时优选写入）。"""
+    try:
+        d = json.loads(GH_IP_STATE.read_text(encoding="utf-8"))
+        return {"ok": True, "at": d.get("at", ""), "best": d.get("best", {})}
+    except Exception:
+        return {"ok": False, "at": "", "best": {}}
+
+
+def gh_ip_refresh() -> dict:
+    """让 root 助手重测一遍线路（面板以 mkdocs 身份跑，走 sudo 白名单）。"""
+    rc, out, err = run(["sudo", "-n", "/usr/local/sbin/kb-gh-ip", "--json"], 60, dict(os.environ))
+    try:
+        d = json.loads((out or "").strip().splitlines()[-1])
+    except Exception:
+        return {"ok": False, "error": _mask((err or out).strip())[:300] or "优选脚本没有返回结果"}
+    if d.get("ok"):
+        state = gh_ip_state()
+        return {"ok": True, "at": state.get("at") or d.get("at", ""), "best": d.get("best", state.get("best", {}))}
+    return d
+
+
+def _kick_gh_ip():
+    """后台异步跑一次优选，别让接口等它。"""
+    try:
+        subprocess.Popen(["sudo", "-n", "/usr/local/sbin/kb-gh-ip"],
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                         env=dict(os.environ))
+    except Exception:
+        pass
+
+
 def _pull_remote() -> str:
-    """拉一份最新的 main 到 FETCH_HEAD，返回远端 URL（带 token 时含凭据，勿外传）。"""
+    """拉一份最新的 main 到 FETCH_HEAD，返回远端 URL（带 token 时含凭据，勿外传）。
+    超时压到 25 秒：GitHub 不通时立刻报错，而不是让页面干等 10 分钟。"""
     url = _remote_url()
-    rc, out, err = _git("fetch", url, "main", "--quiet", timeout=600)
+    rc, out, err = _git("-c", "http.lowSpeedLimit=1500", "-c", "http.lowSpeedTime=12",
+                        "fetch", url, "main", "--quiet", timeout=25)
     if rc != 0:
-        raise RuntimeError(_mask((err or out)[-300:]) or "拉取远端失败（检查网络或 GitHub 认证）")
+        _kick_gh_ip()
+        raise RuntimeError("GitHub 连不上（已自动重测线路，约 10 秒后再点刷新）")
     return url
 
 
-def backup_remote_list() -> dict:
+_REMOTE_CACHE = {"ts": 0.0, "data": None}
+
+
+def backup_remote_list(force: bool = False) -> dict:
+    now = time.time()
+    if not force and _REMOTE_CACHE["data"] is not None and now - _REMOTE_CACHE["ts"] < 60:
+        d = dict(_REMOTE_CACHE["data"])
+        d["cached"] = True
+        return d
     _pull_remote()
     rc, out, err = _git("ls-tree", "-r", "-l", "FETCH_HEAD", "--", BK_DIR + "/", timeout=120)
     if rc != 0:
@@ -2630,7 +2689,10 @@ def backup_remote_list() -> dict:
         except (IndexError, ValueError):
             size = 0
         items.append({"name": name, "path": path, "size": round(size / 1048576, 2)})
-    return {"ok": True, "dir": BK_DIR, "items": items}
+    d = {"ok": True, "dir": BK_DIR, "items": items, "cached": False,
+         "at": time.strftime("%Y-%m-%d %H:%M:%S"), "line": gh_ip_state()}
+    _REMOTE_CACHE["ts"], _REMOTE_CACHE["data"] = time.time(), d
+    return d
 
 
 def backup_push(name: str = "") -> dict:
@@ -2987,7 +3049,24 @@ class Handler(BaseHTTPRequestHandler):
                 data = p.read_bytes()
             except Exception:
                 return self._send(404, "not found", "text/plain; charset=utf-8")
-            return self._send(200, data, MIME.get(p.suffix.lower(), "application/octet-stream"))
+            ctype = MIME.get(p.suffix.lower(), "application/octet-stream")
+            hdr = {"Cache-Control": "max-age=3600"}
+            # JS/CSS 之类文本资源 gzip 后体积小一半多，首屏快一截；压缩结果按 (路径, mtime) 缓存
+            if (p.suffix.lower() in (".js", ".css", ".html", ".json", ".svg", ".map")
+                    and len(data) > 2048
+                    and "gzip" in (self.headers.get("Accept-Encoding") or "")):
+                key = (str(p), p.stat().st_mtime)
+                blob = _STATIC_GZ.get(key)
+                if blob is None:
+                    if len(_STATIC_GZ) > 200:
+                        _STATIC_GZ.clear()
+                    blob = gzip.compress(data, 6)
+                    _STATIC_GZ[key] = blob
+                if len(blob) < len(data):
+                    data = blob
+                    hdr["Content-Encoding"] = "gzip"
+                    hdr["Vary"] = "Accept-Encoding"
+            return self._send(200, data, ctype, hdr)
         if not self._auth():
             # /api/* 被扩展调用：不带 WWW-Authenticate，免得浏览器弹原生登录框
             extra = {} if path.startswith("/api/") else {"WWW-Authenticate": 'Basic realm="kb-admin"'}
@@ -3080,7 +3159,11 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/api/links":
                 return self._json(links_list())
             if path == "/api/backup/remote":
-                return self._json(backup_remote_list())
+                return self._json(backup_remote_list(q.get("force", ["0"])[0] == "1"))
+            if path == "/api/gh/ip":
+                st = gh_ip_state()
+                st["github"] = (st.get("best") or {}).get("github.com", {})
+                return self._json(st)
             if path == "/api/smb":
                 return self._json(smb_state())
             if path == "/api/kb":
@@ -3206,6 +3289,8 @@ class Handler(BaseHTTPRequestHandler):
                 if on is None:
                     on = not collect_paused()
                 return self._json(set_collect_paused(bool(on)))
+            if u.path == "/api/gh/ip/refresh":
+                return self._json(gh_ip_refresh())
             if u.path == "/api/backup/push":
                 return self._json(backup_push(b.get("name", "")))
             if u.path == "/api/backup/pull":

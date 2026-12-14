@@ -469,3 +469,8 @@ body[data-theme=light] table.cltab2 tbody tr:hover td{background:#f7faff}
 /* ---------- 归档标记 ---------- */
 .tagv{display:inline-block;font-size:10.5px;line-height:1.4;padding:0 5px;margin-right:6px;border-radius:4px;
  background:rgba(245,166,35,.16);color:#e59b19;border:1px solid rgba(245,166,35,.4);vertical-align:1px}
+
+/* 骨架屏：数据还没到时的占位块 */
+.skel{display:flex;flex-direction:column;gap:8px;margin:6px 0}
+.skel i{display:block;height:12px;border-radius:6px;background:linear-gradient(90deg,var(--line),var(--bg2),var(--line));background-size:200% 100%;animation:skfade 1.2s linear infinite}
+@keyframes skfade{0%{background-position:0 0}100%{background-position:-200% 0}}

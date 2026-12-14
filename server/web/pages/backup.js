@@ -62,6 +62,10 @@ function appendRemoteCard(){
  card.innerHTML=`<div class="spread"><h3>远程备份（GitHub · main: backups/）</h3>
    <div class="row"><button class="btn pri" id="rbPush">立即备份并上传</button>
    <button class="btn" id="rbRef">刷新远程列表</button></div></div>
+  <div class="row" id="rbLine" style="gap:8px;margin-top:8px;align-items:center;flex-wrap:wrap">
+   <span class="muted">GitHub 线路：<code id="rbIp">读取中…</code></span>
+   <button class="btn mini" id="rbOpt" title="重新测一遍 GitHub 各 IP 的握手速度，挑最快的写进 hosts">测速优选</button>
+   <span class="muted" id="rbIpHint"></span></div>
   <div id="rbBox" class="muted" style="margin-top:10px">正在读取远程…</div>
   <div class="hint" style="margin-top:10px">用仓库的 deploy key 提交到 <code>main</code> 分支 <code>backups/</code> 目录，不用另配 token；
    换机器或重装后点「拉取并恢复」就能把整库拉回来（会先快照当前 docs）。</div>`;
@@ -72,16 +76,29 @@ function appendRemoteCard(){
    toast(`已上传 ${r.name}（${r.size} MB）`);loadRemote();
   }catch(e){toast("上传失败："+e.message)}
   finally{b.disabled=false;b.textContent="立即备份并上传"}};
- $("#rbRef").onclick=loadRemote;
- loadRemote();
+ $("#rbRef").onclick=()=>{loadLine();loadRemote(true)};
+ $("#rbOpt").onclick=()=>optLine(true);
+ loadLine();
+ loadRemote(false);
 }
 
-async function loadRemote(){
+async function loadLine(){
+ try{
+  const st=await api("/api/gh/ip");
+  const g=(st.best||{})["github.com"]||{};
+  if($("#rbIp"))$("#rbIp").textContent=g.ip?(g.ip+" · "+g.ms+"ms"):"未测速";
+  if($("#rbIpHint"))$("#rbIpHint").textContent=st.at?("上次优选 "+st.at):"";
+ }catch(e){ if($("#rbIp"))$("#rbIp").textContent="读取失败"; }
+}
+
+async function loadRemote(force){
  const box=$("#rbBox");
  if(!box)return;
- box.innerHTML='<span class="muted">正在读取远程…</span>';
+ const btn=$("#rbRef"); if(btn){btn.disabled=true;btn.textContent="读取中…";}
+ box.innerHTML='<div class="skel"><i></i><i style="width:82%"></i><i style="width:64%"></i></div>';
+ const t0=Date.now();
  try{
-  const d=await api("/api/backup/remote");
+  const d=await api("/api/backup/remote"+(force?"?force=1":""));
   const items=d.items||[];
   if(!items.length){box.innerHTML='<div class="muted">仓库 backups/ 里还没有备份。点「立即备份并上传」生成第一份。</div>';return;}
   box.innerHTML=`<table><thead><tr><th style="width:46%">远程文件</th><th style="width:14%">大小</th><th></th></tr></thead><tbody>
@@ -101,8 +118,32 @@ async function loadRemote(){
     vBackup();
    }catch(e){toast("拉取失败："+e.message);b.disabled=false;b.textContent="拉取并恢复"}});
  }catch(e){
-  box.innerHTML=`<div class="muted">读取远程失败：${esc(e.message)}</div>`;
+  if(!force&&Date.now()-t0<3000){          /* 首次失败：等 2 秒自动再来一次（线路刚换过常见） */
+   box.innerHTML=`<div class="muted">线路刚切换，2 秒后自动重试…</div>`;
+   setTimeout(()=>loadRemote(true),2000);
+   return;
+  }
+  box.innerHTML=`<div class="muted">读取远程失败：${esc(e.message)}</div>
+   <div class="row" style="margin-top:8px"><button class="btn" id="rbTry">再试一次</button>
+   <button class="btn" id="rbOpt2">测速优选线路</button></div>`;
+  if($("#rbTry"))$("#rbTry").onclick=()=>loadRemote(true);
+  if($("#rbOpt2"))$("#rbOpt2").onclick=()=>optLine(true);
+ }finally{
+  if(btn){btn.disabled=false;btn.textContent="刷新远程列表";}
  }
+}
+
+async function optLine(reload){
+ const b=$("#rbOpt"); if(b){b.disabled=true;b.textContent="测速中…";}
+ if($("#rbIpHint"))$("#rbIpHint").textContent="正在并发探测 GitHub 各 IP…";
+ try{
+  const r=await api("/api/gh/ip/refresh",{method:"POST",body:"{}"});
+  if(!r.ok)throw new Error(r.error||"测速失败");
+  await loadLine();
+  toast("已切到最快线路");
+  if(reload)loadRemote(true);
+ }catch(e){ toast("测速失败："+e.message); }
+ finally{ if(b){b.disabled=false;b.textContent="测速优选";} }
 }
 
 kbRegister({key:"backup",render:vBackup});

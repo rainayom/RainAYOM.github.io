@@ -20,6 +20,15 @@ function drawChart(host,series,opt){
  if(!host)return;opt=opt||{};
  const acc=getComputedStyle(document.body).getPropertyValue("--acc").trim()||"#4f8cff";
  series=(series||[]).filter(s=>s&&s.pts&&s.pts.length);
+ /* 7 天 × 每分钟 ≈ 1 万点，直接画路径既慢又占内存：抽稀到 400 点再画 */
+ const MAXP=400;
+ series=series.map(se=>{
+  if(se.pts.length<=MAXP)return se;
+  const step=se.pts.length/MAXP,out=[];
+  for(let i=0;i<MAXP;i++)out.push(se.pts[Math.floor(i*step)]);
+  out.push(se.pts[se.pts.length-1]);
+  return Object.assign({},se,{pts:out,raw:se.pts.length});
+ });
  const pts=series.flatMap(s=>s.pts||[]);
  if(pts.length<2){host.innerHTML='<div class="muted" style="padding:34px 0;text-align:center">采样中：每 1 分钟 1 点，满 2 点后出曲线</div>';return}
  const W=Math.max(240,host.clientWidth||520),H=opt.h||150,P={l:46,r:14,t:14,b:20};
