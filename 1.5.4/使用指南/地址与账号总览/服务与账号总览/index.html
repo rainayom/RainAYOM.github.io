@@ -4868,6 +4868,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#65-smb" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6.5 知识库文件备份（压缩包 + SMB 自动同步）
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#7" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -5049,6 +5060,17 @@
     <span class="md-ellipsis">
       
         6.4 主备镜像与备份
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#65-smb" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6.5 知识库文件备份（压缩包 + SMB 自动同步）
       
     </span>
   </a>
@@ -5533,6 +5555,76 @@ sudo<span class="w"> </span>systemctl<span class="w"> </span>restart<span class=
 <li>节点备份保留 5 份，位置：<code>/srv/mkdocs/backup/node/</code>、对端同名目录（SMB + rsync 各一份）、GitHub <code>node-backups/</code>。</li>
 <li>一键脚本（都在 <code>deploy/</code>）：<code>kb-node-install.sh</code>（新机器安装，可 <code>--restore node-*.tar.gz</code>）、<code>kb-upgrade.sh</code>（拉最新 tag 升级，保留 docs）、<code>kb-package.sh</code>（打面板包到 <code>packages/</code>）。</li>
 </ul>
+<h2 id="65-smb">6.5 知识库文件备份（压缩包 + SMB 自动同步）<a class="headerlink" href="#65-smb" title="Permanent link">&para;</a></h2>
+<p>存放在 SMB 共享 <code>\\192.168.7.40\backup</code> 的 <code>kb/</code> 下（即 <code>/srv/mkdocs/backup/kb</code>），每个快照一个目录，保留最近 5 份。</p>
+<table>
+<thead>
+<tr>
+<th>备份包</th>
+<th>内容</th>
+<th>生成方式</th>
+<th>典型大小</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>kb-&lt;时间&gt;-frontend.tar.zst</code></td>
+<td>站点静态页 <code>repo/site/</code>（HTML + 图片资源）</td>
+<td><code>kb-kb-backup</code> 打包</td>
+<td>~920 MB</td>
+</tr>
+<tr>
+<td><code>kb-&lt;时间&gt;-backend.tar.zst</code></td>
+<td>面板 <code>server/</code>、<code>deploy/</code>、<code>tools/</code>、<code>editor-app/</code>、<code>editor_server.py</code>、<code>mkdocs.yml</code>、<code>VERSION</code>、<code>requirements*</code></td>
+<td>同上</td>
+<td>~1 MB</td>
+</tr>
+<tr>
+<td><code>kb-&lt;时间&gt;-docs.tar.zst</code></td>
+<td><code>repo/docs/</code>（<strong>不含</strong>待归档）</td>
+<td>同上</td>
+<td>~24 MB</td>
+</tr>
+<tr>
+<td><code>kb-&lt;时间&gt;-archive.tar.zst</code></td>
+<td><code>repo/docs/待归档/</code></td>
+<td>同上</td>
+<td>~886 MB</td>
+</tr>
+<tr>
+<td><code>manifest.json</code></td>
+<td>快照时间、主机、版本、Git 短哈希、各包字节数、md 篇数</td>
+<td>同上</td>
+<td>1 KB</td>
+</tr>
+</tbody>
+</table>
+<table>
+<thead>
+<tr>
+<th>定时任务</th>
+<th>周期</th>
+<th>运行用户</th>
+<th>功能</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>kb-kb-backup.timer</code></td>
+<td>每天 03:45</td>
+<td>root（oneshot）</td>
+<td>打 4 个 <code>.tar.zst</code> 压缩包到 <code>backup/kb/&lt;时间&gt;/</code>，<code>latest</code> 软链指向最新，超出 5 份自动清理；日志 <code>/var/log/kb-kb-backup.log</code></td>
+</tr>
+<tr>
+<td><code>kb-kb-sync.timer</code></td>
+<td>每 6 小时（04/10/16/22:20）</td>
+<td>root（oneshot）</td>
+<td>把最新快照整目录 rsync 到 <code>smb_targets.json</code> 里每个目标（cifs 挂载 → 同步 → 卸载），对端同样保留 5 份；日志 <code>/var/log/kb-kb-sync.log</code>，结果写 <code>backup/admin/kb_sync.json</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong>面板「🗄 文件备份」页</strong>（<code>/api/kbfiles</code>）：显示快照列表（合计体积、包明细、md 篇数）、磁盘余量、每个 SMB 目标的同步状态与耗时、打包与同步日志；按钮「立即备份」「立即同步到 SMB」。</p>
+<p><strong>新增 SMB 目标</strong>：面板里填「地址 / 共享名 / 用户 / 密码 / 子目录」即可，保存后立刻触发一次同步，之后每 6 小时自动跟进。口令以 600 权限存在 <code>/srv/mkdocs/backup/admin/smb_targets.json</code>，接口不回显。落地路径：<code>\\&lt;地址&gt;\&lt;共享&gt;\&lt;子目录&gt;\&lt;主机名&gt;\&lt;快照&gt;/</code>。</p>
 <h2 id="7">7. 变更记录<a class="headerlink" href="#7" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
