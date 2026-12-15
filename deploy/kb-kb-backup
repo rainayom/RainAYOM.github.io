@@ -1,0 +1,61 @@
+#!/usr/bin/env bash
+# 知识库文件备份：压缩打包（frontend / backend / docs / archive），保留 5 份
+set -uo pipefail
+REPO=/srv/mkdocs/repo
+ROOT=/srv/mkdocs/backup/kb
+KEEP=5
+TS=$(date +%Y%m%d-%H%M%S)
+HOST=$(hostname)
+LOG=/var/log/kb-kb-backup.log
+log(){ printf '[%s] %s\n' "$(date +'%F %T')" "$*" | tee -a "$LOG"; }
+
+mkdir -p "$ROOT"; chgrp docs "$ROOT" 2>/dev/null || true; chmod 2775 "$ROOT" 2>/dev/null || true
+DEST="$ROOT/$TS"; mkdir -p "$DEST"
+ZSTD="zstd -3 -T0 -q --long=27"
+
+pack(){ # $1=名字  $2=tar 的 -C 基准目录  其余=相对路径
+  local name=$1 base=$2; shift 2
+  local out="$DEST/kb-$TS-$name.tar.zst"
+  local t0=$(date +%s)
+  if tar -C "$base" -cf - "$@" 2>>"$LOG" | $ZSTD -o "$out"; then
+    log "  $name 完成（$(du -h "$out" | awk '{print $1}')，$(( $(date +%s)-t0 ))s）"
+  else
+    log "  $name 失败"; return 1
+  fi
+}
+
+log "开始打包备份 $TS"
+pack frontend "$REPO" site
+pack docs     "$REPO/docs" --exclude=待归档 .
+pack archive  "$REPO/docs" 待归档
+# 后端：server/deploy/tools/editor-app/editor_server.py + 站点配置
+mkdir -p /tmp/kb-be-$TS
+rsync -a --exclude '__pycache__' --exclude '*.pyc' \
+  "$REPO/server" "$REPO/deploy" "$REPO/tools" "$REPO/mkdocs.yml" "$REPO/VERSION" \
+  "$REPO/requirements.txt" "$REPO/requirements.lock.txt" /tmp/kb-be-$TS/ >/dev/null 2>&1 || true
+[[ -f /srv/mkdocs/editor_server.py ]] && cp -a /srv/mkdocs/editor_server.py /tmp/kb-be-$TS/ 2>/dev/null
+[[ -d /srv/mkdocs/editor-app ]] && rsync -a --exclude '__pycache__' /srv/mkdocs/editor-app /tmp/kb-be-$TS/ >/dev/null 2>&1 || true
+pack backend  "/tmp/kb-be-$TS" .
+rm -rf /tmp/kb-be-$TS
+
+python3 - "$DEST" "$TS" "$HOST" <<'PY'
+import json,os,sys,time,glob
+d,ts,host=sys.argv[1:4]
+files={}
+for f in sorted(glob.glob(os.path.join(d,"*.tar.zst"))):
+    files[os.path.basename(f)]={"bytes":os.path.getsize(f)}
+try: git=open("/srv/mkdocs/repo/.git/refs/heads/main").read().strip()[:8]
+except Exception: git=""
+m={"ts":ts,"at":time.strftime("%Y-%m-%d %H:%M:%S"),"host":host,
+   "version":open("/srv/mkdocs/repo/VERSION").read().strip() if os.path.exists("/srv/mkdocs/repo/VERSION") else "",
+   "git":git,"archives":files,"total_bytes":sum(v["bytes"] for v in files.values()),
+   "md_docs":len([1 for _,_,fs in os.walk("/srv/mkdocs/repo/docs") for f in fs if f.endswith(".md")])}
+json.dump(m,open(os.path.join(d,"manifest.json"),"w",encoding="utf-8"),ensure_ascii=False,indent=1)
+print("总大小 MB:",m["total_bytes"]//1048576,"| 包:",len(files))
+PY
+
+ln -sfn "$DEST" "$ROOT/latest"
+ls -1d "$ROOT"/2* 2>/dev/null | sort | head -n -$KEEP | while read -r old; do rm -rf "$old"; log "清理旧包 $(basename "$old")"; done
+chgrp -R docs "$DEST" 2>/dev/null || true; chmod -R g+rX "$DEST" 2>/dev/null || true
+log "完成：$DEST（$(du -sh "$DEST" | awk '{print $1}')，共 $(ls -1d "$ROOT"/2* | wc -l) 份）"
+chmod 644 "$LOG" 2>/dev/null || true

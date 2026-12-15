@@ -1,0 +1,8 @@
+[Unit]
+Description=知识库文件备份（前端/后端/文档/待归档 硬链接快照，保留 5 份）
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/kb-kb-backup
+TimeoutStartSec=3600

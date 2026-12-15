@@ -1,0 +1,9 @@
+[Unit]
+Description=每 6 小时把最新快照同步到 SMB 目标
+
+[Timer]
+OnCalendar=*-*-* 04,10,16,22:20:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target

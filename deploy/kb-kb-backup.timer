@@ -1,0 +1,10 @@
+[Unit]
+Description=每天 03:45 生成知识库文件备份快照
+
+[Timer]
+OnCalendar=*-*-* 03:45:00
+Persistent=true
+RandomizedDelaySec=3min
+
+[Install]
+WantedBy=timers.target

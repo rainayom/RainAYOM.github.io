@@ -1507,6 +1507,126 @@ def fs_mkdir(kb: str, sub: str, name: str) -> dict:
     return {"ok": True, "path": d.relative_to(DOCS).as_posix()}
 
 
+
+# ---------------- 知识库文件备份（压缩包 + SMB 目标） ----------------
+KB_ROOT = Path(os.environ.get("KB_BACKUP_ROOT", f"{HOME}/backup/kb")).resolve()
+SMB_TARGETS = BACKUP / "smb_targets.json"
+KB_SYNC_STATUS = BACKUP / "kb_sync.json"
+KB_LOG = Path("/var/log/kb-kb-backup.log")
+KB_SYNC_LOG = Path("/var/log/kb-kb-sync.log")
+
+
+def _mb(n):
+    try:
+        return round(float(n or 0) / 1048576, 1)
+    except (TypeError, ValueError):
+        return 0.0
+
+
+def _kb_snapshots(limit=10):
+    out = []
+    try:
+        dirs = sorted([d for d in KB_ROOT.glob("2*") if d.is_dir()], reverse=True)[:limit]
+    except OSError:
+        return out
+    for d in dirs:
+        man = {}
+        try:
+            man = json.loads((d / "manifest.json").read_text(encoding="utf-8"))
+        except Exception:
+            pass
+        packs = [{"name": k, "mb": _mb(v.get("bytes"))} for k, v in (man.get("archives") or {}).items()]
+        packs.sort(key=lambda x: x["name"])
+        out.append({"ts": d.name, "at": man.get("at", ""), "host": man.get("host", ""),
+                    "version": man.get("version", ""), "mb": _mb(man.get("total_bytes")),
+                    "md": man.get("md_docs"), "packs": packs})
+    return out
+
+
+def _kb_targets():
+    try:
+        return json.loads(SMB_TARGETS.read_text(encoding="utf-8")).get("targets", [])
+    except Exception:
+        return []
+
+
+def _kb_save_targets(items):
+    SMB_TARGETS.parent.mkdir(parents=True, exist_ok=True)
+    SMB_TARGETS.write_text(json.dumps({"targets": items}, ensure_ascii=False, indent=1), encoding="utf-8")
+    try:
+        os.chmod(SMB_TARGETS, 0o600)
+    except OSError:
+        pass
+
+
+def kbfiles_status():
+    st = {}
+    try:
+        st = json.loads(KB_SYNC_STATUS.read_text(encoding="utf-8"))
+    except Exception:
+        pass
+    last = {}
+    for t in st.get("targets") or []:
+        last[t.get("id")] = t
+    tg = []
+    for t in _kb_targets():
+        d = {"id": t.get("id"), "name": t.get("name") or t.get("addr"), "addr": t.get("addr"),
+             "share": t.get("share") or "backup", "user": t.get("user"), "dir": t.get("dir") or "kb",
+             "enabled": bool(t.get("enabled", True)), "pass_set": bool(t.get("pass"))}
+        r = last.get(t.get("id")) or {}
+        d.update({"ok": r.get("ok"), "msg": r.get("msg", ""), "last": r.get("at", ""), "secs": r.get("secs")})
+        tg.append(d)
+    try:
+        free = shutil.disk_usage(str(KB_ROOT)).free // 1073741824
+    except Exception:
+        free = None
+    return {"ok": True, "root": str(KB_ROOT), "free_gb": free,
+            "snapshots": _kb_snapshots(), "targets": tg,
+            "sync": {"at": st.get("at"), "snapshot": st.get("snapshot")},
+            "log": _tail_file(KB_LOG, 30), "sync_log": _tail_file(KB_SYNC_LOG, 30)}
+
+
+def kbfiles_backup():
+    rc, out, err = run(["sudo", "-n", "systemctl", "start", "kb-kb-backup.service"], 300)
+    time.sleep(1.5)
+    if rc != 0:
+        return {"ok": False, "error": (err or out or "启动备份失败")[-300:]}
+    snaps = _kb_snapshots(1)
+    return {"ok": True, "snapshot": snaps[0] if snaps else None}
+
+
+def kbfiles_sync():
+    rc, out, err = run(["sudo", "-n", "systemctl", "start", "kb-kb-sync.service"], 300)
+    time.sleep(1)
+    if rc != 0:
+        return {"ok": False, "error": (err or out or "启动同步失败")[-300:]}
+    return {"ok": True, "msg": "同步已在后台进行"}
+
+
+def kbfiles_target(b):
+    act = (b.get("action") or "add").lower()
+    items = _kb_targets()
+    if act == "del":
+        tid = b.get("id")
+        _kb_save_targets([t for t in items if t.get("id") != tid])
+        return {"ok": True, "msg": "已删除目标"}
+    addr = (b.get("addr") or "").strip()
+    if not addr:
+        raise ValueError("地址不能为空")
+    tid = b.get("id") or ("t" + re.sub(r"[^0-9a-z]", "", addr.lower().replace(".", "d")))
+    item = next((t for t in items if t.get("id") == tid), None)
+    if item is None:
+        item = {"id": tid}
+        items.append(item)
+    item.update({"name": (b.get("name") or "").strip() or addr, "addr": addr,
+                 "share": (b.get("share") or "backup").strip(), "user": (b.get("user") or "").strip(),
+                 "dir": (b.get("dir") or "kb").strip(), "enabled": True})
+    if b.get("pass"):
+        item["pass"] = b.get("pass")
+    _kb_save_targets(items)
+    return {"ok": True, "id": tid, "msg": "已保存，正在同步到该 SMB"}
+
+
 def api_backups():
     if not BACKUP.exists():
         return []
@@ -3257,6 +3377,8 @@ class Handler(BaseHTTPRequestHandler):
                                   {"WWW-Authenticate": 'Basic realm="kb-admin"'})
             if path == "/api/me":
                 return self._json(self.me)
+            if path == "/api/kbfiles":
+                return self._json(kbfiles_status())
             if path == "/api/users":
                 if self.me.get("role") != "admin":
                     return self._json({"error": "只读账号无权查看用户列表"}, 403)
@@ -3397,6 +3519,15 @@ class Handler(BaseHTTPRequestHandler):
             # 只读账号放行自己的密码修改，其余写操作一律拒绝
             if self.me.get("role") != "admin" and u.path != "/api/me/password":
                 return self._json({"error": "只读账号没有修改权限，请联系管理员"}, 403)
+            if u.path == "/api/kbfiles/backup":
+                return self._json(kbfiles_backup())
+            if u.path == "/api/kbfiles/sync":
+                return self._json(kbfiles_sync())
+            if u.path == "/api/kbfiles/target":
+                r = kbfiles_target(b)
+                if (b.get("action") or "add") != "del":
+                    threading.Thread(target=kbfiles_sync, daemon=True).start()
+                return self._json(r)
             if u.path == "/api/me/password":
                 old = b.get("old", "")
                 if not check_login(self.me["user"], old):

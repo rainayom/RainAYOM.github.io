@@ -1,0 +1,66 @@
+#!/usr/bin/env bash
+# 把最新的压缩备份包同步到所有已配置的 SMB 目标（保留 5 份）
+set -uo pipefail
+ROOT=/srv/mkdocs/backup/kb
+CFG=/srv/mkdocs/backup/admin/smb_targets.json
+STATUS=/srv/mkdocs/backup/admin/kb_sync.json
+LOG=/var/log/kb-kb-sync.log
+HOST=$(hostname)
+log(){ printf '[%s] %s\n' "$(date +'%F %T')" "$*" | tee -a "$LOG"; }
+
+SNAP=$(readlink -f "$ROOT/latest" 2>/dev/null)
+[[ -n "$SNAP" && -d "$SNAP" ]] || { log "还没有备份包，跳过"; exit 0; }
+TS=$(basename "$SNAP")
+
+python3 - "$CFG" "$SNAP" "$STATUS" "$HOST" "$LOG" <<'PY' 2>&1 | tee -a "$LOG"
+import json,os,subprocess,sys,time,shutil,glob
+cfg,snap,status_file,host,logf=sys.argv[1:6]
+LOG=lambda m: print("[%s] %s"%(time.strftime("%F %T"),m),flush=True)
+ts=os.path.basename(snap)
+try: targets=[t for t in json.load(open(cfg,encoding="utf-8")).get("targets",[]) if t.get("enabled",True)]
+except Exception: targets=[]
+if not targets: LOG("没有配置 SMB 目标（面板「文件备份」页可添加地址/用户/口令）")
+res=[]
+for t in targets:
+    tid=(t.get("id") or "t%d"%int(time.time())).replace("/","_")
+    name=t.get("name") or t.get("addr",""); addr=t.get("addr","")
+    share=t.get("share") or "backup"; user=t.get("user",""); pwd=t.get("pass","")
+    sub=t.get("dir") or "kb"; mnt="/mnt/kb-bk-"+tid
+    os.makedirs(mnt,exist_ok=True); t0=time.time(); ok=False; msg=""
+    try:
+        subprocess.run(["umount","-l",mnt],capture_output=True)
+        r=subprocess.run(["mount","-t","cifs","//%s/%s"%(addr,share),mnt,"-o",
+              "username=%s,password=%s,vers=3.0,iocharset=utf8,soft,echo_interval=5"%(user,pwd)],
+              capture_output=True,text=True,timeout=60)
+        if r.returncode!=0:
+            msg=((r.stderr or r.stdout).strip().splitlines() or ["挂载失败"])[-1]
+        else:
+            base=os.path.join(mnt,sub,host)
+            os.makedirs(base,exist_ok=True)
+            dst=os.path.join(base,ts); os.makedirs(dst,exist_ok=True)
+            rr=subprocess.run(["rsync","-a","--delete",snap+"/",dst+"/"],
+                              capture_output=True,text=True,timeout=7200)
+            if rr.returncode!=0:
+                msg="rsync 失败："+((rr.stderr.strip().splitlines() or [str(rr.returncode)])[-1])
+            else:
+                keep=5
+                dirs=sorted([d for d in os.listdir(base) if d[:8].isdigit()],
+                            key=lambda x:x, reverse=True)[keep:]
+                for d in dirs:
+                    shutil.rmtree(os.path.join(base,d),ignore_errors=True)
+                ok=True; msg="已同步 %s（保留 %d 份）"%(ts,min(keep,len(os.listdir(base))))
+    except Exception as e:
+        msg="异常：%s"%e
+    finally:
+        subprocess.run(["umount","-l",mnt],capture_output=True)
+        try: os.rmdir(mnt)
+        except OSError: pass
+    secs=round(time.time()-t0,1)
+    LOG("%s %s %s（%ss）"%(name,"成功" if ok else "失败",msg,secs))
+    res.append({"id":tid,"name":name,"addr":addr,"share":share,"ok":ok,"msg":msg,
+                "secs":secs,"at":time.strftime("%Y-%m-%d %H:%M:%S")})
+json.dump({"at":time.strftime("%Y-%m-%d %H:%M:%S"),"snapshot":ts,"host":host,
+           "targets":res},open(status_file,"w",encoding="utf-8"),ensure_ascii=False,indent=1)
+PY
+chmod 644 "$LOG" "$STATUS" 2>/dev/null || true
+chown mkdocs:docs "$STATUS" 2>/dev/null || true

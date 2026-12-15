@@ -1,0 +1,8 @@
+[Unit]
+Description=知识库备份同步到 SMB 目标（地址/用户/口令见 smb_targets.json）
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/kb-kb-sync
+TimeoutStartSec=7200
