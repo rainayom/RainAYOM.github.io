@@ -4857,6 +4857,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#64" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6.4 主备镜像与备份
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#7" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -5034,6 +5045,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#64" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6.4 主备镜像与备份
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#7" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -5145,6 +5167,13 @@
 <td>443 / HTTPS</td>
 <td>token（<code>github_pat_…</code>）</td>
 <td><code>/var/lib/mkdocs/.git-credentials</code>（600，autopush 用）、<code>/srv/mkdocs/backup/admin/gh_token</code>（600，面板「远程备份 / 发布」用）</td>
+</tr>
+<tr>
+<td>镜像站（备用）</td>
+<td><code>http://192.168.7.130:8000/</code>、面板 <code>http://192.168.7.130:8090/</code>、编辑器 <code>:8080</code>、SMB <code>\\192.168.7.130\docs</code></td>
+<td>8000/8080/8090/445</td>
+<td>与主站同一套账号</td>
+<td>同主站：<code>/srv/mkdocs/admin.token</code>、Samba <code>passdb.tdb</code></td>
 </tr>
 <tr>
 <td>公网展示</td>
@@ -5407,6 +5436,18 @@ sudo<span class="w"> </span>systemctl<span class="w"> </span>restart<span class=
 </thead>
 <tbody>
 <tr>
+<td><code>kb-mirror-sync.timer</code></td>
+<td>每 5 分钟</td>
+<td><code>kb-mirror-sync.service</code>（root）</td>
+<td>把 <code>docs/</code>（含待归档）+ 站点/面板程序 rsync 到 <code>192.168.7.130</code>，ssh 触发对端 <code>kb-site-build</code>；两端各写一份 <code>/srv/mkdocs/backup/admin/mirror.json</code>，日志 <code>/var/log/kb-mirror-sync.log</code>；<code>arc-*.tar.gz</code>（待归档备份）双向留档</td>
+</tr>
+<tr>
+<td><code>kb-node-backup.timer</code></td>
+<td>每天 03:30</td>
+<td><code>kb-node-backup.service</code>（root）</td>
+<td>打包「能重建整台机器」的东西：systemd 单元、<code>/usr/local/*/kb-*</code> 脚本、<code>/etc/samba</code>（含 <code>passdb.tdb</code>）、面板 <code>admin.token</code>/<code>settings.json</code>/<code>gh_token</code>、<code>/var/lib/mkdocs/.git-credentials</code>+<code>.ssh</code>、<strong>Windows SMB 访问信息</strong>（<code>backup/windows-smb.txt</code>）→ <code>backup/node/node-&lt;host&gt;-&lt;ts&gt;.tar.gz</code>；保留 5 份；rsync + SMB 各投一份到对端 <code>[backup]</code> 共享；同时放 <code>repo/node-backups/</code> 由 autopush 推到 GitHub</td>
+</tr>
+<tr>
 <td><code>mkdocs-sitebuild.timer</code></td>
 <td>每 10 分钟</td>
 <td><code>mkdocs-sitebuild.service</code>（root）</td>
@@ -5444,6 +5485,49 @@ sudo<span class="w"> </span>systemctl<span class="w"> </span>restart<span class=
 <li><strong>面板服务清单不重复列</strong>：<code>mkdocs-sitebuild</code>、<code>mkdocs-autopush</code>、<code>mkdocs-autopush-hourly</code>、<code>kb-log-rotate</code> 这类由 timer 驱动的 <code>Type=oneshot</code> 服务，面板只显示对应的 <code>.timer</code> 一行（状态显示「定时运行」，正在跑时显示「运行中」），不再出现「待触发」的空行。</li>
 <li>「历史推送日志」读的是 <code>mkdocs-autopush*</code> 的 journal，所以 <code>mkdocs</code> 必须在 <code>systemd-journal</code> 组里，否则会报 <code>No journal files were opened due to insufficient permissions</code>。</li>
 </ul>
+<h2 id="64">6.4 主备镜像与备份<a class="headerlink" href="#64" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>项</th>
+<th>主站 <code>192.168.7.40</code></th>
+<th>备站 <code>192.168.7.130</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>站点/面板/编辑器</td>
+<td>8000 / 8090 / 8080</td>
+<td>同左，账号密码完全一致（<code>admin.token</code> 与 <code>passdb.tdb</code> 同一份）</td>
+</tr>
+<tr>
+<td>文档来源</td>
+<td>SMB <code>\\192.168.7.40\docs</code> 写入</td>
+<td>只读接收：<code>kb-mirror-sync</code> 每 5 分钟从主站 rsync（<code>--delete</code>）</td>
+</tr>
+<tr>
+<td>站点构建</td>
+<td><code>kb-autosync</code> 去抖 + <code>mkdocs-sitebuild.timer</code></td>
+<td>同步后由主站 ssh 触发 <code>kb-site-build</code>，另有自己的 10 分钟兜底</td>
+</tr>
+<tr>
+<td>自动发布</td>
+<td><code>mkdocs-autopush*</code> 推 GitHub</td>
+<td>已禁用（避免双写 <code>gh-pages</code>）</td>
+</tr>
+<tr>
+<td>备份交换</td>
+<td><code>[backup]</code> 共享 → <code>\\192.168.7.40\backup</code></td>
+<td><code>[backup]</code> 共享 → <code>\\192.168.7.130\backup</code></td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>同步状态在<strong>两端</strong>面板的「🛰 镜像同步」页都能看到（互相拉 <code>/api/mirror</code>，含最近一次结果、耗时、文档/待归档篇数、日志 tail、节点备份列表）。</li>
+<li>完全自动：主站出事时，把 Windows 映射或浏览器指向 <code>192.168.7.130</code>（8000/8090）即可继续用，文档滞后最多 5 分钟。</li>
+<li>节点备份保留 5 份，位置：<code>/srv/mkdocs/backup/node/</code>、对端同名目录（SMB + rsync 各一份）、GitHub <code>node-backups/</code>。</li>
+<li>一键脚本（都在 <code>deploy/</code>）：<code>kb-node-install.sh</code>（新机器安装，可 <code>--restore node-*.tar.gz</code>）、<code>kb-upgrade.sh</code>（拉最新 tag 升级，保留 docs）、<code>kb-package.sh</code>（打面板包到 <code>packages/</code>）。</li>
+</ul>
 <h2 id="7">7. 变更记录<a class="headerlink" href="#7" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -5453,6 +5537,10 @@ sudo<span class="w"> </span>systemctl<span class="w"> </span>restart<span class=
 </tr>
 </thead>
 <tbody>
+<tr>
+<td>2026-12-15</td>
+<td><strong>新增备站 <code>192.168.7.130</code> 与主备同步</strong>：与主站同用户同口令同目录结构（uid 991/990/1002 一致，Samba <code>passdb.tdb</code> 直接复制）；新增 <code>kb-mirror-sync.timer</code>（5 分钟，docs 含待归档 + 程序单向推送并触发对端构建，状态双写 <code>mirror.json</code>）；面板新增「镜像同步」页（<code>/api/mirror</code>，两端互查）；新增 <code>kb-node-backup.timer</code>（每天 03:30，保留 5 份，rsync + SMB 双通道投递，并进 GitHub <code>node-backups/</code>）；新增 <code>[backup]</code> SMB 共享、<code>deploy/kb-node-install.sh</code>、<code>deploy/kb-upgrade.sh</code>、<code>deploy/kb-package.sh</code>，面板包落 <code>packages/</code></td>
+</tr>
 <tr>
 <td>2026-12-15</td>
 <td><strong>修面板「远程备份」报 GitHub 连不上</strong>：旧配置 <code>auth=ssh</code> 指向随盘丢失的 <code>/var/lib/mkdocs/.ssh/github_deploy2</code>，改为 token 认证（写入 <code>/srv/mkdocs/backup/admin/gh_token</code>，600）；<code>admin_server.py</code> 两处加固——<code>ssh_key</code> 只在 <code>auth=ssh</code> 时校验、ssh 私钥丢失时自动回落 https 远端，避免整页 500 级报错；同时把默认入口链接里的 <code>192.168.7.130</code> 改成 <code>192.168.7.40</code></td>
