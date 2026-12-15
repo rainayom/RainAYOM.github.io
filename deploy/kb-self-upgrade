@@ -48,9 +48,19 @@ if [ "$behind" = "0" ]; then
   exit 0
 fi
 
+if [ -n "$(git status --porcelain 2>/dev/null | head -1)" ]; then
+  if git stash push -u -m "pre-upgrade-$(date +%Y%m%d-%H%M%S)" >>"$LOG" 2>&1; then
+    say "工作区有改动，已 stash（git stash list 可找回）"
+  else
+    st failed "$from" "" "工作区有改动且 stash 失败，已中止"
+    exit 1
+  fi
+fi
+
 b="/srv/mkdocs/backup/pre-upgrade-$(date +%Y%m%d-%H%M).tar.gz"
-tar -C "$REPO" --exclude docs --exclude site --exclude site-pub --exclude .git \
-    --exclude node-backups --exclude packages -czf "$b" . 2>>"$LOG" && say "已备份代码到 $b"
+tar -C "$REPO" --exclude docs --exclude site --exclude site.tmp --exclude site-pub \
+    --exclude .git --exclude node-backups --exclude packages --exclude .cache \
+    --warning=no-file-changed -czf "$b" . 2>>"$LOG" && say "已备份代码到 $b"
 
 if ! git merge --ff-only origin/main >>"$LOG" 2>&1; then
   say "不是快进历史，改用 rebase 合入远端提交"
