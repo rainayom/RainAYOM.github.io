@@ -71,9 +71,9 @@ chown -R mkdocs:docs "$REPO" 2>/dev/null || true
 systemctl daemon-reload 2>>"$LOG" || true
 systemctl restart mkdocs-serve 2>>"$LOG" || say "mkdocs-serve 重启失败"
 systemctl restart mkdocs-editor 2>>"$LOG" || say "mkdocs-editor 重启失败"
-timeout 300 bash /usr/local/bin/kb-site-build >>"$LOG" 2>&1 \
-  || say "站点重建排队/超时（autosync 稍后会自动补一次）"
 systemctl restart mkdocs-admin 2>>"$LOG" || say "mkdocs-admin 重启失败"
+# 站点重建交给 kb-autosync（去抖 + 自己持锁），升级不等它，免得被 flock 拖住几分钟
+systemctl start --no-block kb-autosync 2>>"$LOG" || say "已跳过站点重建（autosync 稍后自己会补）"
 sleep 2
 
 ver=$(grep -m1 -o 'APP_VER = "[0-9.]*"' server/admin_server.py | grep -o '[0-9][0-9.]*' | head -1)
