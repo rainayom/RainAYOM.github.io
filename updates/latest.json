@@ -1,0 +1,13 @@
+{
+  "ver": "1.6.8",
+  "date": "2026-12-15",
+  "file": "kbconsole-1.6.8.zip",
+  "size": 467242,
+  "sha256": "3633e8ae7ed41911b65f3e37ec82f21fa99422c22a840360ce9f1a2a527f362d",
+  "notes": [
+    "一键升级：设置页「版本与更新」，按版本号从 GitHub 拉新包",
+    "从 GitHub 同步（远端为主）：备份页远程卡片，先看差异再整库覆盖",
+    "支持 Linux 版 kb-*.tar.gz 备份包"
+  ],
+  "hint": "升级只替换 app\\ 与 manual\\，docs\\ data\\ backups\\ 不动；失败会自动回滚"
+}
