@@ -3558,7 +3558,7 @@ def boot_js(me) -> bytes:
 # ---------------------------------------------------------------- 站点镜像状态
 MIRROR_FILE = BACKUP / "mirror.json"
 MIRROR_LOG = Path("/var/log/kb-mirror-sync.log")
-NODE_BK_DIR = BACKUP / "node"
+NODE_BK_DIR = BACKUP.parent / "node"   # /srv/mkdocs/backup/node（不是 admin/node）
 
 
 def _local_ip() -> str:
