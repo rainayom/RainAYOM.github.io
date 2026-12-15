@@ -1,5 +1,21 @@
 # 发布说明
 
+## v1.6.8 · 一键升级（面板内 + 脚本）
+
+### 新增
+
+- **设置页「版本与更新」卡片，只对管理员显示**（`role=viewer` 连接口都拿 403）。
+  - 「检查更新」读仓库里的 `updates/latest.json`，显示远端版本、日期、更新内容、包大小；版本按数字逐段比较，`1.6.10 > 1.6.9`。
+  - 「一键升级并重启」：下载 → 校验 `sha256` → 解包校验结构 → 备份旧 `app\`/`manual\` 到 `data\_appbak\upd-<版本>-<时间>` → 拉起独立升级进程（停旧、覆盖、启新、探活）→ 失败自动回滚。
+  - 「升级日志」直接看 `data\update.log`，卡片上还会显示上一次升级的结果。
+- **`一键更新.ps1`**（安装目录）：不打开面板也能升。`-Check` 只查不动；`-Token` 给私有仓库；`-Force` 同版本重装；`-Repo/-Path/-Branch` 换源。逻辑同面板，含 sha256 校验与回滚。
+- **`发布更新.ps1`**（维护者）：改版本号 → 打包 `kbconsole-<ver>.zip` → 生成 `updates/latest.json` → 传 GitHub。
+- 升级只覆盖 `app\`、`manual\`、`README.md`、`RELEASE.md`；`docs\`、`data\`、`backups\`、`site\`、`mkdocs.yml`、`hooks\`、`overrides\` 一律不动。
+
+### 修
+
+- 前端启动其实从没调用过 `loadMe()`，导致按角色隐藏/只读态一直没生效；改成 `applyRole()` 在启动和账号弹窗两处都调。
+- 国内访问 `raw.githubusercontent.com` 经常 502，取文件改成三条通路：GitHub API `Accept: application/vnd.github.raw` → API 元数据里的 `download_url` → 镜像。
 ## v1.6.7 · GitHub 同步（远端为主）
 
 ### 新增

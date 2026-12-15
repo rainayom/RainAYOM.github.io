@@ -64,6 +64,43 @@ install.bat /?
 - **日志**：`data/panel.log` 尾部 500 行，构建、发布、共享、报错都在这。
 - **设置**：端口、默认时间范围、自动发布开关与间隔、SMB 名称、自定义指标（最多 4 条）、改密码；共享区可「创建 / 修复共享」「重建桌面与网络位置入口」「关闭共享」。
 
+## 一键升级（升到最新版）
+
+两种方式，都要读仓库里的 `updates/latest.json`（默认就用备份那个仓库，分支 `main`，目录 `updates`）。
+
+**方式一：面板里点**
+
+`设置 → 版本与更新`（只有管理员能看到这张卡）→「检查更新」→ 看到远端版本号、发布日期、更新内容 →「一键升级并重启」。升级过程页面会断开十几秒，自己会连回来；升完刷新一下就是新版本。
+
+**方式二：命令行 / 双击**
+
+安装目录里的 `一键更新.ps1`：
+
+```powershell
+cd D:\KBConsole
+.\一键更新.ps1              # 查最新版，有就升
+.\一键更新.ps1 -Check       # 只看有没有新版，不动文件
+.\一键更新.ps1 -Token ghp_xxx    # 私有仓库要带 token（也可写在 data\config.json 的 backup_token）
+.\一键更新.ps1 -Force       # 版本号相同也重装一遍
+.\一键更新.ps1 -Repo owner/repo -Path updates -Branch main   # 换仓库/目录
+```
+
+右键「使用 PowerShell 运行」也行；被系统拦就先 `Set-ExecutionPolicy -Scope Process Bypass`。
+
+**升级会动什么、不会动什么**
+
+| 会替换 | 原地不动 |
+| --- | --- |
+| `app\`（kbpanel.py / panel.html / _updater.py / vendor） | `docs\` 知识库内容 |
+| `manual\`、`README.md`、`RELEASE.md` | `data\`（账号、链接、配置、日志、回收站） |
+|  | `backups\`、`site\`、`mkdocs.yml`、`hooks\`、`overrides\` |
+
+- 升级前自动把旧 `app\`、`manual\` 备份到 `data\_appbak\upd-<版本>-<时间>\`
+- 新版本起不来（端口探活不到 / 版本号对不上）**自动回滚**到升级前
+- 全过程记在 `data\update.log`，面板「升级日志」按钮能直接看
+- 包要过 `sha256` 校验，对不上就不装
+
+**离线机器**：下载 `updates\kbconsole-<版本>.zip`，解压覆盖 `app\`、`manual\`，重启面板即可，等价于升级。
 ## 目录结构
 
 ```
@@ -113,3 +150,30 @@ KBConsole\
 .\tools\build-offline.ps1     # 解嵌入式 Python + 展开 wheels 到 offline\runtime
 .\tools\make-package.ps1      # 生成 dist\ 下的在线包与离线包 zip
 ```
+## 发一个新版本（维护者用）
+
+源码目录里跑 `发布更新.ps1`，它做三件事：改源码里的版本号 → 打包 → 生成 `updates/latest.json` 并传到仓库。
+
+```powershell
+cd D:\KBConsole-work\windows
+.\发布更新.ps1 -Ver 1.6.9 -Notes "修了什么","加了什么" -Repo owner/repo -Token ghp_xxx
+.\发布更新.ps1 -Ver 1.6.9 -Notes "..." -NoUpload     # 只在本地出包（dist\）
+```
+
+包结构固定（升级端按这个解包覆盖）：`app\`、`manual\`、`README.md`、`RELEASE.md`、`VERSION`、`一键更新.ps1`。
+
+`updates/latest.json` 的样子：
+
+```json
+{
+  "ver": "1.6.9",
+  "date": "2026-12-20",
+  "file": "kbconsole-1.6.9.zip",
+  "size": 467242,
+  "sha256": "…",
+  "notes": ["修了什么", "加了什么"],
+  "hint": "升级只替换 app\\ 与 manual\\，docs\\ data\\ backups\\ 不动；失败会自动回滚"
+}
+```
+
+客户端比对规则：`ver` 逐段比数字（`1.6.10 > 1.6.9`），只有远端更大才提示升级；清单里没 `sha256` 一律拒绝升级。

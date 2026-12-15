@@ -755,6 +755,21 @@ textarea{background:var(--bg2);border:1px solid var(--line);border-radius:8px;pa
         <div class="hint" style="margin-top:10px">数据源：整体占用 b / 图片占用 i / 正文占用 x / 篇数 d / 在线服务 s / 磁盘% u / CPU% c / 内存% m</div>
       </div>
 
+      <div class="card" id="updCard" style="display:none">
+        <h3>版本与更新 <em>管理员专用</em></h3>
+        <div class="sub">当前版本 <b id="updCur">-</b> · 更新源 <code id="updRepo">-</code></div>
+        <div class="sub" id="updVer" style="margin-top:8px">还没检查</div>
+        <div id="updNotes"></div>
+        <div class="btns" style="margin-top:10px">
+          <button class="btn" id="updCheck">检查更新</button>
+          <button class="btn primary" id="updGo" disabled>一键升级并重启</button>
+          <button class="btn" id="updLogBtn">升级日志</button>
+        </div>
+        <div class="hint" id="updMsg" style="margin-top:8px">
+          升级只换 <b>app\</b> 与 <b>manual\</b>（含 README/RELEASE），<b>docs\</b>、<b>data\</b>、<b>backups\</b> 原地不动；旧版本自动备份到 <code>data\_appbak\upd-*</code>，新版本起不来会自动回滚。
+        </div>
+      </div>
+
       <div class="card">
         <h3>账号</h3>
         <div class="sub">Basic 认证，账号固定 admin</div>
@@ -1305,13 +1320,91 @@ $("#fsDl").onclick=()=>{ if(!FS.sub)return toast("根目录打包太大，进到
   location.href="/api/fs/download?path="+encodeURIComponent(FS.sub); };
 /* ---------------- 账号 / 用户管理 ---------------- */
 let ME={user:"admin",role:"admin"};
-async function loadMe(){
-  try{ ME=await api("/api/me")||ME; }catch(e){ return; }
+function applyRole(){
   $("#meName").textContent=ME.user||"admin";
   $("#btnMe").title=`${ME.user}（${ME.role==="admin"?"管理员":"只读账号"}）`;
   document.body.classList.toggle("ro",ME.role!=="admin");
+  const uc=$("#updCard");                       // 一键升级只给管理员看
+  if(uc) uc.style.display=(ME.role==="admin")?"":"none";
+  const uc2=$("#updCur");
+  if(uc2) uc2.textContent=ME.ver||"-";
+}
+async function loadMe(){
+  try{ ME=await api("/api/me")||ME; }catch(e){ return; }
+  applyRole();
+  if(ME.role==="admin") loadUpdState();
 }
 $("#btnMe").onclick=openAccount;
+/* ---------------- 版本与更新（一键升级） ---------------- */
+let UPD={ver:"",newer:false};
+async function loadUpdState(){
+  try{
+    const r=await api("/api/update",{method:"POST",body:JSON.stringify({act:"state"})});
+    $("#updCur").textContent=(r&&r.cur)||ME.ver||"-";
+    const s=(r&&r.state)||null;
+    if(s&&s.at){
+      $("#updMsg").innerHTML=(s.ok?'<span style="color:var(--ok)">上次升级成功</span>':'<span style="color:var(--bad)">上次升级失败</span>')
+        +`：${esc(s.msg||"")}（${esc(s.at)}）`;
+    }
+  }catch(e){ /* 没配仓库就在这里静默，点检查时才报 */ }
+}
+async function checkUpdate(){
+  $("#updVer").textContent="正在查远端版本…"; $("#updNotes").innerHTML=""; $("#updGo").disabled=true;
+  try{
+    const r=await api("/api/update",{method:"POST",body:JSON.stringify({act:"check"})});
+    if(!r||r.error){ $("#updVer").innerHTML=`<span style="color:var(--bad)">检查失败：${esc(r&&r.error||"未知错误")}</span>`; return; }
+    UPD={ver:r.ver,newer:!!r.newer};
+    $("#updRepo").textContent=r.repo||"-";
+    $("#updVer").innerHTML=r.newer
+      ? `远端最新 <b style="color:var(--ok)">${esc(r.ver)}</b>（${esc(r.date||"-")}）· 当前 ${esc(r.cur)} · ${fmtSize(r.size||0)}`
+      : `已经是最新版本 <b>${esc(r.cur)}</b>${r.date?"（远端 "+esc(r.date)+"）":""}`;
+    const notes=(r.notes||[]);
+    $("#updNotes").innerHTML=notes.length
+      ? `<div class="sub" style="margin-top:6px">更新内容</div>`+notes.map(n=>`<div style="margin-top:4px">· ${esc(n)}</div>`).join("")
+      : "";
+    if(r.hint) $("#updNotes").innerHTML+=`<div class="hint" style="margin-top:6px">${esc(r.hint)}</div>`;
+    $("#updGo").disabled=!r.newer;
+  }catch(e){ $("#updVer").innerHTML=`<span style="color:var(--bad)">检查失败：${esc(e.message)}</span>`; }
+}
+async function doUpdate(){
+  const msg=`升级到 ${UPD.ver} 并重启面板？\n\n· 会替换 app\\ 与 manual\\（当前版本自动备份到 data\\_appbak）\n· docs\\ / data\\ / backups\\ 不动\n· 新版本起不来会自动回滚\n· 重启期间页面会断开十几秒`;
+  if(!confirm(msg)) return;
+  $("#updGo").disabled=true; $("#updVer").textContent="正在下载并升级，页面马上会断开…";
+  try{
+    const r=await api("/api/update",{method:"POST",body:JSON.stringify({act:"apply"})});
+    if(!r||r.error){ $("#updVer").innerHTML=`<span style="color:var(--bad)">升级失败：${esc(r&&r.error||"未知错误")}</span>`; $("#updGo").disabled=false; return; }
+    if(r.noop){ $("#updVer").textContent=r.msg||"已经是最新版本"; $("#updGo").disabled=true; return; }
+    $("#updVer").textContent=`已交给升级进程，正在重启到 ${r.ver} ……`;
+    const want=r.ver, t0=Date.now();
+    const timer=setInterval(async()=>{
+      try{
+        const me=await api("/api/me");
+        if(me&&me.ver===want){ clearInterval(timer); toast(`已升级到 ${want}`,true); setTimeout(()=>location.reload(),600); }
+        else if(Date.now()-t0>90000){ clearInterval(timer); $("#updVer").textContent=`等了 90 秒没等到 ${want}，去「升级日志」看看，必要时从 data\\_appbak 回滚`; }
+        else if(me&&me.ver){ $("#updVer").textContent=`当前还在 ${me.ver}，继续等 ${want} ……`; }
+      }catch(e){ /* 重启窗口期连不上，正常 */ }
+    },2000);
+  }catch(e){ $("#updVer").innerHTML=`<span style="color:var(--bad)">升级失败：${esc(e.message)}</span>`; $("#updGo").disabled=false; }
+}
+$("#updCheck").onclick=checkUpdate;
+$("#updGo").onclick=doUpdate;
+$("#updLogBtn").onclick=async()=>{
+  let body="（还没有升级记录）";
+  try{
+    const r=await api("/api/update",{method:"POST",body:JSON.stringify({act:"log"})});
+    body=(r&&r.log)||body;
+  }catch(e){ body="读取失败："+e.message; }
+  const bg=document.createElement("div"); bg.className="pickbg";
+  bg.innerHTML=`<div class="pick wide">
+    <div style="display:flex;align-items:center;gap:10px">
+      <h4 style="margin:0">升级日志</h4><span class="roTag">data\\update.log</span>
+      <span style="flex:1"></span><button class="btn" id="ulX">关闭</button></div>
+    <pre style="margin-top:12px;max-height:60vh;overflow:auto;white-space:pre-wrap;font-size:12px;line-height:1.6">${esc(body)}</pre>
+  </div>`;
+  document.body.appendChild(bg);
+  bg.onclick=e=>{ if(e.target===bg) bg.remove(); };
+  bg.querySelector("#ulX").onclick=()=>bg.remove();
+};
 async function openAccount(){
   let d={users:[],me:ME.user,role:ME.role};
   try{ d=await api("/api/users"); }catch(e){ toast(e.message,false); return; }
@@ -2153,10 +2246,9 @@ $("#lkSkipSave").onclick=async()=>{
   try{
     const me=await api("/api/me");
     ROOT=me.root||"";
-    ME=Object.assign(ME,{user:me.user||"admin",role:me.role||"admin"});
-    $("#meName").textContent=ME.user;
-    $("#btnMe").title=`${ME.user}（${ME.role==="admin"?"管理员":"只读账号"}）`;
-    document.body.classList.toggle("ro",ME.role!=="admin");
+    ME=Object.assign(ME,{user:me.user||"admin",role:me.role||"admin",ver:me.ver||""});
+    applyRole();
+    if(ME.role==="admin") loadUpdState();
     await loadOverview();
     const st=await api("/api/settings");
     if(st.range&&+st.range!==CFG.range&&!localStorage.getItem("kb.range")){

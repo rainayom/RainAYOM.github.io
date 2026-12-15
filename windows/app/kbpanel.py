@@ -36,7 +36,7 @@ from http.server import BaseHTTPRequestHandler, SimpleHTTPRequestHandler, Thread
 from pathlib import Path
 
 APP_NAME = "运维知识库控制台"
-APP_VER = "1.6.7"
+APP_VER = "1.6.8"
 ROOT = Path(os.environ.get("KB_ROOT") or Path(__file__).resolve().parent.parent)
 DATA = ROOT / "data"
 DOCS = ROOT / "docs"
@@ -1791,6 +1791,18 @@ def make_panel_handler(panel: Panel):
                     return self._json({"error": "上传失败：%s" % e}, 400)
             b = self._body()
             try:
+                if u.path == "/api/update":
+                    act = str(b.get("act") or "check")
+                    if act == "check":
+                        return self._json(update_check(panel))
+                    if act == "apply":
+                        return self._json(update_apply(panel, force=bool(b.get("force"))))
+                    if act == "state":
+                        return self._json({"ok": True, "state": update_state(), "cur": APP_VER})
+                    if act == "log":
+                        lines = tail(UPD_LOG, 400) if UPD_LOG.is_file() else ""
+                        return self._json({"ok": True, "log": lines, "path": str(UPD_LOG)})
+                    return self._json({"error": "未知动作"})
                 if u.path == "/api/kb/new":
                     return self._json(kb_new(b.get("name", ""), b.get("title", "")))
                 if u.path == "/api/kb/rename":
@@ -2672,6 +2684,42 @@ def gh_get_file(repo: str, token: str, path: str, branch: str) -> bytes:
         return r.read()
 
 
+def gh_get_file2(repo: str, token: str, path: str, branch: str) -> bytes:
+    """取文件字节，带多条通路：api 直出 raw → api 元数据里的 download_url → ghproxy 镜像。
+
+    国内访问 raw.githubusercontent.com 常 502，所以先走 api 的 Accept: raw。
+    """
+    br = branch or "main"
+    hdr = gh_headers(token) if token else {"User-Agent": "kbpanel"}
+    raw_hdr = dict(hdr, **{"Accept": "application/vnd.github.raw"})
+    api = "https://api.github.com/repos/%s/contents/%s?ref=%s" % (
+        repo, urllib.parse.quote(path), urllib.parse.quote(br))
+    last = None
+    for attempt in range(2):
+        try:
+            with urllib.request.urlopen(urllib.request.Request(api, headers=raw_hdr), timeout=120) as r:
+                data = r.read()
+            if data:
+                return data
+        except Exception as e:
+            last = e
+        if attempt == 0:
+            time.sleep(1)
+    try:
+        return gh_get_file(repo, token, path, br)
+    except Exception as e:
+        last = e
+    try:                                    # 公网镜像，公开仓库可用，不作为唯一依赖
+        url = "https://ghproxy.net/https://raw.githubusercontent.com/%s/%s/%s" % (
+            repo, urllib.parse.quote(br), urllib.parse.quote(path))
+        with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "kbpanel"}),
+                                    timeout=120) as r:
+            return r.read()
+    except Exception as e:
+        last = e
+    raise last if last else RuntimeError("取不到 %s" % path)
+
+
 def backup_push(panel) -> dict:
     repo = (panel.cfg.get("backup_repo") or "").strip()
     token = (panel.cfg.get("backup_token") or "").strip()
@@ -2819,6 +2867,129 @@ def remote_sync(panel, name: str = "", rebuild: bool = True) -> dict:
         d["name"], d["extra_count"], d["missing_count"], snap.get("name", ""),
         "成功" if out.get("rebuilt") else "未做/失败"))
     return out
+
+
+# ---------------------------------------------------------------- 一键升级
+UPD_DIR = DATA / "_upd"
+UPD_LOG = DATA / "update.log"
+APPBAK_DIR = DATA / "_appbak"
+
+
+def _ver_tuple(v) -> tuple:
+    nums = [int(x) for x in re.findall(r"\d+", str(v or ""))[:3]]
+    while len(nums) < 3:
+        nums.append(0)
+    return tuple(nums[:3])
+
+
+def upd_conf(panel) -> dict:
+    cfg = panel.cfg
+    return {"repo": (cfg.get("update_repo") or cfg.get("backup_repo") or "").strip(),
+            "token": (cfg.get("update_token") or cfg.get("backup_token") or "").strip(),
+            "branch": (cfg.get("update_branch") or cfg.get("backup_branch") or "main").strip(),
+            "path": (cfg.get("update_path") or "updates").strip().strip("/")}
+
+
+def update_manifest(panel) -> dict:
+    """读仓库里的 updates/latest.json（清单本身很小，直接走 Contents API）。"""
+    c = upd_conf(panel)
+    if not c["repo"] or "/" not in c["repo"]:
+        return {"error": "没配仓库：设置页填「更新仓库」(owner/repo)，或沿用备份仓库"}
+    try:
+        raw = gh_get_file2(c["repo"], c["token"], "%s/latest.json" % c["path"], c["branch"])
+    except Exception as e:
+        return {"error": "读不到 %s/latest.json：%r" % (c["path"], e)}
+    try:
+        m = json.loads(raw.decode("utf-8-sig"))
+    except Exception:
+        return {"error": "latest.json 不是合法 JSON"}
+    if not m.get("ver"):
+        return {"error": "latest.json 缺 ver 字段"}
+    m["_repo"], m["_path"] = c["repo"], c["path"]
+    return m
+
+
+def update_check(panel) -> dict:
+    m = update_manifest(panel)
+    if m.get("error"):
+        return m
+    cur, new = APP_VER, str(m["ver"]).strip()
+    return {"ok": True, "cur": cur, "ver": new, "newer": _ver_tuple(new) > _ver_tuple(cur),
+            "date": str(m.get("date") or ""), "notes": m.get("notes") or [],
+            "size": int(m.get("size") or 0), "sha256": str(m.get("sha256") or ""),
+            "file": str(m.get("file") or ""), "hint": str(m.get("hint") or ""),
+            "repo": m["_repo"]}
+
+
+def update_apply(panel, force: bool = False) -> dict:
+    """下载 → 校验 → 铺到 stage → 拉起 _updater.py（它负责停旧进程、覆盖、启新、探活回滚）。"""
+    m = update_manifest(panel)
+    if m.get("error"):
+        return m
+    cur, new = APP_VER, str(m["ver"]).strip()
+    if not force and _ver_tuple(new) <= _ver_tuple(cur):
+        return {"ok": True, "noop": True, "cur": cur, "ver": new,
+                "msg": "已经是最新版本 %s" % cur}
+    fn = str(m.get("file") or ("kbconsole-%s.zip" % new)).strip().lstrip("/")
+    if "/" in fn or "\\" in fn:
+        return {"error": "latest.json 的 file 不能带路径"}
+    c = upd_conf(panel)
+    try:
+        blob = gh_get_file2(c["repo"], c["token"], "%s/%s" % (c["path"], fn), c["branch"])
+    except Exception as e:
+        return {"error": "下载新版本失败：%r" % (e,)}
+    size = int(m.get("size") or 0)
+    if size and len(blob) != size:
+        return {"error": "包大小对不上：期望 %d，收到 %d" % (size, len(blob))}
+    sha = str(m.get("sha256") or "").lower().strip()
+    if not sha:
+        return {"error": "清单里没有 sha256，拒绝升级（防止下到半个包）"}
+    if hashlib.sha256(blob).hexdigest() != sha:
+        return {"error": "sha256 对不上，包可能没下全，已放弃升级"}
+
+    stage_root = UPD_DIR / ("stage-" + re.sub(r"[^\w.\-]", "_", new))
+    if stage_root.exists():
+        shutil.rmtree(stage_root, ignore_errors=True)
+    stage = stage_root / "pkg"
+    stage.mkdir(parents=True, exist_ok=True)
+    (stage_root / fn).write_bytes(blob)
+    try:
+        _extract(stage_root / fn, stage)
+    except Exception as e:
+        return {"error": "包解不开：%r" % (e,)}
+    tops = [p.name for p in stage.iterdir()]
+    if not (stage / "app" / "kbpanel.py").is_file():
+        return {"error": "包结构不对：没有 app/kbpanel.py（顶层：%s）" % ", ".join(tops)}
+
+    bak = APPBAK_DIR / ("upd-%s-%s" % (new, time.strftime("%Y%m%d-%H%M%S")))
+    bak.mkdir(parents=True, exist_ok=True)
+    for name in ("app", "manual"):
+        src = ROOT / name
+        if src.is_dir():
+            shutil.copytree(src, bak / name, dirs_exist_ok=True)
+    for name in ("README.md", "RELEASE.md"):
+        if (ROOT / name).is_file():
+            shutil.copy2(ROOT / name, bak / name)
+
+    pyw = ROOT / "runtime" / "pythonw.exe"
+    exe = str(pyw) if pyw.is_file() else sys.executable
+    try:
+        subprocess.Popen([exe, str(ROOT / "app" / "_updater.py"), str(stage), str(bak),
+                          str(os.getpid()), str(int(panel.cfg.get("admin_port") or 8090)), new],
+                         cwd=str(ROOT), creationflags=0x00000008 | 0x00000200)
+    except Exception as e:
+        return {"error": "拉起升级进程失败：%r" % (e,)}
+    log("开始一键升级 %s -> %s（阶段目录 %s，备份 %s）" % (cur, new, stage, bak))
+    return {"ok": True, "restarting": True, "cur": cur, "ver": new, "bak": str(bak),
+            "notes": m.get("notes") or [], "log": str(UPD_LOG)}
+
+
+def update_state() -> dict:
+    """上次升级的结果（_updater.py 写的 data/update.json）。"""
+    try:
+        return json.loads((DATA / "update.json").read_text(encoding="utf-8"))
+    except Exception:
+        return {}
 
 
 def backup_remote_list(panel) -> dict:
