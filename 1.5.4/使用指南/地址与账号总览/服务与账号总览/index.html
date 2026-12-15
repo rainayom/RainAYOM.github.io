@@ -14,8 +14,6 @@
         <link rel="prev" href="../nginx%E6%97%A5%E5%BF%97%E5%88%86%E6%9E%90/">
       
       
-        <link rel="next" href="../../nginx%E6%97%A5%E5%BF%97%E5%88%86%E6%9E%90/">
-      
       
         
       
@@ -4340,8 +4338,6 @@
       
         
       
-        
-      
     
     
     
@@ -4639,8 +4635,6 @@
       
         
       
-        
-      
     
     
     
@@ -4691,34 +4685,6 @@
           </label>
           <ul class="md-nav__list" data-md-scrollfix>
             
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../Prometheus_Grafana_%E7%9B%91%E6%8E%A7%E9%83%A8%E7%BD%B2%E4%B8%8E%E8%BF%90%E7%BB%B4%E6%89%8B%E5%86%8C/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Prometheus + Grafana 主机监控部署与运维手册
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
               
             
               
@@ -4951,23 +4917,6 @@
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="6.6 面板入口：🛡 备份与容灾（三个备份，各管一件事）">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#_2" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        备份文件怎么认：命名 + 清单 + 校验
-      
-    </span>
-  </a>
-  
-</li>
-        
-      </ul>
-    </nav>
-  
 </li>
       
         <li class="md-nav__item">
@@ -5026,34 +4975,6 @@
           </ul>
         </nav>
       
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../nginx%E6%97%A5%E5%BF%97%E5%88%86%E6%9E%90/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    nginx的日志分析
-  
-
-    
-  </span>
-  
-  
-
-      </a>
     </li>
   
 
@@ -5227,23 +5148,6 @@
       
     </span>
   </a>
-  
-    <nav class="md-nav" aria-label="6.6 面板入口：🛡 备份与容灾（三个备份，各管一件事）">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#_2" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        备份文件怎么认：命名 + 清单 + 校验
-      
-    </span>
-  </a>
-  
-</li>
-        
-      </ul>
-    </nav>
   
 </li>
       
@@ -5784,10 +5688,10 @@ sudo<span class="w"> </span>systemctl<span class="w"> </span>restart<span class=
 <td>~886 MB</td>
 </tr>
 <tr>
-<td><code>manifest.json</code> / <code>source.json</code></td>
-<td>快照时间、主机 + IP、主备角色、版本、Git 短哈希、各包字节数与中文含义、正式文档/待归档 md 篇数</td>
+<td><code>manifest.json</code></td>
+<td>快照时间、主机、版本、Git 短哈希、各包字节数、md 篇数</td>
 <td>同上</td>
-<td>2 KB</td>
+<td>1 KB</td>
 </tr>
 </tbody>
 </table>
@@ -5857,64 +5761,6 @@ sudo<span class="w"> </span>systemctl<span class="w"> </span>restart<span class=
 <li>三个页面顶部各有一行「用途 + 产物 + 保留份数」说明，左侧栏底部写「三者互补：整库回滚 · 文件重建 · 镜像切换」，避免混淆。</li>
 <li>面板前端多分组：<code>GROUPS</code> 里 <code>content</code>（内容中心）与 <code>backup</code>（备份与容灾）并列，子页用 <code>group=backup</code> + <code>order=1/2/3</code> 归组，选中项按组记忆在 <code>localStorage.kb_grp2</code>。</li>
 <li><code>index.html</code> 里脚本地址改为版本占位符，由 <code>admin_server.py::render_page()</code> 注入 <code>APP_VER</code>（现 1.7.22）。这样改前端只改文件、升版本号即可，不会再被浏览器 <code>max-age=3600</code> 的旧脚本卡住（此前「子页只有骨架不出内容」正是缓存旧 <code>panel.js</code> 所致）。</li>
-</ul>
-<h3 id="_2">备份文件怎么认：命名 + 清单 + 校验<a class="headerlink" href="#_2" title="Permanent link">&para;</a></h3>
-<p>面板「💾 整库快照」页里，<strong>每个包的文件名自带来源</strong>，一眼能看出是哪台机器、备了什么：</p>
-<table>
-<thead>
-<tr>
-<th>命名</th>
-<th>类型</th>
-<th>打进去的内容</th>
-<th>恢复时覆盖</th>
-<th>保留</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>kb-docs-&lt;主机&gt;-&lt;时间&gt;.tar.gz</code></td>
-<td>知识库文档</td>
-<td><code>docs/</code> 全部 md 与图片，<strong>不含</strong> <code>docs/待归档</code></td>
-<td><code>docs/</code>（待归档原地保留）</td>
-<td>15 份</td>
-</tr>
-<tr>
-<td><code>kb-conf-&lt;主机&gt;-&lt;时间&gt;.tar.gz</code></td>
-<td>站点配置</td>
-<td><code>mkdocs.yml</code>、<code>hooks/</code>、<code>overrides/</code>、<code>requirements*.txt</code>、<code>VERSION</code></td>
-<td>对应配置文件，不动文档</td>
-<td>15 份</td>
-</tr>
-<tr>
-<td><code>kb-full-&lt;主机&gt;-&lt;时间&gt;.tar.gz</code></td>
-<td>文档+配置</td>
-<td>上面两类合一份（「立即备份」默认项）</td>
-<td><code>docs/</code> + 配置</td>
-<td>15 份</td>
-</tr>
-<tr>
-<td><code>kb-arc-&lt;主机&gt;-&lt;时间&gt;.tar.gz</code></td>
-<td>待归档</td>
-<td>只含 <code>docs/待归档</code></td>
-<td>只覆盖 <code>docs/待归档</code></td>
-<td>3 份</td>
-</tr>
-<tr>
-<td><code>kb-pre-restore-&lt;主机&gt;-&lt;时间&gt;.tar.gz</code></td>
-<td>恢复前快照</td>
-<td>执行恢复前自动打一份（文档+配置）</td>
-<td>用于撤销这次恢复</td>
-<td>5 份</td>
-</tr>
-</tbody>
-</table>
-<p>主机名就是 <code>hostname</code>（<code>vm_7_40</code> / <code>vm_7_130</code>），所以从 7.130 拷过来的包也不会认错。</p>
-<ul>
-<li><strong>同名 <code>.json</code> 清单</strong>：每个包旁边有 <code>&lt;包名&gt;.json</code>，记录 <code>kind/kind_label</code>、来源 <code>host</code>+<code>ip</code>、<code>includes</code>/<code>excludes</code>、<code>md</code> 篇数、<code>files</code> 文件数、<code>size_mb</code>、<code>created_at</code>、保留份数。面板列表的「类型 / 来源 / 内容」三列就是读它。</li>
-<li><strong>包内清单</strong>：包里第一个成员是 <code>BACKUP-MANIFEST.json</code>，内容同上；包被拷到 U 盘、发到群里，解压也能看出是什么。</li>
-<li><strong>校验（推荐恢复前用）</strong>：列表「校验」按钮 → <code>POST /api/backup/verify</code>，解包到 <code>/tmp</code> 临时目录做体检：能否打开、顶层路径是否安全、有没有清单、115 篇 md 是否都能按 UTF-8 读、篇数与清单是否一致、<code>mkdocs.yml</code> 是否像配置、是否误把待归档打进主包。<strong>只读，不动仓库</strong>，返回逐项结果。</li>
-<li><strong>恢复</strong>：<code>docs</code> 类包只替换 <code>docs/</code>，恢复前把 <code>docs/待归档</code> 挪开、恢复完搬回（不会连带删未归档内容）；<code>conf</code> 类只覆盖配置；<code>all</code> 才文档+配置一起。每次恢复前自动生成 <code>kb-pre-restore-*</code>，恢复错了再回滚它。</li>
-<li><strong>定时目录备份同理</strong>：<code>/srv/mkdocs/backup/kb/&lt;时间&gt;/</code> 里除 <code>manifest.json</code> 外还有一份 <code>source.json</code>，写清 <code>host</code>、<code>ip</code>、<code>role</code>（主站/备站）、<code>md_docs</code>、<code>md_archive</code>，以及每个 <code>.tar.zst</code> 的中文含义（前端 / 文档 / 待归档 / 后端配置）；同步到 <code>\\&lt;地址&gt;\backup\kb\&lt;主机&gt;\&lt;快照&gt;\</code> 时一起带过去。</li>
 </ul>
 <h2 id="67">6.7 版本检查与一键升级（右上角头像红点）<a class="headerlink" href="#67" title="Permanent link">&para;</a></h2>
 <p>面板右上角头像上的红点 = 有可升级内容；点开菜单第一项显示「检查更新 · 面板 v1.7.24 → v1.7.25」这类文案，点它打开「版本与更新」弹窗，<strong>Linux 与 Windows 分两块</strong>：</p>
@@ -6079,10 +5925,6 @@ sudo<span class="w"> </span>systemctl<span class="w"> </span>restart<span class=
 </tr>
 <tr>
 <td>2026-12-15</td>
-<td><strong>备份包注明来源与类型</strong>：整库包改名为 <code>kb-&lt;docs|conf|full|arc|pre-restore&gt;-&lt;主机&gt;-&lt;时间&gt;.tar.gz</code>，每包配同名 <code>.json</code> 清单并在包内写 <code>BACKUP-MANIFEST.json</code>（主机/IP、内容范围、md 与文件数）；新增「校验」按钮（<code>POST /api/backup/verify</code>，解包体检不动仓库）；「立即备份」改下拉选 文档 / 文档+配置 / 仅配置；定时目录备份补 <code>source.json</code>（主机、IP、主备角色、各包中文含义）；面板 1.7.27</td>
-</tr>
-<tr>
-<td>2026-12-15</td>
 <td><strong>面板合并「🛡 备份与容灾」分组</strong>：顶栏一级入口，左侧栏「💾 整库快照 / 🗄 文件备份 / 🛰 镜像同步」三页，每页顶部一行用途与保留份数说明，三者用途区分（整库回滚 / 换机重建 / 故障秒切）；<code>panel.js</code> 支持多分组（<code>GROUPS</code>/<code>grpItems</code>/<code>grpNames</code>/<code>vGroup</code>，<code>localStorage.kb_grp2</code> 按组记忆子页）；<code>index.html</code> 脚本版本改占位符由后端注入 <code>APP_VER</code>，修前端改动被浏览器缓存卡住导致子页只显示骨架的问题；面板 1.7.22</td>
 </tr>
 <tr>
@@ -6202,22 +6044,6 @@ sudo<span class="w"> </span>systemctl<span class="w"> </span>restart<span class=
             </div>
           </a>
         
-        
-          
-          <a href="../../nginx%E6%97%A5%E5%BF%97%E5%88%86%E6%9E%90/" class="md-footer__link md-footer__link--next" aria-label="下一页: nginx的日志分析">
-            <div class="md-footer__title">
-              <span class="md-footer__direction">
-                下一页
-              </span>
-              <div class="md-ellipsis">
-                nginx的日志分析
-              </div>
-            </div>
-            <div class="md-footer__button md-icon">
-              
-              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
-            </div>
-          </a>
         
       </nav>
     
