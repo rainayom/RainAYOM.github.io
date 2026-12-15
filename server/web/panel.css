@@ -565,18 +565,24 @@ body.light .lg-ok { color:#1d7d4a; }
 body.light .lg-sep { color:#9aa7b4; }
 
 /* ---- 运行监控 v2：服务行网格 + 限高滚动 + 全屏弹层 + 浅蓝主题 ---- */
-.ulist{max-height:412px;overflow:auto;padding-right:2px}
-.urow{display:grid;grid-template-columns:14px minmax(0,1fr) 52px 60px;align-items:center;gap:8px;
- flex-wrap:nowrap;padding:7px 9px;border-radius:8px;border:1px solid var(--line,#eceff5);
- background:rgba(79,140,255,.03);font-size:13px}
+/* 列表高度恒定 = 10 行（行高 40 + 间隙 2），服务少也不塌、多了滚或点右上角 ⛶ 看全部 */
+.ulist{--urow-h:40px;height:calc(10 * var(--urow-h) + 9 * 2px);overflow:auto;overflow-x:hidden;
+ padding-right:2px}
+.urow{display:grid;grid-template-columns:14px minmax(0,1fr) 44px 58px;align-items:center;gap:8px;
+ height:var(--urow-h);box-sizing:border-box;flex-wrap:nowrap;padding:0 9px;border-radius:8px;
+ border:1px solid var(--line,#eceff5);background:rgba(79,140,255,.03);font-size:13px}
 .urow.bad{border-color:rgba(209,67,67,.38);background:rgba(209,67,67,.06)}
 .u-name{display:flex;align-items:center;gap:6px;min-width:0;overflow:hidden}
-.u-name b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.u-name b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:0 1 auto}
+/* unit 名只作辅助：短的、可省略，绝不再抢空间把中文名挤没 */
 .u-name code{font-size:11px;color:var(--dim,#8a93a6);white-space:nowrap;overflow:hidden;
- text-overflow:ellipsis;max-width:52%}
-.u-name .tg{flex:none}
+ text-overflow:ellipsis;flex:0 1 auto;max-width:150px;opacity:.8}
+.u-name .tg{flex:none;margin-left:auto}
 .u-res{font-size:11px;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.urow .u-chk{justify-self:end;width:60px;flex:none}
+.urow .u-chk{justify-self:end;width:58px;flex:none}
+/* 自检列与左边两张列表同高：也是 10 行的量，多了在里面滚，全屏看全部 */
+#scBox.sc-grid{height:calc(10 * 40px + 9 * 2px);overflow:auto;overflow-x:hidden;align-content:start;
+ padding-right:2px}
 .ufull{flex:none}
 
 /* 全屏弹层（检查结果 / 全量列表 / 资源明细） */

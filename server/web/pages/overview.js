@@ -209,22 +209,32 @@ const CHK_CACHE={};
 let OV_BACK=null;
 function chkText(s){return (CHK_CACHE[s]&&CHK_CACHE[s].at)?"上次 "+CHK_CACHE[s].at:"未检查"}
 function unitOK(r){return !!(r&&r.ok)}
-function chkUnitRowHTML(s,kind){
+/* 行内只留一眼能认的短标识：中文名之外补一个去前缀/后缀的 unit 短名，重复就不显示 */
+const unitShort=n=>n.replace(/^mkdocs-/,"").replace(/\.(service|timer)$/,"");
+function rowBad(s,failed){
  const c=CHK_CACHE[s.name];
- const ok=c?c.ok:s.ok;
- return `<div class="urow ${ok?"":"bad"}" data-u="${esc(s.name)}" data-kind="${kind}">
+ if(c)return !c.ok;
+ return !s.ok||(failed&&failed.has(s.name));
+}
+function chkUnitRowHTML(s,kind,failed){
+ const c=CHK_CACHE[s.name];
+ const ok=!rowBad(s,failed);
+ const label=svcName(s.name);
+ const short=unitShort(s.name);
+ const showCode=short&&short!==label;
+ return `<div class="urow ${ok?"":"bad"}" data-u="${esc(s.name)}" data-kind="${kind}" title="${esc(s.name)}">
    <span class="dot ${ok?"ok":"bad"}"></span>
-   <span class="u-name"><b>${esc(svcName(s.name))}</b><code>${esc(s.name)}</code>
+   <span class="u-name"><b>${esc(label)}</b>${showCode?`<code>${esc(short)}</code>`:""}
     <span class="tg ${ok?"ok":"bad"}">${esc(c?c.short:(s.ok?(kind==="tmr"?"定时运行":"运行正常"):"异常"))}</span></span>
    <span class="u-res muted">${c?esc(c.at||""):""}</span>
    <button class="btn mini u-chk">检查</button></div>`;
 }
-function unitListHTML(list,kind){
+function unitListHTML(list,kind,failed){
  if(!list.length)return `<div class="muted" style="padding:8px">没有${kind==="tmr"?"定时器":"常驻服务"}</div>`;
- const bad=list.filter(s=>CHK_CACHE[s.name]?!CHK_CACHE[s.name].ok:!s.ok);
- const good=list.filter(s=>!(CHK_CACHE[s.name]?!CHK_CACHE[s.name].ok:!s.ok));
- /* 有问题的排最前面，一眼看到 */
- return bad.concat(good).map(s=>chkUnitRowHTML(s,kind)).join("");
+ /* 有问题的（含 systemd 已标记 failed、还没手动检查过的）排最前面，一眼看到 */
+ const bad=list.filter(s=>rowBad(s,failed));
+ const good=list.filter(s=>!rowBad(s,failed));
+ return bad.concat(good).map(s=>chkUnitRowHTML(s,kind,failed)).join("");
 }
 /* 单个单元：跑检查 → 写缓存 → 打开全屏结果窗口 */
 async function chkAndShow(name,autoOpen){
@@ -275,9 +285,51 @@ function showUnitFull(name){
 async function chkAllUnits(){
  const rows=[...document.querySelectorAll(".urow")];
  for(const row of rows){await chkAndShow(row.dataset.u,false)}
+ /* 全部跑完才按「异常在前」重排一次，并把滚动位置还原到原来的地方 */
+ resortLists();
  const bad=rows.filter(r=>{const c=CHK_CACHE[r.dataset.u];return c&&!c.ok});
- if(bad.length){toast(`有 ${bad.length} 个单元异常，右上角可点开详情`);showUnitFull(bad[0].dataset.u)}
+ if(bad.length){toast(`有 ${bad.length} 个单元异常，已排到最前，点开可看详情`);showUnitFull(bad[0].dataset.u)}
  else banner("ok","全部单元检查正常");
+}
+/* ---- 列表就地更新 / 重排：自动刷新不再把列表整体重写 ---- */
+function bindUnitChk(root){
+ (root||document).querySelectorAll(".urow .u-chk").forEach(b=>{
+  b.onclick=()=>{OV_BACK=null;chkAndShow(b.closest(".urow").dataset.u)};
+ });
+}
+function paintRow(row,s,kind,failed){
+ const c=CHK_CACHE[s.name];
+ const ok=c?c.ok:!rowBad(s,failed);
+ row.classList.toggle("bad",!ok);
+ const dot=row.querySelector(".dot");if(dot)dot.className="dot "+(ok?"ok":"bad");
+ const tg=row.querySelector(".tg");
+ if(tg){tg.className="tg "+(ok?"ok":"bad");
+        tg.textContent=c?c.short:(s.ok?(kind==="tmr"?"定时运行":"运行正常"):"异常")}
+ const res=row.querySelector(".u-res");if(res)res.textContent=c?(c.at||""):"";
+}
+function patchList(id,list,kind,failed){
+ const box=document.getElementById(id);if(!box)return;
+ const rows=[...box.querySelectorAll(".urow")];
+ if(rows.map(r=>r.dataset.u).join("|")!==list.map(s=>s.name).join("|")){
+  /* 单元增删了才整块重绘；滚动位置照旧 */
+  const top=box.scrollTop;
+  box.innerHTML=unitListHTML(list,kind,failed);
+  box.scrollTop=top;bindUnitChk(box);
+  return;
+ }
+ const byName=new Map(rows.map(r=>[r.dataset.u,r]));
+ list.forEach(s=>{const r=byName.get(s.name);if(r)paintRow(r,s,kind,failed)});
+}
+function resortLists(){
+ const d=window._ovLastData||{};if(!d.services)return;
+ const failed=new Set(d.failed_units||[]);
+ [["listSvc",d.services.filter(s=>!s.name.endsWith(".timer")),"svc"],
+  ["listTmr",d.services.filter(s=>s.name.endsWith(".timer")),"tmr"]].forEach(([id,list,kind])=>{
+  const box=document.getElementById(id);if(!box)return;
+  const top=box.scrollTop;
+  box.innerHTML=unitListHTML(list,kind,failed);
+  box.scrollTop=top;bindUnitChk(box);
+ });
 }
 
 /* 资源明细：CPU / 内存 / 磁盘 / 进程 / 异常单元，分组全屏 */
@@ -364,6 +416,7 @@ function renderOv(d,h,ex){
  const svcList=d.services.filter(s=>!s.name.endsWith(".timer"));
  const tmrList=d.services.filter(s=>s.name.endsWith(".timer"));
  const okSvc=svcList.filter(s=>s.ok).length, okTmr=tmrList.filter(s=>s.ok).length;
+ const FAILED=new Set(d.failed_units||[]);
  const bar=v=>`<i style="width:${Math.max(0,Math.min(100,v))}%"></i>`;
  const linkHtml=(CFG.links||[]).map(l=>`<a class="btn" href="${esc(l.url)}" target="_blank" rel="noopener">${linkIcon(l.url,l.label)}${esc(l.label)}</a>`).join("");
  const folded=k=>!!(UI.folds&&UI.folds[k]);
@@ -439,13 +492,13 @@ function renderOv(d,h,ex){
   <div class="card" id="cardSvc"><div class="spread"><h3 style="margin:0">常驻服务</h3>
     <span class="row" style="gap:6px"><span class="muted" id="svcCnt">${okSvc}/${svcList.length} 运行正常</span>
      <button class="btn mini ufull" data-kind="svc" title="全屏列出全部服务与状态">⛶</button></span></div>
-   <div class="ulist svc" id="listSvc">${unitListHTML(svcList,"svc")}</div>
+   <div class="ulist svc" id="listSvc">${unitListHTML(svcList,"svc",FAILED)}</div>
    <div class="row" style="margin-top:8px"><button class="btn mini" id="chkSvcAll">全部检查</button>
     <span class="muted">列表可滚动；点「检查」全屏看结果</span></div></div>
   <div class="card" id="cardTmr"><div class="spread"><h3 style="margin:0">定时器任务</h3>
     <span class="row" style="gap:6px"><span class="muted" id="tmrCnt">${okTmr}/${tmrList.length} 定时运行</span>
      <button class="btn mini ufull" data-kind="tmr" title="全屏列出全部定时器与状态">⛶</button></span></div>
-   <div class="ulist tmr" id="listTmr">${unitListHTML(tmrList,"tmr")}</div>
+   <div class="ulist tmr" id="listTmr">${unitListHTML(tmrList,"tmr",FAILED)}</div>
    <div class="row" style="margin-top:8px"><button class="btn mini" id="chkTmrAll">全部检查</button>
     <span class="muted">下次触发时间在日志里</span></div></div>
   <div class="card"><div class="spread"><h3 style="margin:0">🩺 全站自检</h3>
@@ -644,13 +697,12 @@ function patchOv(d,h,ex){
  setT("tmrCnt",`${okTmr}/${tmrList.length} 定时运行`);
  setT("cSvcTxt",`服务 ${okSvc}/${svcList.length} · 定时器 ${okTmr}/${tmrList.length}`);
  [["mMem",H0.mem_pct],["mCpu",H0.cpu]].forEach(()=>{});
- /* 列表与右上角提示按最新状态重排（检查缓存仍在） */
- const ls=$id("listSvc"),lt=$id("listTmr");
- if(ls)ls.innerHTML=unitListHTML(svcList,"svc");
- if(lt)lt.innerHTML=unitListHTML(tmrList,"tmr");
- document.querySelectorAll(".urow .u-chk").forEach(b=>{
-  b.onclick=()=>{OV_BACK=null;chkAndShow(b.closest(".urow").dataset.u)};
- });
+ /* 就地刷新两个列表：只改状态点和标签，不重排、不重绘 —— 检查结果、滚动位置都不动 */
+ try{
+  const failed=new Set(d.failed_units||[]);
+  patchList("listSvc",svcList,"svc",failed);
+  patchList("listTmr",tmrList,"tmr",failed);
+ }catch(e){}
  ovAlerts(badUnits(d));
  drawOvCharts(d,h);
 }
