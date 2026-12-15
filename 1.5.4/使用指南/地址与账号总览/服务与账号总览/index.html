@@ -5516,6 +5516,11 @@ sudo<span class="w"> </span>systemctl<span class="w"> </span>restart<span class=
 <td>已禁用（避免双写 <code>gh-pages</code>）</td>
 </tr>
 <tr>
+<td>GitHub 加速通道</td>
+<td><code>s302-1000.service</code>（127.0.0.1:80/443，hosts 指向本地，CA 已入系统信任）</td>
+<td>同样已装 <code>s302-1000.service</code>，两端 <code>curl https://api.github.com</code> 均 200</td>
+</tr>
+<tr>
 <td>备份交换</td>
 <td><code>[backup]</code> 共享 → <code>\\192.168.7.40\backup</code></td>
 <td><code>[backup]</code> 共享 → <code>\\192.168.7.130\backup</code></td>
