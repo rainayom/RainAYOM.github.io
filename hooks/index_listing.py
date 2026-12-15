@@ -58,9 +58,10 @@ def _sort_key(fs: str):
     cur = ""
     parts = fs.split("/")
     for p in parts:
-        key.append(m.get(cur, {}).get(p, 99999))
+        key.append((m.get(cur, {}).get(p, 99999), ""))
         cur = p if not cur else cur + "/" + p
-    key.append(fs)
+    # 层数少的前面，再按路径名兜底，保证同一类型可比
+    key.append((0, fs))
     return key
 
 
