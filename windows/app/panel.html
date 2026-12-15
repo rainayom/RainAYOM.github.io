@@ -662,6 +662,11 @@ textarea{background:var(--bg2);border:1px solid var(--line);border-radius:8px;pa
         <button class="btn primary" id="pgPull">从 Pages 拉取到本地</button>
         <label class="chk" style="margin:0"><input type="checkbox" id="pgClean"> 同时清掉本地多余的文件（移入 data\_deleted，不直删）</label>
       </div>
+      <div class="btns" style="margin-top:8px">
+        <button class="btn" id="pgPushPrev">对比站点产物</button>
+        <button class="btn" id="pgPush">推送到 Pages（以本地为准）</button>
+        <span class="sub">把本机 site\ 整棵树替换到 gh-pages，线上 Pages 随后重建。</span>
+      </div>
       <div id="pgBox" style="margin-top:10px"></div>
     </div>
     <div class="card">
@@ -1877,6 +1882,36 @@ async function pgPull(chg,add,del){
   }catch(e){ box.innerHTML=`<div class="sub">同步失败：${esc(e.message)}</div>`; }
 }
 $("#pgDiff").onclick=pgDiff;
+async function pgPushCheck(){
+  const box=$("#pgBox");
+  box.innerHTML='<div class="sub">正在比对本机 site\\ 与 gh-pages…</div>';
+  try{
+    const r=await api("/api/pages",{method:"POST",body:JSON.stringify({act:"diff"})});
+    if(!r||r.error){ box.innerHTML=`<div class="sub">比对失败：${esc((r&&r.error)||"未知错误")}</div>`; return null; }
+    box.innerHTML=`<div class="sub">本机 site\\ ${r.local_files} 个文件 · 线上 ${r.remote_files} 个 ·
+      已一致 ${r.same} · <b style="color:#067647">将上传 ${r.change_count}</b> · <b style="color:#067647">将新增 ${r.add_count}</b> ·
+      <b style="color:#b42318">线上多出 ${r.delete_count}</b>（会被替换掉）</div>`;
+    return r;
+  }catch(e){ box.innerHTML=`<div class="sub">比对失败：${esc(e.message)}</div>`; return null; }
+}
+$("#pgPushPrev").onclick=pgPushCheck;
+$("#pgPush").onclick=async()=>{
+  const r=await pgPushCheck();
+  if(!r) return;
+  if(!r.change_count&&!r.add_count&&!r.delete_count){ $("#pgBox").innerHTML='<div class="sub">线上和本机 site\\ 已经一致，不用推。</div>'; return; }
+  if(!confirm(`把本机 site\\ 推到 gh-pages？\n\n· 上传 ${r.change_count+r.add_count} 个文件，替换后线上多出的 ${r.delete_count} 个会消失\n· 线上 CNAME（自定义域名）保留\n· Pages 30–90 秒后按新内容重建`)) return;
+  $("#pgBox").innerHTML='<div class="sub">正在上传并提交…（文件多时要等一会）</div>';
+  try{
+    const x=await api("/api/pages",{method:"POST",body:JSON.stringify({act:"push"})});
+    if(x&&x.ok){
+      $("#pgBox").innerHTML=`<div class="sub" style="color:#067647">已推送 commit ${esc((x.commit||"").slice(0,7))}：上传 ${x.add+x.change} 个、线上消失 ${x.delete} 个、树内共 ${x.files} 个。<br>${esc(x.ver_hint||"")}</div>`;
+      toast("已推送到 Pages",true);
+    }else{
+      $("#pgBox").innerHTML=`<div class="sub">推送失败：${esc((x&&x.error)||"未知错误")}</div>`;
+      toast("推送失败",false);
+    }
+  }catch(e){ $("#pgBox").innerHTML=`<div class="sub">推送失败：${esc(e.message)}</div>`; }
+};
 $("#pgPull").onclick=async()=>{
   const box=$("#pgBox");
   box.innerHTML='<div class="sub">先算一下要动哪些文件…</div>';
