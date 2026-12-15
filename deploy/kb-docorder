@@ -118,6 +118,8 @@ def sync():
     removed = 0
     for full in all_dirs():
         r = relp(full)
+        if r and r.split("/")[0] in ex:
+            continue
         now = scan_dir(full)
         old = [x for x in (dirs.get(r) or []) if x in now]
         # 去掉重复
