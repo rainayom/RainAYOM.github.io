@@ -67,6 +67,34 @@ html[data-theme="light"] .btn.set.on{color:#1b46a8;background:#e8f0ff;border-col
 .strow .ct{flex:0 0 88px;text-align:right;color:var(--dim);font-size:12px}
 .sbarnd{height:6px;border-radius:4px;overflow:hidden;display:flex;background:var(--track);margin:10px 0 4px}
 .sbarnd i{display:block;height:100%}
+/* 文件管理 */
+.fmbar2{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px}
+.crumb{font-size:13px;color:var(--dim)}
+.crumb b{color:var(--txt);font-weight:600}
+.crumb span{cursor:pointer}
+.crumb span:hover{color:var(--acc)}
+.fslist{margin-top:10px;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.fsrow{display:flex;align-items:center;gap:10px;padding:7px 12px;font-size:13px;border-bottom:1px solid var(--line2,var(--line));cursor:default}
+.fsrow:last-child{border-bottom:0}
+.fsrow:hover{background:var(--hover)}
+.fsrow.on{background:var(--sel);color:var(--selTxt)}
+.fsrow .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fsrow .sz{flex:0 0 84px;text-align:right;color:var(--dim);font-variant-numeric:tabular-nums}
+.fsrow .tm{flex:0 0 92px;text-align:right;color:var(--dim);font-size:12px}
+.fsrow .mb{flex:0 0 26px;background:none;border:0;color:var(--dim);cursor:pointer;font-size:15px;line-height:1}
+.fsrow .mb:hover{color:var(--txt)}
+.fsrow.dir .nm{font-weight:600}
+.fsmenu{position:fixed;z-index:120;background:var(--card);border:1px solid var(--line);border-radius:8px;
+  box-shadow:0 10px 26px var(--shadow);padding:5px;min-width:132px}
+.fsmenu div{padding:6px 10px;border-radius:6px;font-size:13px;cursor:pointer}
+.fsmenu div:hover{background:var(--hover)}
+.fsmenu div.danger{color:var(--bad)}
+.pickbg{position:fixed;inset:0;background:var(--mask);display:grid;place-items:center;z-index:150}
+.pick{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;min-width:320px;
+  box-shadow:0 18px 40px var(--shadow)}
+.pick h4{margin:0 0 10px;font-size:14px}
+.pick select{width:100%}
+.pick .btns{margin-top:12px;justify-content:flex-end}
 .spacer{flex:1}
 select,input,textarea,button{font-family:inherit;color:var(--txt)}
 select{background:var(--bg2)}
@@ -509,11 +537,32 @@ textarea{background:var(--bg2);border:1px solid var(--line);border-radius:8px;pa
       <div class="grpnav" id="ctnav">
         <div class="gt">内容中心</div>
         <button data-sub="doc"><span>🗂</span><span>文档</span></button>
+        <button data-sub="files"><span>📁</span><span>文件</span></button>
         <button data-sub="yq"><span>🕊</span><span>语雀同步</span></button>
         <button data-sub="wx"><span>💬</span><span>微信专辑</span></button>
         <button data-sub="lk"><span>🔗</span><span>友链</span></button>
       </div>
       <div class="grpbody" id="ctbody"></div>
+    </div>
+  </div>
+
+  <!-- ======================= 文件 ======================= -->
+  <div id="tab-files" style="display:none">
+    <div class="card">
+      <h3>文件管理 <em>docs\ 下的目录与文件</em></h3>
+      <div class="fmbar2">
+        <button class="btn mini" id="fsUp" title="上一级">↑</button>
+        <span class="crumb" id="fsCrumb">/</span>
+        <span style="flex:1"></span>
+        <button class="btn" id="fsMkdir">新建文件夹</button>
+        <button class="btn" id="fsUpload">上传文件</button>
+        <button class="btn" id="fsDl">下载当前目录</button>
+        <button class="btn" id="fsRef">刷新</button>
+        <input type="file" id="fsFile" multiple style="display:none">
+      </div>
+      <div class="sub" style="margin-top:6px">单击选中、双击进目录 / 打开 md；行末 ⋯ 有 重命名 · 移动 · 删除 · 下载。删除进回收站 <b>data\_deleted\</b>，不动线上站点。</div>
+      <div id="fsList" class="fslist"></div>
+      <div class="sub" id="fsSel" style="margin-top:8px"></div>
     </div>
   </div>
 
@@ -1022,7 +1071,7 @@ function collectCus(){
 /* ---------------- 交互 ---------------- */
 let CFG={},LAST=null,ROOT="";
 /* 一级页签；doc/yq/wx/lk 收在「内容中心」里 */
-const CT_SUB=["doc","yq","wx","lk"], TABS=["ov","ct","tags","bak","shr","sto","log","set"];
+const CT_SUB=["doc","files","yq","wx","lk"], TABS=["ov","ct","tags","bak","shr","sto","log","set"];
 UI.sub=UI.sub||localStorage.getItem("kb.sub")||"doc";
 function showTab(t){
   if(t==="ct")t=UI.sub||"doc";
@@ -1037,6 +1086,7 @@ function showTab(t){
   if(UI.tab!=="yq"){clearInterval(YQ.timer);YQ.timer=0;}
   if(UI.tab!=="wx"){clearInterval(WX.timer);WX.timer=0;}
   if(UI.tab==="doc")loadTree();
+  if(UI.tab==="files")loadFs();
   if(UI.tab==="log")loadFullLog();
   if(UI.tab==="set")loadSettings();
   if(UI.tab==="ov")loadOverview();
@@ -1082,7 +1132,124 @@ $("#shrLnk").onclick=()=>doAction("smb_shortcut","桌面入口已重建");
 $("#shrClient").onclick=()=>doAction("share_client","已打开连接向导");
 $("#shrRefresh").onclick=loadShare;
 
-/* ---------------- 存储 ---------------- */
+/* ---------------- 文件 ---------------- */
+const FS={sub:"",items:[],sel:new Set()};
+async function loadFs(sub){
+  if(sub!==undefined)FS.sub=sub||"";
+  let d;
+  try{ d=await api("/api/fs?sub="+encodeURIComponent(FS.sub)); }
+  catch(e){ $("#fsList").innerHTML=`<div class="sub" style="padding:12px">${e.message}</div>`; return; }
+  FS.sub=d.sub||""; FS.items=d.items||[]; FS.sel.clear();
+  const cr=d.crumbs||[];
+  $("#fsCrumb").innerHTML=['<b>docs</b>'].concat(cr.map((p,i)=>`<span data-i="${i+1}"> / ${p}</span>`)).join("");
+  $$("#fsCrumb span").forEach(s=>s.onclick=()=>loadFs(cr.slice(0,+s.dataset.i).join("/")));
+  $("#fsSel").textContent=`共 ${FS.items.length} 项`;
+  renderFs();
+}
+function renderFs(){
+  const box=$("#fsList");
+  box.innerHTML=FS.items.map(it=>`<div class="fsrow${it.dir?" dir":""}" data-p="${it.path}" data-d="${it.dir?1:0}" title="${it.path}">
+      <span class="nm">${it.dir?"📁":"📄"} ${it.name}${it.dir?` <span style="color:var(--dim);font-weight:400">(${it.md||0} 篇)</span>`:""}</span>
+      <span class="sz">${it.size||""}</span><span class="tm">${it.mtime||""}</span>
+      <button class="mb" title="更多">⋯</button></div>`).join("")
+    ||'<div class="sub" style="padding:12px">这个目录是空的</div>';
+  $$(".fsrow",box).forEach(row=>{
+    const p=row.dataset.p,isDir=row.dataset.d==="1";
+    row.onclick=e=>{
+      if(!(e.ctrlKey||e.metaKey||e.shiftKey))FS.sel.clear();
+      if(FS.sel.has(p))FS.sel.delete(p);else FS.sel.add(p);
+      $$(".fsrow",box).forEach(r=>r.classList.toggle("on",FS.sel.has(r.dataset.p)));
+      $("#fsSel").textContent=FS.sel.size?`已选 ${FS.sel.size} 项`:`共 ${FS.items.length} 项`;
+    };
+    row.ondblclick=()=>{ if(isDir)loadFs(p); else if(/\.md$/i.test(p))openDocFromFs(p); };
+    row.querySelector(".mb").onclick=e=>{e.stopPropagation();
+      if(!FS.sel.has(p))FS.sel.clear(); FS.sel.add(p);
+      $$(".fsrow",box).forEach(r=>r.classList.toggle("on",FS.sel.has(r.dataset.p)));
+      fsMenu(e.clientX,e.clientY,p,isDir);};
+  });
+}
+async function openDocFromFs(p){
+  showTab("doc");
+  await loadTree();
+  openDoc(p);
+}
+/* 选目录：下拉选，不手填路径 */
+async function pickDir(){
+  let tree=[];
+  try{ tree=(await api("/api/docs")).tree||[]; }catch(e){}
+  const dirs=[""].concat(tree.filter(t=>t.type==="dir").map(t=>t.path));
+  return await new Promise(res=>{
+    const bg=document.createElement("div");
+    bg.className="pickbg";
+    bg.innerHTML=`<div class="pick"><h4>移动到哪个目录</h4>
+      <select id="pkSel">${dirs.map(d=>`<option value="${d||""}">${d?("docs / "+d):"docs（根目录）"}</option>`).join("")}</select>
+      <div class="btns"><button class="btn" id="pkNo">取消</button><button class="btn primary" id="pkOk">移动到这里</button></div></div>`;
+    document.body.appendChild(bg);
+    const close=v=>{bg.remove();res(v);};
+    bg.querySelector("#pkNo").onclick=()=>close(null);
+    bg.onclick=e=>{if(e.target===bg)close(null);};
+    bg.querySelector("#pkOk").onclick=()=>close(bg.querySelector("#pkSel").value);
+  });
+}
+function fsMenu(x,y,p,isDir){
+  $$(".fsmenu").forEach(m=>m.remove());
+  const items=[
+    !isDir&&[`下载`,()=>{location.href="/api/fs/download?path="+encodeURIComponent(p);}],
+    isDir&&[`下载为 zip`,()=>{location.href="/api/fs/download?path="+encodeURIComponent(p);}],
+    isDir&&[`打开展示`,()=>loadFs(p)],
+    [`重命名`,async()=>{
+      const n=prompt("新名称",p.split("/").pop()); if(!n||n===p.split("/").pop())return;
+      try{const r=await api("/api/fs/rename",{method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({path:p,name:n.trim()})});
+        toast(`已重命名${r.nav?`，导航改 ${r.nav} 处`:""}`,true); loadFs();}catch(e){toast(e.message,false);}}],
+    [`移动到…`,async()=>{
+      const dst=await pickDir(); if(dst===null)return;
+      try{const r=await api("/api/fs/move",{method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({srcs:[...FS.sel],dst:dst,mode:"move"})});
+        toast(`已移动 ${r.done.length} 项${r.skipped.length?`，跳过 ${r.skipped.length}（${r.skipped[0].why}）`:""}`,!r.skipped.length);
+        loadFs();}catch(e){toast(e.message,false);}}],
+    [`删除`,async()=>{
+      const list=[...FS.sel];
+      if(!confirm(`删除 ${list.length} 项？\n\n`+list.slice(0,5).join("\n")+`\n\n将移入回收站 data\\_deleted\\`))return;
+      try{const r=await api("/api/fs/delete",{method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({paths:list})});
+        toast(`已移入回收站 ${r.deleted.length} 项`,true); loadFs();}catch(e){toast(e.message,false);}}],
+  ].filter(Boolean);
+  const m=document.createElement("div");
+  m.className="fsmenu";
+  m.innerHTML=items.map(([t],i)=>`<div data-i="${i}"${t==="删除"?' class="danger"':''}>${t}</div>`).join("");
+  document.body.appendChild(m);
+  const r=m.getBoundingClientRect();
+  m.style.left=Math.min(x,innerWidth-r.width-8)+"px";
+  m.style.top=Math.min(y,innerHeight-r.height-8)+"px";
+  m.querySelectorAll("div[data-i]").forEach(d=>d.onclick=()=>{const f=items[+d.dataset.i][1];m.remove();f();});
+  setTimeout(()=>document.addEventListener("mousedown",()=>m.remove(),{once:true}),0);
+}
+$("#fsUp").onclick=()=>loadFs(FS.sub.split("/").filter(Boolean).slice(0,-1).join("/"));
+$("#fsRef").onclick=()=>loadFs();
+$("#fsMkdir").onclick=async()=>{
+  const n=prompt("新建文件夹名称"); if(!n)return;
+  try{await api("/api/fs/mkdir",{method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({sub:FS.sub,name:n.trim()})}); toast("已创建："+n,true); loadFs();}
+  catch(e){toast(e.message,false);}
+};
+$("#fsUpload").onclick=()=>$("#fsFile").click();
+$("#fsFile").onchange=async()=>{
+  const fs=[...$("#fsFile").files]; if(!fs.length)return;
+  let ok=0;
+  for(const f of fs){
+    try{
+      await api(`/api/fs/upload?sub=${encodeURIComponent(FS.sub)}`,{method:"POST",
+        headers:{"Content-Type":"application/octet-stream","X-Filename":encodeURIComponent(f.name),
+                 "X-Sub":encodeURIComponent(FS.sub)}, body:f});
+      ok++;
+    }catch(e){toast(`${f.name}：${e.message}`,false);}
+  }
+  $("#fsFile").value="";
+  toast(`已上传 ${ok}/${fs.length} 个文件`,ok===fs.length); loadFs();
+};
+$("#fsDl").onclick=()=>{ if(!FS.sub)return toast("根目录打包太大，进到子目录再下",false);
+  location.href="/api/fs/download?path="+encodeURIComponent(FS.sub); };
 function fmtSz(n){
   n=+n||0;
   if(n>=1073741824)return (n/1073741824).toFixed(2)+" GB";

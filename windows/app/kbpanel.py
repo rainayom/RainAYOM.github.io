@@ -14,6 +14,7 @@ import base64
 import ctypes
 import hashlib
 import hmac
+import io
 import json
 import os
 import re
@@ -35,7 +36,7 @@ from http.server import BaseHTTPRequestHandler, SimpleHTTPRequestHandler, Thread
 from pathlib import Path
 
 APP_NAME = "运维知识库控制台"
-APP_VER = "1.6.3"
+APP_VER = "1.6.4"
 ROOT = Path(os.environ.get("KB_ROOT") or Path(__file__).resolve().parent.parent)
 DATA = ROOT / "data"
 DOCS = ROOT / "docs"
@@ -76,8 +77,25 @@ SAMPLE_EVERY = 60
 
 
 # ---------------------------------------------------------------- 基础设施
+# 日志里绝不能出现明文口令：写和读两头都过一遍
+SECRET_RES = (
+    (re.compile(r"(admin\s*[:：])\s*[^\s,，;；]+"), r"\1••••••"),
+    (re.compile(r"(密码\s*[:：=])\s*[^\s,，;；]+"), r"\1••••••"),
+    (re.compile(r"((?:pass|password|pwd|token)\s*[=:]\s*)\S+", re.I), r"\1••••••"),
+)
+
+
+def mask_secret(text: str) -> str:
+    if not text:
+        return text
+    out = str(text)
+    for rx, rep in SECRET_RES:
+        out = rx.sub(rep, out)
+    return out
+
+
 def log(msg: str) -> None:
-    line = time.strftime("%Y-%m-%d %H:%M:%S") + "  " + msg
+    line = time.strftime("%Y-%m-%d %H:%M:%S") + "  " + mask_secret(msg)
     try:
         DATA.mkdir(parents=True, exist_ok=True)
         with open(LOG, "a", encoding="utf-8") as f:
@@ -86,6 +104,29 @@ def log(msg: str) -> None:
         pass
     if sys.stdout and sys.stdout.isatty():
         print(line, flush=True)
+
+
+def scrub_log() -> int:
+    """启动时把历史日志里的明文口令洗掉，返回改了多少行。"""
+    if not LOG.exists():
+        return 0
+    try:
+        lines = LOG.read_text(encoding="utf-8", errors="replace").splitlines()
+    except OSError:
+        return 0
+    n = 0
+    out = []
+    for ln in lines:
+        m = mask_secret(ln)
+        if m != ln:
+            n += 1
+        out.append(m)
+    if n:
+        try:
+            LOG.write_text("\n".join(out) + "\n", encoding="utf-8")
+        except OSError:
+            pass
+    return n
 
 
 def load_json(path: Path, default):
@@ -1530,6 +1571,25 @@ def make_panel_handler(panel: Panel):
                     })
                 if u.path == "/api/storage":
                     return self._json(store_stats())
+                if u.path == "/api/fs":
+                    try:
+                        return self._json(fs_list(q.get("sub", [""])[0]))
+                    except Exception as e:
+                        return self._json({"error": str(e)}, 400)
+                if u.path == "/api/fs/download":
+                    try:
+                        name, blob = fs_pack(q.get("path", [""])[0])
+                    except Exception as e:
+                        return self._json({"error": str(e)}, 400)
+                    self.send_response(200)
+                    self.send_header("Content-Type", "application/octet-stream")
+                    self.send_header("Content-Disposition",
+                                     "attachment; filename*=UTF-8''%s" % urllib.parse.quote(name))
+                    self.send_header("Content-Length", str(len(blob)))
+                    self.send_header("Cache-Control", "no-store")
+                    self.end_headers()
+                    self.wfile.write(blob)
+                    return None
                 if u.path == "/api/me":
                     return self._json({"user": panel.token_line.split(":", 1)[0], "ver": APP_VER,
                                        "root": str(ROOT)})
@@ -1549,8 +1609,26 @@ def make_panel_handler(panel: Panel):
                     return self._json(save_upload(raw))
                 except Exception as e:
                     return self._json({"error": "上传失败：%r" % (e,)}, 500)
+            if u.path == "/api/fs/upload":          # 原始二进制体 + 头里带名字
+                try:
+                    n = int(self.headers.get("Content-Length") or 0)
+                    raw = self.rfile.read(n) if n else b""
+                    name = urllib.parse.unquote(self.headers.get("X-Filename") or "")
+                    sub = urllib.parse.unquote(self.headers.get("X-Sub") or "")
+                    return self._json(fs_upload(sub, name, raw))
+                except Exception as e:
+                    return self._json({"error": "上传失败：%s" % e}, 400)
             b = self._body()
             try:
+                if u.path == "/api/fs/mkdir":
+                    return self._json(fs_mkdir(b.get("sub", ""), b.get("name", "")))
+                if u.path == "/api/fs/rename":
+                    return self._json(fs_rename(b.get("path", ""), b.get("name", "")))
+                if u.path == "/api/fs/move":
+                    return self._json(fs_move(b.get("srcs") or [], b.get("dst", ""),
+                                              b.get("mode", "move")))
+                if u.path == "/api/fs/delete":
+                    return self._json(fs_delete(b.get("paths") or []))
                 if u.path == "/api/settings":
                     return self._json(api_save_settings(panel, b))
                 if u.path == "/api/doc":
@@ -2446,6 +2524,197 @@ def backup_remote_list(panel) -> dict:
     return {"items": items}
 
 
+def fs_list(sub: str = "") -> dict:
+    """列目录：目录在前，带 size/mtime；md 目录顺带数一下里面几篇。"""
+    base = safe_path(sub)
+    if not base.is_dir():
+        raise ValueError("目录不存在")
+    items = []
+
+    def human(n: int) -> str:
+        if n >= 1048576:
+            return "%.1f MB" % (n / 1048576.0)
+        if n >= 1024:
+            return "%.0f KB" % (n / 1024.0)
+        return "%d B" % n
+
+    try:
+        entries = sorted(base.iterdir(), key=lambda x: (x.is_file(), x.name.lower()))
+    except OSError as e:
+        raise ValueError("读目录失败：%s" % e)
+    for it in entries:
+        if it.name.startswith("."):
+            continue
+        try:
+            st = it.stat()
+        except OSError:
+            continue
+        if it.name == ARCHIVE_DIR and not sub:
+            continue
+        rel = (sub.strip("/") + "/" + it.name).strip("/")
+        row = {"name": it.name, "path": rel, "dir": it.is_dir(),
+               "mtime": time.strftime("%m-%d %H:%M", time.localtime(st.st_mtime))}
+        if it.is_dir():
+            n = 0
+            try:
+                n = sum(1 for f in it.rglob("*.md"))
+            except OSError:
+                pass
+            row["md"] = n
+            row["size"] = ""
+        else:
+            row["bytes"] = st.st_size
+            row["size"] = human(st.st_size)
+        items.append(row)
+    parts = [p for p in (sub or "").strip("/").split("/") if p]
+    return {"sub": (sub or "").strip("/"), "items": items,
+            "crumbs": parts, "parent": "/".join(parts[:-1])}
+
+
+def fs_mkdir(sub: str, name: str) -> dict:
+    name = (name or "").strip().strip(".")
+    if not name or "/" in name or "\\" in name:
+        raise ValueError("文件夹名不合法")
+    p = safe_path((sub or "").strip("/") + "/" + name)
+    if p.exists():
+        raise ValueError("已存在同名项")
+    p.mkdir(parents=True)
+    log("新建文件夹 %s" % p.relative_to(DOCS).as_posix())
+    return {"ok": True, "path": p.relative_to(DOCS).as_posix()}
+
+
+def _nav_fix(old_rel: str, new_rel: str) -> int:
+    """重命名/移动后顺手改 mkdocs.yml 里 nav 的引用，别让导航点成 404。"""
+    cfg = ROOT / "mkdocs.yml"
+    if not cfg.exists():
+        return 0
+    try:
+        txt = cfg.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return 0
+    old, new = old_rel.replace("\\", "/"), new_rel.replace("\\", "/")
+    pats = [(old, new)]
+    if old.endswith("/index.md"):
+        pats.append((old[:-9], new[:-9] if new.endswith("/index.md") else new))
+    hits = 0
+    for a, b in pats:
+        c = txt.count(a)
+        if c:
+            hits += c
+            txt = txt.replace(a, b)
+    if hits:
+        try:
+            cfg.write_text(txt, encoding="utf-8")
+        except OSError:
+            return 0
+    return hits
+
+
+def fs_rename(rel: str, name: str) -> dict:
+    name = (name or "").strip()
+    if not name or "/" in name or "\\" in name:
+        raise ValueError("名称不合法")
+    src = safe_path(rel)
+    if not src.exists():
+        raise ValueError("源不存在")
+    dst = src.parent / name
+    if dst.exists():
+        raise ValueError("目标已存在")
+    shutil.move(str(src), str(dst))
+    old_rel = src.relative_to(DOCS).as_posix()
+    new_rel = dst.relative_to(DOCS).as_posix()
+    fixed = _nav_fix(old_rel, new_rel)
+    log("重命名 %s -> %s%s" % (old_rel, new_rel, ("（导航改 %d 处）" % fixed) if fixed else ""))
+    return {"ok": True, "path": new_rel, "nav": fixed}
+
+
+def fs_move(srcs, dst: str, mode: str = "move") -> dict:
+    dst_dir = safe_path(dst)
+    if not dst_dir.is_dir():
+        raise ValueError("目标目录不存在")
+    done, skipped = [], []
+    for s in srcs or []:
+        try:
+            sp = safe_path(s)
+            if not sp.exists():
+                skipped.append({"path": s, "why": "源不存在"})
+                continue
+            if sp.is_dir() and (dst_dir == sp or sp in dst_dir.parents):
+                skipped.append({"path": s, "why": "不能移进自己里面"})
+                continue
+            tgt = dst_dir / sp.name
+            if tgt.exists():
+                skipped.append({"path": s, "why": "目标已有同名项"})
+                continue
+            old_rel = sp.relative_to(DOCS).as_posix()
+            if mode == "copy":
+                if sp.is_dir():
+                    shutil.copytree(str(sp), str(tgt))
+                else:
+                    shutil.copy2(str(sp), str(tgt))
+            else:
+                shutil.move(str(sp), str(tgt))
+            done.append(old_rel)
+            _nav_fix(old_rel, tgt.relative_to(DOCS).as_posix())
+        except Exception as e:
+            skipped.append({"path": s, "why": str(e)})
+    log("文件%s %d 项 -> %s%s" % ("复制" if mode == "copy" else "移动",
+                                 len(done), (dst or "/") if dst else "/",
+                                 ("，跳过 %d" % len(skipped)) if skipped else ""))
+    return {"ok": True, "done": done, "skipped": skipped}
+
+
+def fs_delete(paths) -> dict:
+    if not paths:
+        raise ValueError("没选东西")
+    trash = DATA / "_deleted" / time.strftime("%Y%m%d-%H%M%S")
+    deleted = []
+    for s in paths:
+        try:
+            p = safe_path(s)
+            if not p.exists():
+                continue
+            rel = p.relative_to(DOCS)
+            tgt = trash / rel
+            tgt.parent.mkdir(parents=True, exist_ok=True)
+            shutil.move(str(p), str(tgt))
+            deleted.append(p.relative_to(DOCS).as_posix() if p.exists() else rel.as_posix())
+        except Exception:
+            continue
+    log("删除 %d 项 -> 回收站" % len(deleted))
+    return {"ok": True, "deleted": deleted, "trash": str(trash)}
+
+
+def fs_upload(sub: str, name: str, raw: bytes) -> dict:
+    name = (name or "").strip()
+    if not name or "/" in name or "\\" in name:
+        raise ValueError("文件名不合法")
+    p = safe_path((sub or "").strip("/") + "/" + name)
+    if p.is_dir():
+        raise ValueError("同名目录已存在")
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_bytes(raw)
+    log("上传 %s（%d 字节）" % (p.relative_to(DOCS).as_posix(), len(raw)))
+    return {"ok": True, "path": p.relative_to(DOCS).as_posix(), "bytes": len(raw)}
+
+
+def fs_pack(rel: str) -> tuple[str, bytes]:
+    """下载：单文件原样返回；目录打成 zip。"""
+    p = safe_path(rel)
+    if not p.exists():
+        raise ValueError("不存在")
+    if p.is_file():
+        return p.name, p.read_bytes()
+    buf = io.BytesIO()
+    base = p.relative_to(DOCS).as_posix()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+        for f in p.rglob("*"):
+            if f.is_file():
+                z.write(str(f), f.relative_to(p.parent).as_posix())
+    log("打包下载 %s -> zip（%d 字节）" % (base, len(buf.getvalue())))
+    return "%s.zip" % p.name, buf.getvalue()
+
+
 def safe_path(rel: str) -> Path:
     rel = (rel or "").replace("\\", "/").lstrip("/")
     if ".." in rel.split("/"):
@@ -2512,7 +2781,7 @@ def tail(path: Path, n: int) -> list:
         return []
     try:
         with open(path, "r", encoding="utf-8", errors="replace") as f:
-            return f.readlines()[-n:]
+            return [mask_secret(x) for x in f.readlines()[-n:]]
     except OSError:
         return []
 
@@ -3003,12 +3272,18 @@ def main() -> int:
     panel.sample_once()
 
     token = panel.token_line
-    log("账号：%s" % token)
+    log("账号：%s" % mask_secret(token))
+    try:
+        nscrub = scrub_log()
+        if nscrub:
+            log("已清理历史日志中的 %d 行口令" % nscrub)
+    except Exception:
+        pass
 
     stop = threading.Event()
     if no_tray:
         print(f"站点 http://127.0.0.1:{panel.cfg['site_port']}/")
-        print(f"面板 http://127.0.0.1:{panel.cfg['admin_port']}/  账号 {token}")
+        print(f"面板 http://127.0.0.1:{panel.cfg['admin_port']}/  账号 {mask_secret(token)}")
         try:
             while not stop.is_set():
                 time.sleep(1)
