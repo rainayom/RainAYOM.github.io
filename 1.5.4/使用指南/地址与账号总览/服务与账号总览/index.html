@@ -4897,6 +4897,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#616-v1511" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6.16 v1.5.11 明亮主题显示修复
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -5504,6 +5515,17 @@
         
       </ul>
     </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#616-v1511" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6.16 v1.5.11 明亮主题显示修复
+      
+    </span>
+  </a>
   
 </li>
       
@@ -6403,7 +6425,7 @@ sudo<span class="w"> </span>systemctl<span class="w"> </span>restart<span class=
 <p>状态写 <code>/srv/mkdocs/backup/admin/selfcheck.json</code>，接口 <code>POST /api/selfcheck</code>（跑）与 <code>GET /api/selfcheck</code>（回显上次）；单项检查接口 <code>POST /api/unit/check {"name":"mkdocs-serve.service"}</code>。</p>
 <h2 id="612-md">6.12 文章目录规范：正文一篇一个 md，图片放同名文件夹<a class="headerlink" href="#612-md" title="Permanent link">&para;</a></h2>
 <p><strong>规则</strong>：<code>docs/</code> 下每一篇文章都是「一个 md 文件 + 一个同名文件夹」并排站，文件夹里只放这篇文章的图片等资源。</p>
-<div class="codehilite"><pre><span></span><code>待归档/微信专辑/Linux 系统常用命令/
+<div class="codehilite" data-lang="css"><pre><span></span><code>待归档/微信专辑/Linux 系统常用命令/
 ├── 003-每天一个Linux命令（1）：xargs.md      ← 正文
 └── 003-每天一个Linux命令（1）：xargs/        ← 只放图片（这篇没有图，就是空目录）
     ├── img_001.png
@@ -6621,7 +6643,7 @@ sudo<span class="w"> </span>systemctl<span class="w"> </span>restart<span class=
 <p>说明：<code>kb-arc-sync</code> 只在主站 7.40 启用；备站保留脚本与单元文件但不启用该定时器。SMB 压缩备份仍是每天快照后按 6 小时同步，不等同于待归档原文同步。</p>
 </blockquote>
 <p>手动立即同步一次：</p>
-<div class="codehilite"><pre><span></span><code>systemctl<span class="w"> </span>start<span class="w"> </span>kb-arc-sync.service
+<div class="codehilite" data-lang="css"><pre><span></span><code>systemctl<span class="w"> </span>start<span class="w"> </span>kb-arc-sync.service
 tail<span class="w"> </span>-n<span class="w"> </span><span class="m">20</span><span class="w"> </span>/var/log/kb-arc-sync.log
 </code></pre></div>
 
@@ -6646,6 +6668,27 @@ grep<span class="w"> </span>-n<span class="w"> </span><span class="s2">"待归�
 <li>外链跳过名单：<code>/srv/mkdocs/backup/admin/link_skip.json</code></li>
 </ul>
 <p>历史上误写到 <code>backup/admin/admin/</code> 下的 <code>link_skip.json</code> 已自动迁移。</p>
+<h2 id="616-v1511">6.16 v1.5.11 明亮主题显示修复<a class="headerlink" href="#616-v1511" title="Permanent link">&para;</a></h2>
+<p><strong>现象</strong>：主题切到「☀️ 明亮」后，按钮、下拉框、输入框变成一整块纯黑，字看不见；页面白底、卡片边框、标签却正常。</p>
+<p><strong>根因</strong>：<code>server/web/panel.css</code> 里的主题覆盖规则写成了</p>
+<div class="codehilite"><pre><span></span><code><span class="nt">body</span><span class="o">[</span><span class="nt">data-theme</span><span class="o">=</span><span class="nt">light</span><span class="o">],</span><span class="nt">body</span><span class="o">[</span><span class="nt">data-theme</span><span class="o">=</span><span class="nt">blue</span><span class="o">]</span><span class="w"> </span><span class="p">.</span><span class="nc">btn</span><span class="p">{</span><span class="k">background</span><span class="p">:</span><span class="mh">#fff</span><span class="p">}</span>
+</code></pre></div>
+
+<p>逗号是选择器分组，左边是「<code>body[data-theme=light]</code> 这个元素本身」，右边才是「<code>blue</code> 主题下的 <code>.btn</code>」。
+所以 <code>.btn</code> 的白底只在浅蓝主题生效；明亮主题下按钮仍用暗色默认值 <code>#222836</code>，配上明亮主题的深色文字
+<code>--fg:#1b2230</code>，就成了黑底黑字。</p>
+<p><strong>修复方式</strong>：每条规则都展开成两份，两边都带后缀。</p>
+<div class="codehilite"><pre><span></span><code><span class="nt">body</span><span class="o">[</span><span class="nt">data-theme</span><span class="o">=</span><span class="nt">light</span><span class="o">]</span><span class="w"> </span><span class="p">.</span><span class="nc">btn</span><span class="o">,</span><span class="nt">body</span><span class="o">[</span><span class="nt">data-theme</span><span class="o">=</span><span class="nt">blue</span><span class="o">]</span><span class="w"> </span><span class="p">.</span><span class="nc">btn</span><span class="p">{</span><span class="k">background</span><span class="p">:</span><span class="mh">#fff</span><span class="p">}</span>
+</code></pre></div>
+
+<p>一共 50 条，涉及 <code>.btn</code> 及 <code>pri / danger / hover / disabled</code> 变体、<code>nav button.on</code>、<code>select</code>、<code>input</code>、
+<code>textarea</code>、<code>.tag</code>、<code>.list</code>、<code>tr:hover</code>、<code>.toast</code>、<code>.tmenu</code>、<code>.ctip</code> 等。</p>
+<p><strong>以后写主题样式记住</strong>：<code>light</code> 与 <code>blue</code> 要并列复用规则时，<strong>每个分支都要把后缀带上</strong>，
+不能用「逗号 + 一个后缀」的写法。</p>
+<p><strong>样式为什么曾经改了看不到</strong>：<code>index.html</code> 里引用的是 <code>href="/static/panel.css"</code>，不带版本参数，
+而面板原来给 <code>/static/</code> 一刀切设了 <code>Cache-Control: max-age=3600</code>，浏览器会拿旧样式一小时。
+现在 <code>.css</code> / <code>.html</code> 改为 <code>no-cache</code> + <code>ETag</code>：每次刷新只做一次 304 校验，几十字节，
+<strong>改完样式普通刷新就生效，不用再按 <code>Ctrl + F5</code></strong>。<code>.js</code> 的地址自带 <code>?v=面板版本</code>，仍按 1 小时强缓存。</p>
 
 
 
