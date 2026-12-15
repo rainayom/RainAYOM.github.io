@@ -7,8 +7,7 @@
    "kylin",
    "project",
    "tags.md",
-   "使用指南",
-   "待归档"
+   "使用指南"
   ],
   "project": [
    "index.md",
@@ -184,5 +183,5 @@
    "users.md"
   ]
  },
- "updated_at": "2026-12-15 17:23:10"
+ "updated_at": "2026-12-15 17:30:46"
 }

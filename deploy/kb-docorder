@@ -82,8 +82,12 @@ def scan_dir(d):
 
 def all_dirs():
     out = []
+    ex = excluded_top()
     for cur, dnames, _f in os.walk(DOCS):
-        dnames[:] = [x for x in dnames if x not in SKIP_DIRS and not x.startswith(".")]
+        _rel = relp(cur)
+        dnames[:] = [x for x in dnames
+                     if x not in SKIP_DIRS and not x.startswith(".")
+                     and not (_rel in ("", ".") and x in ex)]
         if scan_dir(cur):
             out.append(cur)
     return out
@@ -112,13 +116,14 @@ def sync():
     dirs = d["dirs"]
     ex = excluded_top()
     # 被 exclude_docs 排除的目录整枝从顺序表里摘掉（构建时它们不在 nav 里）
-    for r in [k for k in dirs if k and k.split("/")[0] in ex]:
+    for r in [k for k in dirs
+              if k not in ("", ".") and k.split("/")[0] in ex]:
         del dirs[r]
     added = 0
     removed = 0
     for full in all_dirs():
         r = relp(full)
-        if r and r.split("/")[0] in ex:
+        if r not in ("", ".") and r.split("/")[0] in ex:
             continue
         now = scan_dir(full)
         old = [x for x in (dirs.get(r) or []) if x in now]
@@ -131,7 +136,7 @@ def sync():
             new.sort(key=lambda n: (os.path.getmtime(os.path.join(full, n)), n))
             added += len(new)
         removed += len((dirs.get(r) or [])) - len(old)
-        if not r:
+        if r in ("", "."):
             old = [x for x in old if x not in ex]
             new = [x for x in new if x not in ex]
         dirs[r] = old + new
@@ -247,10 +252,14 @@ def check():
     ex = excluded_top()
     for full in all_dirs():
         r = relp(full)
-        if r and r.split("/")[0] in ex:
+        if r not in ("", ".") and r.split("/")[0] in ex:
             continue
         now = set(scan_dir(full))
         have = dirs.get(r)
+        if r in ("", "."):
+            now = {x for x in now if x not in ex}
+            if have is not None:
+                have = [x for x in have if x not in ex]
         if have is None:
             missing.append(r or "（根目录）")
             continue
