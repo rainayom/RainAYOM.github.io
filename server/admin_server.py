@@ -697,7 +697,7 @@ DEFAULT_SETTINGS = {
     "title": "知识库管理面板",
     "site_base": "https://rainayom.github.io/",
     "links": [
-        {"label": "服务器站点 :8000", "url": "http://192.168.7.130:8000/"},
+        {"label": "服务器站点 :8000", "url": "http://192.168.7.40:8000/"},
         {"label": "GitHub 仓库", "url": "https://github.com/rainayom/RainAYOM.github.io"},
         {"label": "线上 Pages", "url": "https://rainayom.github.io/"},
     ],
@@ -833,6 +833,11 @@ def _remote_url(g=None) -> str:
     g = g or _gh_cfg()
     if g.get("auth") == "token" and gh_token():
         return f"https://x-access-token:{gh_token()}@github.com/{g['owner_repo']}.git"
+    # ssh 私钥丢了（换机/重装后常见）就退回 https，别让整页报“GitHub 连不上”
+    if g.get("auth") == "ssh":
+        key = str(g.get("ssh_key") or "")
+        if not key or not os.path.exists(key):
+            return f"https://github.com/{g['owner_repo']}.git"
     return g["remote"]
 
 
@@ -887,8 +892,8 @@ def save_gh_config(b: dict) -> dict:
     if pages_url and not re.match(r"^https?://", pages_url):
         raise ValueError("Pages 地址要以 http:// 或 https:// 开头")
     ssh_key = str(b.get("ssh_key") or g.get("ssh_key", "")).strip()
-    if ssh_key and not os.path.exists(ssh_key):
-        raise ValueError(f"私钥文件不存在：{ssh_key}")
+    if auth == "ssh" and not (ssh_key and os.path.exists(ssh_key)):
+        raise ValueError(f"ssh 认证需要可用的私钥文件：{ssh_key or '(未填写)'}")
     token = str(b.get("token") or "").strip()
     if token:
         if not re.fullmatch(r"[A-Za-z0-9_\-]{20,200}", token):
