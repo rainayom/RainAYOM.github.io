@@ -1,0 +1,228 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""kb-watermark —— 清理微信文章图片右下角的公众号水印。
+
+判定：图片右下角区域（x≥55%、y≥84%）里出现成片的「浅灰文字像素」，
+且该区域背景基本是纯色（亮），就认定是公众号水印。
+
+处理：把水印文字像素的包围盒（外扩 6px）用周边背景色填平，只动水印那一小块，
+其余像素原样保留；原图第一次处理前备份到 /srv/mkdocs/backup/img-orig/<相对路径>。
+
+用法：
+    kb-watermark scan  [--limit N] [--dir 子目录]
+    kb-watermark clean [--limit N] [--dir 子目录] [--dry-run]
+"""
+import hashlib
+import json
+import os
+import sys
+import time
+from pathlib import Path
+
+from PIL import Image
+
+DOCS = Path("/srv/mkdocs/repo/docs")
+ORIG = Path("/srv/mkdocs/backup/img-orig")
+STATE = Path("/srv/mkdocs/backup/admin/watermark.json")
+LOG = Path("/var/log/kb-watermark.log")
+EXTS = {".png", ".jpg", ".jpeg", ".webp", ".bmp"}
+
+# 右下角检测区域
+RX0, RY0 = 0.55, 0.84
+GRAY_MIN, GRAY_MAX = 120, 228      # 水印文字灰度
+BG_MIN = 232                       # 背景亮度
+MIN_PIXELS = 60                    # 至少这么多水印像素
+MIN_BG_RATIO = 0.45
+
+
+def log(msg):
+    line = "[%s] %s" % (time.strftime("%Y-%m-%d %H:%M:%S"), msg)
+    try:
+        LOG.parent.mkdir(parents=True, exist_ok=True)
+        with open(LOG, "a", encoding="utf-8") as f:
+            f.write(line + "\n")
+    except OSError:
+        pass
+    print(line, flush=True)
+
+
+def save_state(**kw):
+    try:
+        st = {}
+        if STATE.exists():
+            st = json.loads(STATE.read_text(encoding="utf-8"))
+        st.update(kw)
+        STATE.parent.mkdir(parents=True, exist_ok=True)
+        STATE.write_text(json.dumps(st, ensure_ascii=False, indent=1), encoding="utf-8")
+    except (OSError, ValueError):
+        pass
+
+
+def detect(im):
+    """返回 (是否水印, 包围盒(绝对坐标) 或 None, 背景色)。"""
+    w, h = im.size
+    if w < 120 or h < 80:
+        return False, None, None
+    box = (int(w * RX0), int(h * RY0), w, h)
+    reg = im.crop(box).convert("RGB")
+    rw, rh = reg.size
+    px = reg.load()
+    step = 2 if (rw * rh) > 200000 else 1
+    cand = []
+    bg = 0
+    total = 0
+    for y in range(0, rh, step):
+        for x in range(0, rw, step):
+            r, g, b = px[x, y]
+            mx, mn = max(r, g, b), min(r, g, b)
+            avg = (r + g + b) / 3
+            total += 1
+            if avg >= BG_MIN and mx - mn <= 18:
+                bg += 1
+            elif mx - mn <= 22 and GRAY_MIN <= avg <= GRAY_MAX:
+                cand.append((x, y))
+    if not total:
+        return False, None, None
+    bg_ratio = bg / total
+    if len(cand) < MIN_PIXELS or bg_ratio < MIN_BG_RATIO:
+        return False, None, None
+    xs = [c[0] for c in cand]
+    ys = [c[1] for c in cand]
+    bw = max(xs) - min(xs) + 1
+    bh = max(ys) - min(ys) + 1
+    # 公众号水印特征：贴着右下角、宽扁的一行字（宽 ≥ 高×2，高不超过整图 8%）
+    if max(xs) < rw * 0.55 or max(ys) < rh * 0.55:
+        return False, None, None
+    if bw < 24 or bh < 6 or bw < bh * 1.8 or bh > h * 0.08:
+        return False, None, None
+    # 文字像素密度不能太高（否则是图里的内容块）
+    if len(cand) / float(bw * bh) > 0.55:
+        return False, None, None
+    bbox = (box[0] + min(xs), box[1] + min(ys),
+            box[0] + max(xs), box[1] + max(ys))
+    # 背景色：取包围盒上方 6 行的中位色
+    y0 = max(0, min(ys) - 6)
+    sample = []
+    for x in range(min(xs), max(xs) + 1, max(1, (max(xs) - min(xs)) // 20 or 1)):
+        try:
+            sample.append(px[x, y0])
+        except IndexError:
+            pass
+    if sample:
+        sample.sort(key=lambda c: sum(c))
+        bgc = sample[len(sample) // 2]
+    else:
+        bgc = (255, 255, 255)
+    return True, bbox, bgc
+
+
+def clean_one(path: Path, dry=False):
+    rel = path.relative_to(DOCS).as_posix()
+    try:
+        im = Image.open(path)
+    except Exception as e:                                    # noqa: BLE001
+        return "fail", str(e)[:120]
+    fmt = im.format or "PNG"
+    hit, bbox, bgc = detect(im)
+    if not hit:
+        return "skip", ""
+    if dry:
+        return "would", "%s %s" % (rel, bbox)
+    x0, y0, x1, y1 = bbox
+    pad = 6
+    rect = (max(0, x0 - pad), max(0, y0 - pad),
+            min(im.size[0], x1 + pad + 1), min(im.size[1], y1 + pad + 1))
+    # 备份原图（只备一次）
+    bak = ORIG / rel
+    if not bak.exists():
+        bak.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            bak.write_bytes(path.read_bytes())
+        except OSError:
+            pass
+    canvas = im.convert("RGBA")
+    from PIL import ImageDraw, ImageFilter
+    patch = Image.new("RGBA", (rect[2] - rect[0], rect[3] - rect[1]), bgc + (255,))
+    # 轻微羽化边缘，避免生硬白块
+    mask = Image.new("L", patch.size, 255)
+    d = ImageDraw.Draw(mask)
+    d.rectangle([3, 3, patch.size[0] - 4, patch.size[1] - 4], fill=255)
+    mask = mask.filter(ImageFilter.GaussianBlur(2))
+    canvas.paste(patch, (rect[0], rect[1]), mask)
+    out = canvas.convert("RGB") if fmt in ("JPEG", "JPG") else canvas
+    tmp = path.with_suffix(path.suffix + ".wm.tmp")
+    save_kw = {}
+    if fmt in ("JPEG", "JPG"):
+        save_kw = {"quality": 92, "optimize": True}
+    out.save(tmp, format=fmt, **save_kw)
+    os.replace(tmp, path)
+    return "ok", "%s 清除 %dx%d" % (rel, rect[2] - rect[0], rect[3] - rect[1])
+
+
+def iter_images(root: Path):
+    for cur, dnames, fnames in os.walk(root):
+        dnames[:] = [d for d in dnames if not d.startswith(".")]
+        for f in fnames:
+            p = Path(cur) / f
+            if p.suffix.lower() in EXTS and not f.startswith("."):
+                yield p
+
+
+def main():
+    argv = sys.argv[1:]
+    mode = argv[0] if argv and not argv[0].startswith("-") else "scan"
+
+    def opt(name, default=None):
+        if name in argv:
+            i = argv.index(name)
+            if i + 1 < len(argv):
+                return argv[i + 1]
+        return default
+
+    limit = int(opt("--limit", "0") or 0)
+    sub = opt("--dir", "")
+    dry = "--dry-run" in argv
+    root = DOCS / sub if sub else DOCS
+
+    files = list(iter_images(root))
+    log("%s 开始：目录 %s，图片 %d 张，limit=%s" % (mode, root, len(files), limit or "不限"))
+    stats = {"mode": mode, "at": time.strftime("%Y-%m-%d %H:%M:%S"),
+             "scanned": 0, "found": 0, "cleaned": 0, "failed": 0,
+             "examples": [], "running": True, "dir": sub, "total": len(files)}
+    save_state(**stats)
+    t0 = time.time()
+    for p in files:
+        try:
+            res, msg = clean_one(p, dry=(dry or mode == "scan"))
+        except Exception as e:                                # noqa: BLE001
+            res, msg = "fail", str(e)[:120]
+        stats["scanned"] += 1
+        if res in ("would", "ok"):
+            stats["found"] += 1
+            if res == "ok":
+                stats["cleaned"] += 1
+            if len(stats["examples"]) < 30:
+                stats["examples"].append(msg)
+            log(("发现 " if res == "would" else "已清 ") + msg)
+        elif res == "fail":
+            stats["failed"] += 1
+            log("失败 %s：%s" % (p.name, msg))
+        if stats["scanned"] % 50 == 0:
+            save_state(**stats)
+        if limit and stats["scanned"] >= limit:
+            break
+        if time.time() - t0 > 3600:
+            log("超过 1 小时，先停下")
+            break
+    stats["running"] = False
+    stats["secs"] = round(time.time() - t0, 1)
+    stats["at_end"] = time.strftime("%Y-%m-%d %H:%M:%S")
+    save_state(**stats)
+    log("%s 结束：扫描 %d，命中 %d，清理 %d，失败 %d，用时 %ss"
+        % (mode, stats["scanned"], stats["found"], stats["cleaned"], stats["failed"], stats["secs"]))
+    print(json.dumps({k: stats[k] for k in ("mode", "scanned", "found", "cleaned", "failed", "secs")},
+                     ensure_ascii=False))
+
+
+if __name__ == "__main__":
+    main()

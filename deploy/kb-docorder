@@ -1,0 +1,264 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""kb-docorder —— 知识库文档顺序的唯一来源。
+
+左导航（.pages → mkdocs-awesome-pages）和右侧文档表格（hooks/index_listing.py）
+都按这里的顺序渲染，因此两边永远一致。
+
+顺序存在仓库根的 .kborders.json（不在 docs 里，不会被发布）：
+
+    {"version": 1, "dirs": {"": ["index.md", "使用指南", ...], "使用指南": [...]}}
+
+用法：
+    kb-docorder sync      # 扫描磁盘：保留已有顺序，新文件按加入时间排到末尾
+    kb-docorder apply     # 按顺序重写每个目录的 .pages（去掉 `...` 兜底）
+    kb-docorder list [目录]  # 打印某目录的顺序
+    kb-docorder move <目录> <文件> up|down|top|bottom [目标文件]  # 调整并 apply
+    kb-docorder check     # 校验：order、磁盘、.pages 三者是否一致（给自检用）
+"""
+import json
+import os
+import re
+import sys
+from datetime import datetime
+
+REPO = "/srv/mkdocs/repo"
+DOCS = os.path.join(REPO, "docs")
+ORD = os.path.join(REPO, ".kborders.json")
+SKIP_DIRS = {"images", "javascripts", "stylesheets", ".git", "__pycache__"}
+
+
+def relp(p):
+    return os.path.relpath(p, DOCS).replace("\\", "/")
+
+
+def load():
+    try:
+        with open(ORD, encoding="utf-8") as f:
+            d = json.load(f)
+        if isinstance(d, dict) and isinstance(d.get("dirs"), dict):
+            return d
+    except (OSError, ValueError):
+        pass
+    return {"version": 1, "dirs": {}}
+
+
+def save(d):
+    d["version"] = 1
+    d["updated_at"] = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    tmp = ORD + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(d, f, ensure_ascii=False, indent=1)
+    os.replace(tmp, ORD)
+
+
+def has_docs(p):
+    """目录里是否有可导航内容（md 或含 md 的子目录）。"""
+    for cur, dnames, fnames in os.walk(p):
+        dnames[:] = [x for x in dnames if x not in SKIP_DIRS and not x.startswith(".")]
+        if any(x.endswith(".md") for x in fnames):
+            return True
+    return False
+
+
+def scan_dir(d):
+    """返回该目录下的顺序项：md 文件名 + 子目录名（按路径排序，作为初始顺序）。"""
+    entries = []
+    try:
+        for name in os.listdir(d):
+            full = os.path.join(d, name)
+            if name.startswith(".") or name in SKIP_DIRS:
+                continue
+            if os.path.isdir(full):
+                if has_docs(full):
+                    entries.append(name)
+            elif name.endswith(".md"):
+                entries.append(name)
+    except OSError:
+        return []
+    entries.sort()
+    return entries
+
+
+def all_dirs():
+    out = []
+    for cur, dnames, _f in os.walk(DOCS):
+        dnames[:] = [x for x in dnames if x not in SKIP_DIRS and not x.startswith(".")]
+        if scan_dir(cur):
+            out.append(cur)
+    return out
+
+
+def sync():
+    d = load()
+    dirs = d["dirs"]
+    added = 0
+    removed = 0
+    for full in all_dirs():
+        r = relp(full)
+        now = scan_dir(full)
+        old = [x for x in (dirs.get(r) or []) if x in now]
+        # 去掉重复
+        seen = set()
+        old = [x for x in old if not (x in seen or seen.add(x))]
+        new = [x for x in now if x not in old]
+        if new:
+            # 新加的文件按 mtime 先后排在末尾（后加的在后）
+            new.sort(key=lambda n: (os.path.getmtime(os.path.join(full, n)), n))
+            added += len(new)
+        removed += len((dirs.get(r) or [])) - len(old)
+        dirs[r] = old + new
+        if "index.md" in dirs[r]:
+            dirs[r].remove("index.md")
+            dirs[r].insert(0, "index.md")
+    save(d)
+    print("同步完成：目录 %d 个，新增 %d 项，移除 %d 项" % (len(dirs), added, removed))
+    return d
+
+
+def _title(full_dir, rel_dirname):
+    pages = os.path.join(full_dir, ".pages")
+    if os.path.exists(pages):
+        try:
+            for line in open(pages, encoding="utf-8"):
+                m = re.match(r"^title:\s*(.+?)\s*$", line)
+                if m:
+                    return m.group(1)
+        except OSError:
+            pass
+    return os.path.basename(full_dir) or "首页"
+
+
+def apply():
+    d = load()
+    written = 0
+    for r, items in sorted(d["dirs"].items()):
+        full = os.path.join(DOCS, r) if r else DOCS
+        if not os.path.isdir(full):
+            continue
+        present = set(scan_dir(full))
+        lines = ["title: %s" % _title(full, r), "nav:"]
+        n = 0
+        for it in items:
+            if it not in present:
+                continue
+            lines.append("  - %s" % it)
+            n += 1
+        if not n:
+            continue
+        lines.append("")
+        path = os.path.join(full, ".pages")
+        text = "\n".join(lines)
+        try:
+            if os.path.exists(path) and open(path, encoding="utf-8").read() == text:
+                continue
+        except OSError:
+            pass
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(text)
+        written += 1
+    print("写入 .pages %d 个" % written)
+    return written
+
+
+def get(dirname):
+    d = load()
+    r = (dirname or "").strip("/")
+    print(json.dumps(d["dirs"].get(r, []), ensure_ascii=False, indent=1))
+
+
+def move(dirname, name, action, target=""):
+    d = load()
+    r = (dirname or "").strip("/")
+    items = d["dirs"].get(r) or []
+    if name not in items:
+        print("该目录顺序里没有：%s" % name)
+        return 2
+    i = items.index(name)
+    items.pop(i)
+    if action == "up":
+        items.insert(max(0, i - 1), name)
+    elif action == "down":
+        items.insert(min(len(items), i + 1), name)
+    elif action == "top":
+        if name != "index.md":
+            items.insert(0 if "index.md" not in items else 1, name)
+        else:
+            items.insert(0, name)
+    elif action == "bottom":
+        items.append(name)
+    elif action in ("before", "after"):
+        if target not in items:
+            print("目标不存在：%s" % target)
+            items.insert(i, name)
+            d["dirs"][r] = items
+            save(d)
+            return 3
+        j = items.index(target)
+        items.insert(j if action == "before" else j + 1, name)
+    else:
+        print("未知动作：%s" % action)
+        return 4
+    if "index.md" in items:
+        items.remove("index.md")
+        items.insert(0, "index.md")
+    d["dirs"][r] = items
+    save(d)
+    apply()
+    print(json.dumps({"ok": True, "dir": r, "order": items}, ensure_ascii=False))
+    return 0
+
+
+def check():
+    """返回 [(ok, 项, 说明)]，供面板自检调用。"""
+    d = load()
+    res = []
+    dirs = d["dirs"]
+    missing = []
+    extra = []
+    pages_bad = []
+    for full in all_dirs():
+        r = relp(full)
+        now = set(scan_dir(full))
+        have = dirs.get(r)
+        if have is None:
+            missing.append(r or "（根目录）")
+            continue
+        for x in now - set(have):
+            extra.append("%s/%s" % (r or "", x))
+        for x in set(have) - now:
+            missing.append("%s/%s" % (r or "", x))
+        pages = os.path.join(full, ".pages")
+        try:
+            txt = open(pages, encoding="utf-8").read()
+        except OSError:
+            pages_bad.append((r or "（根目录）") + "：缺 .pages")
+            continue
+        if "- ..." in txt:
+            pages_bad.append((r or "（根目录）") + "：还有 `...` 兜底，顺序不受控")
+        listed = re.findall(r"^  - (.+)$", txt, re.M)
+        want = [x for x in have if x in now]
+        if listed != want:
+            pages_bad.append((r or "（根目录）") + "：.pages 与顺序表不一致")
+    res.append((not missing, "顺序表缺项", "、".join(missing[:6]) or "无"))
+    res.append((not extra, "磁盘新文件未入序", "、".join(extra[:6]) or "无"))
+    res.append((not pages_bad, "导航文件一致", "；".join(pages_bad[:4]) or "全部一致"))
+    return res
+
+
+if __name__ == "__main__":
+    cmd = sys.argv[1] if len(sys.argv) > 1 else "sync"
+    if cmd == "sync":
+        sync()
+    elif cmd == "apply":
+        apply()
+    elif cmd == "list":
+        get(sys.argv[2] if len(sys.argv) > 2 else "")
+    elif cmd == "move":
+        sys.exit(move(sys.argv[2], sys.argv[3], sys.argv[4],
+                      sys.argv[5] if len(sys.argv) > 5 else ""))
+    elif cmd == "check":
+        for ok, item, detail in check():
+            print(("✔" if ok else "✘"), item, "·", detail)
+    else:
+        print(__doc__)
