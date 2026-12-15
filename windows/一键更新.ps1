@@ -11,7 +11,7 @@
 param(
   [string]$Repo = "",
   [string]$Token = "",
-  [string]$Path = "windows/updates",
+  [string]$Path = "updates",
   [string]$Branch = "main",
   [switch]$Check,
   [switch]$Force
@@ -55,17 +55,12 @@ $hdr = @{ "User-Agent" = "kb-update-ps1"; "Accept" = "application/vnd.github.raw
 if ($Token) { $hdr["Authorization"] = "Bearer $Token" }
 
 Say "读取更新清单…"
-$rawText = $null
-$tried = @()
-foreach ($p in @($Path, "windows/updates", "updates")) {
-  if ($tried -contains $p) { continue }
-  $tried += $p
-  $api = "https://api.github.com/repos/$Repo/contents/$p/latest.json?ref=$Branch"
-  try { $rawText = Invoke-RestMethod -Uri $api -Headers $hdr -TimeoutSec 40; $Path = $p; break } catch { }
-}
-if (-not $rawText) {
-  Say "读不到 latest.json（试过 $($tried -join '、')）" Red
-  Say "私有仓库记得带 -Token；仓库里要先有 windows/updates/latest.json（用 发布更新.ps1 生成并上传）" Yellow
+$api = "https://api.github.com/repos/$Repo/contents/$Path/latest.json?ref=$Branch"
+try {
+  $rawText = Invoke-RestMethod -Uri $api -Headers $hdr -TimeoutSec 40
+} catch {
+  Say "读不到 latest.json：$($_.Exception.Message)" Red
+  Say "私有仓库记得带 -Token；仓库里要先有 $Path/latest.json（用 发布更新.ps1 生成并上传）" Yellow
   exit 1
 }
 $mani = if ($rawText -is [string]) { $rawText | ConvertFrom-Json } else { $rawText }

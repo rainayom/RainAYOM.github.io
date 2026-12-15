@@ -655,6 +655,16 @@ textarea{background:var(--bg2);border:1px solid var(--line);border-radius:8px;pa
       <div id="bkRemote" class="tagdocs">点「刷新远程列表」加载</div>
     </div>
     <div class="card">
+      <h3>GitHub Pages 同步 <em>线上 Pages 的文档 → 本地 docs</em></h3>
+      <div class="sub">读仓库源分支的 docs\，同名以远端为准覆盖、缺的补齐；本地独有的（图片、专有页面）默认保留。动手前自动拍 pre-pull 快照。</div>
+      <div class="btns">
+        <button class="btn" id="pgDiff">对比差异</button>
+        <button class="btn primary" id="pgPull">从 Pages 拉取到本地</button>
+        <label class="chk" style="margin:0"><input type="checkbox" id="pgClean"> 同时清掉本地多余的文件（移入 data\_deleted，不直删）</label>
+      </div>
+      <div id="pgBox" style="margin-top:10px"></div>
+    </div>
+    <div class="card">
       <h3>本地备份 <em>backups\ · kb 留 15 · pre-restore 留 5 · arc 留 3</em></h3>
       <div class="sub" id="bkArcStat"></div>
       <div id="bkLocalList" class="tagdocs"></div>
@@ -1816,6 +1826,69 @@ async function syncGo(name){
     }
   }catch(e){ $("#bkVerdict").textContent="同步失败："+e.message; $("#bkSyncBox").innerHTML=`<div class="sub">同步失败：${esc(e.message)}</div>`; }
 }
+async function pgDiff(){
+  const box=$("#pgBox");
+  box.innerHTML='<div class="sub">正在比对 Pages 上的文档与本地 docs…</div>';
+  try{
+    const r=await api("/api/pages",{method:"POST",body:JSON.stringify({act:"pull_diff"})});
+    if(!r||r.error){ box.innerHTML=`<div class="sub">比对失败：${esc((r&&r.error)||"未知错误")}</div>`; return; }
+    const list=(arr,total,tag,color)=>arr.length?`<div class="sub" style="margin-top:6px;color:${color}">${tag}</div>${
+      arr.slice(0,10).map(x=>`<code style="display:block">${esc(x.replace(/^docs\//,""))}</code>`).join("")}${
+      total>10?`<div class="sub">… 共 ${total} 个</div>`:""}`:"";
+    box.innerHTML=`
+      <div class="card" style="margin:0">
+        <h3>${esc(r.repo)} <em>${esc(r.branch)}</em></h3>
+        <div class="sub">
+          线上 ${r.remote_md} 篇 / ${r.remote_files} 个文件 ·
+          本地 ${r.local_md} 篇 / ${r.local_files} 个文件 ·
+          已一致 ${r.same} ·
+          <b style="color:#067647">将覆盖 ${r.change_count}</b> ·
+          <b style="color:#067647">将新增 ${r.add_count}</b> ·
+          <b style="color:#b42318">本地独有 ${r.delete_count}</b>
+        </div>
+        ${list(r.change,r.change_count,"内容不同（以线上为准覆盖）：","#067647")}
+        ${list(r.add,r.add_count,"线上有、本地没有（会补进来）：","#067647")}
+        ${list(r.delete,r.delete_count,"本地有、线上没有（默认保留；勾选才移入回收站）：","#b42318")}
+        <div class="sub" style="margin-top:8px">只同步 docs 文章，mkdocs.yml / hooks / overrides 不动，docs\\待归档 两边都不碰。线上仓库不存图片附件，所以本地 .assets 图片不会被删。</div>
+        <div class="btns" style="margin-top:10px">
+          <button class="btn primary" id="pgGo">按线上合并进来</button>
+          <button class="btn" id="pgCancel">取消</button>
+        </div>
+      </div>`;
+    $("#pgCancel").onclick=()=>{ box.innerHTML=""; };
+    $("#pgGo").onclick=()=>pgPull(r.change_count,r.add_count,r.delete_count);
+  }catch(e){ box.innerHTML=`<div class="sub">比对失败：${esc(e.message)}</div>`; }
+}
+async function pgPull(chg,add,del){
+  const clean=$("#pgClean").checked;
+  const msg=`确认把 GitHub Pages 上的内容拉到本机？\n\n· 覆盖 ${chg} 个同名文件、补齐 ${add} 个新文件\n· 本地独有的 ${del} 个文件：${clean?"移入 data\\_deleted（可捞回）":"保留"}\n· 同步前自动拍 pre-pull 快照\n· docs\\待归档 保留\n· 完成后自动重建站点`;
+  if(!confirm(msg)) return;
+  const box=$("#pgBox");
+  box.innerHTML='<div class="sub">正在从 GitHub 拉取文件，随后重建站点…</div>';
+  try{
+    const r=await api("/api/pages",{method:"POST",body:JSON.stringify({act:"pull",rebuild:true,clean})});
+    if(r&&r.ok){
+      box.innerHTML=`<div class="sub" style="color:#067647">已同步：取回 ${r.fetched} 个文件，本地独留 ${r.kept} 个${r.trashed?`、移入回收站 ${r.trashed} 个`:""}；现存 ${r.md} 篇 / ${r.files} 个文件（快照 ${esc(r.snapshot)}），${r.rebuilt?"站点已重建":"重建失败："+esc(r.build||"")}</div>`;
+      toast("已从 Pages 同步",true); loadBackup(); loadOverview();
+    } else {
+      box.innerHTML=`<div class="sub">同步失败：${esc((r&&r.error)||"未知错误")}${r&&r.snapshot?`（已拍快照 ${esc(r.snapshot)}）`:""}</div>`;
+      toast("同步失败",false);
+    }
+  }catch(e){ box.innerHTML=`<div class="sub">同步失败：${esc(e.message)}</div>`; }
+}
+$("#pgDiff").onclick=pgDiff;
+$("#pgPull").onclick=async()=>{
+  const box=$("#pgBox");
+  box.innerHTML='<div class="sub">先算一下要动哪些文件…</div>';
+  try{
+    const r=await api("/api/pages",{method:"POST",body:JSON.stringify({act:"pull_diff"})});
+    if(!r||r.error){ box.innerHTML=`<div class="sub">比对失败：${esc((r&&r.error)||"未知错误")}</div>`; return; }
+    if(!r.change_count&&!r.add_count){
+      box.innerHTML='<div class="sub">线上内容和本地已经一致，不用同步。</div>'; return;
+    }
+    pgPull(r.change_count,r.add_count,r.delete_count);
+  }catch(e){ box.innerHTML=`<div class="sub">比对失败：${esc(e.message)}</div>`; }
+};
 async function delBackup(name){
   if(!confirm(`删除本地备份 ${name}？`)) return;
   await api("/api/backup",{method:"POST",body:JSON.stringify({act:"delete",name})});

@@ -36,7 +36,7 @@ from http.server import BaseHTTPRequestHandler, SimpleHTTPRequestHandler, Thread
 from pathlib import Path
 
 APP_NAME = "运维知识库控制台"
-APP_VER = "1.6.8"
+APP_VER = "1.6.9"
 ROOT = Path(os.environ.get("KB_ROOT") or Path(__file__).resolve().parent.parent)
 DATA = ROOT / "data"
 DOCS = ROOT / "docs"
@@ -1803,6 +1803,17 @@ def make_panel_handler(panel: Panel):
                         lines = tail(UPD_LOG, 400) if UPD_LOG.is_file() else ""
                         return self._json({"ok": True, "log": lines, "path": str(UPD_LOG)})
                     return self._json({"error": "未知动作"})
+                if u.path == "/api/pages":
+                    act = str(b.get("act") or "diff")
+                    if act == "diff":
+                        return self._json(pages_diff(panel))
+                    if act == "push":
+                        return self._json(pages_push(panel, str(b.get("message") or "")))
+                    if act == "pull_diff":
+                        return self._json(pages_pull_diff(panel))
+                    if act == "pull":
+                        return self._json(pages_pull(panel, rebuild=bool(b.get("rebuild", True)), clean=bool(b.get("clean", False))))
+                    return self._json({"error": "未知动作"})
                 if u.path == "/api/kb/new":
                     return self._json(kb_new(b.get("name", ""), b.get("title", "")))
                 if u.path == "/api/kb/rename":
@@ -2887,27 +2898,18 @@ def upd_conf(panel) -> dict:
     return {"repo": (cfg.get("update_repo") or cfg.get("backup_repo") or "").strip(),
             "token": (cfg.get("update_token") or cfg.get("backup_token") or "").strip(),
             "branch": (cfg.get("update_branch") or cfg.get("backup_branch") or "main").strip(),
-            "path": (cfg.get("update_path") or "windows/updates").strip().strip("/")}
+            "path": (cfg.get("update_path") or "updates").strip().strip("/")}
 
 
 def update_manifest(panel) -> dict:
-    """读仓库里的 windows/updates/latest.json（清单本身很小，直接走 Contents API）。"""
+    """读仓库里的 updates/latest.json（清单本身很小，直接走 Contents API）。"""
     c = upd_conf(panel)
     if not c["repo"] or "/" not in c["repo"]:
         return {"error": "没配仓库：设置页填「更新仓库」(owner/repo)，或沿用备份仓库"}
-    tried, raw, last = [], None, None
-    for p in (c["path"], "windows/updates", "updates"):
-        if p in tried:
-            continue
-        tried.append(p)
-        try:
-            raw = gh_get_file2(c["repo"], c["token"], "%s/latest.json" % p, c["branch"])
-            c["path"] = p
-            break
-        except Exception as e:
-            last = e
-    if raw is None:
-        return {"error": "读不到 latest.json（试过 %s）：%r" % ("、".join(tried), last)}
+    try:
+        raw = gh_get_file2(c["repo"], c["token"], "%s/latest.json" % c["path"], c["branch"])
+    except Exception as e:
+        return {"error": "读不到 %s/latest.json：%r" % (c["path"], e)}
     try:
         m = json.loads(raw.decode("utf-8-sig"))
     except Exception:
@@ -2999,6 +3001,281 @@ def update_state() -> dict:
         return json.loads((DATA / "update.json").read_text(encoding="utf-8"))
     except Exception:
         return {}
+
+
+# ---------------------------------------------------------------- 推送到 GitHub Pages（本地为主）
+PAGES_TOPS = ("docs", "mkdocs.yml", "hooks", "overrides")
+
+
+def pages_conf(panel) -> dict:
+    """Pages 实际发布的是 gh-pages 分支的根目录（legacy 构建），所以推的是 site\\ 里的构建产物。"""
+    cfg = panel.cfg
+    return {"repo": (cfg.get("pages_repo") or cfg.get("backup_repo") or "").strip(),
+            "token": (cfg.get("pages_token") or cfg.get("backup_token") or "").strip(),
+            "branch": (cfg.get("pages_branch") or "gh-pages").strip() or "gh-pages",
+            "branch_src": (cfg.get("pages_src_branch") or cfg.get("backup_branch") or "main").strip()}
+
+
+def _git_blob_sha(data: bytes) -> str:
+    """git 的 blob 标识：sha1("blob <长度>\\0" + 内容)，用来跟远端比是不是同一个文件。"""
+    return hashlib.sha1(b"blob %d\x00" % len(data) + data).hexdigest()
+
+
+def gh_req(repo: str, token: str, path: str, method: str = "GET", payload=None,
+           timeout: int = 90) -> dict:
+    url = "https://api.github.com/repos/%s/%s" % (repo, path.lstrip("/"))
+    hdr = gh_headers(token)
+    data = None
+    if payload is not None:
+        data = json.dumps(payload).encode("utf-8")
+        hdr["Content-Type"] = "application/json"
+    req = urllib.request.Request(url, data=data, headers=hdr, method=method)
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        body = r.read()
+    return json.loads(body.decode("utf-8")) if body else {}
+
+
+def _pages_local() -> dict:
+    """要推给 Pages 的构建产物：site\\** → 分支根（相对路径），外加 .nojekyll。
+
+    site 没建过或文件太少就不让推，免得把 gh-pages 洗成空白。
+    """
+    site = ROOT / "site"
+    out = {}
+    if not site.is_dir():
+        return out
+    for f in site.rglob("*"):
+        if f.is_file():
+            out[f.relative_to(site).as_posix()] = f.read_bytes()
+    out.setdefault(".nojekyll", b"")
+    return out
+
+
+def gh_tree_map(repo: str, token: str, branch: str) -> dict:
+    """远端整棵树：{路径: (sha, 类型)}，只保留文件。"""
+    data = gh_req(repo, token, "git/trees/%s?recursive=1" % urllib.parse.quote(branch), timeout=120)
+    out = {}
+    for it in data.get("tree", []):
+        if it.get("type") == "blob":
+            out[it["path"]] = it.get("sha", "")
+    return out
+
+
+def pages_diff(panel) -> dict:
+    c = pages_conf(panel)
+    if not c["repo"] or "/" not in c["repo"]:
+        return {"error": "没配仓库：设置页填「Pages 仓库」，或沿用备份仓库"}
+    if not c["token"]:
+        return {"error": "缺少 GitHub Token（写仓库要用）"}
+    local = _pages_local()
+    if len(local) < 20:
+        return {"error": "本机 site\\ 还没构建好（只有 %d 个文件）：先去「运行监控」点一次重建，或面板里跑 mkdocs build" % len(local)}
+    try:
+        remote = gh_tree_map(c["repo"], c["token"], c["branch"])
+    except Exception as e:
+        return {"error": "读不到 %s 分支：%r（分支不存在就先用命令行建一次 gh-deploy）" % (c["branch"], e)}
+    add, change, same = [], [], 0
+    for path, data in local.items():
+        if path not in remote:
+            add.append(path)
+        elif remote[path] != _git_blob_sha(data):
+            change.append(path)
+        else:
+            same += 1
+    delete = sorted(set(remote) - set(local))
+    return {"ok": True, "repo": c["repo"], "branch": c["branch"],
+            "local_files": len(local), "remote_files": len(remote),
+            "same": same, "add_count": len(add), "change_count": len(change),
+            "delete_count": len(delete), "add": add[:40], "change": change[:40],
+            "delete": delete[:40], "add_all": add, "change_all": change, "delete_all": delete}
+
+
+def pages_pull_diff(panel) -> dict:
+    """把 GitHub Pages 的知识库内容（仓库 main 上的 docs\\）跟本地 docs\\ 比一比。
+
+    待归档 两边都不碰；mkdocs.yml / hooks / overrides 也不动，只同步文章内容。
+    """
+    c = pages_conf(panel)
+    if not c["repo"] or "/" not in c["repo"]:
+        return {"error": "没配仓库：设置页填「Pages 仓库」，或沿用备份仓库"}
+    if not c["token"]:
+        return {"error": "缺少 GitHub Token（读私有仓库要用）"}
+    try:
+        tree = gh_tree_map(c["repo"], c["token"], c["branch_src"])
+    except Exception as e:
+        return {"error": "读不到 %s 分支：%r" % (c["branch_src"], e)}
+    pre = "docs/"
+    arc = pre + ARCHIVE_DIR + "/"
+    remote = {k: v for k, v in tree.items()
+              if k.startswith(pre) and not k.startswith(arc)}
+    local = {}
+    if DOCS.is_dir():
+        for f in DOCS.rglob("*"):
+            rel = f.relative_to(ROOT).as_posix()
+            if f.is_file() and not rel.startswith(arc):
+                local[rel] = f
+    add, change, same = [], [], 0
+    for path, sha in remote.items():
+        p = local.get(path)
+        if p is None:
+            add.append(path)
+        else:
+            try:
+                if _git_blob_sha(p.read_bytes()) != sha:
+                    change.append(path)
+                else:
+                    same += 1
+            except OSError:
+                change.append(path)
+    delete = sorted(set(local) - set(remote))
+    return {"ok": True, "repo": c["repo"], "branch": c["branch_src"],
+            "remote_files": len(remote), "remote_md": sum(1 for k in remote if k.endswith(".md")),
+            "local_files": len(local), "local_md": sum(1 for k in local if k.endswith(".md")),
+            "same": same, "add_count": len(add), "change_count": len(change),
+            "delete_count": len(delete), "add": add[:40], "change": change[:40],
+            "delete": delete[:40], "add_all": add, "change_all": change, "delete_all": delete}
+
+
+def pages_pull(panel, rebuild: bool = True, clean: bool = False) -> dict:
+    """把 GitHub Pages 上的知识库内容拉到本地 docs\\（同名以远端为准）。
+
+    默认「合并」：远端有就覆盖/补齐，本地独有的文件（图片、本地专有页面）一律保留
+    —— 远端仓库 dotfile 排除了 *.assets，图片只在本地有，整目录覆盖会把图删光。
+    勾了 clean 才把本地独有的挪进 data\\_deleted\\pull-<ts>（不直接删，可捞回来）。
+    """
+    d = pages_pull_diff(panel)
+    if d.get("error"):
+        return d
+    c = pages_conf(panel)
+    if not d["add_all"] and not d["change_all"] and not d["delete_all"]:
+        return {"ok": True, "noop": True, "msg": "本地 docs 和 Pages 上的内容一致，不用同步"}
+    snap = make_backup(prefix="pre-pull")
+    trashed = 0
+    try:
+        (DOCS / ARCHIVE_DIR).mkdir(parents=True, exist_ok=True)
+
+        def get_one(path):
+            data = gh_get_file2(c["repo"], c["token"], path, c["branch_src"])
+            dst = ROOT / path
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            tmp = dst.with_name(dst.name + ".kbpart")
+            tmp.write_bytes(data)
+            os.replace(tmp, dst)
+            return path
+
+        err = None
+        got = 0
+        try:
+            from concurrent.futures import ThreadPoolExecutor
+            with ThreadPoolExecutor(max_workers=6) as pool:
+                for _ in pool.map(get_one, sorted(d["add_all"] + d["change_all"])):
+                    got += 1
+        except Exception as e:
+            err = e
+        if err is not None:                    # 没拉全就退回快照，别留个半残的 docs
+            log("从 Pages 拉取失败（%r），回滚到快照 %s" % (err, snap.get("name")))
+            restore_backup(snap["name"], mode="docs", snap=False)
+            raise err
+        if clean and d["delete_all"]:
+            box = DATA / "_deleted" / ("pull-" + time.strftime("%Y%m%d-%H%M%S"))
+            for rel in d["delete_all"]:
+                src = ROOT / rel
+                if not src.is_file():
+                    continue
+                dst = box / rel
+                dst.parent.mkdir(parents=True, exist_ok=True)
+                shutil.move(str(src), str(dst))
+                trashed += 1
+    except Exception as e:
+        return {"error": "同步失败：%r（快照 %s 可回滚）" % (e, snap.get("name", ""))}
+
+    out = {"ok": True, "from": "%s@%s" % (c["repo"], c["branch_src"]),
+           "fetched": got, "added": len(d["add_all"]), "changed": len(d["change_all"]),
+           "kept": len(d["delete_all"]) - trashed, "trashed": trashed,
+           "snapshot": snap.get("name", ""),
+           "files": sum(1 for x in DOCS.rglob("*") if x.is_file()),
+           "md": sum(1 for x in DOCS.rglob("*.md") if x.is_file())}
+    if rebuild:
+        ok, msg = panel.rebuild()
+        out["rebuilt"] = ok
+        out["build"] = "" if ok else msg[-500:]
+    log("已从 GitHub Pages 拉取内容：覆盖/新增 %d（远端共 %d 个文件），本地独留 %d（移入回收站 %d），快照 %s，重建%s"
+        % (got, d["remote_files"], out["kept"], trashed, out["snapshot"],
+           "成功" if out.get("rebuilt") else "未做/失败"))
+    return out
+
+
+def pages_push(panel, message: str = "", diff: dict = None) -> dict:
+    """以本地为准：把 site\\ 整棵树做成一个 commit 推给 gh-pages，Pages 随后重建。
+
+    用的是"整棵树替换"（不带 base_tree）：远端多出来的文件自然消失；CNAME 有就带上。
+    """
+    c = pages_conf(panel)
+    d = diff or pages_diff(panel)
+    if d.get("error"):
+        return d
+    add_all, change_all, delete_all = d["add_all"], d["change_all"], d["delete_all"]
+    todo = add_all + change_all
+    if not todo and not delete_all:
+        return {"ok": True, "noop": True, "msg": "Pages 上的内容和本地 site\\ 一致，不用推"}
+    local = _pages_local()
+    try:
+        head_sha = gh_req(c["repo"], c["token"],
+                          "git/ref/heads/%s" % urllib.parse.quote(c["branch"]))["object"]["sha"]
+    except Exception as e:
+        return {"error": "读不到 %s 分支：%r" % (c["branch"], e)}
+    try:
+        remote = gh_tree_map(c["repo"], c["token"], c["branch"])
+    except Exception:
+        remote = {}
+    if "CNAME" in remote and "CNAME" not in local:      # 自定义域名别被洗掉
+        try:
+            local["CNAME"] = gh_get_file2(c["repo"], c["token"], "CNAME", c["branch"])
+            todo.append("CNAME")
+        except Exception:
+            pass
+
+    blobs = {}
+
+    def put_one(path):
+        data = local[path]
+        res = gh_req(c["repo"], c["token"], "git/blobs", method="POST",
+                     payload={"content": base64.b64encode(data).decode(), "encoding": "base64"})
+        return path, res["sha"]
+
+    try:
+        from concurrent.futures import ThreadPoolExecutor
+        with ThreadPoolExecutor(max_workers=8) as pool:
+            for path, sha in pool.map(put_one, todo):
+                blobs[path] = sha
+    except Exception as e:
+        return {"error": "上传文件失败（已传 %d 个，这次没提交）：%r" % (len(blobs), e)}
+    # 之前就一样的文件不用重传，直接沿用远端 sha（整树替换时这些也得在树里）
+    for path in list(local):
+        if path not in blobs:
+            sha = remote.get(path)
+            if sha:
+                blobs[path] = sha
+    entries = [{"path": p, "mode": "100644", "type": "blob", "sha": s} for p, s in blobs.items()]
+    msg = message.strip() or ("site: 从 Windows 同步知识库站点（%d 改 %d 增 %d 删）"
+                              % (len(change_all), len(add_all), len(delete_all)))
+    try:
+        tree = gh_req(c["repo"], c["token"], "git/trees", method="POST",
+                      payload={"tree": entries}, timeout=300)
+        commit = gh_req(c["repo"], c["token"], "git/commits", method="POST",
+                        payload={"message": msg, "tree": tree["sha"], "parents": [head_sha]})
+        gh_req(c["repo"], c["token"], "git/refs/heads/%s" % urllib.parse.quote(c["branch"]),
+               method="PATCH", payload={"sha": commit["sha"], "force": False})
+    except Exception as e:
+        return {"error": "提交失败（文件已上传，分支没动）：%r" % (e,)}
+    log("已推送 GitHub Pages：%s %s（增 %d 改 %d 删 %d，commit %s）" % (
+        c["repo"], c["branch"], len(add_all), len(change_all), len(delete_all),
+        commit["sha"][:7]))
+    return {"ok": True, "commit": commit["sha"], "url": commit.get("html_url", ""),
+            "add": len(add_all), "change": len(change_all), "delete": len(delete_all),
+            "files": len(entries),
+            "ver_hint": "Pages 会在 30–90 秒内重建，之后 https://%s 就是 Win 版内容"
+                        % (c["repo"].split("/")[0].lower() + ".github.io")}
 
 
 def backup_remote_list(panel) -> dict:

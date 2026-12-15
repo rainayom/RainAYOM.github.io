@@ -1,5 +1,5 @@
 ﻿# 发布更新包（在自己电脑的源码目录里跑，不是给最终用户用的）
-# 做三件事：打包到 windows/dist -> 生成 windows/updates/latest.json -> 传到 GitHub 仓库
+# 做三件事：打包 -> 生成 updates/latest.json -> 传到 GitHub 仓库
 #
 # 用法：
 #   .\发布更新.ps1 -Ver 1.6.9 -Notes "修了xxx","加了yyy" -Token ghp_xxx
@@ -14,7 +14,7 @@ param(
   [string]$Src = "",
   [string]$Repo = "",
   [string]$Token = "",
-  [string]$Path = "windows/updates",
+  [string]$Path = "updates",
   [string]$Branch = "main",
   [string]$Out = "",
   [switch]$NoUpload
@@ -29,9 +29,6 @@ if (-not $Src) {
 }
 if (-not $Out) { $Out = Join-Path $Here "dist" }
 New-Item -ItemType Directory -Force -Path $Out | Out-Null
-# 清单单独放 windows\updates\，包放 windows\dist\（仓库里这两个目录就是 Windows 的全部产物）
-$ManDir = Join-Path $Here "updates"
-New-Item -ItemType Directory -Force -Path $ManDir | Out-Null
 
 # 版本号写回源码，避免包里的版本和清单对不上
 $appPy = Join-Path $Src "app\kbpanel.py"
@@ -72,7 +69,7 @@ $manifest = [ordered]@{
   notes  = $Notes
   hint   = "升级只替换 app\ 与 manual\，docs\ data\ backups\ 不动；失败会自动回滚"
 }
-$manPath = Join-Path $ManDir "latest.json"
+$manPath = Join-Path $Out "latest.json"
 $manifest | ConvertTo-Json -Depth 5 | Set-Content -Path $manPath -Encoding UTF8
 
 Write-Host ("包：{0}（{1:N1} KB，sha256 {2}…）" -f $zipPath, ($size / 1KB), $sha.Substring(0, 16)) -ForegroundColor Green
@@ -101,23 +98,8 @@ function Put-File($rel, $bytes, $msg) {
     -Body ($body | ConvertTo-Json -Compress) -TimeoutSec 600 | Out-Null
 }
 
-# 只留最近 5 个包，旧的删掉，免得仓库越滚越大
-$old = Get-ChildItem $Out -File -Filter "kbconsole-*.zip" | Sort-Object LastWriteTime -Descending
-if ($old.Count -gt 5) { $old | Select-Object -Skip 5 | ForEach-Object { Remove-Item $_.FullName -Force } }
-
-Write-Host "上传 windows/dist/$name …" -ForegroundColor Gray
-Put-File "windows/dist/$name" ([IO.File]::ReadAllBytes($zipPath)) "release: $Ver"
+Write-Host "上传 $Path/$name …" -ForegroundColor Gray
+Put-File "$Path/$name" ([IO.File]::ReadAllBytes($zipPath)) "release: $Ver"
 Write-Host "上传 $Path/latest.json …" -ForegroundColor Gray
 Put-File "$Path/latest.json" ([IO.File]::ReadAllBytes($manPath)) "release: $Ver latest.json"
-
-# 兼容镜像：1.6.8 及更早的客户端把目录写死成 updates，同步一份过去
-if ($Path -ne "updates") {
-  Write-Host "同步兼容镜像 updates/ …" -ForegroundColor DarkGray
-  try {
-    Put-File "updates/$name" ([IO.File]::ReadAllBytes($zipPath)) "legacy mirror: $Ver"
-    Put-File "updates/latest.json" ([IO.File]::ReadAllBytes($manPath)) "legacy mirror: $Ver latest.json"
-  } catch {
-    Write-Host "兼容镜像同步失败（不影响正式发布）：$($_.Exception.Message)" Yellow
-  }
-}
 Write-Host "完成：面板「检查更新」就能看到 $Ver 了" -ForegroundColor Green
