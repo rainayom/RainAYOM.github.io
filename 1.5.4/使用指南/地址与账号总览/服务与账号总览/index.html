@@ -4890,6 +4890,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#67" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6.7 版本检查与一键升级（右上角头像红点）
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#7" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -5093,6 +5104,17 @@
     <span class="md-ellipsis">
       
         6.6 面板入口：🛡 备份与容灾（三个备份，各管一件事）
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#67" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6.7 版本检查与一键升级（右上角头像红点）
       
     </span>
   </a>
@@ -5688,6 +5710,75 @@ sudo<span class="w"> </span>systemctl<span class="w"> </span>restart<span class=
 <li>面板前端多分组：<code>GROUPS</code> 里 <code>content</code>（内容中心）与 <code>backup</code>（备份与容灾）并列，子页用 <code>group=backup</code> + <code>order=1/2/3</code> 归组，选中项按组记忆在 <code>localStorage.kb_grp2</code>。</li>
 <li><code>index.html</code> 里脚本地址改为版本占位符，由 <code>admin_server.py::render_page()</code> 注入 <code>APP_VER</code>（现 1.7.22）。这样改前端只改文件、升版本号即可，不会再被浏览器 <code>max-age=3600</code> 的旧脚本卡住（此前「子页只有骨架不出内容」正是缓存旧 <code>panel.js</code> 所致）。</li>
 </ul>
+<h2 id="67">6.7 版本检查与一键升级（右上角头像红点）<a class="headerlink" href="#67" title="Permanent link">&para;</a></h2>
+<p>面板右上角头像上的红点 = 有可升级内容；点开菜单第一项显示「检查更新 · 面板 v1.7.24 → v1.7.25」这类文案，点它打开「版本与更新」弹窗，<strong>Linux 与 Windows 分两块</strong>：</p>
+<table>
+<thead>
+<tr>
+<th>卡片</th>
+<th>显示什么</th>
+<th>能做什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>🖥 本站（Linux 面板 / 站点）</td>
+<td>当前面板版本 → 远端 main 的面板版本；落后几个提交；每个待合入提交的标题（就是功能说明）</td>
+<td>「⬆ 一键升级（Linux）」两段确认后执行；进度写在同一弹窗的日志框</td>
+</tr>
+<tr>
+<td>🪟 Windows（客户端 / 浏览器扩展）</td>
+<td><code>windows/VERSION</code> 当前版本 → <code>updates/latest.json</code> 里的最新版本、更新说明数组、<code>hint</code>；扩展当前版本 vs 期望 <code>EXT_VER</code></td>
+<td>「⬇ 下载新包」跳 Release；「复制一键更新命令」给出 <code>.\一键更新.ps1</code>；扩展提示到 <code>edge://extensions</code> 重新加载</td>
+</tr>
+</tbody>
+</table>
+<p>版本源与接口：</p>
+<table>
+<thead>
+<tr>
+<th>项</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>面板版本</td>
+<td>本地 <code>APP_VER</code>；远端取 GitHub <code>main</code> 的 <code>server/admin_server.py</code>（走 contents API，避开 raw 502），缓存 10 分钟</td>
+</tr>
+<tr>
+<td>落后提交</td>
+<td><code>git fetch origin main</code> 后 <code>git rev-list --count HEAD..origin/main</code>，并列出 <code>git log --oneline HEAD..origin/main</code> 作为「改了什么」</td>
+</tr>
+<tr>
+<td>Windows</td>
+<td>远端 <code>updates/latest.json</code>（<code>ver</code> / <code>notes</code> / <code>file</code> / <code>hint</code>），本地 <code>windows/VERSION</code></td>
+</tr>
+<tr>
+<td><code>GET /api/versions?force=1&amp;ext=&lt;扩展版本&gt;</code></td>
+<td>返回 <code>linux/windows/ext</code> 三段 + <code>any</code>（有任一可更新）</td>
+</tr>
+<tr>
+<td><code>GET /api/upgrade</code></td>
+<td>升级状态：<code>running/done/uptodate/failed</code>、from→to、日志尾部</td>
+</tr>
+<tr>
+<td><code>POST /api/upgrade {"target":"linux"}</code></td>
+<td>非阻塞启动升级单元；Windows 目标返回提示（不在 Linux 上代升 Windows 客户端）</td>
+</tr>
+</tbody>
+</table>
+<p>一键升级的执行链（<code>kb-self-upgrade.service</code>，oneshot，root）：</p>
+<ol>
+<li><code>git fetch origin main</code>，数落后提交；0 就直接 <code>uptodate</code></li>
+<li>工作区有未提交改动时先 <code>git stash push -u</code>（升级后可用 <code>git stash list</code> 找回）</li>
+<li>备份代码到 <code>/srv/mkdocs/backup/pre-upgrade-&lt;时间&gt;.tar.gz</code>（排除 docs/site/site.tmp/.git/node-backups/packages）</li>
+<li><code>git merge --ff-only</code>，不行就 <code>git pull --rebase</code>；失败会 abort 并记 <code>failed</code></li>
+<li>装依赖（<code>requirements.lock.txt</code>）→ 重启 <code>mkdocs-serve</code> / <code>mkdocs-editor</code> / <code>mkdocs-admin</code></li>
+<li>站点重建交给 <code>kb-autosync</code>（<code>--no-block</code>，不让升级被构建锁拖住）</li>
+<li>状态写 <code>/srv/mkdocs/backup/admin/upgrade.json</code>，日志 <code>/var/log/kb-self-upgrade.log</code></li>
+</ol>
+<p>面板侧权限：<code>/etc/sudoers.d/kb-admin-upgrade</code> 只放行 <code>systemctl start [--no-block] kb-self-upgrade.service</code> 与 <code>is-active</code>。</p>
 <h2 id="7">7. 变更记录<a class="headerlink" href="#7" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -5697,6 +5788,10 @@ sudo<span class="w"> </span>systemctl<span class="w"> </span>restart<span class=
 </tr>
 </thead>
 <tbody>
+<tr>
+<td>2026-12-15</td>
+<td><strong>版本检查与一键升级</strong>：面板右上角头像红点 + 菜单「检查更新 · 面板 vA → vB」；「版本与更新」弹窗分 Linux（面板/站点）与 Windows（客户端/扩展）两块，展示当前版本→新版本、待合入提交标题或 <code>latest.json</code> 的 notes；新增 <code>GET /api/versions</code>、<code>GET/POST /api/upgrade</code>、<code>kb-self-upgrade.service</code>（备份 → stash → ff/rebase → 重启 → autosync 重建）、<code>deploy/kb-self-upgrade</code>、sudoers 放行；面板 1.7.25</td>
+</tr>
 <tr>
 <td>2026-12-15</td>
 <td><strong>面板合并「🛡 备份与容灾」分组</strong>：顶栏一级入口，左侧栏「💾 整库快照 / 🗄 文件备份 / 🛰 镜像同步」三页，每页顶部一行用途与保留份数说明，三者用途区分（整库回滚 / 换机重建 / 故障秒切）；<code>panel.js</code> 支持多分组（<code>GROUPS</code>/<code>grpItems</code>/<code>grpNames</code>/<code>vGroup</code>，<code>localStorage.kb_grp2</code> 按组记忆子页）；<code>index.html</code> 脚本版本改占位符由后端注入 <code>APP_VER</code>，修前端改动被浏览器缓存卡住导致子页只显示骨架的问题；面板 1.7.22</td>
