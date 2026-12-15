@@ -119,9 +119,11 @@ if ($Path -ne "updates") {
 
 # 安装包（全量，含 install 脚本与 seed-docs）给 kb-bootstrap.ps1 在新机器上自动装
 $insName = "kbconsole-installer-$Ver.zip"
-$insPath = Join-Path $Out $insName
+$PkgDir = Join-Path $Here "packages"      # 安装包必须放这里：dist/ 被 .gitignore 忽略
+New-Item -ItemType Directory -Force -Path $PkgDir | Out-Null
+$insPath = Join-Path $PkgDir $insName
 if (Test-Path $insPath) { Remove-Item $insPath -Force }
-$stage2 = Join-Path $Out ("ins-" + $Ver)
+$stage2 = Join-Path $env:TEMP ("ins-" + $Ver + "-" + (Get-Date -Format "HHmmss"))
 if (Test-Path $stage2) { Remove-Item $stage2 -Recurse -Force }
 New-Item -ItemType Directory -Force -Path $stage2 | Out-Null
 foreach ($n in @("app", "manual", "seed-docs", "tools", "share-client", "ext")) {
@@ -140,6 +142,7 @@ Remove-Item $stage2 -Recurse -Force
 $insMan = [ordered]@{
   ver    = $Ver
   date   = (Get-Date -Format "yyyy-MM-dd")
+  path   = "windows/packages"
   file   = $insName
   size   = (Get-Item $insPath).Length
   sha256 = (Get-FileHash -Path $insPath -Algorithm SHA256).Hash.ToLower()
@@ -147,10 +150,10 @@ $insMan = [ordered]@{
 }
 $insManPath = Join-Path $ManDir "installer.json"
 $insMan | ConvertTo-Json -Depth 4 | Set-Content -Path $insManPath -Encoding UTF8
-Get-ChildItem $Out -File -Filter "kbconsole-installer-*.zip" | Sort-Object LastWriteTime -Descending |
+Get-ChildItem $PkgDir -File -Filter "kbconsole-installer-*.zip" | Sort-Object LastWriteTime -Descending |
   Select-Object -Skip 1 | ForEach-Object { Remove-Item $_.FullName -Force }
-Write-Host "上传 windows/dist/$insName …" -ForegroundColor Gray
-Put-File "windows/dist/$insName" ([IO.File]::ReadAllBytes($insPath)) "release: $Ver installer"
+Write-Host "上传 windows/packages/$insName …" -ForegroundColor Gray
+Put-File "windows/packages/$insName" ([IO.File]::ReadAllBytes($insPath)) "release: $Ver installer"
 Write-Host "上传 $Path/installer.json …" -ForegroundColor Gray
 Put-File "$Path/installer.json" ([IO.File]::ReadAllBytes($insManPath)) "release: $Ver installer.json"
 
