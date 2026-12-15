@@ -28,14 +28,45 @@ html,body{margin:0;background:var(--bg);color:var(--txt);
   font:14px/1.55 "Microsoft YaHei","Segoe UI",system-ui,sans-serif}
 body{padding:0 0 40px}
 a{color:var(--acc);text-decoration:none}
-header{display:flex;align-items:center;gap:16px;padding:14px 22px;border-bottom:1px solid var(--line);
+header{display:flex;align-items:center;gap:14px;padding:10px 16px;border-bottom:1px solid var(--line);
   position:sticky;top:0;background:var(--hd);backdrop-filter:blur(8px);z-index:50;flex-wrap:wrap}
-.brand{font-size:16px;font-weight:600;letter-spacing:.3px}
+.brand{font-size:15px;font-weight:600;letter-spacing:.3px;white-space:nowrap}
 .brand span{color:var(--dim);font-weight:400;font-size:12px;margin-left:8px}
-nav{display:flex;gap:4px}
-nav button{background:none;border:0;color:var(--dim);padding:7px 14px;border-radius:8px;cursor:pointer;font-size:14px}
+nav{display:flex;gap:4px;flex-wrap:wrap}
+nav button{display:inline-flex;align-items:center;gap:6px;background:transparent;border:1px solid transparent;
+  color:var(--dim);padding:5px 11px;border-radius:6px;cursor:pointer;font-size:13px}
 nav button:hover{background:var(--hover);color:var(--txt)}
-nav button.on{background:var(--sel);color:var(--selTxt)}
+nav button.on{color:#fff;background:#222836;border-color:var(--line)}
+html[data-theme="light"] nav button.on{color:#1b46a8;background:#e8f0ff;border-color:#c9daff}
+html[data-theme="light"] nav button:hover{background:#eef2fa;color:#1b3a75}
+nav button .nic{font-size:13px;line-height:1;opacity:.9}
+nav button.on .nic{opacity:1}
+.btn.set{padding:5px 9px;font-size:12px}
+.btn.set.on{color:#fff;background:#222836;border-color:var(--line)}
+html[data-theme="light"] .btn.set.on{color:#1b46a8;background:#e8f0ff;border-color:#c9daff}
+/* 内容中心：左侧栏 + 内容区 */
+.grp{display:flex;gap:14px;align-items:flex-start}
+.grpnav{flex:0 0 160px;position:sticky;top:74px;display:flex;flex-direction:column;gap:3px;
+  padding:7px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+.grpnav button{display:flex;align-items:center;gap:8px;background:none;border:1px solid transparent;
+  color:var(--dim);padding:7px 10px;border-radius:7px;font-size:13px;cursor:pointer;text-align:left}
+.grpnav button:hover{background:var(--hover);color:var(--txt)}
+.grpnav button.on{background:var(--sel);color:var(--selTxt);border-color:var(--line)}
+.grpnav .gt{font-size:11px;color:var(--dim);padding:2px 10px 6px;letter-spacing:.5px}
+.grpbody{flex:1;min-width:0}
+@media(max-width:820px){.grp{flex-direction:column}.grpnav{flex:auto;position:static;flex-direction:row;flex-wrap:wrap}}
+/* 共享 / 存储 */
+.kv2{display:grid;grid-template-columns:104px 1fr;gap:7px 10px;font-size:13px;align-items:center}
+.kv2 .k{color:var(--dim)}
+.kv2 b{font-weight:600;overflow-wrap:anywhere}
+.strow{display:flex;align-items:center;gap:10px;padding:8px 2px;border-bottom:1px dashed var(--line2,var(--line))}
+.strow:last-child{border-bottom:0}
+.strow .nm{flex:0 0 120px;font-weight:600;font-size:13px}
+.strow .hint{flex:1;color:var(--dim);font-size:12px}
+.strow .sz{flex:0 0 96px;text-align:right;font-variant-numeric:tabular-nums;font-size:13px}
+.strow .ct{flex:0 0 88px;text-align:right;color:var(--dim);font-size:12px}
+.sbarnd{height:6px;border-radius:4px;overflow:hidden;display:flex;background:var(--track);margin:10px 0 4px}
+.sbarnd i{display:block;height:100%}
 .spacer{flex:1}
 select,input,textarea,button{font-family:inherit;color:var(--txt)}
 select{background:var(--bg2)}
@@ -185,16 +216,13 @@ textarea{background:var(--bg2);border:1px solid var(--line);border-radius:8px;pa
 <body>
 <header>
   <div class="brand">运维知识库 <span id="ver">控制台</span></div>
-  <nav>
-    <button data-tab="ov" class="on">概览</button>
-    <button data-tab="doc">文档</button>
-    <button data-tab="yq">语雀同步</button>
-    <button data-tab="wx">微信专辑</button>
-    <button data-tab="lk">友链</button>
-    <button data-tab="tags">标签</button>
-    <button data-tab="bak">备份</button>
-    <button data-tab="log">日志</button>
-    <button data-tab="set">设置</button>
+  <nav id="topnav">
+    <button data-tab="ov" class="on"><span class="nic">📊</span><span>运行监控</span></button>
+    <button data-tab="ct"><span class="nic">📚</span><span>内容中心</span></button>
+    <button data-tab="tags"><span class="nic">🏷</span><span>标签</span></button>
+    <button data-tab="bak"><span class="nic">💾</span><span>备份</span></button>
+    <button data-tab="shr"><span class="nic">🔗</span><span>共享</span></button>
+    <button data-tab="sto"><span class="nic">📦</span><span>存储</span></button>
   </nav>
   <div class="spacer"></div>
   <select id="range" title="时间范围">
@@ -210,6 +238,8 @@ textarea{background:var(--bg2);border:1px solid var(--line);border-radius:8px;pa
   </select>
   <button class="btn" id="btnRefresh">↻</button>
   <button class="themeBtn" id="btnTheme" title="切换明暗主题">☀️</button>
+  <button class="btn set" data-tab="log">📜 日志</button>
+  <button class="btn set" data-tab="set">⚙ 设置</button>
 </header>
 
 <div id="zoombg"></div>
@@ -473,6 +503,20 @@ textarea{background:var(--bg2);border:1px solid var(--line);border-radius:8px;pa
     </div>
   </div>
 
+  <!-- ======================= 内容中心（文档 / 语雀 / 微信 / 友链） ======================= -->
+  <div id="tab-ct" style="display:none">
+    <div class="grp">
+      <div class="grpnav" id="ctnav">
+        <div class="gt">内容中心</div>
+        <button data-sub="doc"><span>🗂</span><span>文档</span></button>
+        <button data-sub="yq"><span>🕊</span><span>语雀同步</span></button>
+        <button data-sub="wx"><span>💬</span><span>微信专辑</span></button>
+        <button data-sub="lk"><span>🔗</span><span>友链</span></button>
+      </div>
+      <div class="grpbody" id="ctbody"></div>
+    </div>
+  </div>
+
   <!-- ======================= 标签 ======================= -->
   <div id="tab-tags" style="display:none">
     <div class="card">
@@ -519,6 +563,50 @@ textarea{background:var(--bg2);border:1px solid var(--line);border-radius:8px;pa
       <div class="sub" id="bkArcStat"></div>
       <div id="bkLocalList" class="tagdocs"></div>
       <div class="sub">恢复前会自动拍一张 pre-restore 快照，随时能回滚；docs\待归档 不在这类包里，恢复时原样保留，要动它就单独恢复 arc- 包。「上传恢复包」收 zip 和 Linux 版打的 tar.gz。</div>
+    </div>
+  </div>
+
+  <!-- ======================= 共享 ======================= -->
+  <div id="tab-shr" style="display:none">
+    <div class="card">
+      <h3>共享状态 <em>Windows SMB 共享 · 给同事挂盘用</em></h3>
+      <div class="sub" id="shrState">加载中…</div>
+      <div class="kv2" style="margin-top:10px">
+        <span class="k">共享名</span><b id="shrName">-</b>
+        <span class="k">UNC 地址</span><b id="shrUnc">-</b><button class="mini" data-copy="shrUnc">复制</button>
+        <span class="k">账号</span><b id="shrUser">-</b>
+        <span class="k">密码</span><b id="shrPass">••••••</b><button class="mini" id="shrEye">显示</button><button class="mini" data-copy="shrPass">复制</button>
+        <span class="k">共享目录</span><b id="shrPath">-</b>
+      </div>
+      <div class="btns" style="margin-top:12px">
+        <button class="btn primary" id="shrOn">创建 / 修复共享</button>
+        <button class="btn" id="shrOff">关闭共享</button>
+        <button class="btn" id="shrLnk">桌面建入口</button>
+        <button class="btn" id="shrClient">打开连接向导</button>
+        <button class="btn" id="shrRefresh">刷新</button>
+      </div>
+      <div class="sub">共享目录固定为 <b>docs\</b>，同事那边挂盘后写的 md 面板里立刻能看到；改名和开关在「设置」里。关共享只是删 SMB 共享，不动文件夹。</div>
+    </div>
+    <div class="card">
+      <h3>可访问地址 <em>本机所有网卡</em></h3>
+      <div id="shrIps" class="tagdocs"></div>
+    </div>
+  </div>
+
+  <!-- ======================= 存储 ======================= -->
+  <div id="tab-sto" style="display:none">
+    <div class="card">
+      <h3>占用概览 <em>各目录累计</em></h3>
+      <div class="sbarnd" id="stoBar"><i style="background:var(--acc);width:0"></i></div>
+      <div class="sub" id="stoTotal">统计中…</div>
+      <div id="stoList" style="margin-top:6px"></div>
+      <div class="btns" style="margin-top:12px"><button class="btn" id="stoRefresh">重新统计</button></div>
+    </div>
+    <div class="card">
+      <h3>口径 <em>跟 Linux 版一致</em></h3>
+      <div class="sub">
+        <b>文档源</b> docs\ 参与构建和备份，不含待归档；<b>站点产物</b> site\ 可随时「重建」再生，删了不影响源；<b>本地备份</b> backups\ 按 kb 留 15、pre-restore 留 5、arc 留 3 自动清理；<b>待归档</b> docs\待归档\ 默认不进包，单独用「打包 待归档」。
+      </div>
     </div>
   </div>
 
@@ -933,10 +1021,19 @@ function collectCus(){
 
 /* ---------------- 交互 ---------------- */
 let CFG={},LAST=null,ROOT="";
-$$("nav button").forEach(b=>b.onclick=()=>{
-  UI.tab=b.dataset.tab;
-  $$("nav button").forEach(x=>x.classList.toggle("on",x===b));
-  ["ov","doc","yq","wx","lk","tags","bak","log","set"].forEach(t=>$("#tab-"+t).style.display=t===UI.tab?"":"none");
+/* 一级页签；doc/yq/wx/lk 收在「内容中心」里 */
+const CT_SUB=["doc","yq","wx","lk"], TABS=["ov","ct","tags","bak","shr","sto","log","set"];
+UI.sub=UI.sub||localStorage.getItem("kb.sub")||"doc";
+function showTab(t){
+  if(t==="ct")t=UI.sub||"doc";
+  UI.tab=t;
+  if(CT_SUB.includes(t)){UI.sub=t;localStorage.setItem("kb.sub",t);}
+  const parent=CT_SUB.includes(t)?"ct":t;
+  TABS.forEach(x=>{const e=$("#tab-"+x);if(e)e.style.display=x===parent?"":"none";});
+  CT_SUB.forEach(k=>{const e=$("#tab-"+k);if(e)e.style.display=k===t?"":"none";});
+  $$("#topnav button").forEach(b=>b.classList.toggle("on",b.dataset.tab===parent));
+  $$("header .btn.set").forEach(b=>b.classList.toggle("on",b.dataset.tab===parent));
+  $$("#ctnav button").forEach(b=>b.classList.toggle("on",b.dataset.sub===t));
   if(UI.tab!=="yq"){clearInterval(YQ.timer);YQ.timer=0;}
   if(UI.tab!=="wx"){clearInterval(WX.timer);WX.timer=0;}
   if(UI.tab==="doc")loadTree();
@@ -945,10 +1042,73 @@ $$("nav button").forEach(b=>b.onclick=()=>{
   if(UI.tab==="ov")loadOverview();
   if(UI.tab==="tags")loadTags();
   if(UI.tab==="bak")loadBackup();
+  if(UI.tab==="shr")loadShare();
+  if(UI.tab==="sto")loadStorage();
   if(UI.tab==="yq"){yqPoll();if(!YQ.timer)YQ.timer=setInterval(yqPoll,900);}
   if(UI.tab==="wx"){wxPoll();if(!WX.timer)WX.timer=setInterval(wxPoll,900);}
   if(UI.tab==="lk"){loadLinks();}
-});
+  try{location.hash=UI.tab;}catch(e){}
+}
+$$("#topnav button, header .btn.set").forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
+$$("#ctnav button").forEach(b=>b.onclick=()=>showTab(b.dataset.sub));
+/* 四个内容页搬进「内容中心」的右栏，保持单文件不变 */
+(()=>{const box=$("#ctbody");if(!box)return;
+  CT_SUB.forEach(k=>{const e=$("#tab-"+k);if(e)box.appendChild(e);});})();
+
+/* ---------------- 共享 ---------------- */
+let SHR={},SHR_SHOW=false;
+async function loadShare(){
+  try{ SHR=await api("/api/share")||{}; }catch(e){ $("#shrState").textContent="读取失败："+e.message; return; }
+  const on=!!SHR.exists;
+  $("#shrState").innerHTML=on
+    ? '<span class="tag ok">已共享</span> 本机 SMB 共享已建立，同事可直接挂盘。'
+    : (SHR.enabled?'<span class="tag bad">未生效</span> 配置里开着，但系统里没有这个共享，点「创建 / 修复共享」。'
+                   :'<span class="tag">已关闭</span> 没开共享。');
+  $("#shrName").textContent=SHR.name||"-";
+  $("#shrUnc").textContent=SHR.unc||"-";
+  $("#shrUser").textContent=SHR.user||"-";
+  $("#shrPass").textContent=SHR_SHOW?(SHR.pass||"-"):(SHR.pass?"••••••":"未设置");
+  $("#shrPath").textContent=SHR.path||"-";
+  const ips=SHR.ips||[];
+  $("#shrIps").innerHTML=ips.length?ips.map(ip=>`<div class="row2"><span>${ip}</span>
+    <b>\\\\${ip}\\${SHR.name||"KB"}</b><button class="mini" data-copy="shrIp_${ip}">复制</button>
+    <span id="shrIp_${ip}" style="display:none">\\\\${ip}\\${SHR.name||"KB"}</span></div>`).join(""):'<div class="sub">没读到网卡地址</div>';
+}
+$("#shrEye").onclick=()=>{SHR_SHOW=!SHR_SHOW;$("#shrEye").textContent=SHR_SHOW?"隐藏":"显示";
+  $("#shrPass").textContent=SHR_SHOW?(SHR.pass||"-"):(SHR.pass?"••••••":"未设置");};
+$("#shrOn").onclick=async()=>{toast("执行中…");await doAction("smb_repair","共享已创建");loadShare();};
+$("#shrOff").onclick=async()=>{toast("执行中…");await doAction("smb_off","共享已关闭");loadShare();};
+$("#shrLnk").onclick=()=>doAction("smb_shortcut","桌面入口已重建");
+$("#shrClient").onclick=()=>doAction("share_client","已打开连接向导");
+$("#shrRefresh").onclick=loadShare;
+
+/* ---------------- 存储 ---------------- */
+function fmtSz(n){
+  n=+n||0;
+  if(n>=1073741824)return (n/1073741824).toFixed(2)+" GB";
+  if(n>=1048576)return (n/1048576).toFixed(1)+" MB";
+  if(n>=1024)return (n/1024).toFixed(0)+" KB";
+  return n+" B";
+}
+const ST_COLOR={docs:"var(--acc)",site:"var(--ok)",backups:"var(--warn)",archive:"var(--dim)"};
+async function loadStorage(){
+  let st;
+  try{ st=await api("/api/storage"); }catch(e){ $("#stoTotal").textContent="统计失败："+e.message; return; }
+  const items=st.items||[],total=st.total||0;
+  $("#stoBar").innerHTML=items.map(i=>{
+    const w=total?Math.max(0,Math.round((i.stat.size||0)/total*1000)/10):0;
+    return `<i style="background:${ST_COLOR[i.key]||"var(--acc)"};width:${w}%" title="${i.name} ${w}%"></i>`;
+  }).join("");
+  $("#stoTotal").textContent=`合计 ${fmtSz(total)} · 文档 ${st.docs_md||0} 篇 md（待归档 ${st.arc_md||0} 篇）`;
+  $("#stoList").innerHTML=items.map(i=>{
+    const s=i.stat||{},pct=total?((s.size||0)/total*100).toFixed(1):"0.0";
+    return `<div class="strow"><span class="nm">${i.name}</span>
+      <span class="hint">${i.hint||""}</span>
+      <span class="ct">${s.exists===false?"未创建":(s.files||0)+" 个文件"}</span>
+      <span class="sz">${fmtSz(s.size)} <span style="color:var(--dim)">${pct}%</span></span></div>`;
+  }).join("");
+}
+$("#stoRefresh").onclick=()=>{toast("统计中…");loadStorage();};
 
 /* ---------------- 标签 ---------------- */
 let TAGS={docs:{},tags:[]},TAG_FILTER=null;
@@ -1562,8 +1722,7 @@ $("#lkSkipSave").onclick=async()=>{
     }
     setInterval(()=>{if(UI.tab==="ov"&&!UI.timer)loadOverview();},60000);
     const h0=(location.hash||"").replace("#","");
-    const tb=$$("nav button").find(b=>b.dataset.tab===h0);
-    if(tb)tb.click();
+    if(TABS.includes(h0)||CT_SUB.includes(h0))showTab(h0);
   }catch(e){
     if(String(e&&e.message)!=="401")console.error(e);
   }

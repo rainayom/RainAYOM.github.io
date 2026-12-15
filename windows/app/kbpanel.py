@@ -35,7 +35,7 @@ from http.server import BaseHTTPRequestHandler, SimpleHTTPRequestHandler, Thread
 from pathlib import Path
 
 APP_NAME = "运维知识库控制台"
-APP_VER = "1.6.2"
+APP_VER = "1.6.3"
 ROOT = Path(os.environ.get("KB_ROOT") or Path(__file__).resolve().parent.parent)
 DATA = ROOT / "data"
 DOCS = ROOT / "docs"
@@ -1528,6 +1528,8 @@ def make_panel_handler(panel: Panel):
                             "include_archive": bool(panel.cfg.get("backup_include_archive")),
                         },
                     })
+                if u.path == "/api/storage":
+                    return self._json(store_stats())
                 if u.path == "/api/me":
                     return self._json({"user": panel.token_line.split(":", 1)[0], "ver": APP_VER,
                                        "root": str(ROOT)})
@@ -1772,6 +1774,50 @@ def archive_stat() -> dict:
             except OSError:
                 pass
     return {"exists": True, "files": files, "size": size}
+
+
+def dir_stat(d, exts=None) -> dict:
+    """目录累计：文件数、字节数；exts 给定时只统计这些后缀（算"篇数"用）。"""
+    p = Path(d)
+    if not p.is_dir():
+        return {"exists": False, "files": 0, "size": 0}
+    files = size = 0
+    for f in p.rglob("*"):
+        if not f.is_file():
+            continue
+        if exts and f.suffix.lower() not in exts:
+            continue
+        files += 1
+        try:
+            size += f.stat().st_size
+        except OSError:
+            pass
+    return {"exists": True, "files": files, "size": size}
+
+
+def store_stats() -> dict:
+    """存储页：各目录占用，口径与 Linux 版 storage 页对齐（文档/站点/备份/待归档/流水线）。"""
+    items = [
+        {"key": "docs", "name": "文档源", "hint": "docs\\，参与构建与备份（不含待归档）",
+         "stat": dir_stat(DOCS)},
+        {"key": "site", "name": "站点产物", "hint": "site\\，mkdocs 构建输出，可随时重建",
+         "stat": dir_stat(SITE)},
+        {"key": "backups", "name": "本地备份", "hint": "backups\\，kb-/pre-/arc-/up- 四类包",
+         "stat": dir_stat(BACKUP_DIR)},
+        {"key": "archive", "name": "待归档", "hint": "docs\\待归档\\，默认不进备份包",
+         "stat": archive_stat()},
+    ]
+    total = sum(i["stat"].get("size", 0) for i in items)
+    exts = {".md", ".markdown"}
+    md = dir_stat(DOCS, exts)
+    arc_md = dir_stat(DOCS / ARCHIVE_DIR, exts)
+    return {
+        "items": items,
+        "total": total,
+        "docs_md": md["files"],
+        "arc_md": arc_md["files"],
+        "keep": {"kb": KEEP_BACKUPS, "pre": KEEP_PRE, "arc": ARC_KEEP},
+    }
 
 
 def backup_local_list() -> list:
