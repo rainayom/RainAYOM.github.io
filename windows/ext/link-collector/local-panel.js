@@ -254,7 +254,7 @@ async function setPause(on) {
   };
   $("#btnFolder").onclick = () => { try { chrome.downloads.showDefaultFolder(); } catch (e) { toast("打开下载目录失败"); } };
   $("#btnStandalone").onclick = () => {
-    chrome.tabs.create({ url: "https://github.com/rainayom/RainAYOM.github.io/raw/main/server/web/ext/link-collector.zip" });
+    chrome.tabs.create({ url: "https://github.com/rainayom/RainAYOM.github.io/raw/main/windows/ext/link-collector.zip" });
   };
 
   /* 后台转换完会自动更新清单，这里定时轻刷新一次（切走页面就停） */

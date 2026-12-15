@@ -35,7 +35,7 @@ async function vCollect(){
     <button class="btn mini danger" data-del="${esc(it.url)}">删除</button>
    </td></tr>`).join("")||`<tr><td colspan="6" class="muted" style="padding:14px">${show==="archived"?"收藏夹还是空的：把下载完成的条目点「归档」就会收到这里。":"这边还没有内容，点工具栏 🗃 图标抓一次，或把语雀/公众号地址粘到上面。"}</td></tr>`;
 
- const ORG=location.origin, RAW="https://raw.githubusercontent.com/rainayom/RainAYOM.github.io/main/server/web/ext";
+ const ORG=location.origin, RAW="https://raw.githubusercontent.com/rainayom/RainAYOM.github.io/main/windows/ext";
  const C_PS="& ([scriptblock]::Create((irm '"+RAW+"/install-link-collector.ps1'))) -Api '"+ORG+"' -User '"+ME.user+"' -Pass '你的密码'";
  const C_SH="curl -fsSL "+RAW+"/install-link-collector.sh | bash -s -- --api "+ORG+" --user "+ME.user+" --pass '你的密码'";
  const folded=EXT&&!window._CLEX;
@@ -49,8 +49,8 @@ async function vCollect(){
   </div>
   <div class="extbody">
    <div class="row" style="gap:8px;margin:9px 0 2px">
-    <a class="btn pri" href="https://github.com/rainayom/RainAYOM.github.io/raw/main/server/web/ext/link-collector.zip" target="_blank" rel="noopener">⬇ 去 GitHub 下载扩展</a>
-    <a class="btn" href="https://github.com/rainayom/RainAYOM.github.io/tree/main/server/web/ext/link-collector" target="_blank" rel="noopener">在 GitHub 看源码</a>
+    <a class="btn pri" href="https://github.com/rainayom/RainAYOM.github.io/raw/main/windows/ext/link-collector.zip" target="_blank" rel="noopener">⬇ 去 GitHub 下载扩展</a>
+    <a class="btn" href="https://github.com/rainayom/RainAYOM.github.io/tree/main/windows/ext/link-collector" target="_blank" rel="noopener">在 GitHub 看源码</a>
     <a class="btn" href="https://microsoftedge.microsoft.com/addons/Microsoft-Edge-Extensions-Home" target="_blank" rel="noopener">商店搜索安装</a>
     <span class="muted">解压 → 浏览器「加载已解压的扩展程序」选中 <code style="white-space:nowrap">link-collector</code> 文件夹</span>
    </div>

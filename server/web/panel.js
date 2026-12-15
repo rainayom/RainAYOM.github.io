@@ -994,7 +994,7 @@ function renderUpdateModal(){
   <div class="spread"><h3 style="margin:0">版本与更新</h3>
    <button class="btn" id="mX">✕</button></div>
   <div class="muted" style="margin:6px 0 12px;font-size:12px">
-   检查时间 ${esc(d.checkedAt||"—")} · 版本源 GitHub main / windows updates/latest.json
+   检查时间 ${esc(d.checkedAt||"—")} · 版本源 GitHub main / windows/updates/latest.json
    ${d.error?` · <span style="color:#d97706">${esc(d.error)}</span>`:""}</div>
 
   <div class="upcard">

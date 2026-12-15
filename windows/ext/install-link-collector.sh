@@ -2,7 +2,7 @@
 # 知识库链接采集器 · 浏览器扩展一键安装（Linux / macOS / WSL / Git Bash）
 #
 # 用法：
-#   curl -fsSL https://raw.githubusercontent.com/rainayom/RainAYOM.github.io/main/server/web/ext/install-link-collector.sh \
+#   curl -fsSL https://raw.githubusercontent.com/rainayom/RainAYOM.github.io/main/windows/ext/install-link-collector.sh \
 #     | bash -s -- --api http://192.168.7.130:8090 --user admin --pass '你的密码'
 #
 # 参数：
@@ -15,7 +15,7 @@
 #   -h, --help      显示本帮助
 set -euo pipefail
 
-REPO_RAW="https://raw.githubusercontent.com/rainayom/RainAYOM.github.io/main/server/web/ext/link-collector"
+REPO_RAW="https://raw.githubusercontent.com/rainayom/RainAYOM.github.io/main/windows/ext/link-collector"
 FILES="manifest.json popup.html popup.js"
 API="http://192.168.7.130:8090"
 USER_NAME="admin"

@@ -1687,7 +1687,10 @@ def versions_status(force=False, ext_actual="") -> dict:
             d["linuxLatest"] = ""
             d["fetchError"] = "取远端面板版本失败：%s" % e
         try:
-            w = json.loads(_gh_file("updates/latest.json"))
+            try:
+                w = json.loads(_gh_file("windows/updates/latest.json"))
+            except Exception:
+                w = json.loads(_gh_file("updates/latest.json"))  # 旧路径兜底
             d["winRemote"] = {"ver": w.get("ver", ""), "notes": w.get("notes") or [],
                               "file": w.get("file", ""), "hint": w.get("hint", ""),
                               "date": w.get("date", "")}

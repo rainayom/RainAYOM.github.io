@@ -82,21 +82,21 @@ journalctl -u mkdocs-admin --since "1 hour ago"
 Windows（PowerShell 5.1+ / 7）：
 
 ```powershell
-& ([scriptblock]::Create((irm 'https://raw.githubusercontent.com/rainayom/RainAYOM.github.io/main/server/web/ext/install-link-collector.ps1'))) -Api 'http://192.168.7.130:8090' -User 'admin' -Pass '你的密码'
+& ([scriptblock]::Create((irm 'https://raw.githubusercontent.com/rainayom/RainAYOM.github.io/main/windows/ext/install-link-collector.ps1'))) -Api 'http://192.168.7.130:8090' -User 'admin' -Pass '你的密码'
 ```
 
 macOS / Linux / WSL / Git Bash：
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/rainayom/RainAYOM.github.io/main/server/web/ext/install-link-collector.sh | bash -s -- --api http://192.168.7.130:8090 --user admin --pass '你的密码'
+curl -fsSL https://raw.githubusercontent.com/rainayom/RainAYOM.github.io/main/windows/ext/install-link-collector.sh | bash -s -- --api http://192.168.7.130:8090 --user admin --pass '你的密码'
 ```
 
 面板「采集归档」页顶部也有这两条命令，按当前面板地址和登录账号自动拼好，点「复制」即可。
 
-不想敲命令也可以直接下包：面板「采集归档」页顶部有 **「⬇ 去 GitHub 下载扩展」** 按钮，下载 [link-collector.zip](https://github.com/rainayom/RainAYOM.github.io/raw/main/server/web/ext/link-collector.zip)（约 16 KB，含 4 个尺寸图标与安装说明），解压后在 `chrome://extensions` 选「加载已解压的扩展程序」指向 `link-collector` 目录，再在扩展 ⚙ 里填面板地址和账号。
+不想敲命令也可以直接下包：面板「采集归档」页顶部有 **「⬇ 去 GitHub 下载扩展」** 按钮，下载 [link-collector.zip](https://github.com/rainayom/RainAYOM.github.io/raw/main/windows/ext/link-collector.zip)（约 16 KB，含 4 个尺寸图标与安装说明），解压后在 `chrome://extensions` 选「加载已解压的扩展程序」指向 `link-collector` 目录，再在扩展 ⚙ 里填面板地址和账号。
 面板内网也能直接取：`http://192.168.7.130:8090/static/ext/link-collector.zip`。
 
-脚本做四件事：从 GitHub 拉 `server/web/ext/link-collector/` 的 `manifest.json`、`popup.html`、`popup.js`、`content.js` 到本地目录 → 把面板地址 / 账号写进 `config.json`（首次打开扩展就不用再填）→ 请求 `/api/links/ping` 探连通性 → 打开浏览器扩展页并把安装目录复制到剪贴板。
+脚本做四件事：从 GitHub 拉 `windows/ext/link-collector/` 的 `manifest.json`、`popup.html`、`popup.js`、`content.js` 到本地目录 → 把面板地址 / 账号写进 `config.json`（首次打开扩展就不用再填）→ 请求 `/api/links/ping` 探连通性 → 打开浏览器扩展页并把安装目录复制到剪贴板。
 
 **最后一步必须手点**：浏览器不允许脚本代替你开启开发者模式或加载扩展。
 `chrome://extensions`（Edge 是 `edge://extensions`）→ 右上角「开发者模式」→「加载已解压的扩展程序」→ 选中脚本打印的目录（默认 `~/kb-link-collector`，Windows 是 `%USERPROFILE%\kb-link-collector`）。
