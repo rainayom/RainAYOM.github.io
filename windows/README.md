@@ -66,7 +66,7 @@ install.bat /?
 
 ## 一键升级（升到最新版）
 
-两种方式，都要读仓库里的 `updates/latest.json`（默认就用备份那个仓库，分支 `main`，目录 `updates`）。
+两种方式，都要读仓库里的 `windows/updates/latest.json`（默认就用备份那个仓库，分支 `main`，目录 `updates`）。
 
 **方式一：面板里点**
 
@@ -100,7 +100,7 @@ cd D:\KBConsole
 - 全过程记在 `data\update.log`，面板「升级日志」按钮能直接看
 - 包要过 `sha256` 校验，对不上就不装
 
-**离线机器**：下载 `updates\kbconsole-<版本>.zip`，解压覆盖 `app\`、`manual\`，重启面板即可，等价于升级。
+**离线机器**：下载 `windows\dist\kbconsole-<版本>.zip`（仓库里统一放 `windows\dist\`，保留最近 5 个包），解压覆盖 `app\`、`manual\`，重启面板即可，等价于升级。
 ## 目录结构
 
 ```
@@ -150,9 +150,32 @@ KBConsole\
 .\tools\build-offline.ps1     # 解嵌入式 Python + 展开 wheels 到 offline\runtime
 .\tools\make-package.ps1      # 生成 dist\ 下的在线包与离线包 zip
 ```
+
+## 仓库里的 Windows 目录
+
+仓库里 Windows 相关的东西全部收在 `windows/` 下，根目录不再散落更新包：
+
+```
+windows\
+├─ app\              客户端源码（kbpanel.py、panel.html、vendor\）
+├─ manual\           离线手册（10 篇）
+├─ seed-docs\        首次安装的文档模板
+├─ share-client\     共享客户端素材
+├─ tools\            打包辅助脚本
+├─ ext\              浏览器扩展 Link Collector（Edge/Chromium 用，含安装脚本与 zip）
+├─ updates\          更新清单 latest.json（客户端与面板都读这里）
+├─ dist\             打包产物 kbconsole-<版本>.zip，只留最近 5 个
+├─ install.bat / install.ps1 / install-online.ps1 / install-offline.ps1 / uninstall.ps1
+├─ 一键更新.ps1       在线升级入口（跟着包一起发到用户机器上）
+├─ 发布更新.ps1       维护者出包：改版本 → 打包 → 写清单 → 传 GitHub
+├─ 连接知识库共享.hta  共享连接向导
+├─ VERSION / README.md / RELEASE.md
+└─ 源码根必须保持这个形状：包是按 app\ + manual\ + 这几个文件解包的
+```
+
 ## 发一个新版本（维护者用）
 
-源码目录里跑 `发布更新.ps1`，它做三件事：改源码里的版本号 → 打包 → 生成 `updates/latest.json` 并传到仓库。
+源码目录里跑 `发布更新.ps1`，它做三件事：改源码里的版本号 → 打包 → 生成 `windows/updates/latest.json` 并传到仓库。
 
 ```powershell
 cd D:\KBConsole-work\windows
@@ -162,7 +185,7 @@ cd D:\KBConsole-work\windows
 
 包结构固定（升级端按这个解包覆盖）：`app\`、`manual\`、`README.md`、`RELEASE.md`、`VERSION`、`一键更新.ps1`。
 
-`updates/latest.json` 的样子：
+`windows/updates/latest.json` 的样子：
 
 ```json
 {
