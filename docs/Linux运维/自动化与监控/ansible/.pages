@@ -6,4 +6,3 @@ nav:
   - 使用ansible安装AnsibleGalaxy的roles.md
   - 使用ansible批量安装docker.md
   - 自动化工具pssh和ansible.md
-  - ...
