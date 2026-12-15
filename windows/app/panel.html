@@ -95,6 +95,18 @@ html[data-theme="light"] .btn.set.on{color:#1b46a8;background:#e8f0ff;border-col
 .pick h4{margin:0 0 10px;font-size:14px}
 .pick select{width:100%}
 .pick .btns{margin-top:12px;justify-content:flex-end}
+.pick.wide{width:min(780px,96vw);max-height:88vh;overflow:auto}
+.pick .frm{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.pick .frm label{font-size:12px;color:var(--dim);display:flex;flex-direction:column;gap:4px}
+.pick .frm input,.pick .frm select{width:100%}
+.pick .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.roTag{display:inline-block;padding:1px 8px;border-radius:20px;font-size:11.5px;border:1px solid var(--line);color:var(--dim)}
+.utb{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}
+.utb th{text-align:left;color:var(--dim);font-size:12px;font-weight:600;padding:6px 8px;border-bottom:1px solid var(--line)}
+.utb td{padding:7px 8px;border-bottom:1px solid var(--line2,var(--line))}
+.utb .btn{padding:3px 9px;font-size:12px;margin-left:5px}
+.utb .btn[disabled]{opacity:.4;cursor:not-allowed}
+body.ro #btnRebuild,body.ro #btnBuild{opacity:.5}
 /* 知识库表 */
 .kbtb{width:100%;border-collapse:collapse;font-size:13px}
 .kbtb th{text-align:left;font-weight:600;color:var(--dim);font-size:12px;padding:7px 10px;border-bottom:1px solid var(--line)}
@@ -279,6 +291,7 @@ textarea{background:var(--bg2);border:1px solid var(--line);border-radius:8px;pa
   <button class="themeBtn" id="btnTheme" title="切换明暗主题">☀️</button>
   <button class="btn set" data-tab="log">📜 日志</button>
   <button class="btn set" data-tab="set">⚙ 设置</button>
+  <button class="btn set" id="btnMe" title="我的账号 / 用户管理">👤 <span id="meName">admin</span></button>
 </header>
 
 <div id="zoombg"></div>
@@ -867,6 +880,11 @@ async function api(path,opt){
   if(a)h.Authorization="Basic "+a;
   const r=await fetch(path,Object.assign({},opt,{headers:h}));
   if(r.status===401){showLogin();throw new Error("401");}
+  if(!r.ok){
+    let msg="请求失败（HTTP "+r.status+"）";
+    try{ const j=await r.json(); if(j&&j.error)msg=j.error; }catch(e){}
+    throw new Error(msg);
+  }
   return r.json();
 }
 function showLogin(msg){
@@ -1280,6 +1298,104 @@ $("#fsFile").onchange=async()=>{
 };
 $("#fsDl").onclick=()=>{ if(!FS.sub)return toast("根目录打包太大，进到子目录再下",false);
   location.href="/api/fs/download?path="+encodeURIComponent(FS.sub); };
+/* ---------------- 账号 / 用户管理 ---------------- */
+let ME={user:"admin",role:"admin"};
+async function loadMe(){
+  try{ ME=await api("/api/me")||ME; }catch(e){ return; }
+  $("#meName").textContent=ME.user||"admin";
+  $("#btnMe").title=`${ME.user}（${ME.role==="admin"?"管理员":"只读账号"}）`;
+  document.body.classList.toggle("ro",ME.role!=="admin");
+}
+$("#btnMe").onclick=openAccount;
+async function openAccount(){
+  let d={users:[],me:ME.user,role:ME.role};
+  try{ d=await api("/api/users"); }catch(e){ toast(e.message,false); return; }
+  const isAdmin=d.role==="admin";
+  const rows=(d.users||[]).map(u=>`<tr>
+      <td><b>${u.user}</b>${u.user===d.me?' <span style="color:var(--dim)">（我）</span>':""}</td>
+      <td>${u.role==="admin"?'<span class="roTag" style="color:var(--acc);border-color:rgba(92,158,255,.5)">管理员</span>':'<span class="roTag">只读</span>'}</td>
+      <td>${u.disabled?'<span style="color:var(--bad)">已禁止登录</span>':'<span style="color:var(--ok)">正常</span>'}</td>
+      <td style="color:var(--dim)">${u.created||"-"}</td>
+      <td style="text-align:right;white-space:nowrap">
+        ${isAdmin?`<button class="btn" data-reset="${u.user}">重置密码</button>
+        <button class="btn" data-tog="${u.user}"${u.user===d.me?" disabled":""}>${u.disabled?"允许登录":"禁止登录"}</button>
+        <button class="btn" data-del="${u.user}"${u.user===d.me?" disabled":""}>删除</button>`:""}
+      </td></tr>`).join("");
+  const bg=document.createElement("div"); bg.className="pickbg";
+  bg.innerHTML=`<div class="pick wide">
+    <div style="display:flex;align-items:center;gap:10px">
+      <h4 style="margin:0">账号 · ${d.me}</h4>
+      <span class="roTag">${isAdmin?"管理员 · 可读写":"只读账号 · 仅查看"}</span>
+      <span style="flex:1"></span><button class="btn" id="acX">关闭</button></div>
+
+    <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--line)">
+      <b style="font-size:13px">改我自己的密码</b>
+      <div class="frm">
+        <div class="grid2">
+          <label>原密码<input type="password" id="pwOld" autocomplete="current-password"></label>
+          <label>新密码（至少 6 位）<input type="password" id="pwNew" autocomplete="new-password"></label>
+        </div>
+        <div><button class="btn" id="pwGo">修改密码</button>
+        <span style="color:var(--dim);font-size:12px;margin-left:8px">改完浏览器会重新弹一次登录框，用新密码即可。</span></div>
+      </div>
+    </div>
+
+    <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--line)">
+      <div style="display:flex;align-items:center;gap:10px"><b style="font-size:13px">用户</b>
+        <span style="color:var(--dim);font-size:12px">只读账号能看概览、文档、标签、知识库、备份列表，改不了东西</span></div>
+      <div id="uList">${rows?`<table class="utb"><thead><tr><th>用户</th><th>角色</th><th>状态</th><th>创建</th><th></th></tr></thead><tbody>${rows}</tbody></table>`:'<div class="sub">没有用户</div>'}</div>
+    </div>
+
+    ${isAdmin?`<div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--line)">
+      <b style="font-size:13px">添加用户</b>
+      <div class="frm">
+        <div class="grid2">
+          <label>用户名<input id="nuUser" placeholder="字母数字或 . _ -，2-24 位"></label>
+          <label>初始密码<input id="nuPwd" type="password" placeholder="至少 6 位"></label>
+        </div>
+        <label>角色<select id="nuRole"><option value="viewer">只读（仅查看）</option><option value="admin">管理员（可读写）</option></select></label>
+        <div><button class="btn primary" id="nuAdd">添加用户</button></div>
+      </div></div>`:""}
+  </div>`;
+  document.body.appendChild(bg);
+  const close=()=>bg.remove();
+  bg.querySelector("#acX").onclick=close;
+  bg.onclick=e=>{if(e.target===bg)close();};
+
+  bg.querySelector("#pwGo").onclick=async()=>{
+    const o=bg.querySelector("#pwOld").value, n=bg.querySelector("#pwNew").value;
+    if(!o||!n)return toast("原密码和新密码都要填",false);
+    if(n.length<6)return toast("新密码至少 6 位",false);
+    const r=await api("/api/me/password",{method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({old:o,new:n})});
+    if(r.error)return toast(r.error,false);
+    toast("密码已改，页面马上重新登录",true); close(); setTimeout(()=>location.reload(),900);
+  };
+  const call=async(act,body,msg)=>{
+    try{const r=await api("/api/users",{method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify(Object.assign({act},body))});
+      toast(msg,true); close(); openAccount();}catch(e){toast(e.message,false);}
+  };
+  bg.querySelectorAll("[data-reset]").forEach(b=>b.onclick=async()=>{
+    const u=b.dataset.reset;
+    const pw=await askBox(`给 ${u} 设置新密码`,"至少 6 位","");
+    if(!pw)return;
+    await call("reset",{user:u,pwd:pw},`${u} 的密码已重置`);
+  });
+  bg.querySelectorAll("[data-tog]").forEach(b=>b.onclick=()=>{
+    const u=b.dataset.tog, off=b.textContent.trim()==="禁止登录";
+    call("toggle",{user:u},`${u} ${off?"已禁止登录":"已恢复登录"}`);
+  });
+  bg.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{
+    const u=b.dataset.del;
+    if(!confirm(`确认删除用户 ${u}？不可恢复。`))return;
+    call("delete",{user:u},`${u} 已删除`);
+  });
+  const addBtn=bg.querySelector("#nuAdd");
+  if(addBtn)addBtn.onclick=()=>call("add",{user:bg.querySelector("#nuUser").value.trim(),
+    pwd:bg.querySelector("#nuPwd").value,role:bg.querySelector("#nuRole").value},"用户已添加");
+}
+
 /* ---------------- 知识库 ---------------- */
 let KBROWS=[];
 async function loadKb(){
@@ -1979,6 +2095,10 @@ $("#lkSkipSave").onclick=async()=>{
   try{
     const me=await api("/api/me");
     ROOT=me.root||"";
+    ME=Object.assign(ME,{user:me.user||"admin",role:me.role||"admin"});
+    $("#meName").textContent=ME.user;
+    $("#btnMe").title=`${ME.user}（${ME.role==="admin"?"管理员":"只读账号"}）`;
+    document.body.classList.toggle("ro",ME.role!=="admin");
     await loadOverview();
     const st=await api("/api/settings");
     if(st.range&&+st.range!==CFG.range&&!localStorage.getItem("kb.range")){

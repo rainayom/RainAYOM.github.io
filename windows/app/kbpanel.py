@@ -36,7 +36,7 @@ from http.server import BaseHTTPRequestHandler, SimpleHTTPRequestHandler, Thread
 from pathlib import Path
 
 APP_NAME = "运维知识库控制台"
-APP_VER = "1.6.5"
+APP_VER = "1.6.6"
 ROOT = Path(os.environ.get("KB_ROOT") or Path(__file__).resolve().parent.parent)
 DATA = ROOT / "data"
 DOCS = ROOT / "docs"
@@ -1445,6 +1445,151 @@ class WxTask:
         log("微信下载结束（%s）：%s，%d 篇" % (self.kind, self.state, n))
 
 
+# ---------------------------------------------------------------- 账号（多用户）
+USERS = DATA / "users.json"
+USER_NAME_RE = re.compile(r"[A-Za-z0-9._\-]{2,24}")
+USER_LOCK = threading.Lock()
+
+
+def _pw_hash(pw: str, salt: str) -> str:
+    return hashlib.sha256((salt + pw).encode("utf-8")).hexdigest()
+
+
+def load_users() -> dict:
+    """users.json 不在时，用 admin.token 里的账号初始化一次。"""
+    with USER_LOCK:
+        try:
+            d = json.loads(USERS.read_text(encoding="utf-8"))
+            if isinstance(d, dict) and d:
+                return d
+        except (OSError, ValueError):
+            pass
+        user, pwd = "admin", ""
+        try:
+            user, pwd = TOKEN.read_text(encoding="utf-8").strip().splitlines()[0].split(":", 1)
+        except Exception:
+            pass
+        salt = secrets.token_hex(8)
+        d = {user: {"salt": salt, "hash": _pw_hash(pwd, salt), "role": "admin",
+                    "disabled": False, "created": time.strftime("%Y-%m-%d %H:%M")}}
+        save_users(d)
+        return d
+
+
+def save_users(d: dict) -> None:
+    DATA.mkdir(parents=True, exist_ok=True)
+    tmp = USERS.with_name(USERS.name + ".%d.tmp" % os.getpid())
+    tmp.write_text(json.dumps(d, ensure_ascii=False, indent=1), encoding="utf-8")
+    try:
+        os.chmod(tmp, 0o600)
+    except OSError:
+        pass
+    tmp.replace(USERS)
+
+
+def check_login(user: str, pwd: str):
+    it = load_users().get(user or "")
+    if not it or it.get("disabled"):
+        return None
+    if not hmac.compare_digest(_pw_hash(pwd, it.get("salt", "")), it.get("hash", "")):
+        return None
+    return {"user": user, "role": it.get("role", "viewer")}
+
+
+def set_password(user: str, pwd: str) -> None:
+    d = load_users()
+    if user not in d:
+        raise ValueError("用户不存在")
+    if len(pwd or "") < 6:
+        raise ValueError("密码至少 6 位")
+    salt = secrets.token_hex(8)
+    d[user]["salt"] = salt
+    d[user]["hash"] = _pw_hash(pwd, salt)
+    save_users(d)
+    # admin 的口令同时同步到 admin.token，安装信息.txt 才不会过期
+    if d[user].get("role") == "admin":
+        try:
+            TOKEN.write_text("%s:%s" % (user, pwd), encoding="utf-8")
+        except OSError:
+            pass
+
+
+def add_user(user: str, pwd: str, role: str) -> dict:
+    user = (user or "").strip()
+    if not USER_NAME_RE.fullmatch(user):
+        raise ValueError("用户名 2-24 位，字母数字或 . _ -")
+    if len(pwd or "") < 6:
+        raise ValueError("密码至少 6 位")
+    if role not in ("admin", "viewer"):
+        raise ValueError("角色只能是 admin 或 viewer")
+    d = load_users()
+    if user in d:
+        raise ValueError("用户已存在")
+    salt = secrets.token_hex(8)
+    d[user] = {"salt": salt, "hash": _pw_hash(pwd, salt), "role": role,
+               "disabled": False, "created": time.strftime("%Y-%m-%d %H:%M")}
+    save_users(d)
+    log("新增用户 %s（%s）" % (user, role))
+    return {"ok": True}
+
+
+def _admins_left(d: dict, skip: str = "") -> int:
+    return len([u for u, v in d.items()
+                if u != skip and v.get("role") == "admin" and not v.get("disabled")])
+
+
+def del_user(user: str, me: str) -> dict:
+    if user == me:
+        raise ValueError("不能删除当前登录的自己")
+    d = load_users()
+    if user not in d:
+        raise ValueError("用户不存在")
+    if d[user].get("role") == "admin" and _admins_left(d, user) < 1:
+        raise ValueError("至少保留一个可登录的管理员")
+    d.pop(user)
+    save_users(d)
+    log("删除用户 %s" % user)
+    return {"ok": True}
+
+
+def toggle_user(user: str, me: str) -> dict:
+    d = load_users()
+    if user not in d:
+        raise ValueError("用户不存在")
+    if user == me:
+        raise ValueError("不能禁用自己")
+    if d[user].get("role") == "admin" and not d[user].get("disabled") and _admins_left(d, user) < 1:
+        raise ValueError("至少保留一个可登录的管理员")
+    d[user]["disabled"] = not d[user].get("disabled", False)
+    save_users(d)
+    log("用户 %s %s" % (user, "已禁用" if d[user]["disabled"] else "已启用"))
+    return {"ok": True, "disabled": d[user]["disabled"]}
+
+
+def users_list() -> list:
+    d = load_users()
+    return [{"user": u, "role": v.get("role", "viewer"), "disabled": bool(v.get("disabled")),
+             "created": v.get("created", "")} for u, v in sorted(d.items())]
+
+
+def api_users(b: dict, me: str) -> dict:
+    act = b.get("act", "")
+    if act == "add":
+        return add_user(b.get("user", ""), b.get("pwd", ""), b.get("role", "viewer"))
+    if act == "delete":
+        return del_user(b.get("user", ""), me)
+    if act == "toggle":
+        return toggle_user(b.get("user", ""), me)
+    if act == "reset":
+        u = b.get("user", "")
+        if u not in load_users():
+            raise ValueError("用户不存在")
+        set_password(u, b.get("pwd", ""))
+        log("重置用户 %s 的密码" % u)
+        return {"ok": True}
+    raise ValueError("未知操作")
+
+
 def platform_release() -> str:
     try:
         return f"{sys.getwindowsversion().major}.{sys.getwindowsversion().build}"
@@ -1461,13 +1606,30 @@ def make_panel_handler(panel: Panel):
 
         # ---- 工具
         def _auth(self) -> bool:
+            self.me, self.role = "", "viewer"
             if os.environ.get("KB_DEV_NOAUTH") == "1":
+                self.me, self.role = "admin", "admin"
                 return True
             hdr = self.headers.get("Authorization", "")
             if hdr.startswith("Basic "):
                 try:
+                    raw = base64.b64decode(hdr[6:]).decode("utf-8", "replace").strip()
+                except Exception:
+                    raw = ""
+                if raw:
+                    u, _, p = raw.partition(":")
+                    try:
+                        info = check_login(u, p)
+                    except Exception:
+                        info = None
+                    if info:
+                        self.me, self.role = info["user"], info["role"]
+                        return True
+                # 兜底：users.json 读坏了也别把人锁在外面（口令与 admin.token 一致时放行）
+                try:
                     raw = base64.b64decode(hdr[6:]).strip()
                     if hmac.compare_digest(raw, expected):
+                        self.me, self.role = "admin", "admin"
                         return True
                 except Exception:
                     pass
@@ -1592,8 +1754,12 @@ def make_panel_handler(panel: Panel):
                     self.end_headers()
                     self.wfile.write(blob)
                     return None
+                if u.path == "/api/users":
+                    return self._json({"users": users_list(), "me": getattr(self, "me", ""),
+                                       "role": getattr(self, "role", "admin")})
                 if u.path == "/api/me":
-                    return self._json({"user": panel.token_line.split(":", 1)[0], "ver": APP_VER,
+                    return self._json({"user": getattr(self, "me", "") or panel.token_line.split(":", 1)[0],
+                                       "role": getattr(self, "role", "admin"), "ver": APP_VER,
                                        "root": str(ROOT)})
                 return self._json({"error": "not found"}, 404)
             except Exception as e:
@@ -1604,6 +1770,9 @@ def make_panel_handler(panel: Panel):
             u = urllib.parse.urlparse(self.path)
             if not self._auth():
                 return
+            # 只读账号：除改自己密码外一律拒绝
+            if getattr(self, "role", "admin") != "admin" and u.path != "/api/me/password":
+                return self._json({"error": "只读账号不能做这个操作，需要管理员"}, 403)
             if u.path == "/api/backup/upload":      # 原始二进制体，不走 JSON
                 try:
                     n = int(self.headers.get("Content-Length") or 0)
@@ -1642,7 +1811,12 @@ def make_panel_handler(panel: Panel):
                 if u.path == "/api/doc":
                     return self._json(save_doc(b))
                 if u.path == "/api/me/password":
-                    return self._json(api_password(panel, b))
+                    return self._json(api_password(panel, b, getattr(self, "me", "")))
+                if u.path == "/api/users":
+                    try:
+                        return self._json(api_users(b, getattr(self, "me", "")))
+                    except ValueError as e:
+                        return self._json({"error": str(e)}, 400)
                 if u.path == "/api/action":
                     return self._json(api_action(panel, b))
                 if u.path == "/api/tags":
@@ -2975,18 +3149,26 @@ def api_save_settings(panel: Panel, b: dict) -> dict:
     return {"ok": True, "cfg": cfg}
 
 
-def api_password(panel: Panel, b: dict) -> dict:
+def api_password(panel: Panel, b: dict, me: str = "") -> dict:
     old = str(b.get("old", ""))
     new = str(b.get("new", "")).strip()
-    user, pw = panel.token_line.split(":", 1)
-    if old != pw:
+    me = me or panel.token_line.split(":", 1)[0]
+    if not check_login(me, old):
         return {"error": "原密码不对"}
-    if len(new) < 8:
-        return {"error": "新密码至少 8 位"}
-    panel.token_line = user + ":" + new
-    TOKEN.write_text(panel.token_line, encoding="utf-8")
-    panel.write_info()
-    log("管理员密码已修改")
+    if len(new) < 6:
+        return {"error": "新密码至少 6 位"}
+    try:
+        set_password(me, new)
+    except ValueError as e:
+        return {"error": str(e)}
+    if me == panel.token_line.split(":", 1)[0]:
+        panel.token_line = me + ":" + new
+        try:
+            TOKEN.write_text(panel.token_line, encoding="utf-8")
+        except OSError:
+            pass
+        panel.write_info()
+    log("%s 修改了自己的密码" % me)
     return {"ok": True}
 
 
