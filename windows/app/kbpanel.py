@@ -22,6 +22,7 @@ import shutil
 import socket
 import subprocess
 import sys
+import tarfile
 import threading
 import time
 import urllib.error
@@ -34,7 +35,7 @@ from http.server import BaseHTTPRequestHandler, SimpleHTTPRequestHandler, Thread
 from pathlib import Path
 
 APP_NAME = "运维知识库控制台"
-APP_VER = "1.6.0"
+APP_VER = "1.6.1"
 ROOT = Path(os.environ.get("KB_ROOT") or Path(__file__).resolve().parent.parent)
 DATA = ROOT / "data"
 DOCS = ROOT / "docs"
@@ -1514,12 +1515,15 @@ def make_panel_handler(panel: Panel):
                 if u.path == "/api/backup":
                     return self._json({
                         "items": backup_local_list(),
+                        "archive": archive_stat(),
+                        "keep": {"kb": KEEP_BACKUPS, "pre": KEEP_PRE, "arc": ARC_KEEP},
                         "conf": {
                             "repo": panel.cfg.get("backup_repo", ""),
                             "branch": panel.cfg.get("backup_branch", "main"),
                             "path": panel.cfg.get("backup_path", "backups"),
                             "has_token": bool(panel.cfg.get("backup_token")),
                             "with_site": bool(panel.cfg.get("backup_with_site")),
+                            "include_archive": bool(panel.cfg.get("backup_include_archive")),
                         },
                     })
                 if u.path == "/api/me":
@@ -1534,6 +1538,13 @@ def make_panel_handler(panel: Panel):
             u = urllib.parse.urlparse(self.path)
             if not self._auth():
                 return
+            if u.path == "/api/backup/upload":      # 原始二进制体，不走 JSON
+                try:
+                    n = int(self.headers.get("Content-Length") or 0)
+                    raw = self.rfile.read(n) if n else b""
+                    return self._json(save_upload(raw))
+                except Exception as e:
+                    return self._json({"error": "上传失败：%r" % (e,)}, 500)
             b = self._body()
             try:
                 if u.path == "/api/settings":
@@ -1728,31 +1739,103 @@ def set_doc_tags(rel: str, tags) -> dict:
 # ---------------------------------------------------------------- 备份
 BACKUP_DIR = ROOT / "backups"
 SITE_DIR = ROOT / "site"
+ARCHIVE_DIR = "待归档"            # 未归档内容：默认不进备份包，恢复时原样保留
+KEEP_BACKUPS, KEEP_PRE, ARC_KEEP = 15, 5, 3
+SAFE_TOP = {"docs", "mkdocs.yml", "hooks", "overrides", "site"}
+NAME_RE = re.compile(r"^(kb-backup|pre-restore|up|arc)-[\w.\-]+\.(zip|tar\.gz)$")
+
+
+def backup_kind(name: str) -> str:
+    if name.startswith("pre-restore"):
+        return "pre"
+    if name.startswith("arc-"):
+        return "arc"
+    if name.startswith("up-"):
+        return "up"
+    return "kb"
+
+
+def archive_stat() -> dict:
+    d = DOCS / ARCHIVE_DIR
+    if not d.is_dir():
+        return {"exists": False, "files": 0, "size": 0}
+    files = size = 0
+    for p in d.rglob("*"):
+        if p.is_file():
+            files += 1
+            try:
+                size += p.stat().st_size
+            except OSError:
+                pass
+    return {"exists": True, "files": files, "size": size}
 
 
 def backup_local_list() -> list:
     if not BACKUP_DIR.is_dir():
         return []
     out = []
-    for p in sorted(BACKUP_DIR.glob("*.zip"), reverse=True):
+    for p in sorted(BACKUP_DIR.glob("*"), reverse=True):
+        if p.suffix not in (".zip", ".gz"):
+            continue
         try:
             st = p.stat()
         except OSError:
             continue
-        out.append({"name": p.name, "size": st.st_size, "at": int(st.st_mtime)})
+        out.append({"name": p.name, "size": st.st_size, "at": int(st.st_mtime),
+                    "kind": backup_kind(p.name)})
     return out
 
 
-def make_backup(with_site: bool = False) -> dict:
+def _prune(pattern: str, keep: int) -> None:
+    for p in sorted(BACKUP_DIR.glob(pattern), reverse=True)[keep:]:
+        try:
+            p.unlink()
+        except OSError:
+            pass
+
+
+def _merge_into(src: Path, dst: Path) -> int:
+    """把 src 里 dst 没有的文件补进去，同名的以 dst 为准。"""
+    n = 0
+    for p in src.rglob("*"):
+        if not p.is_file():
+            continue
+        t = dst / p.relative_to(src)
+        if t.exists():
+            continue
+        t.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            shutil.copy2(p, t)
+            n += 1
+        except OSError:
+            pass
+    return n
+
+
+def make_backup(with_site: bool = False, include_archive: bool = False,
+                prefix: str = "kb-backup") -> dict:
+    """打包 docs + 配置。默认不含 docs\\待归档（体积大、变动勤，单独用 arc- 包管）。"""
     BACKUP_DIR.mkdir(parents=True, exist_ok=True)
-    name = "kb-backup-%s.zip" % time.strftime("%Y%m%d-%H%M%S")
+    stem = "%s-%s" % (prefix, time.strftime("%Y%m%d-%H%M%S"))
+    name, i = stem + ".zip", 1
+    while (BACKUP_DIR / name).exists():        # 同一秒连打两个包，别互相盖掉
+        i += 1
+        name = "%s-%d.zip" % (stem, i)
     out = BACKUP_DIR / name
+    arc_root = DOCS / ARCHIVE_DIR
     n = 0
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
         for p in DOCS.rglob("*"):
-            if p.is_file():
-                z.write(p, "docs/" + p.relative_to(DOCS).as_posix())
-                n += 1
+            if not p.is_file():
+                continue
+            if not include_archive:
+                try:
+                    p.relative_to(arc_root)
+                    continue
+                except ValueError:
+                    pass
+            z.write(p, "docs/" + p.relative_to(DOCS).as_posix())
+            n += 1
         cfg_file = ROOT / "mkdocs.yml"
         if cfg_file.is_file():
             z.write(cfg_file, "mkdocs.yml")
@@ -1769,11 +1852,166 @@ def make_backup(with_site: bool = False) -> dict:
                 if p.is_file():
                     z.write(p, "site/" + p.relative_to(SITE_DIR).as_posix())
                     n += 1
-    return {"name": name, "path": str(out), "size": out.stat().st_size, "files": n}
+    _prune("pre-restore-*.zip" if prefix == "pre-restore" else "kb-backup-*.zip",
+           KEEP_PRE if prefix == "pre-restore" else KEEP_BACKUPS)
+    return {"name": name, "path": str(out), "size": out.stat().st_size, "files": n,
+            "include_archive": include_archive,
+            "note": "含 待归档" if include_archive else "不含 待归档（未归档内容请用「打包 待归档」单独备份）"}
 
 
-def restore_backup(name: str) -> dict:
-    p = BACKUP_DIR / os.path.basename(name)
+def make_backup_archive() -> dict:
+    """只打包 docs\\待归档：体积大、更新频繁，跟主库分开管。"""
+    d = DOCS / ARCHIVE_DIR
+    if not d.is_dir():
+        return {"error": "没有 docs\\%s 目录" % ARCHIVE_DIR}
+    BACKUP_DIR.mkdir(parents=True, exist_ok=True)
+    stem = "arc-%s" % time.strftime("%Y%m%d-%H%M%S")
+    name, i = stem + ".zip", 1
+    while (BACKUP_DIR / name).exists():
+        i += 1
+        name = "%s-%d.zip" % (stem, i)
+    out = BACKUP_DIR / name
+    n = 0
+    with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
+        for p in d.rglob("*"):
+            if p.is_file():
+                z.write(p, "docs/%s/%s" % (ARCHIVE_DIR, p.relative_to(d).as_posix()))
+                n += 1
+    _prune("arc-*.zip", ARC_KEEP)
+    return {"ok": True, "name": name, "size": out.stat().st_size, "files": n,
+            "note": "只含 docs\\%s，恢复时只覆盖该目录，不动正式文档" % ARCHIVE_DIR}
+
+
+def _is_tar(p: Path) -> bool:
+    return p.name.endswith(".tar.gz") or p.name.endswith(".tgz")
+
+
+def _names(p: Path) -> list:
+    if _is_tar(p):
+        with tarfile.open(p, "r:gz") as tar:
+            return [m.name for m in tar.getmembers()]
+    with zipfile.ZipFile(p) as z:
+        return [i.filename for i in z.infolist()]
+
+
+def _extract(p: Path, tmp: Path) -> None:
+    for n in _names(p):
+        clean = n.replace("\\", "/")
+        if clean.startswith("/") or ".." in Path(clean).parts:
+            raise ValueError("非法成员：%s" % n)
+    if _is_tar(p):
+        with tarfile.open(p, "r:gz") as tar:
+            try:
+                tar.extractall(tmp, filter="data")
+            except TypeError:
+                tar.extractall(tmp)
+    else:
+        with zipfile.ZipFile(p) as z:
+            bad = z.testzip()
+            if bad:
+                raise ValueError("zip 内文件损坏：%s" % bad)
+            z.extractall(tmp)
+
+
+def inspect_backup(name: str) -> dict:
+    """不落盘地看包内容：顶层目录、md 篇数、可疑路径。zip 与 tar.gz 都认。"""
+    p = BACKUP_DIR / os.path.basename(name or "")
+    if not p.is_file():
+        return {"error": "备份不存在：%s" % name}
+    try:
+        names = _names(p)
+    except Exception as e:
+        return {"error": "包打不开：%r" % (e,)}
+    tops = sorted({n.split("/")[0] for n in names if n})
+    bad = [t for t in tops if t not in SAFE_TOP]
+    unsafe = [n for n in names if n.startswith("/") or ".." in Path(n).parts]
+    return {"ok": True, "name": p.name, "kind": backup_kind(p.name),
+            "size": p.stat().st_size, "at": int(p.stat().st_mtime),
+            "entries": len(names),
+            "md": sum(1 for n in names if n.endswith(".md")),
+            "tops": tops, "bad": bad, "unsafe": unsafe[:5]}
+
+
+def restore_backup(name: str, mode: str = "docs") -> dict:
+    """mode=docs 只还原 docs；mode=all 连 mkdocs.yml / hooks / overrides 一起。"""
+    name = os.path.basename(name or "")
+    if not NAME_RE.match(name):
+        return {"error": "非法备份名"}
+    info = inspect_backup(name)
+    if info.get("error"):
+        return info
+    if info["bad"] or info["unsafe"]:
+        return {"error": "包内有非预期路径：%s" % (info["bad"] or info["unsafe"])}
+    if info["kind"] == "arc":
+        return restore_archive(name, skip_name_check=True)
+    tops = [t for t in info["tops"] if t in ("docs", "hooks", "overrides", "mkdocs.yml")]
+    if mode != "all":
+        tops = [t for t in tops if t == "docs"]
+    if not tops:
+        return {"error": "包内没有可恢复的内容"}
+
+    snap = make_backup(prefix="pre-restore")       # 先给当前状态拍快照，随时能回滚
+    tmp = DATA / "_restore"
+    if tmp.exists():
+        shutil.rmtree(tmp, ignore_errors=True)
+    tmp.mkdir(parents=True, exist_ok=True)
+    keep = None
+    try:
+        _extract(BACKUP_DIR / name, tmp)
+        restored = []
+        for top in tops:
+            src = tmp / top
+            if not src.exists():
+                continue
+            dst = ROOT / top
+            if top == "docs":
+                arc = dst / ARCHIVE_DIR
+                if arc.is_dir():        # 待归档不在包里，先搬走，恢复完放回
+                    keep = DATA / "_restore_keep"
+                    shutil.rmtree(keep, ignore_errors=True)
+                    keep.parent.mkdir(parents=True, exist_ok=True)
+                    shutil.move(str(arc), str(keep))
+            if dst.is_dir():
+                shutil.rmtree(dst)
+            elif dst.exists():
+                dst.unlink()
+            if src.is_dir():
+                shutil.copytree(src, dst)
+            else:
+                shutil.copy2(src, dst)
+            if keep is not None and keep.is_dir():
+                tgt = dst / ARCHIVE_DIR
+                if tgt.is_dir():       # 包里自带 待归档：以包为准，快照里的新增补进去，不覆盖
+                    _merge_into(keep, tgt)
+                else:
+                    shutil.move(str(keep), str(tgt))
+                keep = None
+            restored.append(top)
+        files = sum(1 for x in DOCS.rglob("*") if x.is_file())
+        return {"ok": True, "from": name, "mode": mode, "restored": restored,
+                "files": files, "md": info["md"], "snapshot": snap["name"]}
+    except Exception as e:
+        return {"error": "恢复失败：%r（当前状态快照：%s）" % (e, snap["name"])}
+    finally:
+        if keep is not None and keep.is_dir():   # 中途出错也要把待归档放回去，绝不丢
+            try:
+                tgt = DOCS / ARCHIVE_DIR
+                tgt.parent.mkdir(parents=True, exist_ok=True)
+                if tgt.is_dir():
+                    _merge_into(keep, tgt)
+                else:
+                    shutil.move(str(keep), str(tgt))
+            except Exception:
+                pass
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+def restore_archive(name: str, skip_name_check: bool = False) -> dict:
+    """恢复 arc- 包：只替换 docs\\待归档，正式文档不动。"""
+    name = os.path.basename(name or "")
+    if not skip_name_check and backup_kind(name) != "arc":
+        return {"error": "不是待归档备份包（应以 arc- 开头）"}
+    p = BACKUP_DIR / name
     if not p.is_file():
         return {"error": "备份不存在：%s" % name}
     tmp = DATA / "_restore"
@@ -1781,28 +2019,43 @@ def restore_backup(name: str) -> dict:
         shutil.rmtree(tmp, ignore_errors=True)
     tmp.mkdir(parents=True, exist_ok=True)
     try:
-        with zipfile.ZipFile(p) as z:
-            z.extractall(tmp)
-        src = tmp / "docs"
+        _extract(p, tmp)
+        src = tmp / "docs" / ARCHIVE_DIR
         if not src.is_dir():
-            return {"error": "备份里没有 docs 目录"}
-        stamp = time.strftime("%Y%m%d-%H%M%S")
-        if DOCS.exists():
-            keep = DATA / "_deleted" / ("docs_before_restore_" + stamp)
-            keep.parent.mkdir(parents=True, exist_ok=True)
-            shutil.move(str(DOCS), str(keep))
-        shutil.copytree(src, DOCS)
-        f = tmp / "mkdocs.yml"
-        if f.is_file():
-            shutil.copy2(f, ROOT / "mkdocs.yml")
-        for d in ("overrides", "hooks"):
-            s = tmp / d
-            if s.is_dir():
-                shutil.copytree(s, ROOT / d, dirs_exist_ok=True)
-        n = sum(1 for x in DOCS.rglob("*") if x.is_file())
-        return {"ok": True, "files": n, "from": name}
+            return {"error": "包里没有 docs\\%s" % ARCHIVE_DIR}
+        snap = make_backup(prefix="pre-restore")
+        dst = DOCS / ARCHIVE_DIR
+        shutil.rmtree(dst, ignore_errors=True)
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copytree(src, dst)
+        files = sum(1 for x in dst.rglob("*") if x.is_file())
+        return {"ok": True, "from": name, "mode": "archive", "restored": ["docs/" + ARCHIVE_DIR],
+                "files": files, "snapshot": snap["name"]}
+    except Exception as e:
+        return {"error": "恢复失败：%r" % (e,)}
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
+
+
+def save_upload(raw: bytes) -> dict:
+    """接一个外部备份包（zip / tar.gz，Linux 版打包的直接能收）。"""
+    if len(raw) < 100:
+        return {"error": "文件为空或不像备份包"}
+    if len(raw) > 300 * 1048576:
+        return {"error": "文件超过 300MB"}
+    BACKUP_DIR.mkdir(parents=True, exist_ok=True)
+    tail = ".tar.gz" if raw[:2] == b"\x1f\x8b" else ".zip"
+    name = "up-%s%s" % (time.strftime("%Y%m%d-%H%M%S"), tail)
+    p = BACKUP_DIR / name
+    p.write_bytes(raw)
+    info = inspect_backup(name)
+    if info.get("error") or info.get("bad") or info.get("unsafe"):
+        try:
+            p.unlink()
+        except OSError:
+            pass
+        return {"error": info.get("error") or "包内有非预期路径：%s" % (info.get("bad") or info.get("unsafe"))}
+    return {"ok": True, "info": info}
 
 
 def gh_headers(token: str) -> dict:
@@ -1869,7 +2122,8 @@ def backup_push(panel) -> dict:
         return {"error": "请先在备份页填写仓库，格式 owner/repo"}
     if not token:
         return {"error": "缺少 GitHub Token：在备份页填入有 repo 权限的 token（只需一次）"}
-    info = make_backup(bool(panel.cfg.get("backup_with_site")))
+    info = make_backup(bool(panel.cfg.get("backup_with_site")),
+                       bool(panel.cfg.get("backup_include_archive")))
     data = Path(info["path"]).read_bytes()
     remote = "%s/%s" % (sub, info["name"])
     try:
@@ -2043,23 +2297,43 @@ def api_backup(panel: Panel, b: dict) -> dict:
             panel.cfg["backup_token"] = ""
         if "with_site" in b:
             panel.cfg["backup_with_site"] = bool(b["with_site"])
+        if "include_archive" in b:
+            panel.cfg["backup_include_archive"] = bool(b["include_archive"])
         cfg_save(panel.cfg)
         return {"ok": True}
     if act == "local":
-        info = make_backup(bool(b.get("with_site", panel.cfg.get("backup_with_site"))))
-        log("本地备份 %s（%.1f MB，%d 个文件）" % (info["name"], info["size"] / 1048576.0, info["files"]))
+        info = make_backup(bool(b.get("with_site", panel.cfg.get("backup_with_site"))),
+                           bool(b.get("include_archive", panel.cfg.get("backup_include_archive"))))
+        log("本地备份 %s（%.1f MB，%d 个文件，%s）" % (
+            info["name"], info["size"] / 1048576.0, info["files"], info["note"]))
         return {"ok": True, "info": info}
+    if act == "archive":
+        r = make_backup_archive()
+        if r.get("ok"):
+            log("待归档备份 %s（%.1f MB，%d 个文件）" % (r["name"], r["size"] / 1048576.0, r["files"]))
+        return r
+    if act == "inspect":
+        return inspect_backup(b.get("name", ""))
+    if act == "restore_archive":
+        r = restore_archive(b.get("name", ""))
+        if r.get("ok"):
+            ok, out = panel.rebuild()
+            r["rebuilt"] = ok
+            r["build"] = "" if ok else out[-500:]
+            log("已恢复待归档 %s（%d 个文件），重建%s" % (r["from"], r["files"], "成功" if ok else "失败"))
+        return r
     if act == "push":
         return backup_push(panel)
     if act == "list":
         return backup_remote_list(panel)
     if act == "restore":
-        r = restore_backup(b.get("name", ""))
+        r = restore_backup(b.get("name", ""), str(b.get("mode") or "docs"))
         if r.get("ok"):
             ok, out = panel.rebuild()
             r["rebuilt"] = ok
             r["build"] = "" if ok else out[-500:]
-            log("已从 %s 恢复，重建%s" % (b.get("name", ""), "成功" if ok else "失败"))
+            log("已从 %s 恢复（%s，快照 %s），重建%s" % (
+                b.get("name", ""), r.get("mode"), r.get("snapshot"), "成功" if ok else "失败"))
         return r
     if act == "pull":
         name = os.path.basename(str(b.get("name") or ""))

@@ -463,11 +463,15 @@ textarea{background:var(--bg2);border:1px solid var(--line);border-radius:8px;pa
         <label>Token</label><input type="password" id="bkToken" placeholder="已保存则留空">
       </div>
       <label class="chk"><input type="checkbox" id="bkSite"> 连 site 产物一起打包（体积约 3 倍）</label>
+      <label class="chk"><input type="checkbox" id="bkArcIn"> 连 docs\待归档 一起打包（默认不含，日常用「打包 待归档」单独管）</label>
       <div class="btns">
         <button class="btn" id="bkSave">保存配置</button>
         <button class="btn" id="bkPush">立即备份并上传</button>
         <button class="btn" id="bkLocal">只打本地包</button>
+        <button class="btn" id="bkArc">打包 待归档</button>
+        <button class="btn" id="bkUpload">上传恢复包</button>
         <button class="btn" id="bkList">刷新远程列表</button>
+        <input type="file" id="bkFile" accept=".zip,.gz,.tgz" style="display:none">
       </div>
       <div class="sub" id="bkVerdict" style="margin-top:8px"></div>
     </div>
@@ -476,9 +480,10 @@ textarea{background:var(--bg2);border:1px solid var(--line);border-radius:8px;pa
       <div id="bkRemote" class="tagdocs">点「刷新远程列表」加载</div>
     </div>
     <div class="card">
-      <h3>本地备份 <em>backups\</em></h3>
+      <h3>本地备份 <em>backups\ · kb 留 15 · pre-restore 留 5 · arc 留 3</em></h3>
+      <div class="sub" id="bkArcStat"></div>
       <div id="bkLocalList" class="tagdocs"></div>
-      <div class="sub">恢复会先把现有 docs 挪到 data\_deleted\docs_before_restore_时间戳，再解压覆盖并自动重建站点。</div>
+      <div class="sub">恢复前会自动拍一张 pre-restore 快照，随时能回滚；docs\待归档 不在这类包里，恢复时原样保留，要动它就单独恢复 arc- 包。「上传恢复包」收 zip 和 Linux 版打的 tar.gz。</div>
     </div>
   </div>
 
@@ -958,21 +963,46 @@ async function loadBackup(){
   const c=(r&&r.conf)||{};
   $("#bkRepo").value=c.repo||""; $("#bkBranch").value=c.branch||"main";
   $("#bkPath").value=c.path||"backups"; $("#bkSite").checked=!!c.with_site;
+  $("#bkArcIn").checked=!!c.include_archive;
   $("#bkToken").value="";
   $("#bkToken").placeholder=c.has_token?"已保存，留空即不改":"有 repo 权限的 token";
+  renderArchiveStat(r&&r.archive);
   renderLocalBackups((r&&r.items)||[]);
 }
+function renderArchiveStat(a){
+  const box=$("#bkArcStat");
+  if(!a||!a.exists){ box.textContent="docs\\待归档 还不存在（微信专辑导入后会生成）"; return; }
+  box.innerHTML=`docs\\待归档：<b>${a.files}</b> 个文件 · ${fmtSize(a.size)} —— 默认不进主备份包，用「打包 待归档」单独存`;
+}
+const BK_KIND={kb:"主包",arc:"待归档",pre:"恢复前快照",up:"上传"};
 function renderLocalBackups(items){
   const box=$("#bkLocalList");
-  if(!items.length){ box.innerHTML='<div class="sub">还没有本地备份</div>'; return; }
-  box.innerHTML=items.map(it=>`<div class="trow">
-      <span class="p">${esc(it.name)}</span>
+  if(!items||!items.length){ box.innerHTML='<div class="sub">还没有本地备份</div>'; return; }
+  box.innerHTML=items.map(it=>{
+    const k=it.kind||"kb";
+    const cls=k==="kb"?"ok":(k==="pre"?"":"");
+    return `<div class="trow">
+      <span class="p">${esc(it.name)} <span class="tag ${cls}">${BK_KIND[k]||k}</span></span>
       <span class="sub">${fmtSize(it.size)} · ${fmtTime(it.at)}</span>
-      <button class="mini" data-restore="${esc(it.name)}">恢复</button>
+      <button class="mini" data-ins="${esc(it.name)}">校验</button>
+      <button class="mini" data-restore="${esc(it.name)}">${k==="arc"?"恢复待归档":"恢复"}</button>
       <button class="mini" data-del="${esc(it.name)}">删除</button>
-    </div>`).join("");
+    </div>`;
+  }).join("");
+  box.querySelectorAll("button[data-ins]").forEach(b=>b.onclick=()=>inspectBackup(b.dataset.ins));
   box.querySelectorAll("button[data-restore]").forEach(b=>b.onclick=()=>restoreBackup(b.dataset.restore));
   box.querySelectorAll("button[data-del]").forEach(b=>b.onclick=()=>delBackup(b.dataset.del));
+}
+async function inspectBackup(name){
+  const v=$("#bkVerdict");
+  v.textContent=`正在校验 ${name}…`;
+  try{
+    const r=await api("/api/backup",{method:"POST",body:JSON.stringify({act:"inspect",name})});
+    if(r.error){ v.textContent="校验失败："+r.error; return; }
+    const tops=(r.tops||[]).join(" / ");
+    v.textContent=`${r.name}｜${BK_KIND[r.kind]||r.kind}｜${r.entries} 项｜${r.md} 篇 md｜顶层：${tops}`+
+      (r.bad&&r.bad.length?`｜异常顶层：${r.bad.join(",")}`:"｜路径检查通过");
+  }catch(e){ v.textContent="校验失败："+e.message; }
 }
 function renderRemote(items){
   const box=$("#bkRemote");
@@ -986,11 +1016,12 @@ function renderRemote(items){
 }
 async function saveBkConf(){
   const body={act:"conf",repo:$("#bkRepo").value.trim(),branch:$("#bkBranch").value.trim()||"main",
-    path:$("#bkPath").value.trim()||"backups",with_site:$("#bkSite").checked};
+    path:$("#bkPath").value.trim()||"backups",with_site:$("#bkSite").checked,
+    include_archive:$("#bkArcIn").checked};
   const t=$("#bkToken").value.trim();
   if(t) body.token=t;
   try{ await api("/api/backup",{method:"POST",body:JSON.stringify(body)});
-    $("#bkVerdict").textContent="配置已保存"+($("#bkSite").checked?"（含 site 产物）":"");
+    $("#bkVerdict").textContent="配置已保存"+($("#bkSite").checked?"（含 site 产物）":"")+($("#bkArcIn").checked?"（含 待归档）":"（不含 待归档）");
     toast("配置已保存",true); loadBackup();
   }catch(e){ toast("保存失败："+e.message,false); }
 }
@@ -998,14 +1029,35 @@ async function doBackup(push){
   const verdict=$("#bkVerdict");
   verdict.textContent=push?"正在打包并上传，文档多时可能要一两分钟…":"正在打包…";
   try{
-    const body={act:push?"push":"local",with_site:$("#bkSite").checked};
+    const body={act:push?"push":"local",with_site:$("#bkSite").checked,include_archive:$("#bkArcIn").checked};
     const r=await api("/api/backup",{method:"POST",body:JSON.stringify(body)});
     if(r&&r.ok){
       const info=r.local||r.info||{};
-      verdict.textContent=push?`已上传：${r.remote||info.name}（${fmtSize(info.size||0)}）`:`已打包：${info.name}（${fmtSize(info.size||0)}，${info.files||0} 个文件）`;
+      verdict.textContent=push?`已上传：${r.remote||info.name}（${fmtSize(info.size||0)}）`:`已打包：${info.name}（${fmtSize(info.size||0)}，${info.files||0} 个文件，${info.note||""}）`;
       toast(push?"备份已上传":"已打到本地",true); loadBackup();
     }else{ verdict.textContent=(r&&r.error)||"失败"; toast("失败",false); }
   }catch(e){ verdict.textContent="失败："+e.message; toast("失败",false); }
+}
+async function doArchive(){
+  const v=$("#bkVerdict");
+  v.textContent="正在打包 docs\\待归档…（体积大的话要一会儿）";
+  try{
+    const r=await api("/api/backup",{method:"POST",body:JSON.stringify({act:"archive"})});
+    if(r&&r.ok){ v.textContent=`已打包：${r.name}（${fmtSize(r.size||0)}，${r.files||0} 个文件）${r.note?" · "+r.note:""}`; toast("待归档已打包",true); loadBackup(); }
+    else { v.textContent=(r&&r.error)||"打包失败"; toast("打包失败",false); }
+  }catch(e){ v.textContent="打包失败："+e.message; }
+}
+function uploadBackup(file){
+  const v=$("#bkVerdict");
+  v.textContent=`正在上传 ${file.name}（${fmtSize(file.size)}）…`;
+  fetch("/api/backup/upload",{method:"POST",body:file,
+    headers:{"Authorization":"Basic "+(localStorage.getItem("kb.auth")||"")}})
+    .then(r=>r.json()).then(r=>{
+      if(r&&r.ok){
+        v.textContent=`已收下：${r.info.name}（${r.info.entries} 项，${r.info.md} 篇 md），点「恢复」就能覆盖，恢复前会自动拍快照`;
+        toast("备份包已入库",true); loadBackup();
+      }else{ v.textContent=(r&&r.error)||"上传失败"; toast("上传失败",false); }
+    }).catch(e=>{ v.textContent="上传失败："+e.message; });
 }
 async function listRemote(){
   $("#bkRemote").innerHTML='<div class="sub">正在读取仓库…</div>';
@@ -1016,11 +1068,16 @@ async function listRemote(){
   }catch(e){ $("#bkRemote").innerHTML=`<div class="sub">读取失败：${esc(e.message)}</div>`; }
 }
 async function restoreBackup(name){
-  if(!confirm(`用「${name}」覆盖当前 docs？现有内容会先挪到 data\\_deleted。`)) return;
+  const isArc=name.startsWith("arc-");
+  const msg=isArc
+    ? `用「${name}」覆盖 docs\\待归档？正式文档不动，当前状态会先拍 pre-restore 快照。`
+    : `用「${name}」覆盖当前 docs？恢复前会自动拍 pre-restore 快照；docs\\待归档 会原样保留。`;
+  if(!confirm(msg)) return;
   $("#bkVerdict").textContent="正在恢复…";
   try{
-    const r=await api("/api/backup",{method:"POST",body:JSON.stringify({act:"restore",name})});
-    if(r&&r.ok){ $("#bkVerdict").textContent=`已恢复 ${r.files} 个文件，${r.rebuilt?"站点已重建":"重建失败："+(r.build||"")}`; toast("已恢复",true); loadBackup(); }
+    const body=isArc?{act:"restore_archive",name}:{act:"restore",name,mode:"docs"};
+    const r=await api("/api/backup",{method:"POST",body:JSON.stringify(body)});
+    if(r&&r.ok){ $("#bkVerdict").textContent=`已恢复 ${r.files} 个文件（快照 ${r.snapshot}），${r.rebuilt?"站点已重建":"重建失败："+(r.build||"")}`; toast("已恢复",true); loadBackup(); }
     else { $("#bkVerdict").textContent=(r&&r.error)||"恢复失败"; toast("恢复失败",false); }
   }catch(e){ $("#bkVerdict").textContent="恢复失败："+e.message; }
 }
@@ -1041,6 +1098,9 @@ async function delBackup(name){
 $("#bkSave").onclick=saveBkConf;
 $("#bkPush").onclick=()=>doBackup(true);
 $("#bkLocal").onclick=()=>doBackup(false);
+$("#bkArc").onclick=doArchive;
+$("#bkUpload").onclick=()=>$("#bkFile").click();
+$("#bkFile").onchange=e=>{ const f=e.target.files&&e.target.files[0]; if(f) uploadBackup(f); e.target.value=""; };
 $("#bkList").onclick=listRemote;
 $$(".secthead .tog").forEach(t=>{
   const sect=t.closest(".sect"), key=sect.dataset.sect;
