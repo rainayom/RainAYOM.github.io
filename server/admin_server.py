@@ -56,7 +56,7 @@ USERS_FILE = BACKUP / "users.json"
 EXT_TOKEN_FILE = BACKUP / "ext_token"   # 浏览器扩展用的访问令牌（明文，面板可查看/重置）
 PAUSE_FILE = BACKUP / "collect_pause.json"   # 「暂停采集」开关：暂停后拒绝新的采集入库
 _STATIC_GZ: dict = {}   # 静态资源 gzip 结果缓存：(路径, mtime) -> bytes
-APP_VER = "1.7.29"          # 面板版本号（前端 header 显示）
+APP_VER = "1.7.30"          # 面板版本号（前端 header 显示）
 EXT_VER = "1.7.1"          # 期望的扩展版本号（扩展 v 比它小就提示更新）
 UPD_STATUS = BACKUP / "upgrade.json"   # 一键升级的进度/结果
 VER_CACHE = BACKUP / "versions.json"  # 版本检查缓存（10 分钟）
@@ -385,6 +385,221 @@ def discover_services() -> list[str]:
 _cpu_prev = {"total": 0, "idle": 0}
 
 
+# ---------------------------------------------------------------- 主机/单元明细
+_CPU_PREV_CORE = {}
+
+
+def _cpu_snapshot():
+    out = {}
+    try:
+        for line in Path("/proc/stat").read_text().splitlines():
+            if not line.startswith("cpu"):
+                continue
+            parts = line.split()
+            try:
+                vals = [int(x) for x in parts[1:]]
+            except ValueError:
+                continue
+            if len(vals) < 4:
+                continue
+            idle = vals[3] + (vals[4] if len(vals) > 4 else 0)
+            out[parts[0]] = (sum(vals), idle)
+    except OSError:
+        pass
+    return out
+
+
+def _cpu_delta(now, prev):
+    res = {}
+    for k, (tot, idl) in now.items():
+        p = prev.get(k)
+        if not p:
+            continue
+        dt, di = tot - p[0], idl - p[1]
+        if dt > 0:
+            res[k] = round(max(0.0, min(100.0, (1 - di / dt) * 100)), 1)
+    return res
+
+
+def _meminfo():
+    d = {}
+    try:
+        for line in Path("/proc/meminfo").read_text().splitlines():
+            if ":" not in line:
+                continue
+            k, v = line.split(":", 1)
+            try:
+                d[k] = int(v.strip().split()[0]) * 1024
+            except (ValueError, IndexError):
+                continue
+    except OSError:
+        pass
+    return d
+
+
+def _disks():
+    out = []
+    seen = set()
+    skip = {"tmpfs", "devtmpfs", "overlay", "squashfs", "proc", "sysfs", "cgroup",
+            "cgroup2", "autofs", "ramfs", "nsfs", "fusectl", "debugfs", "tracefs",
+            "securityfs", "pstore", "bpf", "mqueue", "hugetlbfs", "configfs", "efivarfs"}
+    try:
+        lines = Path("/proc/mounts").read_text().splitlines()
+    except OSError:
+        return out
+    for line in lines:
+        parts = line.split()
+        if len(parts) < 3:
+            continue
+        dev, mnt, fst = parts[0], parts[1].replace("\\040", " "), parts[2]
+        if fst in skip or mnt in seen:
+            continue
+        seen.add(mnt)
+        try:
+            st = os.statvfs(mnt)
+        except OSError:
+            continue
+        total = st.f_blocks * st.f_frsize
+        if total <= 0:
+            continue
+        free = st.f_bavail * st.f_frsize
+        used = total - st.f_bfree * st.f_frsize
+        inode_pct = 0.0
+        if st.f_files:
+            inode_pct = round((st.f_files - st.f_ffree) / st.f_files * 100, 1)
+        out.append({"mount": mnt, "dev": dev, "fstype": fst,
+                    "total": total, "used": used, "avail": free,
+                    "pct": round(used / total * 100, 1), "inode_pct": inode_pct})
+    out.sort(key=lambda x: -x["used"])
+    uniq, seen_dev = [], set()
+    for d in out:
+        key = (d["dev"], d["pct"], d["total"])
+        if d["dev"] in seen_dev and d["pct"] == 100.0:
+            continue
+        if key in seen_dev:
+            continue
+        seen_dev.add(key)
+        uniq.append(d)
+    return uniq[:10]
+
+
+def _top_procs(limit=8):
+    out = []
+    _rc, txt, _e = run(["ps", "-eo", "pid,user:14,pcpu,pmem,rss,etime,args",
+                        "--sort=-pcpu", "--no-headers"], 6, dict(os.environ))
+    for line in (txt or "").splitlines():
+        p = line.split(None, 6)
+        if len(p) < 7 or p[6].startswith(("ps -eo", "ps -", "[kworker")):
+            continue
+        if len(out) >= limit:
+            break
+        try:
+            out.append({"pid": int(p[0]), "user": p[1], "cpu": float(p[2]),
+                        "mem": float(p[3]), "rss": int(p[4]) * 1024,
+                        "etime": p[5], "cmd": p[6][:90]})
+        except ValueError:
+            continue
+    return out
+
+
+def host_detail():
+    """CPU 型号/核数/频率/每核占用、内存明细、各挂载点、Top 进程。"""
+    d = {}
+    model, mhz = "", []
+    try:
+        txt = Path("/proc/cpuinfo").read_text()
+        for line in txt.splitlines():
+            if line.startswith("model name") and not model:
+                model = line.split(":", 1)[1].strip()
+            elif line.startswith("cpu MHz"):
+                try:
+                    mhz.append(float(line.split(":", 1)[1]))
+                except ValueError:
+                    pass
+        d["cpu_threads"] = txt.count("processor\t") or (len(mhz) or os.cpu_count() or 0)
+    except OSError:
+        d["cpu_threads"] = os.cpu_count() or 0
+    d["cpu_model"] = model
+    try:
+        cur = int(Path("/sys/devices/system/cpu/cpu0/cpufreq/scaling_cur_freq").read_text().strip()) / 1000.0
+        d["cpu_mhz"] = round(cur)
+    except (OSError, ValueError):
+        d["cpu_mhz"] = round(sum(mhz) / len(mhz)) if mhz else None
+    try:
+        d["cpu_max_mhz"] = round(float(Path("/sys/devices/system/cpu/cpu0/cpufreq/cpuinfo_max_freq").read_text().strip()) / 1000.0)
+    except (OSError, ValueError):
+        d["cpu_max_mhz"] = None
+    # 物理核数：/sys 里 core_id 去重
+    cores = set()
+    try:
+        for i in range(d.get("cpu_threads") or 0):
+            base = "/sys/devices/system/cpu/cpu%d/topology/" % i
+            cores.add((Path(base + "physical_package_id").read_text().strip(),
+                       Path(base + "core_id").read_text().strip()))
+        d["cpu_cores"] = len(cores) or None
+    except (OSError, ValueError):
+        d["cpu_cores"] = None
+    snap = _cpu_snapshot()
+    per = _cpu_delta(snap, _CPU_PREV_CORE)
+    if snap:
+        _CPU_PREV_CORE.clear()
+        _CPU_PREV_CORE.update(snap)
+    d["cpu_per_core"] = [per.get("cpu%d" % i) for i in range(d.get("cpu_threads") or 0)
+                         if per.get("cpu%d" % i) is not None]
+    mi = _meminfo()
+    d["mem_free"] = mi.get("MemFree", 0)
+    d["mem_avail"] = mi.get("MemAvailable", 0)
+    d["mem_cached"] = mi.get("Cached", 0)
+    d["mem_buffers"] = mi.get("Buffers", 0)
+    sw_t, sw_f = mi.get("SwapTotal", 0), mi.get("SwapFree", 0)
+    d["swap_total"], d["swap_used"] = sw_t, max(0, sw_t - sw_f)
+    d["swap_pct"] = round(d["swap_used"] / sw_t * 100, 1) if sw_t else 0
+    d["disks"] = _disks()
+    d["top"] = _top_procs()
+    return d
+
+
+def unit_res(name):
+    """单个 unit 的资源明细：主进程 CPU/线程/RSS、重启次数、退出码。"""
+    info = {"unit": name}
+    props = ["MainPID", "NRestarts", "ExecMainStatus", "ActiveState", "SubState",
+             "MemoryCurrent", "CPUUsageNSec", "TasksCurrent", "Result"]
+    _rc, txt, _e = run(["systemctl", "show", name] + ["-p" + p for p in props], 8, dict(os.environ))
+    for line in (txt or "").splitlines():
+        if "=" in line:
+            k, v = line.split("=", 1)
+            info[k] = v.strip()
+    pid = 0
+    try:
+        pid = int(info.get("MainPID") or 0)
+    except ValueError:
+        pid = 0
+    info["pid"] = pid
+    if pid > 0:
+        try:
+            st = Path("/proc/%d/status" % pid).read_text().splitlines()
+            for line in st:
+                if line.startswith(("Threads:", "VmRSS:", "VmSize:", "State:")):
+                    k, v = line.split(":", 1)
+                    info["proc_" + k.strip().lower()] = v.strip()
+        except OSError:
+            pass
+        try:
+            info["proc_cmd"] = Path("/proc/%d/cmdline" % pid).read_bytes().replace(b"\x00", b" ").decode("utf-8", "ignore")[:120]
+        except OSError:
+            pass
+    for k in ("MemoryCurrent", "CPUUsageNSec", "TasksCurrent", "NRestarts", "ExecMainStatus"):
+        v = info.get(k)
+        if v is None or v == "" or v == "[not set]":
+            info[k] = None
+        else:
+            try:
+                info[k] = int(v)
+            except ValueError:
+                info[k] = None
+    return info
+
+
 def host_metrics():
     """CPU%（两次采样间隔内的平均）、内存、负载、运行时长。"""
     cpu = None
@@ -482,6 +697,14 @@ def _status_compute():
     rc, failed, _ = run(["systemctl", "list-units", "--state=failed", "--no-legend",
                          "--no-pager", "--plain"], 8, dict(os.environ))
     failed_units = [l.split()[0] for l in failed.splitlines() if l.strip()]
+    # list-units 偶尔把刚跑完的 oneshot（autopush）也算成 failed，这里用 is-failed 复核
+    if failed_units:
+        _keep = []
+        for _u in failed_units:
+            _rc2, _o2, _ = run(["systemctl", "is-failed", _u], 5, dict(os.environ))
+            if (_o2 or "").strip() == "failed":
+                _keep.append(_u)
+        failed_units = _keep
 
     rc, log, _ = run(["journalctl", "-u", "mkdocs-autopush.service",
                       "-u", "mkdocs-autopush-hourly.service",
@@ -555,17 +778,33 @@ def _status_compute():
     arc_bytes = ag["md"] + ag["img"]
 
     host = host_metrics()
+    try:
+        host.update(host_detail())
+    except Exception:  # noqa: BLE001
+        pass
     ok_cnt = sum(1 for s in services if s["ok"])
+    failed_res = []
+    for _u in failed_units:
+        try:
+            failed_res.append(unit_res(_u))
+        except Exception:  # noqa: BLE001
+            pass
     global _last_sample
+    svc_ok = sum(1 for x in services if x["ok"] and not x["name"].endswith(".timer"))
+    svc_tot = sum(1 for x in services if not x["name"].endswith(".timer"))
+    tmr_ok = sum(1 for x in services if x["ok"] and x["name"].endswith(".timer"))
+    tmr_tot = sum(1 for x in services if x["name"].endswith(".timer"))
     _last_sample = (dg["files"], total_bytes, ok_cnt, len(services),
                     df_line[4] if len(df_line) > 4 else "0%",
-                    host.get("cpu"), host.get("mem_pct"), dg["img"], dg["md"])
+                    host.get("cpu"), host.get("mem_pct"), dg["img"], dg["md"],
+                    svc_ok, svc_tot, tmr_ok, tmr_tot)
     hist_add(*_last_sample)
 
     return {
         "services": services,
         "host": host,
         "failed_units": failed_units,
+        "failed_res": failed_res,
         "autopush": {"last_run": last_run, "log": last_lines,
                      "timer_next": _timer_next()},
         "git": {"changed": len(changed), "changed_files": changed[:20],
@@ -614,7 +853,8 @@ def _hist_load() -> list[dict]:
 
 
 def hist_add(docs_files: int, docs_bytes: int, svc_ok: int, svc_total: int,
-             disk_pct, cpu=None, mem_pct=None, img_bytes=None, md_bytes=None):
+             disk_pct, cpu=None, mem_pct=None, img_bytes=None, md_bytes=None,
+             svc_only_ok=None, svc_only_total=None, tmr_ok=None, tmr_total=None):
     """按最小间隔追加一个采样点，返回全部点。
 
     字段：t 时间 / d 篇数 / b 总体积 / i 引用图片体积 / x 正文体积
@@ -632,7 +872,9 @@ def hist_add(docs_files: int, docs_bytes: int, svc_ok: int, svc_total: int,
         pts.append({"t": now, "d": docs_files, "b": docs_bytes,
                     "i": img_bytes, "x": md_bytes,
                     "s": svc_ok, "n": svc_total, "u": round(pct, 1),
-                    "c": cpu, "m": mem_pct})
+                    "c": cpu, "m": mem_pct,
+                    "so": svc_only_ok, "sn": svc_only_total,
+                    "to": tmr_ok, "tn": tmr_total})
         pts = pts[-HIST_KEEP:]
         try:
             tmp = HIST_FILE.with_suffix(".tmp")
@@ -654,7 +896,7 @@ def _downsample(pts: list[dict], limit: int) -> list[dict]:
         if not chunk:
             continue
         row = {"t": chunk[len(chunk) // 2]["t"]}
-        for k in ("d", "b", "s", "n", "u", "c", "m", "i", "x"):
+        for k in ("d", "b", "s", "n", "u", "c", "m", "i", "x", "so", "sn", "to", "tn"):
             vals = [p[k] for p in chunk if isinstance(p.get(k), (int, float))]
             row[k] = (sum(vals) / len(vals)) if vals else None
         for k in ("b", "i", "x"):   # 体积取桶内最大值，涨了看得见

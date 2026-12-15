@@ -15,7 +15,6 @@ const SVC_CN={
 /* 未登记的单元也能显示：去掉 mkdocs- 前缀与后缀，定时器补个「定时器」 */
 const svcName=n=>SVC_CN[n]||(n.replace(/^mkdocs-/,"").replace(/\.(service|timer)$/,"")
  +(n.endsWith(".timer")?" 定时器":""));
-/* 手册链接：面板里凡是需要解释的地方都指到线上指南对应小节 */
 function drawChart(host,series,opt){
  if(!host)return;opt=opt||{};
  const acc=getComputedStyle(document.body).getPropertyValue("--acc").trim()||"#4f8cff";
@@ -73,7 +72,6 @@ function drawChart(host,series,opt){
  if(!svg||!g||!rect)return;
  const tip=document.createElement("div");tip.className="ctip";host.appendChild(tip);
  const fmtOf=se=>se.fmt||opt.fmt||(v=>String(Math.round(v*100)/100));
- const svgNS="http://www.w3.org/2000/svg";
  const line=g.querySelector(".hxl"),dots=[...g.querySelectorAll(".hxc")];
  const scaleX=()=>{const r=svg.getBoundingClientRect();return r.width?W/r.width:1};
  const move=e=>{
@@ -121,6 +119,34 @@ function closeZoom(){
   });
   const bg=$("#zoombg");if(bg)bg.classList.remove("show");
 }
+/* ---------------- 全屏弹层：检查结果 / 服务全量列表 / 资源明细 ---------------- */
+function ovFull(title,bodyHTML,foot){
+ let el=$("#ovFullPage");
+ if(!el){el=document.createElement("div");el.id="ovFullPage";document.body.appendChild(el);}
+ el.innerHTML=`<div class="ovf-box">
+   <div class="spread ovf-head"><h3 style="margin:0">${title}</h3>
+    <button class="btn mini" id="ovfX">✕ 关闭</button></div>
+   <div class="ovf-body">${bodyHTML}</div>
+   ${foot?`<div class="ovf-foot">${foot}</div>`:""}</div>`;
+ el.classList.add("show");
+ const x=$("#ovfX");if(x)x.onclick=ovFullClose;
+ return el;
+}
+function ovFullClose(){const el=$("#ovFullPage");if(el)el.classList.remove("show");}
+document.addEventListener("keydown",e=>{if(e.key==="Escape")ovFullClose()});
+/* 右上角问题提示：只列异常单元，点一下直接开对应全屏窗口 */
+function ovAlerts(list){
+ let box=$("#ovAlert");
+ if(!box){box=document.createElement("div");box.id="ovAlert";document.body.appendChild(box);}
+ if(!list||!list.length){box.classList.remove("show");box.innerHTML="";return}
+ box.innerHTML=`<div class="ova-t"><b>⚠ ${list.length} 个单元异常</b>
+   <span class="muted">点一项看详情</span></div>`+
+  list.map(s=>`<div class="ova-i" data-u="${esc(s.name)}">
+    <span class="dot bad"></span><b>${esc(svcName(s.name))}</b>
+    <span class="muted">${esc(s.name)}</span></div>`).join("");
+ box.classList.add("show");
+ box.querySelectorAll(".ova-i").forEach(it=>it.onclick=()=>chkAndShow(it.dataset.u,true));
+}
 document.addEventListener("click",e=>{
   const fb=e.target.closest(".foldb");
   if(fb){
@@ -166,19 +192,162 @@ function vOverviewSkeleton(){
  </div>`;
 }
 
-async function vOverview(){
- if(!window.SILENT)V().innerHTML=vOverviewSkeleton();
- let d,h,ex;
- try{
-  // 三个接口并行；历史曲线/扩展信息失败不影响主体
-  const [rd,rh,re]=await Promise.all([
-   api("/api/status"),
-   api(histUrl()).catch(()=>null),
-   api("/api/ext/info").catch(()=>null)]);
-  d=rd;h=rh;ex=re;
+/* 异常单元：服务/定时器检查失败 + systemd failed 列表（去重） */
+function badUnits(d){
+ const out=[],seen=new Set();
+ (d.services||[]).forEach(s=>{
+  seen.add(s.name);
+  const c=CHK_CACHE[s.name];
+  if(!(c?c.ok:s.ok))out.push({name:s.name});
+ });
+ (d.failed_units||[]).forEach(n=>{if(!seen.has(n)){seen.add(n);out.push({name:n})}});
+ return out;
+}
+/* ---- 单元检查结果缓存：自动刷新只刷接口数据，不把已有检查结果冲掉 ---- */
+const CHK_CACHE={};
+function chkText(s){return (CHK_CACHE[s]&&CHK_CACHE[s].at)?"上次 "+CHK_CACHE[s].at:"未检查"}
+function unitOK(r){return !!(r&&r.ok)}
+function chkUnitRowHTML(s,kind){
+ const c=CHK_CACHE[s.name];
+ const ok=c?c.ok:s.ok;
+ return `<div class="urow ${ok?"":"bad"}" data-u="${esc(s.name)}" data-kind="${kind}">
+   <span class="dot ${ok?"ok":"bad"}"></span>
+   <span class="u-name"><b>${esc(svcName(s.name))}</b><code>${esc(s.name)}</code>
+    <span class="tg ${ok?"ok":"bad"}">${esc(c?c.short:(s.ok?(kind==="tmr"?"定时运行":"运行正常"):"异常"))}</span></span>
+   <span class="u-res muted">${c?esc(c.at||""):""}</span>
+   <button class="btn mini u-chk">检查</button></div>`;
+}
+function unitListHTML(list,kind){
+ if(!list.length)return `<div class="muted" style="padding:8px">没有${kind==="tmr"?"定时器":"常驻服务"}</div>`;
+ const bad=list.filter(s=>CHK_CACHE[s.name]?!CHK_CACHE[s.name].ok:!s.ok);
+ const good=list.filter(s=>!(CHK_CACHE[s.name]?!CHK_CACHE[s.name].ok:!s.ok));
+ /* 有问题的排最前面，一眼看到 */
+ return bad.concat(good).map(s=>chkUnitRowHTML(s,kind)).join("");
+}
+/* 单个单元：跑检查 → 写缓存 → 打开全屏结果窗口 */
+async function chkAndShow(name,autoOpen){
+ const btn=document.querySelector(`.urow[data-u="${CSS.escape(name)}"] .u-chk`);
+ if(btn){btn.disabled=true;btn.textContent="检查中…"}
+ let r=null,err="";
+ try{r=await api("/api/unit/check",{method:"POST",body:JSON.stringify({name})})}
+ catch(e){err=e.message}
+ if(btn){btn.disabled=false;btn.textContent="检查"}
+ const at=new Date().toLocaleTimeString("zh-CN",{hour12:false});
+ if(r){
+  CHK_CACHE[name]={ok:!!r.ok,text:r.text||"",detail:r.detail||"",log:r.log||[],at,
+                   short:r.ok?(r.type==="timer"?"定时运行":"运行正常"):"异常"};
+ }else{
+  CHK_CACHE[name]={ok:false,text:"检查失败",detail:err,log:[],at,short:"异常"};
  }
- catch(e){V().innerHTML=`<div class="card">加载失败：${esc(e.message)} <button class="btn" onclick="vOverview()">重试</button></div>`;return}
- if(TAB!=="overview")return;
+ const row=document.querySelector(`.urow[data-u="${CSS.escape(name)}"]`);
+ if(row){
+  const c=CHK_CACHE[name];
+  row.classList.toggle("bad",!c.ok);
+  row.querySelector(".dot").className="dot "+(c.ok?"ok":"bad");
+  const tg=row.querySelector(".tg");tg.className="tg "+(c.ok?"ok":"bad");tg.textContent=c.short;
+  row.querySelector(".u-res").textContent=c.at;
+ }
+ if(autoOpen!==false)showUnitFull(name);
+ return CHK_CACHE[name];
+}
+function showUnitFull(name){
+ const c=CHK_CACHE[name]||{ok:false,text:"还没检查",detail:"",log:[],at:""};
+ const ok=c.ok?"ok":"bad";
+ ovFull(`<span class="dot ${ok}"></span> ${esc(svcName(name))}`,
+  `<div class="ovf-kv"><span>单元</span><code>${esc(name)}</code></div>
+   <div class="ovf-kv"><span>结论</span><b class="${ok==="ok"?"lg-ok":"lg-err"}">${c.ok?"✔ ":"✘ "}${esc(c.text||"")}</b></div>
+   <div class="ovf-kv"><span>详情</span><span>${esc(c.detail||"-")}</span></div>
+   <div class="ovf-kv"><span>检查时间</span><span>${esc(c.at||"-")}</span></div>
+   <div class="ovf-sub">最近日志（journalctl / systemctl show）</div>
+   <pre class="log" style="max-height:none">${kbLogHTML(c.log&&c.log.length?c.log:"（无日志）")}</pre>`,
+  `<button class="btn" id="ovfRechk">重新检查</button>
+   <button class="btn mini" id="ovfChkAll">全部检查一遍</button>`);
+ const rb=$("#ovfRechk");
+ if(rb)rb.onclick=async()=>{rb.disabled=true;rb.textContent="检查中…";await chkAndShow(name);rb.disabled=false;rb.textContent="重新检查"};
+ const ab=$("#ovfChkAll");
+ if(ab)ab.onclick=()=>chkAllUnits();
+}
+async function chkAllUnits(){
+ const rows=[...document.querySelectorAll(".urow")];
+ for(const row of rows){await chkAndShow(row.dataset.u,false)}
+ const bad=rows.filter(r=>{const c=CHK_CACHE[r.dataset.u];return c&&!c.ok});
+ if(bad.length){toast(`有 ${bad.length} 个单元异常，右上角可点开详情`);showUnitFull(bad[0].dataset.u)}
+ else banner("ok","全部单元检查正常");
+}
+
+/* 资源明细：CPU / 内存 / 磁盘 / 进程 / 异常单元，分组全屏 */
+function showResFull(d){
+ const h=d.host||{};
+ const cores=h.cpu_per_core||[];
+ const coreBars=cores.length?`<div class="core-grid">${cores.map((v,i)=>
+   `<div class="core-i"><span>核${i}</span><i class="bar"><i style="width:${Math.min(100,v)}%"></i></i><b>${v.toFixed(0)}%</b></div>`).join("")}</div>`:"";
+ const kv=(k,v)=>`<div class="ovf-kv"><span>${k}</span><b>${esc(v==null||v===""?"-":String(v))}</b></div>`;
+ const mb=v=>(v||0)/1048576;
+ const disks=(h.disks||[]).map(x=>`<tr><td><code>${esc(x.mount)}</code></td><td>${esc(x.fstype)}</td>
+   <td>${fmtB(x.total)}</td><td>${fmtB(x.used)}</td><td>${fmtB(x.avail)}</td>
+   <td class="${x.pct>=90?"lg-err":(x.pct>=75?"lg-warn":"")}">${x.pct}%</td><td>${x.inode_pct}%</td></tr>`).join("");
+ const procs=(h.top||[]).map(p=>`<tr><td>${p.pid}</td><td>${esc(p.user)}</td>
+   <td class="${p.cpu>=80?"lg-err":""}">${p.cpu.toFixed(1)}%</td><td>${p.mem.toFixed(1)}%</td>
+   <td>${fmtB(p.rss)}</td><td><code>${esc(p.cmd)}</code></td></tr>`).join("");
+ const fr=(d.failed_res||[]).map(x=>{
+   const cpuS=x.CPUUsageNSec?((x.CPUUsageNSec/1e9)/Math.max(1,(h.uptime_sec||1))*100):null;
+   return `<tr><td><b>${esc(svcName(x.unit||""))}</b><br><code>${esc(x.unit||"")}</code></td>
+    <td>${esc(x.ActiveState||"-")}/${esc(x.SubState||"-")}</td><td>${esc(x.Result||"-")}</td>
+    <td>${x.NRestarts==null?"-":x.NRestarts}</td><td>${x.MainPID||0}</td>
+    <td>${x.proc_threads||"-"}</td><td>${x.proc_vmrss?esc(x.proc_vmrss):"-"}</td>
+    <td>${x.CPUUsageNSec?((x.CPUUsageNSec/1e9).toFixed(1)+"s 累计"):"-"}</td>
+    <td><code>${esc(x.proc_cmd||"-")}</code></td></tr>`}).join("");
+ ovFull("📊 资源明细 · "+esc(h.ip||"")+(h.host?" · "+esc(h.host):""),`
+  <div class="ovf-grp"><h4>CPU</h4><div class="ovf-kvs">
+   ${kv("型号",h.cpu_model)}${kv("物理核 / 线程",`${h.cpu_cores||"-"} 核 / ${h.cpu_threads||"-"} 线程`)}
+   ${kv("当前频率",h.cpu_mhz?h.cpu_mhz+" MHz":"-")}${kv("最高频率",h.cpu_max_mhz?h.cpu_max_mhz+" MHz":"未上报")}
+   ${kv("使用率",(h.cpu==null?"-":h.cpu+"%"))}${kv("负载 1/5/15",`${h.load1??"-"} / ${h.load5??"-"} / ${h.load15??"-"}`)}
+  </div>${coreBars}</div>
+  <div class="ovf-grp"><h4>内存 / 交换</h4><div class="ovf-kvs">
+   ${kv("总内存",fmtB(h.mem_total))}${kv("已用",fmtB(h.mem_used)+"（"+(h.mem_pct||0)+"%）")}
+   ${kv("可用",fmtB(h.mem_avail))}${kv("缓存 Cached",fmtB(h.mem_cached))}
+   ${kv("缓冲 Buffers",fmtB(h.mem_buffers))}${kv("Swap",fmtB(h.swap_used)+" / "+fmtB(h.swap_total)+"（"+(h.swap_pct||0)+"%）")}
+  </div></div>
+  <div class="ovf-grp"><h4>磁盘 / inode</h4>
+   <table class="ovf-tb"><thead><tr><th>挂载点</th><th>类型</th><th>总量</th><th>已用</th><th>可用</th><th>使用率</th><th>inode</th></tr></thead>
+    <tbody>${disks||'<tr><td colspan="7" class="muted">无</td></tr>'}</tbody></table></div>
+  <div class="ovf-grp"><h4>占用最高的进程（CPU）</h4>
+   <table class="ovf-tb"><thead><tr><th>PID</th><th>用户</th><th>CPU</th><th>内存</th><th>RSS</th><th>命令</th></tr></thead>
+    <tbody>${procs||'<tr><td colspan="6" class="muted">无</td></tr>'}</tbody></table></div>
+  <div class="ovf-grp"><h4>异常单元资源（服务 / 定时器失败时的现场）</h4>
+   <table class="ovf-tb"><thead><tr><th>单元</th><th>状态</th><th>Result</th><th>重启</th><th>主PID</th><th>线程</th><th>RSS</th><th>累计CPU</th><th>命令</th></tr></thead>
+    <tbody>${fr||'<tr><td colspan="9" class="muted">当前没有异常单元 👍</td></tr>'}</tbody></table></div>`);
+}
+/* 服务/定时器全量列表（全屏） */
+function showUnitsFull(kind,d){
+ const list=(d.services||[]).filter(s=>kind==="tmr"?s.name.endsWith(".timer"):!s.name.endsWith(".timer"));
+ const bad=list.filter(s=>CHK_CACHE[s.name]?!CHK_CACHE[s.name].ok:!s.ok);
+ const good=list.filter(s=>!(CHK_CACHE[s.name]?!CHK_CACHE[s.name].ok:!s.ok));
+ const rows=bad.concat(good).map(s=>{
+  const c=CHK_CACHE[s.name],ok=c?c.ok:s.ok;
+  return `<tr class="${ok?"":"bad-row"}">
+   <td><span class="dot ${ok?"ok":"bad"}"></span></td>
+   <td><b>${esc(svcName(s.name))}</b></td>
+   <td><code>${esc(s.name)}</code></td>
+   <td><span class="tg ${ok?"ok":"bad"}">${esc(c?c.short:(s.ok?(kind==="tmr"?"定时运行":"运行正常"):"异常"))}</span></td>
+   <td class="muted">${esc(c?c.at:"")}</td>
+   <td><button class="btn mini uf-chk" data-u="${esc(s.name)}">检查</button></td></tr>`}).join("");
+ ovFull(`${kind==="tmr"?"⏱ 定时器任务":"⚙️ 常驻服务"} · 全部 ${list.length} 个`,
+  `<div class="muted" style="margin-bottom:8px">${bad.length?`<b class="lg-err">${bad.length} 个异常</b>（排在最前），`:"全部正常，"}点任意「检查」在本窗口看结果。</div>
+   <table class="ovf-tb"><thead><tr><th></th><th>名称</th><th>单元</th><th>状态</th><th>上次检查</th><th></th></tr></thead>
+    <tbody>${rows||'<tr><td colspan="6" class="muted">无</td></tr>'}</tbody></table>`,
+  `<button class="btn mini" id="ovfAllChk">全部检查一遍</button>`);
+ document.querySelectorAll(".uf-chk").forEach(b=>b.onclick=()=>chkAndShow(b.dataset.u));
+ const all=$("#ovfAllChk");
+ if(all)all.onclick=async()=>{
+  all.disabled=true;
+  for(const s of list){await chkAndShow(s.name,false)}
+  all.disabled=false;showUnitsFull(kind,window._ovLastData||d);
+ };
+}
+
+/* 数据落位：全量重绘（切换页面/手动刷新） */
+function renderOv(d,h,ex){
  const P=(h&&h.points)||[];
  const GAP=(h&&h.gap)||60;
  const H0=d.host||{};
@@ -189,12 +358,6 @@ async function vOverview(){
  const svcList=d.services.filter(s=>!s.name.endsWith(".timer"));
  const tmrList=d.services.filter(s=>s.name.endsWith(".timer"));
  const okSvc=svcList.filter(s=>s.ok).length, okTmr=tmrList.filter(s=>s.ok).length;
- const urow=s=>`<div class="urow" data-u="${esc(s.name)}"><span class="dot ${s.ok?"ok":"bad"}"></span>
-   <b>${esc(svcName(s.name))}</b><span class="muted" style="margin-left:4px">${esc(s.name)}</span>
-   <span class="tg ${s.ok?"ok":"bad"}">${esc(s.active)}</span>
-   <span style="flex:1"></span><span class="muted u-res"></span>
-   <button class="btn mini u-chk">检查</button>
-   <div class="u-log" hidden></div></div>`;
  const bar=v=>`<i style="width:${Math.max(0,Math.min(100,v))}%"></i>`;
  const linkHtml=(CFG.links||[]).map(l=>`<a class="btn" href="${esc(l.url)}" target="_blank" rel="noopener">${linkIcon(l.url,l.label)}${esc(l.label)}</a>`).join("");
  const folded=k=>!!(UI.folds&&UI.folds[k]);
@@ -210,22 +373,23 @@ async function vOverview(){
   <span class="muted">时间范围：${esc(rangeLabel())} · ${P.length} 个采样点</span>
  </div>
  ${foldS("kpi","关键指标",`<div class="grid">
-  <div class="card"><h3>文档总数</h3><div class="kpi">${d.docs.files}</div><div class="muted">约 ${(d.docs.words/10000).toFixed(1)} 万字 · 最近更新 ${esc(d.docs.newest)}<br>不含待归档（待归档在「存储」页单独算）</div></div>
-  <div class="card"><h3>推送状态</h3><div class="kpi" style="color:${push?"var(--ok)":"var(--warn)"}">${push?"已同步":"待推送"}</div>
-    <div class="muted">本地改动 ${d.git.changed} 个 · 领先 ${esc(d.git.ahead)} / 落后 ${esc(d.git.behind)}</div></div>
-  <div class="card"><h3>自动发布</h3><div class="kpi">${esc(d.autopush.last_run||"-")}</div>
-    <div class="muted">下次 ${esc(d.autopush.timer_next)}</div></div>
-  <div class="card"><h3>当前版本</h3><div class="kpi">${esc(d.git.tag||"-")}</div>
-    <div class="muted">mike：${esc((d.mike||[]).join(" · ")||"-")}</div></div>
+  <div class="card"><h3>文档总数</h3><div class="kpi" id="ovDocs">${d.docs.files}</div><div class="muted" id="ovDocsSub">约 ${(d.docs.words/10000).toFixed(1)} 万字 · 最近更新 ${esc(d.docs.newest)}<br>不含待归档（待归档在「存储」页单独算）</div></div>
+  <div class="card"><h3>推送状态</h3><div class="kpi" id="ovPush" style="color:${push?"var(--ok)":"var(--warn)"}">${push?"已同步":"待推送"}</div>
+    <div class="muted" id="ovPushSub">本地改动 ${d.git.changed} 个 · 领先 ${esc(d.git.ahead)} / 落后 ${esc(d.git.behind)}</div></div>
+  <div class="card"><h3>自动发布</h3><div class="kpi" id="ovPub">${esc(d.autopush.last_run||"-")}</div>
+    <div class="muted" id="ovPubSub">下次 ${esc(d.autopush.timer_next)}</div></div>
+  <div class="card"><h3>当前版本</h3><div class="kpi" id="ovVer">${esc(d.git.tag||"-")}</div>
+    <div class="muted" id="ovVerSub">mike：${esc((d.mike||[]).join(" · ")||"-")}</div></div>
  </div>`)}
  ${foldS("host","服务器状态",`<div class="card">
-  <div class="spread"><h3 style="margin:0">${esc(H0.ip||"-")}${H0.host?" · "+esc(H0.host):""}</h3>
-   <span class="muted">已运行 ${esc(H0.uptime||"-")} · 负载 ${esc(H0.load1??"-")} / ${esc(H0.load5??"-")} / ${esc(H0.load15??"-")}</span></div>
+  <div class="spread"><h3 style="margin:0" id="ovHostHead">${esc(H0.ip||"-")}${H0.host?" · "+esc(H0.host):""}</h3>
+   <span class="row" style="gap:8px"><span class="muted" id="ovHostUp">已运行 ${esc(H0.uptime||"-")} · 负载 ${esc(H0.load1??"-")} / ${esc(H0.load5??"-")} / ${esc(H0.load15??"-")}</span>
+    <button class="btn mini" id="resDetail">📊 明细</button></span></div>
   <div class="metrics">
-   <div class="m"><b>CPU 使用率</b><span>${cpu}</span><i class="bar">${bar(H0.cpu||0)}</i></div>
-   <div class="m"><b>内存</b><span>${memp}%</span><em>${fmtB(H0.mem_used||0)} / ${fmtB(H0.mem_total||0)}</em><i class="bar">${bar(H0.mem_pct||0)}</i></div>
-   <div class="m"><b>磁盘 ${esc(d.disk.mount||"")}</b><span>${esc(d.disk.pct||"-")}</span><em>剩 ${esc(d.disk.avail||"-")}</em><i class="bar">${bar(parseFloat(d.disk.pct)||0)}</i></div>
-   <div class="m"><b>服务</b><span>${okCnt}/${d.services.length}</span><em>在线单元</em><i class="bar">${bar(okCnt/d.services.length*100)}</i></div>
+   <div class="m"><b>CPU 使用率</b><span id="mCpu">${cpu}</span><i class="bar">${bar(H0.cpu||0)}</i></div>
+   <div class="m"><b>内存</b><span id="mMem">${memp}%</span><em id="mMemTxt">${fmtB(H0.mem_used||0)} / ${fmtB(H0.mem_total||0)}</em><i class="bar">${bar(H0.mem_pct||0)}</i></div>
+   <div class="m"><b>磁盘 ${esc(d.disk.mount||"")}</b><span id="mDisk">${esc(d.disk.pct||"-")}</span><em id="mDiskTxt">剩 ${esc(d.disk.avail||"-")}</em><i class="bar">${bar(parseFloat(d.disk.pct)||0)}</i></div>
+   <div class="m"><b>服务</b><span id="mSvc">${okCnt}/${d.services.length}</span><em>在线单元</em><i class="bar">${bar(okCnt/d.services.length*100)}</i></div>
   </div>
  </div>`)}
  ${foldS("ext","扩展连接",`<div class="card">
@@ -242,14 +406,15 @@ async function vOverview(){
  ${foldS("charts","趋势图",`<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(320px,1fr))">
   <div class="card">${zoomBtn}
    <div class="spread" style="padding-right:34px"><h3 style="margin:0">服务可用趋势</h3>
-    <span class="muted">${okCnt}/${d.services.length} 在线</span></div>
+    <span class="muted" id="cSvcTxt">服务 ${okSvc}/${svcList.length} · 定时器 ${okTmr}/${tmrList.length}</span></div>
    <div class="chart" id="cSvc"></div>
    ${d.failed_units.length?`<div class="muted" style="margin-top:8px;color:#d14343">失败单元：${esc(d.failed_units.join(", "))}</div>`:""}
   </div>
   <div class="card">${zoomBtn}
    <div class="spread" style="padding-right:34px"><h3 style="margin:0">资源占用趋势</h3>
-    <span class="muted">${esc(H0.ip||"-")} · CPU ${cpu} · 内存 ${memp}%</span></div>
+    <span class="row" style="gap:8px"><span class="muted">${esc(H0.ip||"-")} · CPU ${cpu} · 内存 ${memp}%</span></span></div>
    <div class="chart" id="cRes"></div>
+   <div class="muted" style="margin-top:6px">CPU 线程 ${H0.cpu_threads??"-"} · 频率 ${H0.cpu_mhz?H0.cpu_mhz+" MHz":"-"} · 负载 ${H0.load1??"-"}</div>
   </div>
   <div class="card">${zoomBtn}
    <div class="spread" style="padding-right:34px"><h3 style="margin:0">文档占用趋势</h3>
@@ -264,16 +429,18 @@ async function vOverview(){
    <div class="muted" style="margin-top:6px">数据源与单位换算在「⚙ 设置 → 自定义指标」里配</div>
   </div>`:""}
  </div>`)}
- ${foldS("units","功能服务与定时任务",`<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(340px,1fr))">
+ ${foldS("units","功能服务与定时任务",`<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(360px,1fr))">
   <div class="card" id="cardSvc"><div class="spread"><h3 style="margin:0">常驻服务</h3>
-    <span class="muted">${okSvc}/${svcList.length} 运行正常</span></div>
-   <div class="ulist svc">${svcList.map(urow).join("")||'<div class="muted">没有常驻服务</div>'}</div>
-   <div class="row" style="margin-top:8px"><button class="btn mini" id="chkSvcAll">全部检查一遍</button>
-    <span class="muted">检查结果与最近日志显示在每一项里</span></div></div>
+    <span class="row" style="gap:6px"><span class="muted" id="svcCnt">${okSvc}/${svcList.length} 运行正常</span>
+     <button class="btn mini ufull" data-kind="svc" title="全屏列出全部服务与状态">⛶</button></span></div>
+   <div class="ulist svc" id="listSvc">${unitListHTML(svcList,"svc")}</div>
+   <div class="row" style="margin-top:8px"><button class="btn mini" id="chkSvcAll">全部检查</button>
+    <span class="muted">列表可滚动；点「检查」全屏看结果</span></div></div>
   <div class="card" id="cardTmr"><div class="spread"><h3 style="margin:0">定时器任务</h3>
-    <span class="muted">${okTmr}/${tmrList.length} 定时运行</span></div>
-   <div class="ulist tmr">${tmrList.map(urow).join("")||'<div class="muted">没有定时器</div>'}</div>
-   <div class="row" style="margin-top:8px"><button class="btn mini" id="chkTmrAll">全部检查一遍</button>
+    <span class="row" style="gap:6px"><span class="muted" id="tmrCnt">${okTmr}/${tmrList.length} 定时运行</span>
+     <button class="btn mini ufull" data-kind="tmr" title="全屏列出全部定时器与状态">⛶</button></span></div>
+   <div class="ulist tmr" id="listTmr">${unitListHTML(tmrList,"tmr")}</div>
+   <div class="row" style="margin-top:8px"><button class="btn mini" id="chkTmrAll">全部检查</button>
     <span class="muted">下次触发时间在日志里</span></div></div>
   <div class="card"><div class="spread"><h3 style="margin:0">🩺 全站自检</h3>
     <span class="row"><span class="muted" id="scAt">还没跑过</span>
@@ -291,55 +458,29 @@ async function vOverview(){
    <span class="spin" id="pushSpin" style="display:none"></span>
    <span class="hint inline" id="pushTip">全量提交（含 server/）并构建发布，约 30 秒</span></div>
  </div>`)}`;
- const svcS=[{name:"在线服务",pts:P.map(p=>({t:p.t,v:p.s})),fmt:v=>v.toFixed(0)+" 个"}];
- const cpuPts=P.filter(p=>p.c!=null).map(p=>({t:p.t,v:p.c}));
- const memPts=P.filter(p=>p.m!=null).map(p=>({t:p.t,v:p.m}));
- const diskPts=P.filter(p=>p.u!=null).map(p=>({t:p.t,v:p.u}));
- const resS=[{name:"CPU %",color:"#4f8cff",pts:cpuPts,fmt:v=>v.toFixed(1)+" %"},
-             {name:"内存 %",color:"#f0a33a",pts:memPts,fmt:v=>v.toFixed(1)+" %"},
-             {name:"磁盘 %",color:"#9b6cf0",pts:diskPts,fmt:v=>v.toFixed(1)+" %"}].filter(s=>s.pts.length);
- const mb=v=>(v||0)/1048576;
- const docS=[
-   {name:"整体占用",color:"#4f8cff",pts:P.filter(p=>p.b!=null).map(p=>({t:p.t,v:mb(p.b)})),fmt:v=>v.toFixed(2)+" MB"},
-   {name:"引用图片",color:"#f0a33a",pts:P.filter(p=>p.i!=null).map(p=>({t:p.t,v:mb(p.i)})),fmt:v=>v.toFixed(2)+" MB"},
-   {name:"正文文档",color:"#37b26e",pts:P.filter(p=>p.x!=null).map(p=>({t:p.t,v:mb(p.x)})),fmt:v=>v.toFixed(2)+" MB"}
- ].filter(s=>s.pts.length);
- const CUS_COLORS=["#4f8cff","#f0a33a","#37b26e","#9b6cf0"];
- const cusS=(CFG.custom||[]).map((c,i)=>{
-   const pts=P.filter(p=>p[c.key]!=null).map(p=>({t:p.t,v:p[c.key]/(c.div||1)}));
-   return {name:c.label+(c.unit?" ("+c.unit+")":""),color:CUS_COLORS[i%4],pts,
-           fmt:v=>v.toFixed(c.dec||0)+(c.unit?" "+c.unit:"")};
- }).filter(s=>s.pts.length);
- drawChart($("#cSvc"),svcS,{zero:true,h:150,snap:4,fmt:v=>v.toFixed(0)});
- drawChart($("#cRes"),resS,{zero:true,h:150,fmt:v=>v.toFixed(0)});
- drawChart($("#cDoc"),docS,{zero:true,h:150,fmt:v=>v.toFixed(0)});
- if($("#cCus")&&cusS.length)drawChart($("#cCus"),cusS,{zero:true,h:150,fmt:v=>v.toFixed(0)});
- window._ovData={svc:svcS,res:resS,doc:docS,cus:cusS};
- const plb=$("#btnPLog");if(plb)plb.onclick=openPushLog;
- /* ---- 单项检查：结果与最近日志展开在这一行 ---- */
- const chkUnit=async(row)=>{
-  const name=row.dataset.u,btn=row.querySelector(".u-chk"),log=row.querySelector(".u-log");
-  btn.disabled=true;btn.textContent="检查中…";
-  try{
-   const r=await api("/api/unit/check",{method:"POST",body:JSON.stringify({name})});
-   row.querySelector(".dot").className="dot "+(r.ok?"ok":"bad");
-   row.querySelector(".tg").className="tg "+(r.ok?"ok":"bad");
-   row.querySelector(".tg").textContent=r.ok?(r.type==="timer"?"定时运行":"运行正常"):"异常";
-   row.querySelector(".u-res").textContent=r.ok?"":"原因见日志";
-   log.hidden=false;
-   log.innerHTML=`<div class="u-verdict ${r.ok?"ok":"bad"}">${r.ok?"✔ ":"✘ "}${esc(r.text||"")} · ${esc(r.detail||"")}</div>
-    <pre class="log" style="max-height:160px;margin:6px 0 0">${kbLogHTML(r.log||"")}</pre>`;
-  }catch(e){row.querySelector(".u-res").textContent="检查失败";log.hidden=false;
-   log.innerHTML=`<div class="u-verdict bad">✘ ${esc(e.message)}</div>`}
-  btn.disabled=false;btn.textContent="检查";
- };
- document.querySelectorAll(".urow").forEach(row=>{
-  const b=row.querySelector(".u-chk");if(b)b.onclick=()=>chkUnit(row);
+ wireOv(d,h,ex);
+}
+
+/* 事件绑定（只在全量渲染后做一次） */
+function wireOv(d,h,ex){
+ const P=(h&&h.points)||[];
+ const H0=d.host||{};
+ const svcList=d.services.filter(s=>!s.name.endsWith(".timer"));
+ const tmrList=d.services.filter(s=>s.name.endsWith(".timer"));
+ const okSvc=svcList.filter(s=>s.ok).length, okTmr=tmrList.filter(s=>s.ok).length;
+ /* ---- 单元：检查 / 全屏 ---- */
+ document.querySelectorAll(".urow .u-chk").forEach(b=>{
+  b.onclick=()=>chkAndShow(b.closest(".urow").dataset.u);
  });
- const chkAll=async(sel)=>{for(const row of document.querySelectorAll(sel)){await chkUnit(row)}};
+ document.querySelectorAll(".ufull").forEach(b=>{
+  b.onclick=()=>showUnitsFull(b.dataset.kind,d);
+ });
  const bsa=$("#chkSvcAll"),bta=$("#chkTmrAll");
- if(bsa)bsa.onclick=()=>chkAll(".ulist.svc .urow");
- if(bta)bta.onclick=()=>chkAll(".ulist.tmr .urow");
+ if(bsa)bsa.onclick=()=>chkAllUnits();
+ if(bta)bta.onclick=()=>chkAllUnits();
+ const rd=$("#resDetail");
+ if(rd)rd.onclick=()=>showResFull(window._ovLastData||d);
+ const plb=$("#btnPLog");if(plb)plb.onclick=openPushLog;
  /* ---- 全站自检 ---- */
  const scRoot=$("#scBox"),scAt=$("#scAt");
  const renderSC=res=>{
@@ -349,10 +490,24 @@ async function vOverview(){
    const ok=it.ok?"ok":"bad";
    return `<div class="sc-item ${ok}"><div class="sc-h"><span class="dot ${ok}"></span>
      <b>${esc(it.label||it.key)}</b><span style="flex:1"></span>
+     <button class="btn mini sc-zoom" data-k="${esc(it.key||"")}" title="全屏看这一项">⛶</button>
      <span class="tg ${ok}">${it.ok?"正常":"异常"}</span></div>
     <div class="muted sc-d">${esc(it.detail||"")}</div>
     <details class="sc-log"><summary>检查日志</summary>
      <pre class="log" style="max-height:150px">${kbLogHTML((it.log&&it.log.length)?it.log:"（无）")}</pre></details></div>`}).join("");
+  scRoot.querySelectorAll(".sc-zoom").forEach(b=>{
+   b.onclick=()=>{
+    const key=b.dataset.k;
+    const it=(window._scData&&window._scData.items||[]).find(x=>String(x.key)===key);
+    if(!it)return;
+    ovFull(`🩺 ${esc(it.label||key)}`,
+     `<div class="ovf-kv"><span>结论</span><b class="${it.ok?"lg-ok":"lg-err"}">${it.ok?"✔ 正常":"✘ 异常"}</b></div>
+      <div class="ovf-kv"><span>详情</span><span>${esc(it.detail||"-")}</span></div>
+      <div class="ovf-sub">检查日志</div>
+      <pre class="log" style="max-height:none">${kbLogHTML((it.log&&it.log.length)?it.log:"（无）")}</pre>`);
+   };
+  });
+  window._scData=res;
  };
  api("/api/selfcheck").then(renderSC).catch(()=>{});
  const scb=$("#scRun");
@@ -363,7 +518,7 @@ async function vOverview(){
   catch(e){toast("自检失败："+e.message)}
   scb.disabled=false;scb.textContent="立即自检";
  };
- /* 扩展连接：令牌默认打码，点 👁 才显示 */
+ /* ---- 扩展连接 ---- */
  window._EXTK=(ex&&ex.token)||"";
  const tkEl=$("#extTk"), eyeBtn=$("#extEye");
  const showTk=on=>{if(!tkEl)return; tkEl.textContent=on?(window._EXTK||"（还没生成，点「重新生成」）"):"••••••••••••••••"; if(eyeBtn)eyeBtn.textContent=on?"🙈 隐藏":"👁 显示"};
@@ -397,7 +552,104 @@ async function vOverview(){
    setTimeout(()=>{if(TAB==="overview")vOverview()},1200);
   }
  };
+ drawOvCharts(d,h);
 }
 
+/* 图表：服务/定时器/总共 三条 + 资源 + 文档 */
+function drawOvCharts(d,h){
+ const P=(h&&h.points)||[];
+ const svcT=P.filter(p=>p.so!=null).map(p=>({t:p.t,v:p.so}));
+ const tmrT=P.filter(p=>p.to!=null).map(p=>({t:p.t,v:p.to}));
+ const tot=P.filter(p=>p.s!=null).map(p=>({t:p.t,v:p.s}));
+ const svcS=[
+  {name:"常驻服务在线",color:"#4f8cff",pts:svcT,fmt:v=>v.toFixed(0)+" 个"},
+  {name:"定时器在线",color:"#f0a33a",pts:tmrT,fmt:v=>v.toFixed(0)+" 个"},
+  {name:"总共在线",color:"#37b26e",pts:tot,fmt:v=>v.toFixed(0)+" 个"}
+ ].filter(s=>s.pts.length);
+ const cpuPts=P.filter(p=>p.c!=null).map(p=>({t:p.t,v:p.c}));
+ const memPts=P.filter(p=>p.m!=null).map(p=>({t:p.t,v:p.m}));
+ const diskPts=P.filter(p=>p.u!=null).map(p=>({t:p.t,v:p.u}));
+ const resS=[{name:"CPU %",color:"#4f8cff",pts:cpuPts,fmt:v=>v.toFixed(1)+" %"},
+             {name:"内存 %",color:"#f0a33a",pts:memPts,fmt:v=>v.toFixed(1)+" %"},
+             {name:"磁盘 %",color:"#9b6cf0",pts:diskPts,fmt:v=>v.toFixed(1)+" %"}].filter(s=>s.pts.length);
+ const mb=v=>(v||0)/1048576;
+ const docS=[
+   {name:"整体占用",color:"#4f8cff",pts:P.filter(p=>p.b!=null).map(p=>({t:p.t,v:mb(p.b)})),fmt:v=>v.toFixed(2)+" MB"},
+   {name:"引用图片",color:"#f0a33a",pts:P.filter(p=>p.i!=null).map(p=>({t:p.t,v:mb(p.i)})),fmt:v=>v.toFixed(2)+" MB"},
+   {name:"正文文档",color:"#37b26e",pts:P.filter(p=>p.x!=null).map(p=>({t:p.t,v:mb(p.x)})),fmt:v=>v.toFixed(2)+" MB"}
+ ].filter(s=>s.pts.length);
+ const CUS_COLORS=["#4f8cff","#f0a33a","#37b26e","#9b6cf0"];
+ const cusS=(CFG.custom||[]).map((c,i)=>{
+   const pts=P.filter(p=>p[c.key]!=null).map(p=>({t:p.t,v:p[c.key]/(c.div||1)}));
+   return {name:c.label+(c.unit?" ("+c.unit+")":""),color:CUS_COLORS[i%4],pts,
+           fmt:v=>v.toFixed(c.dec||0)+(c.unit?" "+c.unit:"")};
+ }).filter(s=>s.pts.length);
+ drawChart($("#cSvc"),svcS,{zero:true,h:150,snap:4,fmt:v=>v.toFixed(0)});
+ drawChart($("#cRes"),resS,{zero:true,h:150,fmt:v=>v.toFixed(0)});
+ drawChart($("#cDoc"),docS,{zero:true,h:150,fmt:v=>v.toFixed(0)});
+ if($("#cCus")&&cusS.length)drawChart($("#cCus"),cusS,{zero:true,h:150,fmt:v=>v.toFixed(0)});
+ window._ovData={svc:svcS,res:resS,doc:docS,cus:cusS};
+}
+
+/* 自动刷新：只改数字与列表，不动结构，检查结果与全屏窗口都不受影响 */
+function patchOv(d,h,ex){
+ const H0=d.host||{};
+ const $id=id=>document.getElementById(id);
+ const push=d.git.ahead==="0"&&d.git.changed===0;
+ const okCnt=d.services.filter(s=>s.ok).length;
+ const svcList=d.services.filter(s=>!s.name.endsWith(".timer"));
+ const tmrList=d.services.filter(s=>s.name.endsWith(".timer"));
+ const okSvc=svcList.filter(s=>s.ok).length, okTmr=tmrList.filter(s=>s.ok).length;
+ const setT=(id,txt,color)=>{const e=$id(id);if(!e)return;e.textContent=txt;if(color)e.style.color=color};
+ setT("ovDocs",d.docs.files);
+ setT("ovPush",push?"已同步":"待推送",push?"var(--ok)":"var(--warn)");
+ setT("ovPushSub",`本地改动 ${d.git.changed} 个 · 领先 ${d.git.ahead} / 落后 ${d.git.behind}`);
+ setT("ovPub",d.autopush.last_run||"-");
+ setT("ovPubSub","下次 "+(d.autopush.timer_next||"-"));
+ setT("ovVer",d.git.tag||"-");
+ setT("ovHostHead",(H0.ip||"-")+(H0.host?" · "+H0.host:""));
+ setT("ovHostUp",`已运行 ${H0.uptime||"-"} · 负载 ${H0.load1??"-"} / ${H0.load5??"-"} / ${H0.load15??"-"}`);
+ setT("mCpu",H0.cpu==null?"-":H0.cpu.toFixed(0)+"%");
+ setT("mMem",(H0.mem_pct||0).toFixed(0)+"%");
+ setT("mMemTxt",`${fmtB(H0.mem_used||0)} / ${fmtB(H0.mem_total||0)}`);
+ setT("mDisk",d.disk.pct||"-");setT("mDiskTxt","剩 "+(d.disk.avail||"-"));
+ setT("mSvc",`${okCnt}/${d.services.length}`);
+ setT("svcCnt",`${okSvc}/${svcList.length} 运行正常`);
+ setT("tmrCnt",`${okTmr}/${tmrList.length} 定时运行`);
+ setT("cSvcTxt",`服务 ${okSvc}/${svcList.length} · 定时器 ${okTmr}/${tmrList.length}`);
+ [["mMem",H0.mem_pct],["mCpu",H0.cpu]].forEach(()=>{});
+ /* 列表与右上角提示按最新状态重排（检查缓存仍在） */
+ const ls=$id("listSvc"),lt=$id("listTmr");
+ if(ls)ls.innerHTML=unitListHTML(svcList,"svc");
+ if(lt)lt.innerHTML=unitListHTML(tmrList,"tmr");
+ document.querySelectorAll(".urow .u-chk").forEach(b=>{
+  b.onclick=()=>chkAndShow(b.closest(".urow").dataset.u);
+ });
+ ovAlerts(badUnits(d));
+ drawOvCharts(d,h);
+}
+
+async function vOverview(){
+ const silent=!!window.SILENT;
+ if(!silent)V().innerHTML=vOverviewSkeleton();
+ let d,h,ex;
+ try{
+  const [rd,rh,re]=await Promise.all([
+   api("/api/status"),
+   api(histUrl()).catch(()=>null),
+   api("/api/ext/info").catch(()=>null)]);
+  d=rd;h=rh;ex=re;
+ }
+ catch(e){V().innerHTML=`<div class="card">加载失败：${esc(e.message)} <button class="btn" onclick="vOverview()">重试</button></div>`;return}
+ if(TAB!=="overview")return;
+ window._ovLastData=d;
+ if(silent&&window._ovMounted){patchOv(d,h,ex);return}
+ renderVAndWire(d,h,ex);
+}
+function renderVAndWire(d,h,ex){
+ renderOv(d,h,ex);
+ window._ovMounted=true;
+ ovAlerts(badUnits(d));
+}
 
 kbRegister({key:"overview",render:vOverview});

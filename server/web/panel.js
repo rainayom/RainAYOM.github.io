@@ -81,13 +81,17 @@ function banner(kind,msg){
 let UI=JSON.parse(localStorage.getItem("kb_ui")||"{}");
 /* v1.6.0 起默认白色主题：老用户存过 dark 的，也一起切一次（之后各自的切换仍然生效） */
 if(UI.skin!=="light1"){UI.skin="light1";UI.theme="light";localStorage.setItem("kb_ui",JSON.stringify(UI));}
+const THEME_NAMES={light:"☀️ 明亮",dark:"🌙 暗色",blue:"🩵 浅蓝"};
 function applyUI(){
-  document.body.dataset.theme=UI.theme||"light";
-  $("#themeBtn").textContent=(UI.theme==="light")?"🌙":"☀️";
-  $("#themeBtn").title=(UI.theme==="light")?"切到暗色":"切到明亮";
+  const th=UI.theme||"light";
+  document.body.dataset.theme=th;
+  const sel=$("#themeSel");
+  if(sel)sel.value=th;
+  if(sel)sel.title="切换主题（明亮 / 暗色 / 浅蓝）· 当前："+(THEME_NAMES[th]||th);
 }
 function saveUI(){localStorage.setItem("kb_ui",JSON.stringify(UI));applyUI();}
-$("#themeBtn").onclick=()=>{UI.theme=(UI.theme==="light")?"dark":"light";saveUI();render();};
+const tsel=$("#themeSel");
+if(tsel)tsel.onchange=()=>{UI.theme=tsel.value;saveUI();render();};
 applyUI();
 /* ---------------- 站点设置（存服务器，换浏览器/新部署都跟着走） ---------------- */
 function applyCfg(){
@@ -699,6 +703,10 @@ function prefetchPages(){
 }
 /* 渲染当前页：先画骨架 → 等页面脚本 → 交给它自己画 */
 async function render(){nav();syncRefresh();GRPW=null;
+ /* 切页时收掉上一页的全屏弹层与异常提示，避免盖在新页面上 */
+ const _of=$("#ovFullPage");if(_of)_of.classList.remove("show");
+ const _oa=$("#ovAlert");if(_oa)_oa.classList.remove("show");
+ window._ovMounted=false;
  if(TAB==="content"){vContent();return}
  if(grpNames().includes(TAB)){vGroup(TAB);return}
  const meta=PAGES.find(p=>p.key===TAB);

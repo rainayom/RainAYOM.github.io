@@ -4,3 +4,4 @@ nav:
   - Prometheus与Grafana主机监控部署.md
   - Rsync与lsync文件同步.md
   - ansible
+  - ...
