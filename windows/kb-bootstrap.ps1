@@ -356,9 +356,33 @@ function Find-KbProcess {
             if ($t) { $portHit += $p }
         } catch { }
     }
-    $info = @{ running = ($procs.Count -gt 0); count = @($procs).Count; pids = @(); ports = $portHit; exe = "" }
+    $info = @{ running = ($procs.Count -gt 0 -or $portHit.Count -gt 0); byCmd = @($procs).Count;
+        pids = @(); ports = $portHit; exe = "" }
     foreach ($p in $procs) { $info.pids += $p.ProcessId; if (-not $info.exe) { $info.exe = $p.ExecutablePath } }
+    # 端口在听但查不到命令行（权限不够时常见）：用端口反查 PID，也算在跑
+    if ($info.pids.Count -eq 0) {
+        foreach ($p in $portHit) {
+            try {
+                $c = Get-NetTCPConnection -LocalPort $p -State Listen -ErrorAction SilentlyContinue | Select-Object -First 1
+                if ($c -and $c.OwningProcess) { $info.pids += [int]$c.OwningProcess }
+            } catch { }
+        }
+    }
     return $info
+}
+
+function Ver-Compare($a, $b) {
+    # a > b 返回 1，相等 0，小于 -1
+    try {
+        $va = [version]([string]$a)
+        $vb = [version]([string]$b)
+        if ($va -gt $vb) { return 1 }
+        if ($va -lt $vb) { return -1 }
+        return 0
+    } catch {
+        if ([string]$a -eq [string]$b) { return 0 }
+        return 1
+    }
 }
 
 function Test-KbRoot($p) {
@@ -613,10 +637,14 @@ if ($CheckOnly) {
         $remote = if ($man) { [string]$man.ver } else { "" }
         Say "  本地 $cur · 远端 $remote" "DarkGray"
         if (-not $NoUpdate) {
-            if ($remote -and ($cur -eq $remote) -and (-not $Force)) {
+            $needUpd = $true
+            if (-not $Force -and $remote) {
+                $cmp = Ver-Compare $remote $cur
+                if ($cmp -le 0) { $needUpd = $false }
+            }
+            if (-not $needUpd) {
                 Say "  已是最新，跳过下载" Green
                 $script:Result.update = @{ ok = $true; from = $cur; to = $cur; uptodate = $true }
-                $script:CurStep++
             } else {
                 Step "执行升级"
                 $u = Do-Update $kbDir
@@ -631,10 +659,10 @@ if ($CheckOnly) {
     Step "等进程起来"
     $okRun = $false
     for ($i = 1; $i -le 20; $i++) {
-        Start-Sleep -Seconds 3
         $p2 = Find-KbProcess
         if ($p2.running) { $okRun = $true; $script:Result.process = $p2; break }
-        Write-Host ("`r  等待启动… {0}s" -f ($i * 3)) -NoNewline
+        Write-Host ("`r  等待启动… {0}s" -f (($i - 1) * 3)) -NoNewline
+        Start-Sleep -Seconds 3
     }
     Write-Host ""
     if ($okRun) { Say "  进程已就绪（PID $($script:Result.process.pids -join ', ')）" Green }
