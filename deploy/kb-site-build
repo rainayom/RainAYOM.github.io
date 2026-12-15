@@ -14,6 +14,9 @@ if ! flock -w 600 9; then
 fi
 /usr/local/bin/kb-inner-config || exit 1
 /usr/local/bin/kb-pages-fix >>"$LOG" 2>&1
+# 统一顺序：新文档按加入先后排到末尾，再按顺序表重写 .pages（左导航与右侧表格同源）
+/usr/local/bin/kb-docorder sync >>"$LOG" 2>&1 || true
+/usr/local/bin/kb-docorder apply >>"$LOG" 2>&1 || true
 rm -rf site.tmp
 for i in 1 2 3; do
   if sudo -n -u mkdocs /srv/mkdocs/.venv/bin/python -m mkdocs build -f .mkdocs.inner.yml -d site.tmp -q >>"$LOG" 2>&1; then

@@ -21,6 +21,7 @@ import json
 import os
 import re
 import shutil
+import subprocess
 import sys
 import time
 import urllib.parse
@@ -176,6 +177,37 @@ def build_pages(album_dir):
 
 
 # ---------------------------------------------------------------- 主流程
+KB_DOCS = Path("/srv/mkdocs/repo/docs")
+
+
+def _strip_watermark(dir_path):
+    """下载落地后清掉右下角公众号水印（依赖 /usr/local/bin/kb-watermark，缺了不影响下载）。"""
+    exe = Path("/usr/local/bin/kb-watermark")
+    if not exe.exists():
+        return
+    try:
+        rel = Path(dir_path).resolve().relative_to(KB_DOCS).as_posix()
+    except Exception:                                        # noqa: BLE001
+        return
+    try:
+        subprocess.run([str(exe), "clean", "--dir", rel], timeout=1800,
+                       capture_output=True, check=False)
+        log("      去水印完成：%s" % rel)
+    except Exception as e:                                   # noqa: BLE001
+        log("      ! 去水印跳过：%s" % e)
+
+def _fix_layout(dir_path):
+    """下载落地后统一目录规范：正文落 <目录>.md，同名目录只放图片（依赖 /usr/local/bin/kb-layout）。"""
+    exe = Path("/usr/local/bin/kb-layout")
+    if not exe.exists():
+        return
+    try:
+        subprocess.run([str(exe), "fix", "--root", str(dir_path)], timeout=600,
+                       capture_output=True, check=False)
+        log("      目录规范检查完成（正文 <文章>.md + 同名图片目录）")
+    except Exception as e:                                   # noqa: BLE001
+        log("      ! 目录规范跳过：%s" % e)
+
 def sync(url, dest_root, force=False, limit=0, delay=1.5):
     dest_root = Path(dest_root).resolve()
     dest_root.mkdir(parents=True, exist_ok=True)
@@ -253,6 +285,8 @@ def sync(url, dest_root, force=False, limit=0, delay=1.5):
                     time.sleep(8)
         time.sleep(delay)
 
+    _strip_watermark(album_dir)
+    _fix_layout(album_dir)
     log("[4/4] 重写目录主页 …")
     # 按 pos 排序输出；未下载的先跳过
     ordered = [by_pos[k] for k in sorted(by_pos)]

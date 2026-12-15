@@ -11,4 +11,3 @@ nav:
   - 41-kubectl与YAML实战.md
   - 42-核心资源Pod-Service-Controller.md
   - 43-私有仓库与集群排错.md
-  - ...

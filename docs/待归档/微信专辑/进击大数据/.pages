@@ -3,7 +3,7 @@ nav:
   - index.md
   - 001-进击大数据系列（一）：Hadoop 基本概念与生态介绍.md
   - 002-进击大数据系列（二）：Hadoop 安装（HDFS+YARN+MapReduce）实战操作.md
-  - 003-进击大数据系列（三）：Hadoop 常用命令介绍
+  - 003-进击大数据系列（三）：Hadoop 常用命令介绍.md
   - 004-进击大数据系列（四）：Hadoop 架构基石分布式文件系统 HDFS.md
   - 005-进击大数据系列（五）：Hadoop 统一资源管理和调度平台 YARN.md
   - 006-进击大数据系列（六）：Hadoop 分布式计算框架 MapReduce.md

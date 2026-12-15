@@ -10,7 +10,7 @@ nav:
   - 009-边学边实战系列（九）：ElasticSearch 集群规划与运维经验总结.md
   - 010-边学边实战系列（十）：ElasticSearch 分片副本与数据操作流程.md
   - 011-边学边实战系列（十一）：ElasticSearch 数据备份与迁移.md
-  - 012-边学边实战系列（十二）：ElasticSearch 常用 Curl 命令实践
+  - 012-边学边实战系列（十二）：ElasticSearch 常用 Curl 命令实践.md
   - 013-边学边实战系列（十三）：ElasticSearch 可视化管理工具.md
   - 014-边学边实战系列（十四）：ElasticSearch 性能优化详解.md
   - 015-边学边实战系列（十五）：ElasticSearch 性能监控.md

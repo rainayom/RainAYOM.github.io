@@ -29,7 +29,7 @@ async function vImport(only){
     <span class="bar dlbar" title="进度"><i id="yqBar" style="width:${dlBar(yq)}%"></i></span><span class="dlpct" id="yqPct">${dlBar(yq)}%</span>
     <span class="dlspd" id="yqSpd"></span>
    </div>
-   <pre class="log" id="yqLog">${esc((yq.lines||[]).join("\n")||"（还没有日志）")}</pre>
+   <pre class="log" id="yqLog">${kbLogHTML((yq.lines&&yq.lines.length)?yq.lines:"（还没有日志）")}</pre>
    <div class="dlfoot muted">整库会逐篇下载；单篇文档自动整理成 <code>文档名/index.md + assets/</code>，避免图片路径少一层。<br>
     下完去「内容中心 → 文件」可以把整篇拖到别的知识库。</div>
   </section>`;
@@ -50,7 +50,7 @@ async function vImport(only){
     <span class="bar dlbar" title="进度"><i id="wxBar" style="width:${dlBar(wx)}%"></i></span><span class="dlpct" id="wxPct">${dlBar(wx)}%</span>
     <span class="dlspd" id="wxSpd"></span>
    </div>
-   <pre class="log" id="wxLog">${esc((wx.lines||[]).join("\n")||"（还没有日志）")}</pre>
+   <pre class="log" id="wxLog">${kbLogHTML((wx.lines&&wx.lines.length)?wx.lines:"（还没有日志）")}</pre>
    <div class="dlfoot muted">每篇存成 <code>标题/index.md</code> + 同级 <code>assets/</code>，还原标题层级、代码块、表格与列表，并写入 <code>title/author/date/source</code>。</div>
    <div class="spread" style="margin-top:16px;border-top:1px solid var(--line);padding-top:14px">
     <h3>📚 整本专辑</h3><span class="muted">一次下载全篇 + 生成目录主页</span>
@@ -67,7 +67,7 @@ async function vImport(only){
     <span class="bar dlbar" title="进度"><i id="wxAlbBar" style="width:${dlBar(wxa)}%"></i></span><span class="dlpct" id="wxAlbPct">${dlBar(wxa)}%</span>
     <span class="dlspd" id="wxAlbSpd"></span>
    </div>
-   <pre class="log" id="wxAlbLog">${esc((wxa.lines||[]).join("\n")||"（还没有日志）")}</pre>
+   <pre class="log" id="wxAlbLog">${kbLogHTML((wxa.lines&&wxa.lines.length)?wxa.lines:"（还没有日志）")}</pre>
    <div class="dlfoot muted">专辑里每篇文章单独成篇：<code>专辑名/001-标题/index.md</code>，并生成 <code>专辑名/index.md</code> 目录主页（表格链接到每一篇）。<br>
     已下载的会跳过，再点一次只补新增/失败的那些。</div>
   </section>`;
@@ -104,7 +104,16 @@ async function vImport(only){
   </div>
  </div>
  <div class="${only?"dlone":"dlcols"}">${only==="yq"?yqCard:only==="wx"?wxCard:yqCard+wxCard}</div>
- ${only==="yq"?"":`<div style="margin-top:12px">${cleanCard}</div>`}`;
+ ${only==="yq"?"":`<div style="margin-top:12px">${cleanCard}</div>`}
+ <div class="card" style="margin-top:12px"><div class="spread"><h3 style="margin:0">🧽 图片去水印（公众号水印）</h3>
+  <span class="row"><span class="muted" id="wmAt">-</span>
+   <button class="btn" id="wmScan">扫描已有图片</button>
+   <button class="btn pri" id="wmClean">扫描并清理</button></span></div>
+  <div class="muted" style="margin-top:6px">识别图片右下角的公众号水印（浅灰一行字）并原地抹平，只动水印那一小块；原图第一次处理前备份到 <code>backup/img-orig/</code>。
+   以后新下载的文章图片会自动走同一步，不用再手动点。全库约 7900 张，扫描约 3 分钟、清理约 6 分钟，点「刷新」看进度。</div>
+  <div class="row" style="margin-top:8px"><b id="wmSum" style="font-weight:600">-</b>
+   <span style="flex:1"></span><button class="btn mini" id="wmRef">刷新</button></div>
+  <pre class="log" id="wmlog" style="margin-top:8px;max-height:220px"></pre></div>`;
 
  const lock=on=>["yqUrl","yqDest","yqSub","wxUrl","wxDest","wxSub","wxAlbUrl"].forEach(id=>{const el=$("#"+id);if(el)el.disabled=on});
  // 下拉里选的知识库 + 子目录 → docs 相对路径
@@ -123,6 +132,29 @@ async function vImport(only){
   }catch(e){toast(e.message)}
  };
 
+ // ---- 图片去水印：扫描 / 清理 / 进度
+ const wmRender=st=>{
+  const el=$("#wmSum"); if(!el)return;
+  const at=$("#wmAt");
+  at.textContent=st.at_end?("上次完成 "+st.at_end):(st.running?"进行中…":"-");
+  el.textContent=`扫描 ${st.scanned||0}/${st.total||"?"} · 命中 ${st.found||0} · 已清 ${st.cleaned||0} · 失败 ${st.failed||0}${st.secs?" · "+st.secs+"s":""}`;
+  kbLogPaint($("#wmlog"),(st.log&&st.log.length)?st.log:"（暂无日志）");
+ };
+ const wmLoad=async()=>{try{const st=await api("/api/watermark");wmRender(st);return st}catch(e){return null}};
+ let wmTimer=null;
+ const wmStart=async mode=>{
+  const btn=mode==="scan"?$("#wmScan"):$("#wmClean");
+  if(!confirm(mode==="scan"?"扫描全库图片，只统计不修改？":"扫描并直接清理命中的水印？\n\n原图会先备份到 backup/img-orig/，清理后需重建站点。"))return;
+  btn.disabled=true;
+  try{await api("/api/watermark",{method:"POST",body:JSON.stringify({mode})});toast("已开始，稍等刷新");
+   if(wmTimer)clearInterval(wmTimer);
+   wmTimer=setInterval(async()=>{const st=await wmLoad();if(st&&!st.running){clearInterval(wmTimer);wmTimer=null;toast("处理结束")}},4000);
+  }catch(e){toast(e.message)}finally{btn.disabled=false}
+ };
+ if($("#wmScan"))$("#wmScan").onclick=()=>wmStart("scan");
+ if($("#wmClean"))$("#wmClean").onclick=()=>wmStart("clean");
+ if($("#wmRef"))$("#wmRef").onclick=wmLoad;
+ wmLoad();
  const ref=()=>vImport(only);
  if($("#yqRef"))$("#yqRef").onclick=ref;
  if($("#wxRef"))$("#wxRef").onclick=ref;
@@ -161,7 +193,7 @@ async function vImport(only){
   const log=$("#clLog");
   const btns=["clScan","clApply","clScanDup","clDelDup"].map(i=>$("#"+i)).filter(Boolean);
   btns.forEach(b=>b.disabled=true);
-  log.textContent=(apply?"正在清理，稍等…":"正在扫描…");
+  kbLogPaint(log,(apply?"正在清理，稍等…":"正在扫描…"));
   try{
    const r=await api("/api/docs/clean",{method:"POST",body:JSON.stringify({action,root,pattern,apply})});
    const head=action==="dedupe"
@@ -170,8 +202,8 @@ async function vImport(only){
    const tail=(r.samples||[]).map(s=>s.head_count!==undefined
      ? `· ${s.path}（头 ${s.head_count} 行 / 尾 ${s.tail_count} 行）`
      : `· ${s.path}（${s.removed} 行）`).join("\n");
-   log.textContent=head+(tail?"\n\n"+tail:"")+(apply?"\n\n改完点右上角「🚀 推送到 GitHub」发布。":"");
-  }catch(e){log.textContent="失败："+e.message}
+   kbLogPaint(log,[head].concat(tail?["",tail]:[]).concat(apply?["","改完点右上角「🚀 推送到 GitHub」发布。"]:[]));
+  }catch(e){kbLogPaint(log,"❌ 失败："+e.message)}
   finally{btns.forEach(b=>b.disabled=false)}
  };
  if($("#clScan"))$("#clScan").onclick=()=>clGo("clean",false);

@@ -56,7 +56,7 @@ USERS_FILE = BACKUP / "users.json"
 EXT_TOKEN_FILE = BACKUP / "ext_token"   # 浏览器扩展用的访问令牌（明文，面板可查看/重置）
 PAUSE_FILE = BACKUP / "collect_pause.json"   # 「暂停采集」开关：暂停后拒绝新的采集入库
 _STATIC_GZ: dict = {}   # 静态资源 gzip 结果缓存：(路径, mtime) -> bytes
-APP_VER = "1.7.27"          # 面板版本号（前端 header 显示）
+APP_VER = "1.7.29"          # 面板版本号（前端 header 显示）
 EXT_VER = "1.7.1"          # 期望的扩展版本号（扩展 v 比它小就提示更新）
 UPD_STATUS = BACKUP / "upgrade.json"   # 一键升级的进度/结果
 VER_CACHE = BACKUP / "versions.json"  # 版本检查缓存（10 分钟）
@@ -1594,6 +1594,269 @@ def kbfiles_status():
             "snapshots": _kb_snapshots(), "targets": tg,
             "sync": {"at": st.get("at"), "snapshot": st.get("snapshot")},
             "log": _tail_file(KB_LOG, 30), "sync_log": _tail_file(KB_SYNC_LOG, 30)}
+
+
+# ---------------------------------------------------------------- 文档顺序
+DOCORDER = "/usr/local/bin/kb-docorder"
+SELF_LOG = Path("/srv/mkdocs/backup/admin/selfcheck.json")
+WM_LOG = Path("/var/log/kb-watermark.log")
+WM_STATE = Path("/srv/mkdocs/backup/admin/watermark.json")
+
+
+def _od_dir(rel: str):
+    rel = (rel or "").strip("/")
+    d = str(Path(rel).parent)
+    d = "" if d == "." else d.replace("\\", "/")
+    return d, Path(rel).name
+
+
+def doc_order_info(rel: str):
+    """某文档所在目录的当前顺序。"""
+    d, name = _od_dir(rel)
+    rc, out, err = run([DOCORDER, "list", d], 20)
+    try:
+        items = json.loads(out or "[]")
+    except ValueError:
+        items = []
+    return {"ok": bool(items) or rc == 0, "dir": d, "name": name, "items": items,
+            "error": "" if rc == 0 else (err or out)[-200:]}
+
+
+def doc_order_move(rel: str, action: str, target: str = ""):
+    """调整顺序：up/down/top/bottom/before/after，然后后台重建站点。"""
+    if action not in ("up", "down", "top", "bottom", "before", "after"):
+        raise ValueError("不支持的动作")
+    d, name = _od_dir(rel)
+    args = [DOCORDER, "move", d, name, action]
+    if target:
+        args.append(Path(target).name)
+    rc, out, err = run(args, 30)
+    if rc != 0:
+        raise ValueError((out + err).strip()[-300:] or "调整失败")
+    try:
+        info = json.loads(out.strip().splitlines()[-1])
+    except (ValueError, IndexError):
+        info = {"ok": True}
+    threading.Thread(target=lambda: run(["/usr/local/bin/kb-site-build"], 600), daemon=True).start()
+    info["rebuild"] = "已触发"
+    return info
+
+
+# ---------------------------------------------------------------- 单个单元检查
+def _unit_props(name: str):
+    rc, out, _ = run(["systemctl", "show", name, "--no-pager",
+                      "-p", "LoadState", "-p", "ActiveState", "-p", "SubState",
+                      "-p", "UnitFileState", "-p", "Result", "-p", "NRestarts",
+                      "-p", "ExecMainStatus", "-p", "ActiveEnterTimestamp",
+                      "-p", "LastTriggerUSec", "-p", "NextElapseUSecRealtime"], 10)
+    props = {}
+    for line in out.splitlines():
+        if "=" in line:
+            k, v = line.split("=", 1)
+            props[k.strip()] = v.strip()
+    return props
+
+
+def unit_check(name: str):
+    """查一个 service / timer：是否在跑、是否启用、失败原因、最近日志。"""
+    if not re.match(r"^[A-Za-z0-9@._\-]+\.(service|timer)$", name or ""):
+        raise ValueError("单元名不合法")
+    p = _unit_props(name)
+    rc, jou, _ = run(["journalctl", "-u", name, "-n", "15", "--no-pager",
+                      "-o", "short-iso"], 12)
+    is_timer = name.endswith(".timer")
+    active = p.get("ActiveState", "")
+    sub = p.get("SubState", "")
+    ok = active == "active" and p.get("Result") in ("success", "")
+    if is_timer:
+        ok = active == "active"
+        state_text = "定时运行" if ok else ("已停止" if active != "active" else sub)
+        nxt = p.get("NextElapseUSecRealtime", "")
+        if nxt and nxt.isdigit():
+            nxt = time.strftime("%Y-%m-%d %H:%M", time.localtime(int(nxt) / 1e6))
+        else:
+            nxt = nxt or "-"
+        detail = f"{state_text} · 下次 {nxt} · 开机自启 {p.get('UnitFileState', '-')}"
+    else:
+        state_text = "运行正常" if ok else ("未运行" if active != "active" else f"异常 {sub}")
+        detail = (f"{state_text} · 已启用 {p.get('UnitFileState', '-')} · 重启 {p.get('NRestarts', '0')} 次"
+                  f" · 退出码 {p.get('ExecMainStatus', '-')}")
+    log = [f"{name} · {p.get('LoadState','')}/{active}/{sub}",
+           f"启动于 {p.get('ActiveEnterTimestamp','-') or '-'}",
+           f"结果 Result={p.get('Result','') or '-'}",
+           "--- journal ---"]
+    log += (jou or "").splitlines()[-15:]
+    return {"ok": ok, "name": name, "type": "timer" if is_timer else "service",
+            "active": active, "sub": sub, "enabled": p.get("UnitFileState", ""),
+            "text": state_text, "detail": detail, "log": log,
+            "at": time.strftime("%Y-%m-%d %H:%M:%S")}
+
+
+# ---------------------------------------------------------------- 全站自检
+def _http_code(url: str, timeout=6):
+    import urllib.request as _u
+    try:
+        with _u.urlopen(url, timeout=timeout) as r:
+            return r.status
+    except urllib.error.HTTPError as e:
+        return e.code
+    except Exception:
+        return 0
+
+
+def selfcheck():
+    """整站一次性体检：服务/定时器/hooks/顺序/站点/302/SMB/镜像/备份/磁盘。"""
+    items = []
+
+    def add(key, label, ok, detail="", log=(), kind="check"):
+        items.append({"key": key, "label": label, "ok": bool(ok), "detail": detail,
+                      "kind": kind, "log": [str(x) for x in list(log)[-40:]]})
+
+    # 1) 服务与定时器逐个体检
+    for u in discover_services():
+        try:
+            r = unit_check(u)
+            add(u, r["text"] + " · " + u, r["ok"], r["detail"], r["log"],
+                "timer" if u.endswith(".timer") else "service")
+        except Exception as e:
+            add(u, "检查失败 · " + u, False, str(e)[:200], [str(e)])
+
+    # 2) hooks 语法 + 注册
+    hooks = sorted((REPO / "hooks").glob("*.py"))
+    import py_compile
+    bad, log = [], []
+    for h in hooks:
+        try:
+            py_compile.compile(str(h), doraise=True, cfile="/tmp/.kbh.pyc")
+            log.append(f"✔ {h.name}")
+        except Exception as e:
+            bad.append(h.name)
+            log.append(f"✘ {h.name}: {str(e)[:150]}")
+    try:
+        yml = (REPO / "mkdocs.yml").read_text(encoding="utf-8")
+        registered = re.findall(r"hooks/\w+\.py", yml)
+        log.append("mkdocs.yml 已挂载：" + "、".join(sorted(set(registered))))
+    except OSError:
+        registered = []
+        log.append("读不到 mkdocs.yml")
+    add("hooks", "文档 hooks（列表/首页/语法）", not bad and bool(hooks),
+        f"{len(hooks)} 个 hook，语法失败 {len(bad)}，挂载 {len(set(registered))}", log)
+
+    # 3) 导航与文档表格顺序
+    rc, out, err = run([DOCORDER, "check"], 60)
+    txt = (out + err).strip()
+    add("order", "左导航与文档表格顺序一致", rc == 0 and "✘" not in txt,
+        "全部一致" if "✘" not in txt else "存在不一致，点开日志看项", txt.splitlines())
+
+    # 4) 站点 / 面板
+    for key, label, url in (("site", "文档站点（8000）", "http://127.0.0.1:8000/"),
+                            ("panel", "管理面板（8090）", "http://127.0.0.1:8090/")):
+        code = _http_code(url)
+        # 面板要 Basic 认证，401/403 说明端口活着、服务在跑
+        good = code == 200 or (key == "panel" and code in (401, 403))
+        add(key, label, good, f"HTTP {code or '无响应'}" + ("（需登录，属正常）" if code in (401, 403) else ""),
+            [f"GET {url} → {code}"])
+
+    # 5) GitHub 302 通道
+    code = _http_code("https://github.com/", 8)
+    rc2, st, _ = run(["systemctl", "is-active", "s302-1000.service"], 6)
+    add("s302", "GitHub 302 通道", code in (200, 301, 302) and "active" in st,
+        f"github.com HTTP {code} · s302 {st.strip() or '未运行'}",
+        [f"systemctl is-active s302-1000.service → {st.strip()}",
+         f"https://github.com/ → HTTP {code}"])
+
+    # 6) SMB 备份同步
+    try:
+        ks = json.loads(KB_SYNC_STATUS.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        ks = {}
+    tg = ks.get("targets") or []
+    bad_t = [t.get("name") for t in tg if not t.get("ok")]
+    add("smb", "SMB 备份同步", bool(tg) and not bad_t,
+        f"{len(tg)} 个目标，失败 {len(bad_t)}" + ("（" + "、".join(bad_t) + "）" if bad_t else ""),
+        [f"{t.get('name')} {t.get('at','')} {'成功' if t.get('ok') else '失败'} {t.get('msg','')[:80]}" for t in tg])
+
+    # 7) 镜像同步（主备在线副本）
+    mir = {}
+    try:
+        mir = json.loads((BACKUP / "admin" / "mirror.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        pass
+    mlog = [f"角色 {mir.get('role','?')} → {mir.get('peer','?')}",
+            f"最近运行 {mir.get('at','-')} · 耗时 {mir.get('ms','-')} ms",
+            f"同步文件 {mir.get('files','-')} 个 / {mir.get('bytes','-')}",
+            f"正式文档 {mir.get('docs','-')} 篇 · 待归档 {mir.get('archive', mir.get('arc','-'))} 篇",
+            f"对端重建 {mir.get('peer_build','-')}",
+            f"错误 {mir.get('err','') or '无'}",
+            f"日志 {mir.get('log','')}"]
+    add("mirror", "主备镜像同步", bool(mir.get("ok")),
+        (f"最近 {mir.get('at','-')} · 文档 {mir.get('docs','-')} 篇 · 待归档 "
+         f"{mir.get('archive', mir.get('arc','-'))} 篇") if mir else "还没跑过",
+        mlog)
+
+    # 8) 备份新鲜度（最近一份 docs/full 包 48 小时内）
+    newest, newest_t = None, 0
+    for p in BACKUP.glob("kb-*.tar.gz"):
+        if _bk_kind_from_name(p.name) in ("docs", "full"):
+            t = p.stat().st_mtime
+            if t > newest_t:
+                newest, newest_t = p.name, t
+    age_h = (time.time() - newest_t) / 3600 if newest_t else 999
+    add("backup", "备份新鲜度", newest_t > 0 and age_h <= 48,
+        (f"最近 {newest} · {age_h:.1f} 小时前" if newest else "没有文档备份"),
+        [f"最新包：{newest}", f"距今 {age_h:.1f} 小时"])
+
+    # 9) 磁盘
+    try:
+        du = shutil.disk_usage(str(REPO))
+        pct = du.used / du.total * 100
+        add("disk", "磁盘余量", pct < 92, f"已用 {pct:.0f}%，剩余 {du.free // 1073741824} GB",
+            [f"{du.used // 1073741824} GB / {du.total // 1073741824} GB"])
+    except OSError as e:
+        add("disk", "磁盘余量", False, str(e)[:120], [str(e)])
+
+    ok = sum(1 for i in items if i["ok"])
+    res = {"ok": ok == len(items), "at": time.strftime("%Y-%m-%d %H:%M:%S"),
+           "passed": ok, "total": len(items), "items": items}
+    try:
+        SELF_LOG.parent.mkdir(parents=True, exist_ok=True)
+        SELF_LOG.write_text(json.dumps(res, ensure_ascii=False, indent=1), encoding="utf-8")
+    except OSError:
+        pass
+    return res
+
+
+def selfcheck_last():
+    try:
+        return json.loads(SELF_LOG.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {"ok": None, "at": "", "items": []}
+
+
+# ---------------------------------------------------------------- 图片去水印
+WATERMARK = "/usr/local/bin/kb-watermark"
+
+
+def watermark_state():
+    try:
+        st = json.loads(WM_STATE.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        st = {}
+    st["log"] = _tail_file(WM_LOG, 40)
+    return st
+
+
+def watermark_run(mode="scan", limit=0):
+    """后台跑扫描/清理，结果写 WM_STATE。"""
+    if mode not in ("scan", "clean"):
+        raise ValueError("mode 只能是 scan / clean")
+    args = [WATERMARK, mode]
+    if limit:
+        args += ["--limit", str(int(limit))]
+    env = dict(os.environ)
+    log = open("/tmp/kb-watermark-run.log", "ab", buffering=0)
+    subprocess.Popen(args, stdout=log, stderr=log, env=env)
+    return {"ok": True, "mode": mode, "msg": "已开始，进度看日志"}
 
 
 def kbfiles_backup():
@@ -3775,6 +4038,12 @@ class Handler(BaseHTTPRequestHandler):
                                   {"WWW-Authenticate": 'Basic realm="kb-admin"'})
             if path == "/api/me":
                 return self._json(self.me)
+            if path == "/api/doc/order":
+                return self._json(doc_order_info((q.get("path") or [""])[0]))
+            if path == "/api/selfcheck":
+                return self._json(selfcheck_last())
+            if path == "/api/watermark":
+                return self._json(watermark_state())
             if path == "/api/kbfiles":
                 return self._json(kbfiles_status())
             if path == "/api/versions":
@@ -4033,6 +4302,15 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(fs_rename(b.get("path", ""), b.get("name", "")))
             if u.path == "/api/fs/mkdir":
                 return self._json(fs_mkdir(b.get("kb", ""), b.get("sub", ""), b.get("name", "")))
+            if u.path == "/api/doc/order/move":
+                return self._json(doc_order_move(b.get("path", ""), b.get("action", "up"),
+                                                 b.get("target", "")))
+            if u.path == "/api/unit/check":
+                return self._json(unit_check(b.get("name", "")))
+            if u.path == "/api/selfcheck":
+                return self._json(selfcheck())
+            if u.path == "/api/watermark":
+                return self._json(watermark_run(b.get("mode", "scan"), b.get("limit") or 0))
             if u.path == "/api/restore":
                 nm = b.get("name", "")
                 if nm.startswith("arc-") or nm.startswith("kb-arc-"):

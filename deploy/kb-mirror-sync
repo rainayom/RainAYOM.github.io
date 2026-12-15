@@ -1,0 +1,109 @@
+#!/usr/bin/env bash
+# 站点镜像同步：把本机文档与程序同步到对端节点，并记录双向状态
+# 用法：kb-mirror-sync [--role master|mirror] [--peer IP]
+set -uo pipefail
+ROLE=master; PEER=""
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --role) ROLE="$2"; shift 2 ;;
+    --peer) PEER="$2"; shift 2 ;;
+    *) shift ;;
+  esac
+done
+REPO=/srv/mkdocs/repo
+STATUS=/srv/mkdocs/backup/admin/mirror.json
+LOG=/var/log/kb-mirror-sync.log
+LOCK=/run/kb-mirror-sync.lock
+: "${PEER:=192.168.7.130}"
+[[ "$ROLE" == "mirror" ]] && PEER=192.168.7.40
+SSH="ssh -o BatchMode=yes -o StrictHostKeyChecking=no -o ConnectTimeout=8 -o ServerAliveInterval=10"
+
+mkdir -p /run /srv/mkdocs/backup/admin
+exec 9>"$LOCK" || exit 0
+flock -n 9 || { echo "[$(date +'%F %T')] 已有同步在跑，跳过" >>"$LOG"; exit 0; }
+
+log(){ printf '[%s] %s\n' "$(date +'%F %T')" "$*" >>"$LOG"; }
+T0=$(date +%s%3N)
+log "开始同步 role=$ROLE peer=$PEER"
+OK=0; ERR=""; FILES=""; BYTES=""; TRANSFERS=""
+
+# 1) 文档
+set +e
+rsync -a --delete --stats   --exclude='*.wm.tmp' --exclude='.*.wm' --exclude='.~*'   -e "$SSH" "$REPO/docs/" "root@$PEER:$REPO/docs/" >/tmp/mirror-rsync.log 2>/tmp/mirror-rsync.err
+RC=$?
+set -e
+# 24 = 传输中有文件消失（并发改写临时文件），文档内容仍然同步成功
+if [ "$RC" -eq 0 ] || [ "$RC" -eq 24 ]; then
+  OK=1
+  FILES=$(awk '/^Number of files:/{match($0,/reg: [0-9,]+/); v=substr($0,RSTART+5,RLENGTH-5); gsub(/,/,"",v); print v; exit}' /tmp/mirror-rsync.log)
+  TRANSFERS=$(awk '/Number of regular files transferred:/{gsub(/,/,"",$NF); print $NF}' /tmp/mirror-rsync.log | head -1)
+  BYTES=$(awk '/Total transferred file size:/{sub(/^[^:]*: /,""); print}' /tmp/mirror-rsync.log | head -1)
+else
+  ERR=$(tail -2 /tmp/mirror-rsync.err | tr '\n' ' ')
+fi
+
+# 2) 配置与程序（站点构建、面板、下载器等）
+for p in mkdocs.yml hooks overrides tools server deploy VERSION requirements.txt requirements.lock.txt autopush.sh; do
+  [ -e "$REPO/$p" ] || continue
+  rsync -a -e "$SSH" "$REPO/$p" "root@$PEER:$REPO/" >/dev/null 2>>/tmp/mirror-rsync.err || ERR="配置同步失败:$p $ERR"
+done
+
+# 2.5) 待归档备份包（arc-*）双向留档
+shopt -s nullglob
+ARC_FILES=(/srv/mkdocs/backup/arc-*.tar.gz)
+if ((${#ARC_FILES[@]})); then
+  rsync -a -e "$SSH" "${ARC_FILES[@]}" "root@$PEER:/srv/mkdocs/backup/" >/dev/null 2>&1 || true
+  rsync -a -e "$SSH" "root@$PEER:/srv/mkdocs/backup/arc-*.tar.gz" /srv/mkdocs/backup/ >/dev/null 2>&1 || true
+fi
+shopt -u nullglob
+
+# 3) 让对端重建站点（异步，不阻塞）
+BUILD=skip
+if [[ $OK == 1 ]]; then
+  if $SSH "root@$PEER" 'nohup bash /usr/local/bin/kb-site-build >/dev/null 2>&1 & echo queued' >/tmp/mirror-build.out 2>/dev/null; then
+    BUILD=$(cat /tmp/mirror-build.out | tr -d '\n')
+  else
+    BUILD=fail
+  fi
+fi
+
+MS=$(( $(date +%s%3N) - T0 )); FILES=${FILES:-0}; BYTES=${BYTES:-0 bytes}
+DOC=$(find "$REPO/docs" -maxdepth 1 -mindepth 1 -type d ! -name '待归档' -exec find {} -name '*.md' \; 2>/dev/null | wc -l)
+ARC=$(find "$REPO/docs/待归档" -name '*.md' 2>/dev/null | wc -l)
+SRC_MD5=$(cd "$REPO/docs" && find . -name '*.md' -newermt '-2 days' 2>/dev/null | wc -l)
+
+write_status(){
+  local file=$1 role=$2 peer=$3 ok=$4 build=$5 extra=${6:-}
+  python3 - "$file" "$role" "$peer" "$ok" "$build" "$MS" "$FILES" "$BYTES" "$DOC" "$ARC" "$ERR" "$extra" "$PEER" <<'PY'
+import json,sys,time,socket,os
+f,role,peer,ok,build,ms,files,byts,doc,arc,err,extra,peer_ip=sys.argv[1:14]
+def ip():
+    try:
+        s=socket.socket(socket.AF_INET,socket.SOCK_DGRAM); s.connect(("223.5.5.5",53))
+        r=s.getsockname()[0]; s.close(); return r
+    except Exception: return "127.0.0.1"
+d={"role":role,"peer":peer_ip,"host":socket.gethostname(),"ip":ip(),
+   "ts":int(time.time()),"at":time.strftime("%Y-%m-%d %H:%M:%S"),
+   "ok":ok=="1","ms":int(ms or 0),"files":files.strip() or "0","bytes":byts.strip() or "0",
+   "docs":int(doc or 0),"archive":int(arc or 0),"peer_build":build,"err":err.strip(),
+   "log":"/var/log/kb-mirror-sync.log","extra":extra}
+os.makedirs(os.path.dirname(f),exist_ok=True)
+open(f,"w",encoding="utf-8").write(json.dumps(d,ensure_ascii=False,indent=1))
+PY
+}
+write_status "$STATUS" "$ROLE" "$PEER" "$OK" "$BUILD"
+# 对端也留一份（对端看到的是「被同步」视角）
+$SSH "root@$PEER" "mkdir -p /srv/mkdocs/backup/admin" 2>/dev/null && \
+  python3 - "$STATUS" "$PEER" <<'PY' >/tmp/mirror-peer.json
+import json,sys,time,socket
+src,peer=sys.argv[1],sys.argv[2]
+d=json.load(open(src,encoding="utf-8"))
+d["role"]="mirror"; d["peer"]=peer; d["host"]=socket.gethostname()
+d["incoming"]={"from":d.get("host"),"at":d.get("at"),"ok":d.get("ok"),"files":d.get("files"),"docs":d.get("docs"),"archive":d.get("archive")}
+print(json.dumps(d,ensure_ascii=False,indent=1))
+PY
+$SSH "root@$PEER" "cat > /srv/mkdocs/backup/admin/mirror.json" </tmp/mirror-peer.json 2>/dev/null || true
+
+chmod 644 "$LOG" "$STATUS" 2>/dev/null
+log "完成 ok=$OK 文件=$FILES 改动=${TRANSFERS:-0} 个 大小=$BYTES 文档=$DOC 待归档=$ARC 构建=$BUILD 耗时=${MS}ms ${ERR}"
+[[ $OK == 1 ]] || exit 1

@@ -2,4 +2,3 @@ title: 软件源与包管理
 nav:
   - index.md
   - 内网yum源构建与一键切换.md
-  - ...

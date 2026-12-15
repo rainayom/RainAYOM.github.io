@@ -31,7 +31,7 @@ async function vMirror(){
     <div class="muted">文档 ${P.docs||0} 篇 / 待归档 ${P.archive||0} 篇 · 构建 ${esc(P.peer_build||"—")} · ${esc(P.err||"")}</div></div>
   </div></div>
  <div class="card"><h3>同步日志 tail -40（/var/log/kb-mirror-sync.log）</h3>
-  <pre style="max-height:320px;overflow:auto;white-space:pre-wrap">${esc(log)}</pre></div>
+  <pre class="log" style="max-height:320px;overflow:auto;white-space:pre-wrap">${kbLogHTML(log)}</pre></div>
  <div class="card"><h3>节点备份包（保留最近 5 份）</h3>
   <table><thead><tr><th>文件</th><th>大小</th><th>时间</th></tr></thead><tbody>${bk}</tbody></table>
   <div class="muted" style="margin-top:6px">节点包含 systemd 单元、/usr/local 脚本、samba 配置与口令库、面板 token/设置/GitHub 凭据、Windows SMB 访问信息；每天 03:30 打一次，同步到对端与 GitHub <code>node-backups/</code>。</div></div>`;

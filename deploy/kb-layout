@@ -1,0 +1,127 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""kb-layout —— 规范文章目录：`<编号-标题>.md` 与同名文件夹（只放图片）并列。
+
+约定（站点/面板/下载器统一）：
+    docs/<专辑>/003-每天一个Linux命令（1）：xargs.md      ← 正文
+    docs/<专辑>/003-每天一个Linux命令（1）：xargs/         ← 这篇的图片
+历史遗留里有一批正文被写成了 `<目录>/index.md`，kb-layout 负责把它们搬到正确位置并改好图片链接。
+
+用法：
+    kb-layout check [--root docs]      # 只看有多少、列举前若干
+    kb-layout fix   [--root docs]      # 真改（先备份到 backup/layout-<时间>/）
+"""
+import argparse
+import json
+import os
+import re
+import shutil
+import sys
+import time
+from pathlib import Path
+
+DOCS = Path("/srv/mkdocs/repo/docs")
+NUMDIR = re.compile(r"^\d{3,4}-")
+MDLINK = re.compile(r"(!\[[^\]]*\]\()([^)\s]+)(\))")
+MDSRC = re.compile(r'(<img[^>]+src=")([^"]+)(")')
+
+
+def log(msg):
+    print(msg, flush=True)
+
+
+def step_dirs(root: Path):
+    for cur, dn, fn in os.walk(root):
+        dn[:] = [d for d in dn if not d.startswith(".") and d != "images"]
+        p = Path(cur)
+        if "index.md" in fn and NUMDIR.match(p.name):
+            yield p
+
+
+def needs_fix(p: Path):
+    return not (p.parent / (p.name + ".md")).exists()
+
+
+def rewrite_links(text: str, dirname: str, folder: Path):
+    def fix(t):
+        t = t.strip()
+        if t.startswith(("http://", "https://", "/", "#", "mailto:")):
+            return None
+        # 已经带目录前缀的不重复加
+        if t.startswith(dirname + "/"):
+            return None
+        if (folder / t).exists():
+            return dirname + "/" + t
+        return None
+
+    def r1(m):
+        new = fix(m.group(2))
+        return m.group(1) + (new or m.group(2)) + m.group(3)
+
+    def r2(m):
+        new = fix(m.group(2))
+        return m.group(1) + (new or m.group(2)) + m.group(3)
+
+    return MDSRC.sub(r2, MDLINK.sub(r1, text))
+
+
+def fix_one(p: Path, backup: Path, root: Path, dry: bool):
+    rel = p.relative_to(root)
+    src = p / "index.md"
+    text = src.read_text(encoding="utf-8", errors="ignore")
+    new_text = rewrite_links(text, p.name, p)
+    tgt = p.parent / (p.name + ".md")
+    if dry:
+        return "would", str(rel), len(text)
+    bak = backup / rel
+    bak.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(src, bak / "index.md")
+    tgt.write_text(new_text, encoding="utf-8")
+    try:
+        src.unlink()
+    except OSError:
+        pass
+    # 没有图片就删掉空文件夹（否则 autosync 会再补一个 index.md）
+    try:
+        if not any(p.iterdir()):
+            p.rmdir()
+    except OSError:
+        pass
+    return "ok", str(rel), len(new_text)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("mode", choices=["check", "fix"], nargs="?", default="check")
+    ap.add_argument("--root", default=str(DOCS))
+    ap.add_argument("--json", action="store_true")
+    a = ap.parse_args()
+    root = Path(a.root)
+    if not root.exists():
+        log("目录不存在：%s" % root)
+        return 2
+    targets = [p for p in step_dirs(root) if needs_fix(p)]
+    if a.mode == "check":
+        log("文章夹里还留着 index.md 的目录：%d 个" % len(targets))
+        for p in targets[:15]:
+            log("  - %s" % p.relative_to(root))
+        if a.json:
+            print(json.dumps([str(p.relative_to(root)) for p in targets], ensure_ascii=False))
+        return 0
+    backup = Path("/srv/mkdocs/backup/layout-%s" % time.strftime("%Y%m%d-%H%M%S"))
+    done = 0
+    for p in targets:
+        try:
+            st, rel, n = fix_one(p, backup, root, dry=False)
+        except Exception as e:                                # noqa: BLE001
+            log("失败 %s：%s" % (p.relative_to(root), e))
+            continue
+        if st == "ok":
+            done += 1
+            log("已规范 %s（%d 字节）" % (rel, n))
+    log("合计规范 %d 个，备份在 %s" % (done, backup))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

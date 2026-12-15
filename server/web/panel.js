@@ -429,6 +429,31 @@ async function openUsers(){
     }catch(err){banner("bad",err.message)}
   };
 }
+/* ---------------- 统一日志渲染：分隔线 + 颜色（错红 / 警黄 / 成功绿） ---------------- */
+const LG_ERR=/(错误|失败|异常|报错|拒绝|无法|error|fail(ed|ure)?|traceback|exception|panic|denied|refused|✗|❌)/i;
+const LG_WARN=/(警告|告警|注意|跳过|忽略|重试|超时|warn(ing)?|⚠)/i;
+const LG_OK=/(成功|完成|已推送|已备份|已同步|已恢复|运行正常|一切正常|\bok\b|✔|✅)/i;
+function kbLogLines(lines){
+  if(lines==null)return [];
+  if(Array.isArray(lines))return lines.map(x=>String(x==null?"":x));
+  return String(lines).split(/\r?\n/);
+}
+function kbLogHTML(lines){
+  const arr=kbLogLines(lines);
+  const sep='<div class="lg-sep">======================</div>';
+  const body=arr.map(s=>{
+    const raw=s.replace(/\u001b\[[0-9;]*m/g,"");
+    let cls="";
+    if(LG_ERR.test(raw))cls="lg-err";
+    else if(LG_WARN.test(raw))cls="lg-warn";
+    else if(LG_OK.test(raw))cls="lg-ok";
+    const t=esc(raw);
+    return cls?`<div class="${cls}">${t||"&nbsp;"}</div>`:`<div>${t||"&nbsp;"}</div>`;
+  }).join("");
+  return sep+body+sep;
+}
+function kbLogPaint(el,lines){if(!el)return;el.innerHTML=kbLogHTML(lines);el.scrollTop=el.scrollHeight;}
+
 /* ---------------- 历史推送日志 ---------------- */
 function plRows(rows,filter){
   const list=rows.filter(r=>filter==="all"||(filter==="ok"&&r.ok)||(filter==="bad"&&r.bad));
@@ -436,7 +461,7 @@ function plRows(rows,filter){
   return list.map(r=>`<div class="plrow">
    <div class="spread"><b>${esc(r.time)}</b>
     <span class="roTag" style="${r.ok?"border-color:rgba(31,157,85,.6);color:#37b26e":(r.bad?"border-color:rgba(214,69,69,.6);color:#ff9b9b":"")}">${r.ok?"成功":(r.bad?"失败":"跳过/无改动")}</span></div>
-   <pre class="plog">${esc(r.text)}</pre></div>`).join("");
+   <pre class="plog">${kbLogHTML(r.text)}</pre></div>`).join("");
 }
 function openPushLog(){
   const m=$("#modal");
@@ -781,9 +806,9 @@ function dlPoll(){
   let yq={},wx={},wxa={};
   try{ [yq,wx,wxa]=await Promise.all([api("/api/yuque/status"),api("/api/wechat/status"),api("/api/wechat/album/status")]); }catch(e){}
   const yl=$("#yqLog"), wl=$("#wxLog"), al=$("#wxAlbLog");
-  if(yl){yl.textContent=(yq.lines||[]).join("\n")||"（还没有日志）";yl.scrollTop=yl.scrollHeight;}
-  if(wl){wl.textContent=(wx.lines||[]).join("\n")||"（还没有日志）";wl.scrollTop=wl.scrollHeight;}
-  if(al){al.textContent=(wxa.lines||[]).join("\n")||"（还没有日志）";al.scrollTop=al.scrollHeight;}
+  if(yl){kbLogPaint(yl,(yq.lines&&yq.lines.length)?yq.lines:"（还没有日志）");}
+  if(wl){kbLogPaint(wl,(wx.lines&&wx.lines.length)?wx.lines:"（还没有日志）");}
+  if(al){kbLogPaint(al,(wxa.lines&&wxa.lines.length)?wxa.lines:"（还没有日志）");}
   const py=$("#pillYq"), pw=$("#pillWx"), pa=$("#pillWxa");
   if(py)py.innerHTML=`<b>语雀</b>${dlPill("yq",yq)}`;
   if(pw)pw.innerHTML=`<b>公众号</b>${dlPill("wx",wx)}`;
@@ -1044,7 +1069,7 @@ function renderUpdateModal(){
 function copyText(t,msg){try{navigator.clipboard.writeText(t);toast(msg||"已复制")}catch(e){toast(t)}}
 function showLog(lines){
  const el=$("#upLog"); if(!el)return;
- if(lines&&lines.length) el.textContent=lines.join("\n");
+ if(lines&&lines.length) el.innerHTML=kbLogHTML(lines);
 }
 let UPD_ARMD=false;
 async function startLinuxUpgrade(){

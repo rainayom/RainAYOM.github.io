@@ -186,7 +186,15 @@ async function vOverview(){
  const okCnt=d.services.filter(s=>s.ok).length;
  const cpu=H0.cpu==null?"-":H0.cpu.toFixed(0)+"%";
  const memp=(H0.mem_pct||0).toFixed(0);
- const chips=d.services.map(s=>`<span class="chip" title="${esc(s.name)}"><span class="dot ${s.ok?"ok":"bad"}"></span>${esc(svcName(s.name))}<span class="muted" style="margin-left:5px">${esc(s.name)}</span><span style="margin-left:5px">${esc(s.active)}</span></span>`).join("");
+ const svcList=d.services.filter(s=>!s.name.endsWith(".timer"));
+ const tmrList=d.services.filter(s=>s.name.endsWith(".timer"));
+ const okSvc=svcList.filter(s=>s.ok).length, okTmr=tmrList.filter(s=>s.ok).length;
+ const urow=s=>`<div class="urow" data-u="${esc(s.name)}"><span class="dot ${s.ok?"ok":"bad"}"></span>
+   <b>${esc(svcName(s.name))}</b><span class="muted" style="margin-left:4px">${esc(s.name)}</span>
+   <span class="tg ${s.ok?"ok":"bad"}">${esc(s.active)}</span>
+   <span style="flex:1"></span><span class="muted u-res"></span>
+   <button class="btn mini u-chk">检查</button>
+   <div class="u-log" hidden></div></div>`;
  const bar=v=>`<i style="width:${Math.max(0,Math.min(100,v))}%"></i>`;
  const linkHtml=(CFG.links||[]).map(l=>`<a class="btn" href="${esc(l.url)}" target="_blank" rel="noopener">${linkIcon(l.url,l.label)}${esc(l.label)}</a>`).join("");
  const folded=k=>!!(UI.folds&&UI.folds[k]);
@@ -236,7 +244,6 @@ async function vOverview(){
    <div class="spread" style="padding-right:34px"><h3 style="margin:0">服务可用趋势</h3>
     <span class="muted">${okCnt}/${d.services.length} 在线</span></div>
    <div class="chart" id="cSvc"></div>
-   <div class="chips">${chips}</div>
    ${d.failed_units.length?`<div class="muted" style="margin-top:8px;color:#d14343">失败单元：${esc(d.failed_units.join(", "))}</div>`:""}
   </div>
   <div class="card">${zoomBtn}
@@ -257,12 +264,29 @@ async function vOverview(){
    <div class="muted" style="margin-top:6px">数据源与单位换算在「⚙ 设置 → 自定义指标」里配</div>
   </div>`:""}
  </div>`)}
+ ${foldS("units","功能服务与定时任务",`<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(340px,1fr))">
+  <div class="card" id="cardSvc"><div class="spread"><h3 style="margin:0">常驻服务</h3>
+    <span class="muted">${okSvc}/${svcList.length} 运行正常</span></div>
+   <div class="ulist svc">${svcList.map(urow).join("")||'<div class="muted">没有常驻服务</div>'}</div>
+   <div class="row" style="margin-top:8px"><button class="btn mini" id="chkSvcAll">全部检查一遍</button>
+    <span class="muted">检查结果与最近日志显示在每一项里</span></div></div>
+  <div class="card" id="cardTmr"><div class="spread"><h3 style="margin:0">定时器任务</h3>
+    <span class="muted">${okTmr}/${tmrList.length} 定时运行</span></div>
+   <div class="ulist tmr">${tmrList.map(urow).join("")||'<div class="muted">没有定时器</div>'}</div>
+   <div class="row" style="margin-top:8px"><button class="btn mini" id="chkTmrAll">全部检查一遍</button>
+    <span class="muted">下次触发时间在日志里</span></div></div>
+  <div class="card"><div class="spread"><h3 style="margin:0">🩺 全站自检</h3>
+    <span class="row"><span class="muted" id="scAt">还没跑过</span>
+     <button class="btn mini" id="scRun">立即自检</button></span></div>
+   <div class="muted" style="margin:6px 0">服务、定时器、hooks、导航与表格顺序、站点/面板 HTTP、GitHub 302、SMB 同步、主备镜像、备份新鲜度、磁盘 —— 每项都能点开看检查日志。</div>
+   <div id="scBox" class="sc-grid"><div class="muted">点「立即自检」跑一遍</div></div></div>
+ </div>`)}
  ${foldS("log","推送与日志",`<div class="card">${zoomBtn}
   <div class="spread" style="padding-right:34px"><h3 style="margin:0">最近提交与自动发布日志</h3>
    <span class="row" style="gap:8px"><span class="muted">HEAD ${esc(d.git.head)}</span>
     <button class="btn mini" id="btnPLog">历史推送日志</button></span></div>
   ${d.git.changed_files.length?`<div class="muted" style="margin-top:6px">改动：${esc(d.git.changed_files.slice(0,8).join("、"))}${d.git.changed>8?" …":""}</div>`:""}
-  <pre class="log" style="margin-top:8px">${esc((d.autopush.log||[]).join("\n"))}</pre>
+  <pre class="log" style="margin-top:8px">${kbLogHTML(d.autopush.log||"")}</pre>
   <div class="row" style="margin-top:10px"><button class="btn pri" id="btnPush">立即推送发布</button>
    <span class="spin" id="pushSpin" style="display:none"></span>
    <span class="hint inline" id="pushTip">全量提交（含 server/）并构建发布，约 30 秒</span></div>
@@ -292,6 +316,53 @@ async function vOverview(){
  if($("#cCus")&&cusS.length)drawChart($("#cCus"),cusS,{zero:true,h:150,fmt:v=>v.toFixed(0)});
  window._ovData={svc:svcS,res:resS,doc:docS,cus:cusS};
  const plb=$("#btnPLog");if(plb)plb.onclick=openPushLog;
+ /* ---- 单项检查：结果与最近日志展开在这一行 ---- */
+ const chkUnit=async(row)=>{
+  const name=row.dataset.u,btn=row.querySelector(".u-chk"),log=row.querySelector(".u-log");
+  btn.disabled=true;btn.textContent="检查中…";
+  try{
+   const r=await api("/api/unit/check",{method:"POST",body:JSON.stringify({name})});
+   row.querySelector(".dot").className="dot "+(r.ok?"ok":"bad");
+   row.querySelector(".tg").className="tg "+(r.ok?"ok":"bad");
+   row.querySelector(".tg").textContent=r.ok?(r.type==="timer"?"定时运行":"运行正常"):"异常";
+   row.querySelector(".u-res").textContent=r.ok?"":"原因见日志";
+   log.hidden=false;
+   log.innerHTML=`<div class="u-verdict ${r.ok?"ok":"bad"}">${r.ok?"✔ ":"✘ "}${esc(r.text||"")} · ${esc(r.detail||"")}</div>
+    <pre class="log" style="max-height:160px;margin:6px 0 0">${kbLogHTML(r.log||"")}</pre>`;
+  }catch(e){row.querySelector(".u-res").textContent="检查失败";log.hidden=false;
+   log.innerHTML=`<div class="u-verdict bad">✘ ${esc(e.message)}</div>`}
+  btn.disabled=false;btn.textContent="检查";
+ };
+ document.querySelectorAll(".urow").forEach(row=>{
+  const b=row.querySelector(".u-chk");if(b)b.onclick=()=>chkUnit(row);
+ });
+ const chkAll=async(sel)=>{for(const row of document.querySelectorAll(sel)){await chkUnit(row)}};
+ const bsa=$("#chkSvcAll"),bta=$("#chkTmrAll");
+ if(bsa)bsa.onclick=()=>chkAll(".ulist.svc .urow");
+ if(bta)bta.onclick=()=>chkAll(".ulist.tmr .urow");
+ /* ---- 全站自检 ---- */
+ const scRoot=$("#scBox"),scAt=$("#scAt");
+ const renderSC=res=>{
+  if(!res||!res.items||!res.items.length){scRoot.innerHTML='<div class="muted">还没跑过，点「立即自检」</div>';return}
+  scAt.textContent=(res.at||"")+" · "+(res.passed??"")+"/"+(res.total??"");
+  scRoot.innerHTML=res.items.map(it=>{
+   const ok=it.ok?"ok":"bad";
+   return `<div class="sc-item ${ok}"><div class="sc-h"><span class="dot ${ok}"></span>
+     <b>${esc(it.label||it.key)}</b><span style="flex:1"></span>
+     <span class="tg ${ok}">${it.ok?"正常":"异常"}</span></div>
+    <div class="muted sc-d">${esc(it.detail||"")}</div>
+    <details class="sc-log"><summary>检查日志</summary>
+     <pre class="log" style="max-height:150px">${kbLogHTML((it.log&&it.log.length)?it.log:"（无）")}</pre></details></div>`}).join("");
+ };
+ api("/api/selfcheck").then(renderSC).catch(()=>{});
+ const scb=$("#scRun");
+ if(scb)scb.onclick=async()=>{
+  scb.disabled=true;scb.textContent="自检中…";
+  try{const r=await api("/api/selfcheck",{method:"POST"});renderSC(r);
+      toast(r.ok?"全站自检全部通过":`有 ${(r.total-r.passed)} 项异常，点开对应项看日志`)}
+  catch(e){toast("自检失败："+e.message)}
+  scb.disabled=false;scb.textContent="立即自检";
+ };
  /* 扩展连接：令牌默认打码，点 👁 才显示 */
  window._EXTK=(ex&&ex.token)||"";
  const tkEl=$("#extTk"), eyeBtn=$("#extEye");

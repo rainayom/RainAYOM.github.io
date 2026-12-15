@@ -45,9 +45,9 @@ async function vKbFiles(){
   <div class="muted" style="margin-top:6px">保存后立即触发一次同步；之后由 <code>kb-kb-sync.timer</code> 每 6 小时跟进。口令以 600 权限存在 <code>/srv/mkdocs/backup/admin/smb_targets.json</code>。</div></div>
 
  <div class="card"><h3>打包日志 tail -30（/var/log/kb-kb-backup.log）</h3>
-  <pre style="max-height:240px;overflow:auto;white-space:pre-wrap">${esc(log)}</pre>
+  <pre class="log" style="max-height:240px;overflow:auto;white-space:pre-wrap">${kbLogHTML(log)}</pre>
   <h3 style="margin-top:10px">同步日志 tail -30（/var/log/kb-kb-sync.log）</h3>
-  <pre style="max-height:240px;overflow:auto;white-space:pre-wrap">${esc(slog)}</pre></div>`;
+  <pre class="log" style="max-height:240px;overflow:auto;white-space:pre-wrap">${kbLogHTML(slog)}</pre></div>`;
 
  $("#kbRef").onclick=()=>vKbFiles();
  $("#kbBk").onclick=async()=>{const b=$("#kbBk");b.disabled=true;b.textContent="打包中…（约 30 秒）";
