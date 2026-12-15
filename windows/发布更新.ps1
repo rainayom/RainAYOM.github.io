@@ -109,4 +109,15 @@ Write-Host "上传 windows/dist/$name …" -ForegroundColor Gray
 Put-File "windows/dist/$name" ([IO.File]::ReadAllBytes($zipPath)) "release: $Ver"
 Write-Host "上传 $Path/latest.json …" -ForegroundColor Gray
 Put-File "$Path/latest.json" ([IO.File]::ReadAllBytes($manPath)) "release: $Ver latest.json"
+
+# 兼容镜像：1.6.8 及更早的客户端把目录写死成 updates，同步一份过去
+if ($Path -ne "updates") {
+  Write-Host "同步兼容镜像 updates/ …" -ForegroundColor DarkGray
+  try {
+    Put-File "updates/$name" ([IO.File]::ReadAllBytes($zipPath)) "legacy mirror: $Ver"
+    Put-File "updates/latest.json" ([IO.File]::ReadAllBytes($manPath)) "legacy mirror: $Ver latest.json"
+  } catch {
+    Write-Host "兼容镜像同步失败（不影响正式发布）：$($_.Exception.Message)" Yellow
+  }
+}
 Write-Host "完成：面板「检查更新」就能看到 $Ver 了" -ForegroundColor Green
