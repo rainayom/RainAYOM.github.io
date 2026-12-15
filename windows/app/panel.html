@@ -402,12 +402,12 @@ textarea{background:var(--bg2);border:1px solid var(--line);border-radius:8px;pa
     <div class="yqGrid">
       <div class="card">
         <h3>从语雀拉取文档 <em>yuque-md</em></h3>
-        <div class="sub">贴公开的知识库或单篇文档地址，下载完自动同步进 docs/ 并重建站点</div>
+        <div class="sub">贴公开的知识库或单篇文档地址；下载完默认落 <b>待归档/语雀下载/</b>，看过再在「存储」页挪进知识库</div>
         <div class="form" style="max-width:none">
           <label>语雀网址</label>
           <input type="text" id="yqUrl" class="yqUrl" placeholder="https://www.yuque.com/用户名/知识库">
           <label>目标目录</label>
-          <input type="text" id="yqTarget" placeholder="留空 = 用知识库名；可写 语雀/Linux运维 指定层级">
+          <input type="text" id="yqTarget" placeholder="留空 = 待归档/语雀下载/<知识库名>；要直接上线就填 语雀下载 之类">
           <label>并发线程</label>
           <div><input type="number" id="yqWorkers" value="4" min="1" max="16" style="width:90px">
             <span class="hint" style="display:inline;margin-left:10px">默认 4，语雀偶尔限流，不建议超过 8</span></div>
@@ -714,6 +714,20 @@ textarea{background:var(--bg2);border:1px solid var(--line);border-radius:8px;pa
       <div class="btns" style="margin-top:12px"><button class="btn" id="stoRefresh">重新统计</button></div>
     </div>
     <div class="card">
+      <h3>待归档 <em>docs\待归档 · 语雀/微信下载默认落这里</em></h3>
+      <div class="sub" id="arcStat">加载中…</div>
+      <div class="btns" style="margin-top:8px">
+        <button class="btn" id="arcRefresh">刷新</button>
+        <button class="btn" id="arcUp">上一级</button>
+        <span class="sub" id="arcCrumbs"></span>
+      </div>
+      <div id="arcList" class="tagdocs" style="margin-top:8px"></div>
+      <div class="sub" style="margin-top:8px">
+        「编辑」是在面板里改（保存前自动把原文件备份到 <code>data\_deleted\arcsave-*</code>）；「用默认程序打开」等于在资源管理器里双击，适合用系统装的 Markdown 编辑器改；
+        「移入知识库」把文件挪进 docs 正片，之后点「重建站点」就上线；「删除」进回收站，不直删。
+      </div>
+    </div>
+    <div class="card">
       <h3>口径 <em>跟 Linux 版一致</em></h3>
       <div class="sub">
         <b>文档源</b> docs\ 参与构建和备份，不含待归档；<b>站点产物</b> site\ 可随时「重建」再生，删了不影响源；<b>本地备份</b> backups\ 按 kb 留 15、pre-restore 留 5、arc 留 3 自动清理；<b>待归档</b> docs\待归档\ 默认不进包，单独用「打包 待归档」。
@@ -822,6 +836,19 @@ textarea{background:var(--bg2);border:1px solid var(--line);border-radius:8px;pa
     <input type="password" id="lgPw" placeholder="管理员密码" autocomplete="current-password">
     <div class="err" id="lgErr"></div>
     <button class="btn primary" id="lgGo">进入</button>
+  </div>
+</div>
+
+<div id="arcEd" class="pickbg" style="display:none">
+  <div style="background:var(--card);border:1px solid var(--line);border-radius:14px;width:min(1040px,94vw);height:min(84vh,860px);display:flex;flex-direction:column;overflow:hidden">
+    <div style="display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line)">
+      <b style="flex:1;font-size:13px" id="arcEdPath">-</b>
+      <span class="sub" id="arcEdMeta"></span>
+      <button class="btn" id="arcEdOpen">用默认程序打开</button>
+      <button class="btn primary" id="arcEdSave">保存</button>
+      <button class="btn" id="arcEdClose">关闭</button>
+    </div>
+    <textarea id="arcEdBody" spellcheck="false" style="flex:1;border:0;border-radius:0;resize:none;padding:14px 16px;font-family:ui-monospace,Consolas,monospace;font-size:13px;line-height:1.65;background:var(--bg3);outline:none"></textarea>
   </div>
 </div>
 
@@ -1176,7 +1203,7 @@ function showTab(t){
   if(UI.tab==="tags")loadTags();
   if(UI.tab==="bak")loadBackup();
   if(UI.tab==="shr")loadShare();
-  if(UI.tab==="sto")loadStorage();
+  if(UI.tab==="sto"){loadStorage();loadArc(ARC_SUB);}
   if(UI.tab==="yq"){yqPoll();if(!YQ.timer)YQ.timer=setInterval(yqPoll,900);}
   if(UI.tab==="wx"){wxPoll();if(!WX.timer)WX.timer=setInterval(wxPoll,900);}
   if(UI.tab==="lk"){loadLinks();}
@@ -1602,6 +1629,98 @@ async function loadStorage(){
   }).join("");
 }
 $("#stoRefresh").onclick=()=>{toast("统计中…");loadStorage();};
+
+/* ---------------- 待归档 ---------------- */
+let ARC_SUB="",ARC_CUR="";
+const arcApi=async(o)=>api("/api/arc",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(o)});
+async function loadArc(sub){
+  ARC_SUB=sub||"";
+  const box=$("#arcList");
+  box.innerHTML='<div class="sub">读取中…</div>';
+  let r;
+  try{ r=await arcApi({act:"list",sub:ARC_SUB}); }
+  catch(e){ box.innerHTML=`<div class="sub">读不到待归档：${esc(e.message)}</div>`; return; }
+  if(!r||r.error){ box.innerHTML=`<div class="sub">读不到待归档：${esc((r&&r.error)||"未知错误")}</div>`; return; }
+  const t=r.total||{};
+  $("#arcStat").textContent=`共 ${t.files||0} 个文件 / ${fmtSz(t.size||0)}，其中 md ${t.md||0} 篇`+(r.exists?"":"（目录还没建）");
+  const crumbs=[{name:"待归档",path:""}].concat(r.crumbs||[]);
+  $("#arcCrumbs").innerHTML=crumbs.map((c,i)=>
+    `<a href="javascript:;" data-sub="${esc(c.path)}" style="color:${i===crumbs.length-1?"var(--txt)":"var(--acc)"};margin-right:6px">${esc(c.name)}</a>${i<crumbs.length-1?'<span style="color:var(--dim)">/</span>':""}`
+  ).join("");
+  $("#arcCrumbs").querySelectorAll("a").forEach(a=>a.onclick=()=>loadArc(a.dataset.sub));
+  if(!(r.items||[]).length){ box.innerHTML='<div class="sub">这里是空的。语雀/微信下载后会默认落进来。</div>'; return; }
+  box.innerHTML=(r.items||[]).map(it=>{
+    if(it.type==="dir"){
+      return `<div class="strow"><span class="nm">📁 ${esc(it.name)}</span>
+        <span class="hint">${it.count||0} 个文件 · ${it.md||0} 篇 md · ${fmtSz(it.size||0)}</span>
+        <span class="ct"></span>
+        <span class="sz"><button class="mini" data-open-dir="${esc(it.path)}">进入</button>
+        <button class="mini" data-pub="${esc(it.path)}">移入知识库</button>
+        <button class="mini" data-del="${esc(it.path)}">删除</button></span></div>`;
+    }
+    return `<div class="strow"><span class="nm">${it.md?"📄":"📎"} ${esc(it.name)}</span>
+      <span class="hint">${esc(it.mtime||"")} · ${fmtSz(it.size||0)}${it.editable?"":" · 只读预览"}</span>
+      <span class="ct"></span>
+      <span class="sz">${it.editable?`<button class="mini" data-edit="${esc(it.path)}">编辑</button>`:""}
+      <button class="mini" data-sysopen="${esc(it.path)}">默认程序打开</button>
+      <button class="mini" data-pub="${esc(it.path)}">移入知识库</button>
+      <button class="mini" data-del="${esc(it.path)}">删除</button></span></div>`;
+  }).join("");
+  box.querySelectorAll("[data-open-dir]").forEach(b=>b.onclick=()=>loadArc(b.dataset.openDir));
+  box.querySelectorAll("[data-edit]").forEach(b=>b.onclick=()=>arcEdit(b.dataset.edit));
+  box.querySelectorAll("[data-sysopen]").forEach(b=>b.onclick=async()=>{
+    const r2=await arcApi({act:"open",path:b.dataset.sysopen});
+    toast(r2&&r2.ok?"已交给系统默认程序":((r2&&r2.error)||"打开失败"),!!(r2&&r2.ok));
+  });
+  box.querySelectorAll("[data-pub]").forEach(b=>b.onclick=()=>arcPublish(b.dataset.pub));
+  box.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>arcDel(b.dataset.del));
+}
+async function arcEdit(path){
+  ARC_CUR=path;
+  const box=$("#arcEd"),body=$("#arcEdBody");
+  $("#arcEdPath").textContent="待归档/"+path;
+  $("#arcEdMeta").textContent="读取中…";
+  body.value="";
+  box.style.display="grid";
+  let r;
+  try{ r=await arcApi({act:"read",path}); }
+  catch(e){ $("#arcEdMeta").textContent="读取失败："+e.message; return; }
+  if(!r||r.error){ $("#arcEdMeta").textContent=(r&&r.error)||"读取失败"; return; }
+  body.value=r.content||"";
+  $("#arcEdMeta").textContent=`${fmtSz(r.size||0)} · 改于 ${r.mtime||"-"}`;
+  body.focus();
+}
+async function arcSave(){
+  const body=$("#arcEdBody");
+  const r=await arcApi({act:"save",path:ARC_CUR,content:body.value});
+  if(r&&r.ok){ toast("已保存",true); $("#arcEdMeta").textContent="已保存 "+new Date().toLocaleTimeString(); loadArc(ARC_SUB); }
+  else toast((r&&r.error)||"保存失败",false);
+}
+async function arcPublish(path){
+  const dst=prompt("移到 docs 的哪个目录？（留空 = 根目录，例：Linux运维/工具）","");
+  if(dst===null) return;
+  const r=await arcApi({act:"publish",path,dst});
+  if(r&&r.ok){ toast("已移入 docs/"+r.path,true); loadArc(ARC_SUB); loadStorage(); }
+  else toast((r&&r.error)||"移动失败",false);
+}
+async function arcDel(path){
+  if(!confirm(`删除「${path}」？会进 data\\_deleted，可捞回。`)) return;
+  const r=await arcApi({act:"delete",path});
+  if(r&&r.ok){ toast("已移入回收站",true); loadArc(ARC_SUB); loadStorage(); }
+  else toast((r&&r.error)||"删除失败",false);
+}
+$("#arcRefresh").onclick=()=>loadArc(ARC_SUB);
+$("#arcUp").onclick=()=>{const p=ARC_SUB.split("/").filter(Boolean);p.pop();loadArc(p.join("/"));};
+$("#arcEdClose").onclick=()=>{ $("#arcEd").style.display="none"; };
+$("#arcEdSave").onclick=arcSave;
+$("#arcEdOpen").onclick=async()=>{
+  const r=await arcApi({act:"open",path:ARC_CUR});
+  toast(r&&r.ok?"已交给系统默认程序":((r&&r.error)||"打开失败"),!!(r&&r.ok));
+};
+document.addEventListener("keydown",e=>{
+  if(e.key!=="Escape")return;
+  if($("#arcEd").style.display!=="none"){ $("#arcEd").style.display="none"; }
+});
 
 /* ---------------- 标签 ---------------- */
 let TAGS={docs:{},tags:[]},TAG_FILTER=null;

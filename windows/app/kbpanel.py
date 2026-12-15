@@ -36,7 +36,7 @@ from http.server import BaseHTTPRequestHandler, SimpleHTTPRequestHandler, Thread
 from pathlib import Path
 
 APP_NAME = "运维知识库控制台"
-APP_VER = "1.6.9"
+APP_VER = "1.7.0"
 ROOT = Path(os.environ.get("KB_ROOT") or Path(__file__).resolve().parent.parent)
 DATA = ROOT / "data"
 DOCS = ROOT / "docs"
@@ -1079,7 +1079,8 @@ class Yuque:
             src, name = items[0], items[0].name
         else:
             src, name = stage, (target or "语雀下载")
-        sub = (target or name).replace("\\", "/").strip("/")
+        # 默认落 待归档，先攒着，看过再一键挪进知识库（存储页「待归档」那块能改能发）
+        sub = (target or ("待归档/语雀下载/" + name)).replace("\\", "/").strip("/")
         dest = (DOCS / sub).resolve()
         if DOCS.resolve() not in dest.parents and dest != DOCS.resolve():
             return False, "目标目录越界", {}
@@ -1733,6 +1734,8 @@ def make_panel_handler(panel: Panel):
                     })
                 if u.path == "/api/storage":
                     return self._json(store_stats())
+                if u.path == "/api/arc":
+                    return self._json(arc_list(q.get("sub", [""])[0]))
                 if u.path == "/api/kb":
                     return self._json({"rows": kb_rows()})
                 if u.path == "/api/fs":
@@ -1829,6 +1832,8 @@ def make_panel_handler(panel: Panel):
                                               b.get("mode", "move")))
                 if u.path == "/api/fs/delete":
                     return self._json(fs_delete(b.get("paths") or []))
+                if u.path == "/api/arc":
+                    return self._json(api_arc(b))
                 if u.path == "/api/settings":
                     return self._json(api_save_settings(panel, b))
                 if u.path == "/api/doc":
@@ -2104,6 +2109,174 @@ def store_stats() -> dict:
         "arc_md": arc_md["files"],
         "keep": {"kb": KEEP_BACKUPS, "pre": KEEP_PRE, "arc": ARC_KEEP},
     }
+
+
+# ---------------------------------------------------------------- 待归档（单独浏览 / 编辑 / 归档出去）
+ARC_EDIT_EXT = {".md", ".markdown", ".txt", ".yml", ".yaml", ".json", ".csv", ".html", ".css",
+                ".js", ".py", ".ps1", ".bat", ".log", ".ini", ".conf", ".toml"}
+
+
+def arc_root() -> Path:
+    return (DOCS / ARCHIVE_DIR)
+
+
+def arc_safe(rel: str) -> Path:
+    rel = (rel or "").replace("\\", "/").strip("/")
+    if ".." in rel.split("/"):
+        raise ValueError("路径非法")
+    base = arc_root().resolve()
+    p = (base / rel).resolve()
+    if p != base and base not in p.parents:
+        raise ValueError("越界")
+    return p
+
+
+def arc_list(sub: str = "") -> dict:
+    base = arc_root()
+    p = arc_safe(sub)
+    if not p.is_dir():
+        return {"ok": True, "sub": sub, "exists": False, "items": [], "crumbs": [],
+                "total": {"files": 0, "size": 0, "md": 0}}
+    items = []
+    for it in sorted(p.iterdir(), key=lambda x: (x.is_file(), x.name.lower())):
+        if it.name.startswith("."):
+            continue
+        rel = (sub.strip("/") + "/" + it.name).strip("/")
+        if it.is_dir():
+            n = size = nmd = 0
+            for f in it.rglob("*"):
+                if f.is_file():
+                    n += 1
+                    if f.suffix.lower() in (".md", ".markdown"):
+                        nmd += 1
+                    try:
+                        size += f.stat().st_size
+                    except OSError:
+                        pass
+            items.append({"type": "dir", "name": it.name, "path": rel, "count": n,
+                          "md": nmd, "size": size})
+        else:
+            try:
+                st = it.stat()
+            except OSError:
+                continue
+            items.append({"type": "file", "name": it.name, "path": rel, "size": st.st_size,
+                          "mtime": time.strftime("%Y-%m-%d %H:%M", time.localtime(st.st_mtime)),
+                          "md": it.suffix.lower() in (".md", ".markdown"),
+                          "editable": it.suffix.lower() in ARC_EDIT_EXT})
+    crumbs, acc = [], ""
+    for part in [x for x in sub.replace("\\", "/").strip("/").split("/") if x]:
+        acc = (acc + "/" + part).strip("/")
+        crumbs.append({"name": part, "path": acc})
+    tot = archive_stat()
+    return {"ok": True, "sub": sub.replace("\\", "/").strip("/"), "exists": True,
+            "items": items, "crumbs": crumbs,
+            "total": {"files": tot["files"], "size": tot["size"],
+                      "md": dir_stat(base, {".md", ".markdown"})["files"]}}
+
+
+def arc_read(rel: str) -> dict:
+    p = arc_safe(rel)
+    if not p.is_file():
+        return {"error": "文件不存在"}
+    if p.suffix.lower() not in ARC_EDIT_EXT:
+        return {"error": "这个类型不能在面板里改（%s），用「系统默认程序打开」" % p.suffix}
+    st = p.stat()
+    return {"ok": True, "path": rel, "size": st.st_size,
+            "mtime": time.strftime("%Y-%m-%d %H:%M", time.localtime(st.st_mtime)),
+            "content": p.read_text(encoding="utf-8", errors="replace")}
+
+
+def arc_save(rel: str, content: str) -> dict:
+    p = arc_safe(rel)
+    if p.suffix.lower() not in ARC_EDIT_EXT:
+        return {"error": "这个类型不能存成文本"}
+    p.parent.mkdir(parents=True, exist_ok=True)
+    bak = None
+    if p.is_file():                              # 改前留一份原样，手抖能捞回
+        bak = DATA / "_deleted" / ("arcsave-" + time.strftime("%Y%m%d-%H%M%S"))
+        bak.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(p, bak / p.name)
+    p.write_text(content, encoding="utf-8")
+    log("改待归档文件 %s（原文件备份到 %s）" % (rel, bak))
+    return {"ok": True, "path": rel, "backup": str(bak) if bak else ""}
+
+
+def arc_open(rel: str) -> dict:
+    """用系统关联程序打开——等于在资源管理器里双击这个文件。"""
+    p = arc_safe(rel)
+    if not p.exists():
+        return {"error": "文件不存在"}
+    try:
+        if os.name == "nt":
+            os.startfile(str(p))
+        else:
+            subprocess.Popen(["xdg-open", str(p)])
+    except Exception as e:
+        return {"error": "打不开：%r" % (e,)}
+    log("用系统默认程序打开 %s" % rel)
+    return {"ok": True, "path": rel, "hint": "已交给系统默认程序（没反应就查一下 .md 的关联）"}
+
+
+def arc_publish(rel: str, dst: str = "") -> dict:
+    """把待归档里的东西挪进知识库正片：dst 为空就放 docs 根。"""
+    src = arc_safe(rel)
+    if not src.exists():
+        return {"error": "文件不存在"}
+    dst = (dst or "").replace("\\", "/").strip("/")
+    if ".." in dst.split("/"):
+        return {"error": "目标目录非法"}
+    dest_dir = DOCS if not dst else (DOCS / dst)
+    dest_dir = dest_dir.resolve()
+    if DOCS.resolve() not in dest_dir.parents and dest_dir != DOCS.resolve():
+        return {"error": "目标目录越界"}
+    if dest_dir == arc_root().resolve():
+        return {"error": "目标还在待归档里，换个目录"}
+    try:
+        dest_dir.relative_to(arc_root().resolve())
+        return {"error": "目标还在待归档里，换个目录"}
+    except ValueError:
+        pass
+    dest_dir.mkdir(parents=True, exist_ok=True)
+    target = dest_dir / src.name
+    if target.exists():
+        return {"error": "目标已存在同名文件：%s" % target.relative_to(DOCS).as_posix()}
+    shutil.move(str(src), str(target))
+    new_rel = target.relative_to(DOCS).as_posix()
+    log("待归档外移：%s → docs/%s" % (rel, new_rel))
+    return {"ok": True, "path": new_rel, "hint": "已进 docs/%s，点「重建站点」就能看到" % new_rel}
+
+
+def arc_delete(rel: str) -> dict:
+    p = arc_safe(rel)
+    if not p.exists():
+        return {"error": "文件不存在"}
+    trash = DATA / "_deleted" / time.strftime("%Y%m%d-%H%M%S")
+    trash.mkdir(parents=True, exist_ok=True)
+    shutil.move(str(p), str(trash / p.name))
+    log("删待归档 %s -> 回收站 %s" % (rel, trash))
+    return {"ok": True, "trash": str(trash)}
+
+
+def api_arc(b: dict) -> dict:
+    act = str(b.get("act") or "list")
+    rel = str(b.get("path") or "")
+    try:
+        if act == "list":
+            return arc_list(str(b.get("sub") or ""))
+        if act == "read":
+            return arc_read(rel)
+        if act == "save":
+            return arc_save(rel, str(b.get("content") or ""))
+        if act == "open":
+            return arc_open(rel)
+        if act == "publish":
+            return arc_publish(rel, str(b.get("dst") or ""))
+        if act == "delete":
+            return arc_delete(rel)
+    except ValueError as e:
+        return {"error": str(e)}
+    return {"error": "未知动作"}
 
 
 def backup_local_list() -> list:
@@ -2620,7 +2793,7 @@ def api_links(panel: "Panel", b: dict) -> dict:
             if kind == "语雀":
                 if panel.yuque.running():
                     return {"error": "语雀同步正在跑，等它结束再下载这条"}
-                r = panel.yuque.start({"url": u, "target": "语雀下载", "sync": True, "rebuild": True})
+                r = panel.yuque.start({"url": u, "target": "", "sync": True, "rebuild": True})
                 return {"ok": bool(r.get("started")), **r, "job": "yuque",
                         "hint": "已开始语雀下载，切到「语雀同步」看进度"}
             if kind == "公众号":
@@ -2898,7 +3071,7 @@ def upd_conf(panel) -> dict:
     return {"repo": (cfg.get("update_repo") or cfg.get("backup_repo") or "").strip(),
             "token": (cfg.get("update_token") or cfg.get("backup_token") or "").strip(),
             "branch": (cfg.get("update_branch") or cfg.get("backup_branch") or "main").strip(),
-            "path": (cfg.get("update_path") or "windows/updates").strip().strip("/")}
+            "path": (cfg.get("update_path") or "updates").strip().strip("/")}
 
 
 def update_manifest(panel) -> dict:
@@ -2906,19 +3079,10 @@ def update_manifest(panel) -> dict:
     c = upd_conf(panel)
     if not c["repo"] or "/" not in c["repo"]:
         return {"error": "没配仓库：设置页填「更新仓库」(owner/repo)，或沿用备份仓库"}
-    tried, raw, last = [], None, None
-    for p in (c["path"], "windows/updates", "updates"):
-        if p in tried:
-            continue
-        tried.append(p)
-        try:
-            raw = gh_get_file2(c["repo"], c["token"], "%s/latest.json" % p, c["branch"])
-            c["path"] = p
-            break
-        except Exception as e:
-            last = e
-    if raw is None:
-        return {"error": "读不到 latest.json（试过 %s）：%r" % ("、".join(tried), last)}
+    try:
+        raw = gh_get_file2(c["repo"], c["token"], "%s/latest.json" % c["path"], c["branch"])
+    except Exception as e:
+        return {"error": "读不到 %s/latest.json：%r" % (c["path"], e)}
     try:
         m = json.loads(raw.decode("utf-8-sig"))
     except Exception:
