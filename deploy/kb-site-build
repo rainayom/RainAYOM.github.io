@@ -13,6 +13,14 @@ if ! flock -w 600 9; then
   exit 75
 fi
 /usr/local/bin/kb-inner-config || exit 1
+# 给缺 `- ...` 的 .pages 补上：保证新增文件自动进入左侧导航（不用手工维护）
+while IFS= read -r -d '' f; do
+  if ! grep -qx -- '- \.\.\.' "$f"; then
+    printf -- '- ...\n' >>"$f"
+    chown mkdocs:docs "$f" 2>/dev/null || true
+    echo "[$(date '+%F %T')] 补 .pages: ${f#/srv/mkdocs/repo/docs/}" >>"$LOG"
+  fi
+done < <(find docs -name .pages -not -path 'docs/待归档/*' -print0)
 rm -rf site.tmp
 for i in 1 2 3; do
   if sudo -n -u mkdocs /srv/mkdocs/.venv/bin/python -m mkdocs build -f .mkdocs.inner.yml -d site.tmp -q >>"$LOG" 2>&1; then
