@@ -4879,6 +4879,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#66" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6.6 面板入口：🛡 备份与容灾（三个备份，各管一件事）
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#7" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -5071,6 +5082,17 @@
     <span class="md-ellipsis">
       
         6.5 知识库文件备份（压缩包 + SMB 自动同步）
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#66" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6.6 面板入口：🛡 备份与容灾（三个备份，各管一件事）
       
     </span>
   </a>
@@ -5625,6 +5647,47 @@ sudo<span class="w"> </span>systemctl<span class="w"> </span>restart<span class=
 </table>
 <p><strong>面板「🗄 文件备份」页</strong>（<code>/api/kbfiles</code>）：显示快照列表（合计体积、包明细、md 篇数）、磁盘余量、每个 SMB 目标的同步状态与耗时、打包与同步日志；按钮「立即备份」「立即同步到 SMB」。</p>
 <p><strong>新增 SMB 目标</strong>：面板里填「地址 / 共享名 / 用户 / 密码 / 子目录」即可，保存后立刻触发一次同步，之后每 6 小时自动跟进。口令以 600 权限存在 <code>/srv/mkdocs/backup/admin/smb_targets.json</code>，接口不回显。落地路径：<code>\\&lt;地址&gt;\&lt;共享&gt;\&lt;子目录&gt;\&lt;主机名&gt;\&lt;快照&gt;/</code>。</p>
+<h2 id="66">6.6 面板入口：🛡 备份与容灾（三个备份，各管一件事）<a class="headerlink" href="#66" title="Permanent link">&para;</a></h2>
+<p>面板顶栏一级入口「🛡 备份与容灾」，左侧栏三项，互不替代：</p>
+<table>
+<thead>
+<tr>
+<th>子页</th>
+<th>干什么</th>
+<th>产物形态</th>
+<th>频率 / 保留</th>
+<th>典型场景</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>💾 整库快照</td>
+<td><strong>整站回滚</strong>：文档 + 配置 + 数据库（<code>users.json</code>/标签/回收站等）整库打一份</td>
+<td>单个整库包（含全部状态）</td>
+<td>手动或定时，常规保留 15 份</td>
+<td>误删误改后整体回退到某个时刻</td>
+</tr>
+<tr>
+<td>🗄 文件备份</td>
+<td><strong>换机重建 / 异地留档</strong>：拆成前端站点、后端程序、正式文档、待归档 4 个压缩包</td>
+<td>4 个 <code>.tar.zst</code> + <code>manifest.json</code></td>
+<td>每天 03:45，保留 5 份；每 6 小时推 SMB 与另一台机器</td>
+<td>新机器一键重建、异地留一份、Windows 里直接打开取文件</td>
+</tr>
+<tr>
+<td>🛰 镜像同步</td>
+<td><strong>故障秒切</strong>：7.130 上的<strong>在线副本</strong>（不是压缩包），主站单向推 docs（含待归档）+ 站点/面板程序</td>
+<td>对端可直接访问的活站点</td>
+<td>每 5 分钟，保留最近状态</td>
+<td>7.40 挂了，浏览器/映射直接指向 7.130</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>三个页面顶部各有一行「用途 + 产物 + 保留份数」说明，左侧栏底部写「三者互补：整库回滚 · 文件重建 · 镜像切换」，避免混淆。</li>
+<li>面板前端多分组：<code>GROUPS</code> 里 <code>content</code>（内容中心）与 <code>backup</code>（备份与容灾）并列，子页用 <code>group=backup</code> + <code>order=1/2/3</code> 归组，选中项按组记忆在 <code>localStorage.kb_grp2</code>。</li>
+<li><code>index.html</code> 里脚本地址改为版本占位符，由 <code>admin_server.py::render_page()</code> 注入 <code>APP_VER</code>（现 1.7.22）。这样改前端只改文件、升版本号即可，不会再被浏览器 <code>max-age=3600</code> 的旧脚本卡住（此前「子页只有骨架不出内容」正是缓存旧 <code>panel.js</code> 所致）。</li>
+</ul>
 <h2 id="7">7. 变更记录<a class="headerlink" href="#7" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -5634,6 +5697,10 @@ sudo<span class="w"> </span>systemctl<span class="w"> </span>restart<span class=
 </tr>
 </thead>
 <tbody>
+<tr>
+<td>2026-12-15</td>
+<td><strong>面板合并「🛡 备份与容灾」分组</strong>：顶栏一级入口，左侧栏「💾 整库快照 / 🗄 文件备份 / 🛰 镜像同步」三页，每页顶部一行用途与保留份数说明，三者用途区分（整库回滚 / 换机重建 / 故障秒切）；<code>panel.js</code> 支持多分组（<code>GROUPS</code>/<code>grpItems</code>/<code>grpNames</code>/<code>vGroup</code>，<code>localStorage.kb_grp2</code> 按组记忆子页）；<code>index.html</code> 脚本版本改占位符由后端注入 <code>APP_VER</code>，修前端改动被浏览器缓存卡住导致子页只显示骨架的问题；面板 1.7.22</td>
+</tr>
 <tr>
 <td>2026-12-15</td>
 <td><strong>新增备站 <code>192.168.7.130</code> 与主备同步</strong>：与主站同用户同口令同目录结构（uid 991/990/1002 一致，Samba <code>passdb.tdb</code> 直接复制）；新增 <code>kb-mirror-sync.timer</code>（5 分钟，docs 含待归档 + 程序单向推送并触发对端构建，状态双写 <code>mirror.json</code>）；面板新增「镜像同步」页（<code>/api/mirror</code>，两端互查）；新增 <code>kb-node-backup.timer</code>（每天 03:30，保留 5 份，rsync + SMB 双通道投递，并进 GitHub <code>node-backups/</code>）；新增 <code>[backup]</code> SMB 共享、<code>deploy/kb-node-install.sh</code>、<code>deploy/kb-upgrade.sh</code>、<code>deploy/kb-package.sh</code>，面板包落 <code>packages/</code></td>
