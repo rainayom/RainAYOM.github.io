@@ -5,11 +5,13 @@ function _kbMb(n){ return (n==null?"—":n+" MB"); }
 async function vKbFiles(){
  const d=await api("/api/kbfiles");
  if(!(document.querySelector("#grpBody2")||document.querySelector("#view")))return;
+ const KIND_NAME={frontend:"前端站点",docs:"知识库文档",archive:"待归档",backend:"后端程序与配置"};
  const snaps=(d.snapshots||[]).map(s=>{
-   const packs=(s.packs||[]).map(p=>`${esc(p.name.replace(/^kb-[\d-]+-/,"").replace(".tar.zst",""))} ${p.mb}MB`).join(" · ")||"—";
-   return `<tr><td><b>${esc(s.ts)}</b></td><td>${s.mb} MB</td><td class="muted">${packs}</td>
-    <td class="muted">${esc(s.md||"")} 篇 md</td><td class="muted">${esc(s.at)}</td></tr>`;
- }).join("")||`<tr><td colspan="5" class="muted">还没有备份包</td></tr>`;
+   const packs=(s.packs||[]).map(p=>`<span title="${esc(p.desc||"")}">${esc(KIND_NAME[p.comp]||p.label||p.comp)} ${p.mb}MB</span>`).join(" · ")||"—";
+   const src=(s.ip||s.host)?`${esc(s.ip||"")} <span class="muted">${esc(s.host||"")}${s.role?" · "+esc(s.role):""}</span>`:'<span class="muted">旧快照（无清单）</span>';
+   return `<tr><td><b>${esc(s.ts)}</b></td><td>${src}</td><td>${s.mb} MB</td><td class="muted">${packs}</td>
+    <td class="muted">${esc(s.md==null?"":s.md+" 篇正式")}${s.md_arc?" · "+esc(s.md_arc)+" 篇待归档":""}</td><td class="muted">${esc(s.at)}</td></tr>`;
+ }).join("")||`<tr><td colspan="6" class="muted">还没有备份包</td></tr>`;
  const targets=(d.targets||[]).map(t=>{
    const st=t.ok===true?'<span class="ok">✔ 已同步</span>':t.ok===false?`<span class="bad">✘ 失败</span> <span class="muted">${esc(t.msg||"")}</span>`:'<span class="muted">待同步</span>';
    return `<tr><td>${esc(t.name||"")}</td><td class="muted">\\\\${esc(t.addr||"")}\\${esc(t.share||"")}\\${esc(t.dir||"kb")}</td>
@@ -26,8 +28,8 @@ async function vKbFiles(){
    <button class="btn" id="kbRef">刷新</button>
    <span class="muted">每天 03:45 打包 · 每 6 小时同步 · 保留 5 份</span></div></div>
   <div class="muted">本机共享：<code>\\\\192.168.7.40\\backup\\kb</code>（就是 <code>/srv/mkdocs/backup/kb</code>，Windows 里直接打开即可）。
-   每个快照含 4 个压缩包：<b>frontend</b>（站点静态页 site/）、<b>backend</b>（server 面板 + deploy 脚本 + tools + 编辑器）、<b>docs</b>（正式文档，不含待归档）、<b>archive</b>（待归档）。磁盘剩余 ${d.free_gb==null?"—":d.free_gb+" GB"}。</div>
-  <table style="margin-top:10px"><thead><tr><th>快照</th><th>合计</th><th>包明细</th><th>文档</th><th>时间</th></tr></thead><tbody>${snaps}</tbody></table>
+   每个快照含 4 个压缩包：<b>前端站点</b>（site/ 静态页）、<b>知识库文档</b>（docs，不含待归档）、<b>待归档</b>（docs/待归档）、<b>后端程序与配置</b>（server 面板 + deploy 脚本 + tools + 编辑器 + mkdocs.yml）。快照里的 <code>source.json</code> 写明来源 IP、主机名与主备角色，同步到 SMB 时一起带过去。磁盘剩余 ${d.free_gb==null?"—":d.free_gb+" GB"}。</div>
+  <table style="margin-top:10px"><thead><tr><th>快照</th><th>来源（IP / 主机）</th><th>合计</th><th>包明细（悬停看用途）</th><th>文档</th><th>时间</th></tr></thead><tbody>${snaps}</tbody></table>
   <div class="muted" style="margin-top:6px">最近一次同步：${esc((d.sync&&d.sync.at)||"—")} ${d.sync&&d.sync.snapshot?"（快照 "+esc(d.sync.snapshot)+"）":""}</div></div>
 
  <div class="card"><h3>额外 SMB 目标（只填地址、用户、密码即可）</h3>

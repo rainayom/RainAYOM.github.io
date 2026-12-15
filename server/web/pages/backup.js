@@ -1,27 +1,51 @@
 // @page key=backup title=整库快照 icon=💾 order=1 group=backup
-/* 区别：整库 tar.gz（docs+配置），保留 15 份，粒度=文档，用于误删误改回滚、可上传/下载/恢复 */
+/* 备份类型：kb-docs-（知识库文档）/ kb-conf-（站点配置）/ kb-full-（文档+配置）/ kb-arc-（待归档）/ kb-pre-restore-（恢复前快照）。
+   每个包有同名 .json 清单（来源主机/IP、内容范围、篇数、文件数），包内还有 BACKUP-MANIFEST.json。 */
 /* ---------------- 备份 / 恢复 ---------------- */
 async function vBackup(){
  const rows=await api("/api/backups");
  if(TAB!=="backup")return;
  const tot=rows.reduce((a,b)=>a+b.size,0);
- const kindTxt={kb:"常规",pre:"恢复前快照",up:"上传",archive:"待归档"};
+ const tag=r=>`<span class="bk-tag k-${esc(r.kind)}">${esc(r.kind_label||r.kind)}</span>`;
+ const src=r=>r.ip?`${esc(r.ip)}<br><span class="muted" style="font-size:11px">${esc(r.host||"")}</span>`:'<span class="muted">—</span>';
+ const scope=r=>{const p=[];if(r.md!=null)p.push(`${r.md} 篇`);if(r.files!=null)p.push(`${r.files} 文件`);
+   return `<span title="${esc(r.desc||"")}">${p.join(" · ")||'<span class="muted">旧包（无清单）</span>'}</span>`;};
  V().innerHTML=`<div class="card"><div class="spread"><h3>整库备份（${rows.length} 份，共 ${tot.toFixed(1)} MB）</h3>
-  <div class="row"><button class="btn pri" id="mk">立即备份</button>
+  <div class="row">
+   <select id="mkKind" class="inp" title="选要备份的内容">
+    <option value="full">文档+配置</option>
+    <option value="docs">仅知识库文档</option>
+    <option value="conf">仅站点配置</option>
+   </select>
+   <button class="btn pri" id="mk">立即备份</button>
    <button class="btn" id="mkArc">待归档单独备份</button>
    <label class="btn" style="cursor:pointer">上传备份包<input type="file" id="up" accept=".gz,.tgz" class="hide"></label>
-   <span class="muted">常规保留 15 份 · 快照保留 5 份</span></div></div>
-  <table><thead><tr><th>文件</th><th>类型</th><th>大小</th><th>时间</th><th style="width:300px"></th></tr></thead><tbody>
-  ${rows.map(r=>`<tr><td>${esc(r.name)}</td><td class="muted">${kindTxt[r.kind]||r.kind}</td><td>${r.size} MB</td><td class="muted">${esc(r.mtime)}</td>
+   <span class="muted">常规保留 15 份 · 恢复前快照 5 份</span></div></div>
+  <table><thead><tr><th>文件</th><th>类型</th><th>来源</th><th>内容</th><th>大小</th><th>时间</th><th style="width:330px"></th></tr></thead><tbody>
+  ${rows.map(r=>`<tr><td style="font-family:var(--mono);font-size:12px">${esc(r.name)}</td>
+   <td>${tag(r)}</td><td style="white-space:nowrap">${src(r)}</td><td class="muted">${scope(r)}</td>
+   <td>${r.size} MB</td><td class="muted">${esc(r.mtime)}</td>
    <td class="row"><button class="btn" data-rs="${esc(r.name)}">恢复</button>
+   <button class="btn" data-vf="${esc(r.name)}" title="解包体检：清单、md 篇数、可读性，不动仓库">校验</button>
    <a class="btn" href="/api/backup/download?name=${encodeURIComponent(r.name)}">下载</a>
-   <button class="btn" data-up="${esc(r.name)}">传到 GitHub</button>
-   <button class="btn danger" data-x="${esc(r.name)}">删</button></td></tr>`).join("")||'<tr><td colspan="5" class="muted">还没有备份</td></tr>'}
+   <button class="btn" data-up="${esc(r.name)}">传 GitHub</button>
+   <button class="btn danger" data-x="${esc(r.name)}">删</button></td></tr>`).join("")||'<tr><td colspan="7" class="muted">还没有备份</td></tr>'}
   </tbody></table>
-  <div class="muted" style="margin-top:8px">备份内容：docs/ + mkdocs.yml + hooks/ + overrides/ + requirements*.txt（不含 site、.git）。<br>「立即备份」<b>不含 docs/待归档</b>（约 1 GB）；待归档请点「待归档单独备份」生成 <code>arc-*</code> 包，恢复时只覆盖待归档目录，不动正式文档。<br>恢复会先把当前状态快照为 <code>pre-restore-*</code>，再整体覆盖；恢复完点「立即推送发布」重建站点。</div></div>`;
+  <div class="bk-legend">
+   <div><b>知识库文档</b> <code>kb-docs-&lt;主机&gt;-&lt;时间&gt;.tar.gz</code>：docs/ 全部 md 与图片，<b>不含待归档</b>，最常用来回滚误删误改。</div>
+   <div><b>站点配置</b> <code>kb-conf-…</code>：mkdocs.yml、hooks/、overrides/、requirements*.txt、VERSION，换机器重建站点用。</div>
+   <div><b>文档+配置</b> <code>kb-full-…</code>：「立即备份」默认项，一份包同时含上面两类。</div>
+   <div><b>待归档</b> <code>kb-arc-…</code>：只含 docs/待归档，恢复只覆盖该目录，正式文档不受影响。</div>
+   <div><b>恢复前快照</b> <code>kb-pre-restore-…</code>：执行任何恢复前自动生成，用于撤销这次恢复。</div>
+   <div><b>升级前快照</b> <code>pre-upgrade-…</code>：面板「一键升级」前自动打，升级出问题用它回滚。</div>
+   <div>每个包同名 <code>.json</code> 清单记录来源主机/IP、内容范围、篇数与文件数；包内也有 <code>BACKUP-MANIFEST.json</code>，拷到别处也认得出。</div>
+   <div class="muted">「校验」= 解包到临时目录核对清单与可读性，不动仓库；「恢复」= 先自动快照，再用包覆盖对应目录。</div>
+  </div></div>`;
 
- $("#mk").onclick=async()=>{const b=$("#mk");b.disabled=true;b.textContent="打包中…";
-  try{const r=await api("/api/backup",{method:"POST",body:"{}"});toast(`已生成 ${r.name}（${r.size} MB）`);vBackup()}catch(e){toast(e.message);b.disabled=false;b.textContent="立即备份"}};
+ $("#mk").onclick=async()=>{const b=$("#mk"),kind=$("#mkKind").value;b.disabled=true;b.textContent="打包中…";
+  try{const r=await api("/api/backup",{method:"POST",body:JSON.stringify({kind})});
+   toast(`已生成 ${r.kind_label}：${r.name}（${r.size} MB，${r.md} 篇）`);vBackup()}
+  catch(e){toast(e.message);b.disabled=false;b.textContent="立即备份"}};
 
  $("#mkArc").onclick=async()=>{const b=$("#mkArc");b.disabled=true;b.textContent="打包中…";
   try{const r=await api("/api/backup/archive",{method:"POST",body:"{}"});toast(`待归档已单独备份 ${r.name}（${r.size} MB）`);vBackup()}
@@ -41,11 +65,21 @@ async function vBackup(){
   if(!confirm2("删除备份 "+n+" ？","再次确认：备份包将被永久删除，无法恢复。"))return;
   try{await api("/api/backup/delete",{method:"POST",body:JSON.stringify({name:n})});toast("已删除");vBackup()}catch(e){toast(e.message)}});
 
+ $("#view").querySelectorAll("button[data-vf]").forEach(b=>b.onclick=async()=>{const n=b.dataset.vf;
+  b.disabled=true;b.textContent="校验中…";
+  try{
+   const v=await api("/api/backup/verify",{method:"POST",body:JSON.stringify({name:n})});
+   const bad=(v.checks||[]).filter(c=>!c.ok);
+   if(v.ok) banner("ok",`校验通过 · ${v.kind_label} · ${v.md} 篇 md / ${v.entries} 个条目 · ${v.size} MB（${v.host||"?"} ${v.ip||""}）`);
+   else banner("bad",`校验未通过：${bad.map(c=>c.item+(c.detail?"（"+c.detail+"）":"")).join("；")}`);
+  }catch(e){toast("校验失败："+e.message)}
+  finally{b.disabled=false;b.textContent="校验"}});
+
  $("#view").querySelectorAll("button[data-rs]").forEach(x=>x.onclick=async()=>{const n=x.dataset.rs;
   try{
     const i=await api("/api/restore/inspect?name="+encodeURIComponent(n));
     if(i.bad&&i.bad.length)return toast("包内含非预期路径："+i.bad.join(","));
-    if(!confirm(`恢复 ${n} ？\n\n• 含 ${i.md} 篇 md、${i.entries} 个条目\n• 会先快照当前状态（pre-restore-*）\n• docs/ 将被整体覆盖，包里没有的新文件会消失\n\n确认继续？`))return;
+    if(!confirm(`恢复 ${n} ？\n\n• 含 ${i.md} 篇 md、${i.entries} 个条目\n• 会先快照当前状态（kb-pre-restore-*）\n• 只覆盖包内有的目录（docs/ 或配置），包里没有的新文件会消失\n\n确认继续？`))return;
     await doRestore(n);
   }catch(e){toast(e.message)}});
 
@@ -55,7 +89,7 @@ async function vBackup(){
   try{const r=await api("/api/backup/push",{method:"POST",body:JSON.stringify({name:n})});
    toast(`已上传 ${r.name}（${r.size} MB）`);loadRemote();}
   catch(e){toast("上传失败："+e.message)}
-  finally{b.disabled=false;b.textContent="传到 GitHub"}});
+  finally{b.disabled=false;b.textContent="传 GitHub"}});
 
  appendRemoteCard();
 }

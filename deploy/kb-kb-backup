@@ -6,6 +6,13 @@ ROOT=/srv/mkdocs/backup/kb
 KEEP=5
 TS=$(date +%Y%m%d-%H%M%S)
 HOST=$(hostname)
+HOST_IP=$(python3 -c 'import socket;s=socket.socket(socket.AF_INET,socket.SOCK_DGRAM)
+try:
+    s.connect(("223.5.5.5",53)); print(s.getsockname()[0])
+except OSError:
+    print("127.0.0.1")
+finally:
+    s.close()')
 LOG=/var/log/kb-kb-backup.log
 log(){ printf '[%s] %s\n' "$(date +'%F %T')" "$*" | tee -a "$LOG"; }
 
@@ -38,21 +45,44 @@ rsync -a --exclude '__pycache__' --exclude '*.pyc' \
 pack backend  "/tmp/kb-be-$TS" .
 rm -rf /tmp/kb-be-$TS
 
-python3 - "$DEST" "$TS" "$HOST" <<'PY'
-import json,os,sys,time,glob
-d,ts,host=sys.argv[1:4]
-files={}
-for f in sorted(glob.glob(os.path.join(d,"*.tar.zst"))):
-    files[os.path.basename(f)]={"bytes":os.path.getsize(f)}
-try: git=open("/srv/mkdocs/repo/.git/refs/heads/main").read().strip()[:8]
-except Exception: git=""
-m={"ts":ts,"at":time.strftime("%Y-%m-%d %H:%M:%S"),"host":host,
-   "version":open("/srv/mkdocs/repo/VERSION").read().strip() if os.path.exists("/srv/mkdocs/repo/VERSION") else "",
-   "git":git,"archives":files,"total_bytes":sum(v["bytes"] for v in files.values()),
-   "md_docs":len([1 for _,_,fs in os.walk("/srv/mkdocs/repo/docs") for f in fs if f.endswith(".md")])}
-json.dump(m,open(os.path.join(d,"manifest.json"),"w",encoding="utf-8"),ensure_ascii=False,indent=1)
-print("总大小 MB:",m["total_bytes"]//1048576,"| 包:",len(files))
-PY
+python3 - "$DEST" "$TS" "$HOST" "$HOST_IP" <<'PYMANI'
+import json, os, sys, time, glob
+d, ts, host, ip = sys.argv[1:5]
+KIND = {
+    "frontend": ("站点前端（构建产物）", "仓库 site/，静态页面，站点异常时用来快速换回"),
+    "docs":     ("知识库文档", "docs/ 下全部 md 与图片，不含 docs/待归档"),
+    "archive":  ("待归档", "docs/待归档，未整理的内容，恢复只覆盖该目录"),
+    "backend":  ("后端程序与配置", "server/、deploy/、tools/、editor-server、mkdocs.yml、requirements、VERSION"),
+}
+files = {}
+for f in sorted(glob.glob(os.path.join(d, "*.tar.zst"))):
+    base = os.path.basename(f)
+    import re as _re
+    mm = _re.match(r"^kb-\d{8}-\d{6}-(.+)\.tar\.zst$", base)
+    comp = mm.group(1) if mm else base
+    label, desc = KIND.get(comp, (comp, ""))
+    files[base] = {"bytes": os.path.getsize(f), "component": comp,
+                   "label": label, "desc": desc}
+try:
+    git = open("/srv/mkdocs/repo/.git/refs/heads/main").read().strip()[:8]
+except Exception:
+    git = ""
+md_all = sum(1 for _, _, fs in os.walk("/srv/mkdocs/repo/docs") for f in fs if f.endswith(".md"))
+arc_dir = "/srv/mkdocs/repo/docs/待归档"
+md_arc = sum(1 for _, _, fs in os.walk(arc_dir) for f in fs if f.endswith(".md")) if os.path.isdir(arc_dir) else 0
+ver = ""
+if os.path.exists("/srv/mkdocs/repo/VERSION"):
+    ver = open("/srv/mkdocs/repo/VERSION").read().strip()
+m = {"ts": ts, "at": time.strftime("%Y-%m-%d %H:%M:%S"),
+     "host": host, "ip": ip, "role": "主站" if ip.endswith(".40") else "备站",
+     "version": ver, "git": git, "archives": files,
+     "total_bytes": sum(v["bytes"] for v in files.values()),
+     "md_docs": md_all - md_arc, "md_archive": md_arc,
+     "note": "按组件分包：前端 / 文档 / 待归档 / 后端配置，含义见 archives[].label"}
+json.dump(m, open(os.path.join(d, "manifest.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+json.dump(m, open(os.path.join(d, "source.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+print("来源:", host, ip, "| 总大小 MB:", m["total_bytes"] // 1048576, "| 包:", len(files))
+PYMANI
 
 ln -sfn "$DEST" "$ROOT/latest"
 ls -1d "$ROOT"/2* 2>/dev/null | sort | head -n -$KEEP | while read -r old; do rm -rf "$old"; log "清理旧包 $(basename "$old")"; done

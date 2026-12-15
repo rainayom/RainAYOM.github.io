@@ -56,7 +56,7 @@ USERS_FILE = BACKUP / "users.json"
 EXT_TOKEN_FILE = BACKUP / "ext_token"   # 浏览器扩展用的访问令牌（明文，面板可查看/重置）
 PAUSE_FILE = BACKUP / "collect_pause.json"   # 「暂停采集」开关：暂停后拒绝新的采集入库
 _STATIC_GZ: dict = {}   # 静态资源 gzip 结果缓存：(路径, mtime) -> bytes
-APP_VER = "1.7.26"          # 面板版本号（前端 header 显示）
+APP_VER = "1.7.27"          # 面板版本号（前端 header 显示）
 EXT_VER = "1.7.1"          # 期望的扩展版本号（扩展 v 比它小就提示更新）
 UPD_STATUS = BACKUP / "upgrade.json"   # 一键升级的进度/结果
 VER_CACHE = BACKUP / "versions.json"  # 版本检查缓存（10 分钟）
@@ -1540,11 +1540,16 @@ def _kb_snapshots(limit=10):
             man = json.loads((d / "manifest.json").read_text(encoding="utf-8"))
         except Exception:
             pass
-        packs = [{"name": k, "mb": _mb(v.get("bytes"))} for k, v in (man.get("archives") or {}).items()]
+        packs = []
+        for k, v in (man.get("archives") or {}).items():
+            comp = v.get("component") or k
+            packs.append({"name": k, "mb": _mb(v.get("bytes")), "comp": comp,
+                          "label": v.get("label") or comp, "desc": v.get("desc") or ""})
         packs.sort(key=lambda x: x["name"])
         out.append({"ts": d.name, "at": man.get("at", ""), "host": man.get("host", ""),
+                    "ip": man.get("ip", ""), "role": man.get("role", ""),
                     "version": man.get("version", ""), "mb": _mb(man.get("total_bytes")),
-                    "md": man.get("md_docs"), "packs": packs})
+                    "md": man.get("md_docs"), "md_arc": man.get("md_archive"), "packs": packs})
     return out
 
 
@@ -1786,54 +1791,191 @@ def upgrade_start(target: str = "linux") -> dict:
     return {"ok": True, "state": "running", "from": APP_VER}
 
 
+BK_KINDS = {
+    "docs": ("知识库文档", "docs/ 下全部 md 与图片，不含 docs/待归档"),
+    "conf": ("站点配置", "mkdocs.yml / hooks / overrides / requirements*.txt / VERSION"),
+    "full": ("文档+配置", "docs/ 加站点配置，常规整库备份"),
+    "arc": ("待归档", "只含 docs/待归档，恢复只覆盖该目录"),
+    "pre-restore": ("恢复前快照", "执行恢复前自动打一份，用于回滚"),
+    "pre-upgrade": ("升级前快照", "一键升级前自动打一份，升级失败用它回滚"),
+    "up": ("上传的包", "从外部上传的备份包"),
+}
+
+
+def _bk_host_ip():
+    try:
+        host = socket.gethostname()
+    except OSError:
+        host = "unknown"
+    ip = "127.0.0.1"
+    try:
+        sk = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        sk.connect(("223.5.5.5", 53))
+        ip = sk.getsockname()[0]
+        sk.close()
+    except OSError:
+        pass
+    return host, ip
+
+
+def _bk_sidecar(name: str) -> Path:
+    base = name[:-7] if name.endswith(".tar.gz") else name
+    return BACKUP / (base + ".json")
+
+
+def _bk_write_manifest(dest: Path, meta: dict):
+    side = _bk_sidecar(dest.name)
+    try:
+        side.write_text(json.dumps(meta, ensure_ascii=False, indent=1), encoding="utf-8")
+        os.chmod(side, 0o644)
+        st = dest.stat()
+        os.chown(side, st.st_uid, st.st_gid)
+    except OSError:
+        pass
+
+
+def _bk_read_manifest(name: str):
+    try:
+        return json.loads(_bk_sidecar(name).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+
+
+def _bk_kind_from_name(name: str) -> str:
+    if name.startswith("kb-docs-"):
+        return "docs"
+    if name.startswith("kb-conf-"):
+        return "conf"
+    if name.startswith("kb-full-"):
+        return "full"
+    if name.startswith("kb-pre-restore-") or name.startswith("pre-restore-"):
+        return "pre-restore"
+    if name.startswith("pre-upgrade-") or name.startswith("kb-pre-upgrade-"):
+        return "pre-upgrade"
+    if name.startswith("kb-arc-") or name.startswith("arc-"):
+        return "arc"
+    if name.startswith("up-") or name.startswith("kb-up-"):
+        return "up"
+    return "full"
+
+
 def api_backups():
     if not BACKUP.exists():
         return []
     rows = []
     for p in sorted(BACKUP.glob("*.tar.gz"), reverse=True):
         st = p.stat()
-        kind = ("pre" if p.name.startswith("pre-restore-")
-                else "archive" if p.name.startswith("arc-")
-                else "up" if p.name.startswith("up-") else "kb")
-        rows.append({"name": p.name, "size": round(st.st_size / 1048576, 2), "kind": kind,
-                     "mtime": time.strftime("%Y-%m-%d %H:%M", time.localtime(st.st_mtime))})
+        m = _bk_read_manifest(p.name) or {}
+        kind = m.get("kind") or _bk_kind_from_name(p.name)
+        label, desc = BK_KINDS.get(kind, (kind, ""))
+        rows.append({
+            "name": p.name, "kind": kind, "kind_label": label, "desc": desc,
+            "host": m.get("host", ""), "ip": m.get("ip", ""),
+            "md": m.get("md"), "files": m.get("files"),
+            "includes": m.get("includes", []),
+            "size": round(st.st_size / 1048576, 2),
+            "mtime": time.strftime("%Y-%m-%d %H:%M", time.localtime(st.st_mtime)),
+            "note": m.get("note", ""),
+            "manifest": bool(m),
+        })
     return rows
 
 
-def make_backup(prefix="kb", include_archive=False):
-    """打包 docs + 配置。默认不含 docs/待归档（占 1G，日常备份没必要背它）。"""
+def make_backup(kind="full"):
+    """按类型打包知识库，文件名自带来源：kb-<类型>-<主机>-<时间>.tar.gz。
+
+    kind: docs（仅文档）/ conf（仅配置）/ full（文档+配置）/ pre-restore（恢复前快照）
+    每个包同时写 sidecar 清单 <名字>.json，并在包内放 BACKUP-MANIFEST.json，
+    复制到别处也能看出这是哪台机器、什么内容。
+    """
+    if kind not in ("docs", "conf", "full", "pre-restore", "up"):
+        kind = "full"
     BACKUP.mkdir(parents=True, exist_ok=True)
-    name = f"{prefix}-{time.strftime('%Y%m%d-%H%M%S')}.tar.gz"
+    host, ip = _bk_host_ip()
+    ts = time.strftime("%Y%m%d-%H%M%S")
+    name = f"kb-{kind}-{host}-{ts}.tar.gz"
     dest = BACKUP / name
-    targets = []
-    for rel in ("docs", "mkdocs.yml", "hooks", "overrides", "requirements.txt",
-                "requirements.lock.txt", "VERSION"):
-        p = REPO / rel
-        if p.exists():
-            targets.append(rel)
+
+    doc_rels = ["docs"]
+    conf_rels = ["mkdocs.yml", "hooks", "overrides", "requirements.txt",
+                 "requirements.lock.txt", "VERSION"]
+    if kind == "docs":
+        rels = doc_rels
+        includes = ["docs/"]
+    elif kind == "conf":
+        rels = conf_rels
+        includes = ["mkdocs.yml", "hooks/", "overrides/", "requirements*.txt", "VERSION"]
+    else:
+        rels = doc_rels + conf_rels
+        includes = ["docs/", "mkdocs.yml", "hooks/", "overrides/",
+                    "requirements*.txt", "VERSION"]
 
     def _filt(ti):
         n = "/" + ti.name.strip("/") + "/"
         if "/site/" in n or "/.git/" in n:
             return None
-        if not include_archive and ("/" + ARCHIVE_DIR + "/") in n:
+        if ("/" + ARCHIVE_DIR + "/") in n:
             return None
         return ti
 
+    md = files = 0
+    for rel in rels:
+        root = REPO / rel
+        if root.is_dir():
+            for cur, dnames, fnames in os.walk(root):
+                if ARCHIVE_DIR in dnames:
+                    dnames.remove(ARCHIVE_DIR)
+                files += len(fnames)
+                md += sum(1 for f in fnames if f.endswith(".md"))
+        elif root.exists():
+            files += 1
+    size_hint = 0
+    meta = {
+        "name": name, "kind": kind,
+        "kind_label": BK_KINDS.get(kind, (kind, ""))[0],
+        "desc": BK_KINDS.get(kind, ("", ""))[1],
+        "host": host, "ip": ip,
+        "includes": includes, "excludes": [f"docs/{ARCHIVE_DIR}", "site/", ".git/"],
+        "md": md, "files": files,
+        "created_at": time.strftime("%Y-%m-%d %H:%M:%S"),
+        "created_by": "面板立即备份",
+        "note": {"pre-restore": "恢复前自动快照，用于回滚这次恢复",
+                 "docs": "只含知识库文档，不含待归档；待归档另用「待归档单独备份」",
+                 "conf": "只含站点配置（mkdocs.yml / hooks / overrides / requirements / VERSION），不含文档",
+                 "full": "文档 + 配置；待归档不含，另用「待归档单独备份」",
+                 "arc": "只含 docs/待归档，恢复只覆盖该目录"}.get(kind, ""),
+        "size_mb": 0, "retain": KEEP_BACKUPS,
+    }
+    from io import BytesIO
+    blob = json.dumps(meta, ensure_ascii=False, indent=1).encode("utf-8")
     with tarfile.open(dest, "w:gz") as tar:
-        for rel in targets:
-            tar.add(str(REPO / rel), arcname=rel, filter=_filt)
+        ti = tarfile.TarInfo("BACKUP-MANIFEST.json")
+        ti.size = len(blob)
+        ti.mtime = int(time.time())
+        tar.addfile(ti, BytesIO(blob))
+        for rel in rels:
+            if (REPO / rel).exists():
+                tar.add(str(REPO / rel), arcname=rel, filter=_filt)
     size = round(dest.stat().st_size / 1048576, 2)
-    # 普通备份保留 15 份，恢复前快照保留 5 份
-    for pat, keep in (("kb-*.tar.gz", KEEP_BACKUPS), ("pre-restore-*.tar.gz", 5)):
-        for p in sorted(BACKUP.glob(pat), reverse=True)[keep:]:
+    meta["size_mb"] = size
+    _bk_write_manifest(dest, meta)
+
+    # 按类型分别保留：常规 15 份，恢复前快照 5 份
+    for k, keep in (("docs", KEEP_BACKUPS), ("conf", KEEP_BACKUPS),
+                    ("full", KEEP_BACKUPS), ("pre-restore", 5)):
+        for p in sorted(BACKUP.glob(f"kb-{k}-*.tar.gz"), reverse=True)[keep:]:
             try:
                 p.unlink()
             except OSError:
                 pass
-    return {"ok": True, "name": name, "size": size,
-            "include_archive": include_archive,
-            "note": "含 待归档" if include_archive else "不含 待归档（未归档内容请到「存储」页单独备份）"}
+            try:
+                _bk_sidecar(p.name).unlink()
+            except OSError:
+                pass
+    return {"ok": True, "name": name, "size": size, "kind": kind,
+            "kind_label": meta["kind_label"], "md": md, "files": files,
+            "include_archive": False,
+            "note": meta["note"]}
 
 
 ARC_KEEP = int(os.environ.get("ARC_KEEP", "3"))
@@ -1845,22 +1987,50 @@ def make_backup_archive():
     if not src.is_dir():
         raise FileNotFoundError("没有 docs/待归档 目录")
     BACKUP.mkdir(parents=True, exist_ok=True)
-    name = f"arc-{time.strftime('%Y%m%d-%H%M%S')}.tar.gz"
+    host, ip = _bk_host_ip()
+    name = f"kb-arc-{host.replace('.', '_')}-{time.strftime('%Y%m%d-%H%M%S')}.tar.gz"
     dest = BACKUP / name
+    md = files = 0
+    for _cur, _dn, fn in os.walk(src):
+        files += len(fn)
+        md += sum(1 for f in fn if f.endswith(".md"))
+    label, desc = BK_KINDS["arc"]
+    meta = {
+        "name": name, "kind": "arc", "kind_label": label, "desc": desc,
+        "host": host, "ip": ip,
+        "includes": [f"docs/{ARCHIVE_DIR}"], "excludes": [],
+        "md": md, "files": files,
+        "created_at": time.strftime("%Y-%m-%d %H:%M:%S"),
+        "created_by": "面板待归档备份",
+        "note": "只含 docs/待归档，恢复只覆盖该目录，不动正式文档",
+        "size_mb": 0, "retain": ARC_KEEP,
+    }
+    from io import BytesIO
+    blob = json.dumps(meta, ensure_ascii=False, indent=1).encode("utf-8")
     with tarfile.open(dest, "w:gz") as tar:
+        ti = tarfile.TarInfo("BACKUP-MANIFEST.json")
+        ti.size = len(blob)
+        ti.mtime = int(time.time())
+        tar.addfile(ti, BytesIO(blob))
         tar.add(str(src), arcname=f"docs/{ARCHIVE_DIR}")
-    for p in sorted(BACKUP.glob("arc-*.tar.gz"), reverse=True)[ARC_KEEP:]:
+    meta["size_mb"] = round(dest.stat().st_size / 1048576, 2)
+    _bk_write_manifest(dest, meta)
+    packs = sorted(list(BACKUP.glob("kb-arc-*.tar.gz")) + list(BACKUP.glob("arc-*.tar.gz")),
+                   key=lambda p: p.name, reverse=True)
+    for p in packs[ARC_KEEP:]:
         try:
             p.unlink()
+            _bk_sidecar(p.name).unlink(missing_ok=True)
         except OSError:
             pass
-    return {"ok": True, "name": name, "size": round(dest.stat().st_size / 1048576, 2),
+    return {"ok": True, "name": name, "size": meta["size_mb"], "md": md, "files": files,
+            "host": host, "ip": ip,
             "note": "只含 docs/待归档，恢复时只覆盖该目录，不动正式文档"}
 
 
 def restore_archive(name):
     """恢复 arc- 包：只替换 docs/待归档，正式文档不动。"""
-    if not name.startswith("arc-"):
+    if not (name.startswith("arc-") or name.startswith("kb-arc-")):
         raise ValueError("不是待归档备份包")
     p = BACKUP / name
     if not p.exists():
@@ -1888,7 +2058,7 @@ def restore_archive(name):
 
 
 SAFE_TOP = {"docs", "mkdocs.yml", "hooks", "overrides", "requirements.txt",
-            "requirements.lock.txt", "VERSION", "mkdocs.yml.bak"}
+            "requirements.lock.txt", "VERSION", "mkdocs.yml.bak", "BACKUP-MANIFEST.json"}
 NAME_RE = re.compile(r"^(kb|pre-restore|up)-[\w.\-]+\.tar\.gz$")
 
 
@@ -1903,6 +2073,75 @@ def _inspect(name):
     return {"name": name, "size": round(p.stat().st_size / 1048576, 2),
             "entries": len(ms), "md": len(md), "tops": tops,
             "bad": [t for t in tops if t not in SAFE_TOP]}
+
+
+def verify_backup(name):
+    """恢复前体检：解包到临时目录核对清单、文档可读性与关键文件，不动仓库。"""
+    p = BACKUP / name
+    if not p.exists():
+        raise FileNotFoundError(name)
+    info = _inspect(name)
+    m = _bk_read_manifest(name) or {}
+    checks = []
+    ok = True
+
+    def add(item, good, detail=""):
+        nonlocal ok
+        checks.append({"item": item, "ok": bool(good), "detail": detail})
+        ok = ok and bool(good)
+
+    add("压缩包可打开", True, f"{info['entries']} 个条目")
+    add("顶层路径安全", not info["bad"], "、" .join(info["tops"][:6]) +
+        ("…" if len(info["tops"]) > 6 else ""))
+    add("含清单文件", "BACKUP-MANIFEST.json" in info["tops"],
+        "旧包没有清单，按文件名判断类型" if "BACKUP-MANIFEST.json" not in info["tops"] else "")
+
+    tmp = Path(f"/tmp/kbverify-{int(time.time())}")
+    shutil.rmtree(tmp, ignore_errors=True)
+    tmp.mkdir(parents=True, exist_ok=True)
+    md_bad = 0
+    md_n = 0
+    try:
+        with tarfile.open(p, "r:gz") as tar:
+            for mm in tar.getmembers():
+                if mm.name.startswith("/") or ".." in Path(mm.name).parts:
+                    raise ValueError(f"非法成员：{mm.name}")
+            tar.extractall(tmp)
+        for cur, _d, fnames in os.walk(tmp):
+            for f in fnames:
+                if not f.endswith(".md"):
+                    continue
+                md_n += 1
+                try:
+                    (Path(cur) / f).read_text(encoding="utf-8")[:4096]
+                except (OSError, UnicodeDecodeError):
+                    md_bad += 1
+        add("文档可读（UTF-8）", md_bad == 0, f"{md_n} 篇 md，坏 {md_bad} 篇")
+        if m.get("md"):
+            add("篇数与清单一致", int(m["md"]) == md_n,
+                f"清单 {m['md']} 篇 / 实际 {md_n} 篇")
+        yml = tmp / "mkdocs.yml"
+        if yml.exists():
+            txt = yml.read_text(encoding="utf-8", errors="replace")
+            add("mkdocs.yml 像配置", "site_name:" in txt, f"{len(txt)} 字节")
+        kind = m.get("kind") or _bk_kind_from_name(name)
+        if kind == "arc":
+            add("含 docs/待归档", (tmp / "docs" / ARCHIVE_DIR).is_dir(), "待归档包只应含这一目录")
+            add("没混进正式文档", not [x for x in (tmp / "docs").glob("*.md")] if (tmp / "docs").is_dir() else True)
+        else:
+            if kind in ("docs", "full") or (tmp / "docs").is_dir():
+                add("含 docs 目录", (tmp / "docs").is_dir())
+            if (tmp / f"docs/{ARCHIVE_DIR}").is_dir():
+                add("包内误带待归档", False, "待归档不应在主备包里")
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    good = sum(1 for c in checks if c["ok"])
+    summary = f"{good}/{len(checks)} 项通过" + ("" if ok else "，存在失败项，恢复前请先看失败原因")
+    return {"ok": ok, "summary": summary, "name": name, "kind": m.get("kind") or _bk_kind_from_name(name),
+            "kind_label": m.get("kind_label") or BK_KINDS.get(_bk_kind_from_name(name), ("", ""))[0],
+            "host": m.get("host", ""), "ip": m.get("ip", ""),
+            "md": md_n, "entries": info["entries"], "size": info["size"],
+            "checks": checks}
 
 
 def restore_backup(name, mode="docs"):
@@ -3774,8 +4013,10 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(smb_new(b))
             if u.path == "/api/smb/del":
                 return self._json(smb_del(b))
+            if u.path == "/api/backup/verify":
+                return self._json(verify_backup(b.get("name", "")))
             if u.path == "/api/backup":
-                return self._json(make_backup())
+                return self._json(make_backup(b.get("kind") or "full"))
             if u.path == "/api/settings":
                 return self._json(save_settings(b))
             if u.path == "/api/kb/new":
@@ -3794,14 +4035,14 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(fs_mkdir(b.get("kb", ""), b.get("sub", ""), b.get("name", "")))
             if u.path == "/api/restore":
                 nm = b.get("name", "")
-                if nm.startswith("arc-"):
+                if nm.startswith("arc-") or nm.startswith("kb-arc-"):
                     return self._json(restore_archive(nm))
                 return self._json(restore_backup(nm, b.get("mode", "docs")))
             if u.path == "/api/autopush":
                 return self._json(trigger_autopush())
             if u.path == "/api/backup/delete":
                 name = b.get("name", "")
-                if not re.fullmatch(r"(kb|arc|up)-[\w.\-]+\.tar\.gz", name):
+                if not re.fullmatch(r"(kb|arc|up|pre-restore)-[\w.\-]+\.tar\.gz", name):
                     raise ValueError("非法文件名")
                 (BACKUP / name).unlink(missing_ok=True)
                 return self._json({"ok": True})

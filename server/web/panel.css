@@ -488,3 +488,21 @@ body[data-theme=light] table.cltab2 tbody tr:hover td{background:#f7faff}
 .upcard ul{margin:8px 0 10px;padding-left:18px;font-size:12.5px;line-height:1.65}
 .uplog{max-height:150px;overflow:auto;background:#0f172a;color:#cbd5e1;border-radius:8px;padding:8px 10px;
  font-size:11.5px;white-space:pre-wrap;margin:0}
+
+/* 备份类型徽章与图例 */
+.bk-tag{display:inline-block;padding:1px 8px;border-radius:10px;font-size:12px;line-height:1.7;
+  border:1px solid transparent;white-space:nowrap}
+.bk-tag.k-docs{background:rgba(38,132,255,.12);color:#1b6fd8;border-color:rgba(38,132,255,.30)}
+.bk-tag.k-conf{background:rgba(255,159,10,.14);color:#a76a00;border-color:rgba(255,159,10,.35)}
+.bk-tag.k-full{background:rgba(82,196,26,.14);color:#337e00;border-color:rgba(82,196,26,.35)}
+.bk-tag.k-arc{background:rgba(150,80,220,.14);color:#6f3fb0;border-color:rgba(150,80,220,.35)}
+.bk-tag.k-pre-restore{background:rgba(255,80,80,.12);color:#b02a2a;border-color:rgba(255,80,80,.30)}
+.bk-tag.k-up{background:rgba(120,120,120,.14);color:#555;border-color:rgba(120,120,120,.3)}
+.bk-legend{margin-top:10px;font-size:13px;line-height:1.9;color:var(--muted)}
+.bk-legend code{font-family:var(--mono);font-size:12px;background:rgba(127,127,127,.10);padding:0 4px;border-radius:4px}
+[data-theme="dark"] .bk-tag.k-docs{color:#7db8ff}
+[data-theme="dark"] .bk-tag.k-conf{color:#ffcc7a}
+[data-theme="dark"] .bk-tag.k-full{color:#a8e86a}
+[data-theme="dark"] .bk-tag.k-arc{color:#c9a4ff}
+[data-theme="dark"] .bk-tag.k-pre-restore{color:#ff9a9a}
+[data-theme="dark"] .bk-tag.k-up{color:#bbb}
