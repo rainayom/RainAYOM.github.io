@@ -3186,6 +3186,15 @@ def pages_pull(panel, rebuild: bool = True, clean: bool = False) -> dict:
                 dst.parent.mkdir(parents=True, exist_ok=True)
                 shutil.move(str(src), str(dst))
                 trashed += 1
+            for d0 in sorted((x for x in DOCS.rglob("*") if x.is_dir()),
+                             key=lambda p: len(p.parts), reverse=True):
+                if d0.name == ARCHIVE_DIR or d0 == DOCS:
+                    continue
+                try:
+                    if not any(d0.iterdir()):
+                        d0.rmdir()             # 搬空了的老目录顺手收掉，免得站点里留空壳
+                except OSError:
+                    pass
     except Exception as e:
         return {"error": "同步失败：%r（快照 %s 可回滚）" % (e, snap.get("name", ""))}
 
