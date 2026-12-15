@@ -576,7 +576,7 @@ body.light .lg-sep { color:#9aa7b4; }
 .u-name b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:0 1 auto}
 /* unit 名只作辅助：短的、可省略，绝不再抢空间把中文名挤没 */
 .u-name code{font-size:11px;color:var(--dim,#8a93a6);white-space:nowrap;overflow:hidden;
- text-overflow:ellipsis;flex:0 1 auto;max-width:150px;opacity:.8}
+ text-overflow:ellipsis;flex:0 1 auto;max-width:110px;opacity:.8}
 .u-name .tg{flex:none;margin-left:auto}
 .u-res{font-size:11px;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .urow .u-chk{justify-self:end;width:58px;flex:none}
