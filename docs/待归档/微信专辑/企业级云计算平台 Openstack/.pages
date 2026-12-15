@@ -1,3 +1,22 @@
+title: 企业级云计算平台 Openstack
 nav:
   - index.md
-  - ...
+  - 001-玩转企业云计算平台系列（一）：OpenStack 基础入门.md
+  - 002-玩转企业云计算平台系列（二）：Openstack 基础环境部署.md
+  - 003-玩转企业云计算平台系列（三）：Openstack 身份认证服务 Keystone.md
+  - 004-玩转企业云计算平台系列（四）：Openstack 镜像服务 Glance.md
+  - 005-玩转企业云计算平台系列（五）：Openstack 计算服务 Nova.md
+  - 006-玩转企业云计算平台系列（六）：Openstack 网络服务 Neutron.md
+  - 007-玩转企业云计算平台系列（七）：Openstack 控制面板服务 Horizon.md
+  - 008-玩转企业云计算平台系列（八）：Openstack 块存储服务 Cinder.md
+  - 009-玩转企业云计算平台系列（九）：Openstack 对象存储服务 Swift.md
+  - 010-玩转企业云计算平台系列（十）：Openstack 基础组件使用介绍.md
+  - 011-玩转企业云计算平台系列（十一）：Openstack 编排服务 Heat.md
+  - 012-玩转企业云计算平台系列（十二）：Openstack 文件共享服务 Manila.md
+  - 013-玩转企业云计算平台系列（十三）：Openstack 容器管理服务 Zun.md
+  - 014-玩转企业云计算平台系列（十四）：Openstack 密钥管理服务 Barbican.md
+  - 015-玩转企业云计算平台系列（十五）：Openstack 计费服务 Cloudkitty.md
+  - 016-玩转企业云计算平台系列（十六）：Openstack Telemetry 系统架构.md
+  - 017-玩转企业云计算平台系列（十七）：Openstack 大数据项目 Sahara.md
+  - 018-玩转企业云计算平台系列（十八）：Openstack 部署常见问题及解决方案.md
+  - 019-终于卷完了！玩转企业云计算平台 OpenStack 打怪升级进阶之路（2023最新版）.md

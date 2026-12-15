@@ -1,3 +1,81 @@
+title: k8s 技术实践
 nav:
   - index.md
-  - ...
+  - 001-关于 Kubernetes 的这些原理，你一定要了解.md
+  - 002-CentOS 搭建 K8S，一次性成功，收藏了！.md
+  - 003-牛批！简单几步，无坑部署最小化 K8S 集群.md
+  - 004-Kubernetes 前世今生（ 附学习导图 ）.md
+  - 005-Kubernetes 之 Pod 实现原理.md
+  - 006-Kubernetes 之 YAML 语法.md
+  - 007-Kubernetes 之 kubectl 使用指南.md
+  - 008-Kubernetes 资源控制器使用指南.md
+  - 009-Kubernetes 之数据存储.md
+  - 010-Kubernetes 之 Harbor 仓库.md
+  - 011-Kubernetes 之资源清单.md
+  - 012-Kubernetes 之服务发现.md
+  - 013-Kubernetes 之 Ingress 服务.md
+  - 014-Kubernetes 之集群调度.md
+  - 015-Kubernetes 集群管理工具 K9S.md
+  - 016-带你尝鲜！史上最轻量 Kubernetes 发行版.md
+  - 017-超详细！k8s 面试题总结.md
+  - 018-分享一份阿里云内部超全K8s实战手册，免费下载！.md
+  - 019-轻松管理 Kubernetes 集群的7个工具.md
+  - 020-采用 jenkins pipeline 实现自动构建并部署至 k8s.md
+  - 021-VMware的K8s逆袭！.md
+  - 022-Kubernetes生产环境最佳实践.md
+  - 023-浅谈 Kubernetes 在生产环境中架构.md
+  - 024-5 款顶级 Kubernetes 日志监控工具.md
+  - 025-全网最详细的 K8s Service 不能访问排查流程.md
+  - 026-VMware开源K8s集群岩机监控工具
+  - 027-超赞！阿里云内部超全K8sECSRDSOSSDevOpsDTS实战手册，提供下载！.md
+  - 029-亲测好用的 K8s & DevOps 工具
+  - 030-轻量级 Kubernetes 发行版本 k0s 来了.md
+  - 031-详解k8s 4 种类型 Service.md
+  - 032-10个小技巧提高 Kubernetes 容器效率.md
+  - 033-Kubernetes 常见运维技巧总结.md
+  - 034-K8S 从懵圈到熟练：读懂此文，集群节点不下线！.md
+  - 035-k8s 日志收集的那些套路.md
+  - 038-从0到1，手把手教你入门 etcd.md
+  - 039-Kubernetes 上对应用程序进行故障排除的 6 个技巧
+  - 040-利用 Harbor 搭建企业级私有镜像仓库（文末赠书）.md
+  - 041-Kubernetes 常见问题总结
+  - 042-Kubernetes 之修改证书时限.md
+  - 043-k8s 和 Docker 关系简单说明.md
+  - 044-etcd 服务入门指南.md
+  - 045-超详细！K8s 面试题总结
+  - 046-建设 Kubernetes 生产环境的 16条建议.md
+  - 047-一个完整的、全面 k8s 化的集群稳定架构（值得借鉴）.md
+  - 048-从零开始了解 kubernetes，还有谁不会？.md
+  - 050-Kubernetes vs Docker 意想不到的结局！.md
+  - 051-都 2202 年了！你还在用 Prometheus 监控 K8S？快试试这 6 个更牛逼的替代方案.md
+  - 052-K8s 很难么？带你从头到尾捋一遍，不信你学不会！.md
+  - 053-使用 Kubernetes Ingress-Nginx 实现蓝绿、灰度发布！你会用了吗？.md
+  - 054-谁再说不会 K8S 高可用部署，就把这个给他甩过去！.md
+  - 055-K8s pod 动态弹性扩缩容（HPA ）部署！步骤齐全，少走坑路.md
+  - 056-干掉 Docker Swarm 和 Mesos 的 Kubernetes ！要被 Nomad 替代了？.md
+  - 057-弃用 Docker ！事实证明，它更牛逼。。。.md
+  - 058-又一款轻量级监控利器！开源了.md
+  - 059-扔掉 K8S Dashboard，来试试这几款吊炸天的可视化管理工具，吹爆！.md
+  - 060-啪啪打脸！k8s 为啥又把 swap 拿回来了.md
+  - 062-CentOS 上使用 Kubeadm 方式搭建 K8s 集群，一次性成功！收藏了.md
+  - 063-扔掉 ELK ！来试试这套我司使用 7 年多的轻量级 kubernetes 日志解决方案，真香！.md
+  - 064-运维总监怒怼开发：你真的需要 K8s 吗？
+  - 065-Kubernetes 多集群管理解决方案.md
+  - 066-Kubesphere 实践：实现 Kubernetes 多集群同时应用部署！.md
+  - 067-使用 RBD 作为 Kubernetes 存储解决方案的最佳实践指南！
+  - 070-使用 kubeseal 加密和管理 k8s 集群的 secret
+  - 071-Etcd 优化实践！增加 30% 的写入性能.md
+  - 072-Kubernetes v1.32 发布了！
+  - 073-Docker Engine 28 重磅更新！
+  - 074-Kubernetes 上构建高可用 MySQL 集群：完整部署指南与最佳实践.md
+  - 075-再有谁说不会 k8s 四种 Service 类型！就把这个给他扔过去.md
+  - 076-Kubernetes v1.33 版本要来了！新特性一览
+  - 077-别再死磕命令行了！来试试这款可视化运维神器吧，香，太香了，用完爱不释手.md
+  - 078-黑客看了都害怕的 K8s 集群安全加固方案，运维必看！.md
+  - 079-扔掉 K8s Dashboard ！试试这款可视化运维管理神器，轻量、零代码、中文支持，确实可以封神了！.md
+  - 080-再见 Ingress！Kubernetes 流量管理新利器来了！.md
+  - 081-传统方式已过时！Kubernetes 集群管理新利器来了！.md
+  - 082-Kubernetes v1.35 即将改变一切！资源利用率暴涨 50%，故障修复提速 70%，向自动化、可观测性全方位进.md
+  - 083-再见 Ingress NGINX！Kubernetes 新一代流量管理利器来了！.md
+  - 084-再见 Ingress！Kubernetes 又一新流量管理利器来了！.md
+  - 085-Kubernetes v1.35 Timbernetes（世界树） 来了！垂直扩容、KYAML 优化、废弃 cgroup.md

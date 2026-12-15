@@ -1,3 +1,30 @@
+title: PostgreSQL 数据库
 nav:
   - index.md
-  - ...
+  - 001-进阶数据库系列（一）：PostgreSQL 基础入门与安装.md
+  - 002-进阶数据库系列（二）：PostgreSQL 目录结构与配置文件 postgresql.conf 详解.md
+  - 003-进阶数据库系列（三）：PostgreSQL 常用管理命令.md
+  - 004-进阶数据库系列（四）：PostgreSQL 访问控制与认证管理.md
+  - 005-进阶数据库系列（五）：PostgreSQL 语法详解.md
+  - 006-进阶数据库系列（六）：PostgreSQL 数据类型与运算符.md
+  - 007-进阶数据库系列（七）：PostgreSQL 常用函数介绍.md
+  - 008-进阶数据库系列（八）：PostgreSQL 锁机制.md
+  - 009-进阶数据库系列（九）：PostgreSQL 执行计划.md
+  - 010-进阶数据库系列（十）：PostgreSQL 视图与触发器.md
+  - 011-进阶数据库系列（十一）：PostgreSQL 存储过程.md
+  - 012-进阶数据库系列（十二）：PostgreSQL 索引技术详解.md
+  - 013-进阶数据库系列（十三）：PostgreSQL 分区分表.md
+  - 014-进阶数据库系列（十四）：PostgreSQL 事务与并发控制.md
+  - 015-进阶数据库系列（十五）：PostgreSQL 主从同步原理与实践.md
+  - 016-进阶数据库系列（十六）：PostgreSQL 数据库高可用方案.md
+  - 017-进阶数据库系列（十七）：PostgreSQL 基于 Patroni 高可用架构部署及故障切换.md
+  - 018-进阶数据库系列（十八）：PostgreSQL 基于 repmgr 高可用架构实践.md
+  - 019-进阶数据库系列（十九）：PostgreSQL 基于 Pgpool 实现读写分离.md
+  - 020-进阶数据库系列（二十）：PostgreSQL 数据库备份与恢复.md
+  - 021-进阶数据库系列（二十一）：PostgreSQL 数据目录同步工具 pg_rewind
+  - 022-进阶数据库系列（二十二）：PostgreSQL 数据库作业调度工具 pgAgent.md
+  - 023-进阶数据库系列（二十三）：PostgreSQL 性能优化
+  - 024-进阶数据库系列（二十四）：PostgreSQL 数据库日志与日常巡检.md
+  - 025-进阶数据库系列（二十五）：PostgreSQL 数据库日常运维管理.md
+  - 026-进阶数据库系列（二十六）：PostgreSQL 数据库监控管理.md
+  - 027-卷到位了！PostgreSQL 打怪升级进阶成神之路（2023最新版）.md

@@ -28,6 +28,47 @@ def _normalize(src_path: str) -> str:
     return src_path.replace("\\", "/")
 
 
+# ---- 顺序：与左导航同一份 .kborders.json（kb-docorder 维护）----------------
+_ORD_CACHE = {}
+
+
+def _order_map():
+    """{目录: {条目: 序号}}，目录用相对 docs 的路径（根为 ""）。"""
+    import json
+    import os
+    if _ORD_CACHE:
+        return _ORD_CACHE["m"]
+    m = {}
+    try:
+        base = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        with open(os.path.join(base, ".kborders.json"), encoding="utf-8") as f:
+            dirs = json.load(f).get("dirs") or {}
+        for d, items in dirs.items():
+            m[d] = {x: i for i, x in enumerate(items)}
+    except (OSError, ValueError):
+        pass
+    _ORD_CACHE["m"] = m
+    return m
+
+
+def _sort_key(fs: str):
+    """按目录逐层取序号；不在顺序表里的排到最后。"""
+    m = _order_map()
+    key = []
+    cur = ""
+    parts = fs.split("/")
+    for p in parts:
+        key.append(m.get(cur, {}).get(p, 99999))
+        cur = p if not cur else cur + "/" + p
+    key.append(fs)
+    return key
+
+
+def _sort_rows(rows):
+    """rows: [(title, rel)]，按顺序表排。"""
+    return sorted(rows, key=lambda r: _sort_key(r[1]))
+
+
 def _doc_table(rows):
     lines = ["| 文档 | 文件 |", "| --- | --- |"]
     for title, src in rows:
@@ -74,7 +115,7 @@ def on_page_markdown(markdown, page, config, files):
         lines = ["共 **%d** 篇文档。" % count, ""]
         for label in sorted(groups):
             lines += ["### %s" % label, ""]
-            lines += _doc_table(sorted(groups[label], key=lambda x: x[1]))
+            lines += _doc_table(_sort_rows(groups[label]))
             lines.append("")
         return _fix_count(markdown, count).replace(MARKER_ALL, "\n".join(lines))
 
@@ -91,7 +132,7 @@ def on_page_markdown(markdown, page, config, files):
             else:
                 rel = fs
             rows.append((_title_from(docs_dir / fs, Path(fs).stem), rel))
-        rows.sort(key=lambda x: x[1])
+        rows = _sort_rows(rows)
         markdown = _fix_count(markdown, len(rows))
         if not rows:
             return markdown.replace(MARKER_SECTION, "*本目录暂无文档。*")

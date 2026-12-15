@@ -1,7 +1,20 @@
+title: 微信专辑
 nav:
   - index.md
+  - Git 技术
   - Linux 系统常用命令
   - MySQL 数据库
-  - PostgreSQL 数据库
+  - Nginx 技术栈
   - NoSQL 数据库之 MongoDB
-  - ...
+  - NoSQL 数据库之 Redis
+  - PostgreSQL 数据库
+  - Tools 系列
+  - k8s 技术实践
+  - 企业常见应用与服务
+  - 企业级云计算平台 Openstack
+  - 分布式协调中间件 Zookeeper
+  - 搜索引擎 ElasticSearch
+  - 构建企业级监控平台
+  - 消息中间件 Kafka
+  - 消息中间件 RabbitMQ
+  - 进击大数据

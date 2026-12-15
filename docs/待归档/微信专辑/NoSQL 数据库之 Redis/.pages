@@ -1,3 +1,27 @@
+title: NoSQL 数据库之 Redis
 nav:
   - index.md
-  - ...
+  - 001-死磕 NoSQL 数据库系列（一）：Redis 基础理论与安装配置.md
+  - 002-死磕 NoSQL 数据库系列（二）： Redis 9 种数据类型和应用场景.md
+  - 003-死磕 NoSQL 数据库系列（三）：Redis 常用管理命令.md
+  - 004-死磕 NoSQL 数据库系列（四）：Redis 发布与订阅(pubsub).md
+  - 005-死磕 NoSQL 数据库系列（五）：Redis 事件机制详解.md
+  - 006-死磕 NoSQL 数据库系列（六）：Redis 事务详解.md
+  - 007-死磕 NoSQL 数据库系列（七）：Redis 持久化（RDB和AOF）.md
+  - 008-死磕 NoSQL 数据库系列（八）：Redis 主从复制及数据恢复实践.md
+  - 009-死磕 NoSQL 数据库系列（九）：Redis sentinel 哨兵集群原理、部署及数据恢复.md
+  - 010-死磕 NoSQL 数据库系列（十）：Redis Cluster 集群分片技术.md
+  - 011-死磕 NoSQL 数据库系列（十一）：Redis Cluster 交叉复制与故障切换实战.md
+  - 012-死磕 NoSQL 数据库系列（十二）：使用 Redis 官方工具自动部署 Cluster 集群实践.md
+  - 013-死磕 NoSQL 数据库系列（十三）：Redis Cluster 集群扩容原理与实践.md
+  - 014-死磕 NoSQL 数据库系列（十四）：Redis Cluster 集群收缩原理与实践.md
+  - 015-死磕 NoSQL 数据库系列（十五）：Redis 与JavaPhpSpringboot 等应用的连接与使用.md
+  - 016-死磕 NoSQL 数据库系列（十六）：Redis 常用运维脚本.md
+  - 017-死磕 NoSQL 数据库系列（十七）： Redis 缓存问题（一致性、击穿、穿透、雪崩、污染）.md
+  - 018-死磕 NoSQL 数据库系列（十八）： Redis 内存消耗及回收.md
+  - 019-死磕 NoSQL 数据库系列（十九）： Redis Key 过期时间相关的命令、注意事项、回收策略.md
+  - 020-死磕 NoSQL 数据库系列（二十）：Redis 性能优化与问题排查.md
+  - 021-死磕 NoSQL 数据库系列（二十一）：Redis 性能测试及相关工具使用
+  - 022-死磕 NoSQL 数据库系列（二十二）：Redis 运维监控（指标、体系建设、工具使用）.md
+  - 023-死磕 NoSQL 数据库系列（二十三）：Redis 开发规范
+  - 024-终于卷完了！Redis 打怪升级进阶成神之路（2023 最新版）！.md

@@ -1,3 +1,38 @@
+title: 构建企业级监控平台
 nav:
   - index.md
-  - ...
+  - 001-构建企业级监控平台系列（一）：监控系统概述及发展趋势.md
+  - 002-构建企业级监控平台系列（二）：如何做好企业监控系统运维管理？.md
+  - 003-构建企业级监控平台系列（三）：企业常用监控工具介绍.md
+  - 004-构建企业级监控平台系列（四）：企业数据库监控详解.md
+  - 005-构建企业级监控平台系列（五）：Zabbix、Prometheus 等开源监控系统对比分析.md
+  - 006-构建企业级监控平台系列（六）：Zabbix 简介与安装部署.md
+  - 007-构建企业级监控平台系列（七）：Zabbix 基础配置介绍.md
+  - 008-构建企业级监控平台系列（八）：Zabbix API 使用介绍.md
+  - 009-构建企业级监控平台系列（九）：Zabbix 自动发现与自动注册.md
+  - 010-构建企业级监控平台系列（十）：Zabbix Proxy 原理与实践.md
+  - 011-构建企业级监控平台系列（十一）：Zabbix 配置监控 Nginx、MySQL 等常见应用.md
+  - 012-构建企业级监控平台系列（十二）：Prometheus 入门与安装.md
+  - 013-构建企业级监控平台系列（十三）：Prometheus Server 配置详解.md
+  - 014-构建企业级监控平台系列（十四）：Prometheus Operator 原理与实践.md
+  - 015-构建企业级监控平台系列（十五）：Prometheus Exporter 原理与实践.md
+  - 016-构建企业级监控平台系列（十六）：Prometheus Node Exporter 详解.md
+  - 017-构建企业级监控平台系列（十七）：Prometheus Label 原理与实践.md
+  - 018-构建企业级监控平台系列（十八）：Prometheus 数据查询语言 PromQL.md
+  - 019-构建企业级监控平台系列（十九）：Prometheus 报警模块 AlertManager.md
+  - 020-构建企业级监控平台系列（二十）：Prometheus Alertmanager 配置实现钉钉告警.md
+  - 021-构建企业级监控平台系列（二十一）：Prometheus Pushgateway 详解.md
+  - 022-构建企业级监控平台系列（二十二）：Prometheus 基于 K8S 服务发现详解.md
+  - 023-构建企业级监控平台系列（二十三）：Prometheus 配置监控常用服务实践.md
+  - 024-构建企业级监控平台系列（二十四）：Prometheus 配置 Grafana 展示与报警.md
+  - 025-构建企业级监控平台系列（二十五）：Prometheus 高可用集群方案.md
+  - 026-构建企业级监控平台系列（二十六）：Prometheus 高可用架构 Thanos 实践.md
+  - 027-构建企业级监控平台系列（二十七）：Grafana 基础入门与部署.md
+  - 028-构建企业级监控平台系列（二十八）：Grafana 仪表盘 DashBoard.md
+  - 029-构建企业级监控平台系列（二十九）：Grafana Dashboard 变量.md
+  - 030-构建企业级监控平台系列（三十）：Grafana Panel 面板和 Time series（时间序列）.md
+  - 031-构建企业级监控平台系列（三十一）：Grafana 添加动态参数详解.md
+  - 032-构建企业级监控平台系列（三十二）：Grafana 可视化面板 Heatmap 与 Gauge.md
+  - 033-构建企业级监控平台系列（三十三）：Grafana 可视化面板 Graph 与 SingleStat.md
+  - 034-构建企业级监控平台系列（三十四）：Grafana 数据可视化工具安装与应用.md
+  - 035-终于卷到位了！构建企业级监控运维管理平台（2023 最新版）！.md

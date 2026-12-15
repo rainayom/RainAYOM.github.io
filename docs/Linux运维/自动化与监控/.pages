@@ -1,3 +1,7 @@
 title: 自动化与监控
 nav:
+  - index.md
+  - Prometheus与Grafana主机监控部署.md
+  - Rsync与lsync文件同步.md
+  - ansible
   - ...

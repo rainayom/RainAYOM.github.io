@@ -1,0 +1,3 @@
+title: 070-使用 kubeseal 加密和管理 k8s 集群的 secret
+nav:
+  - index.md
