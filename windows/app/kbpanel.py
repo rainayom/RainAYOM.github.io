@@ -36,7 +36,7 @@ from http.server import BaseHTTPRequestHandler, SimpleHTTPRequestHandler, Thread
 from pathlib import Path
 
 APP_NAME = "运维知识库控制台"
-APP_VER = "1.6.4"
+APP_VER = "1.6.5"
 ROOT = Path(os.environ.get("KB_ROOT") or Path(__file__).resolve().parent.parent)
 DATA = ROOT / "data"
 DOCS = ROOT / "docs"
@@ -1571,6 +1571,8 @@ def make_panel_handler(panel: Panel):
                     })
                 if u.path == "/api/storage":
                     return self._json(store_stats())
+                if u.path == "/api/kb":
+                    return self._json({"rows": kb_rows()})
                 if u.path == "/api/fs":
                     try:
                         return self._json(fs_list(q.get("sub", [""])[0]))
@@ -1620,6 +1622,12 @@ def make_panel_handler(panel: Panel):
                     return self._json({"error": "上传失败：%s" % e}, 400)
             b = self._body()
             try:
+                if u.path == "/api/kb/new":
+                    return self._json(kb_new(b.get("name", ""), b.get("title", "")))
+                if u.path == "/api/kb/rename":
+                    return self._json(kb_rename(b.get("old", ""), b.get("new", "")))
+                if u.path == "/api/kb/delete":
+                    return self._json(kb_delete(b.get("name", "")))
                 if u.path == "/api/fs/mkdir":
                     return self._json(fs_mkdir(b.get("sub", ""), b.get("name", "")))
                 if u.path == "/api/fs/rename":
@@ -2522,6 +2530,138 @@ def backup_remote_list(panel) -> dict:
         return {"error": "读取失败：%r" % (e,), "items": []}
     items.sort(key=lambda x: x["name"], reverse=True)
     return {"items": items}
+
+
+# ---------------------------------------------------------------- 知识库（docs 一级目录）
+KB_SKIP = ("images", "javascripts", "stylesheets", ARCHIVE_DIR)
+KB_NAME_RE = re.compile(r"^[^\s./\\][^/\\]{0,39}$")
+FM_RE = re.compile(r"^---\r?\n.*?\r?\n---\r?\n", re.S)
+
+
+def words_of(text: str) -> int:
+    """字数口径同 Linux：去掉 front-matter 后按非空白字符数。"""
+    body = FM_RE.sub("", text or "", count=1)
+    return len(re.sub(r"\s+", "", body))
+
+
+def _kb_title(d: Path) -> str:
+    pf = d / ".pages"
+    if pf.exists():
+        try:
+            m = re.search(r"(?m)^title:\s*(.+?)\s*$", pf.read_text(encoding="utf-8", errors="ignore"))
+        except OSError:
+            m = None
+        if m:
+            return m.group(1).strip().strip("'\"")
+    return d.name
+
+
+def kb_rows() -> list:
+    rows = []
+    if not DOCS.is_dir():
+        return rows
+    for d in sorted([x for x in DOCS.iterdir() if x.is_dir()
+                     and not x.name.startswith(".") and x.name not in KB_SKIP],
+                    key=lambda x: x.name.lower()):
+        files = [p for p in d.rglob("*.md")]
+        w = 0
+        newest = 0.0
+        for p in files:
+            try:
+                w += words_of(p.read_text(encoding="utf-8", errors="ignore"))
+                newest = max(newest, p.stat().st_mtime)
+            except OSError:
+                pass
+        rows.append({"name": d.name, "title": _kb_title(d), "files": len(files), "words": w,
+                     "index": (d / "index.md").exists(), "pages": (d / ".pages").exists(),
+                     "mtime": time.strftime("%Y-%m-%d", time.localtime(newest)) if newest else "-"})
+    return rows
+
+
+def _kb_dir(name: str) -> Path:
+    name = (name or "").strip()
+    if not KB_NAME_RE.match(name) or name in KB_SKIP:
+        raise ValueError("名称不合法：不含斜杠，1–40 字，不能以点开头")
+    p = (DOCS / name).resolve()
+    if DOCS.resolve() not in p.parents:
+        raise ValueError("越界")
+    return p
+
+
+def _pages_update(old: str, new) -> int:
+    """各 .pages 里对 old 目录的引用改成 new（new 为空则删掉该行）。"""
+    touched = 0
+    if not DOCS.is_dir():
+        return 0
+    for pf in DOCS.rglob(".pages"):
+        try:
+            lines = pf.read_text(encoding="utf-8", errors="ignore").splitlines()
+        except OSError:
+            continue
+        out, hit = [], False
+        for ln in lines:
+            if re.fullmatch(r"\s*-\s*%s\s*" % re.escape(old), ln):
+                hit = True
+                if new:
+                    out.append("  - %s" % new)
+                continue
+            out.append(ln)
+        if hit:
+            try:
+                pf.write_text("\n".join(out) + "\n", encoding="utf-8")
+                touched += 1
+            except OSError:
+                pass
+    return touched
+
+
+def kb_new(name: str, title: str = "") -> dict:
+    d = _kb_dir(name)
+    if d.exists():
+        raise ValueError("同名知识库已存在")
+    d.mkdir(parents=True)
+    t = (title or name).strip() or name
+    (d / "index.md").write_text(
+        "---\ntags:\n  - %s\n---\n\n# %s\n\n> 本知识库索引页，在此补充概述与阅读路线。\n" % (t, t),
+        encoding="utf-8")
+    # 只写 title，不写 nav：让目录内新加的 md 自动进导航，build --strict 不会报错
+    (d / ".pages").write_text("title: %s\n" % t, encoding="utf-8")
+    log("新建知识库 %s（%s）" % (name, t))
+    return {"ok": True, "name": name, "title": t}
+
+
+def kb_rename(old: str, new: str) -> dict:
+    src, dst = _kb_dir(old), _kb_dir(new)
+    if not src.is_dir():
+        raise ValueError("知识库不存在：%s" % old)
+    if dst.exists():
+        raise ValueError("目标名称已存在")
+    shutil.move(str(src), str(dst))
+    refs = _pages_update(old, new)
+    pf = dst / ".pages"
+    if pf.exists():
+        try:
+            s = pf.read_text(encoding="utf-8", errors="ignore")
+            s2 = re.sub(r"(?m)^title:\s*%s\s*$" % re.escape(old), "title: %s" % new, s)
+            if s2 != s:
+                pf.write_text(s2, encoding="utf-8")
+        except OSError:
+            pass
+    log("知识库改名 %s -> %s（导航 %d 处）" % (old, new, refs))
+    return {"ok": True, "from": old, "to": new, "pages_refs": refs}
+
+
+def kb_delete(name: str) -> dict:
+    d = _kb_dir(name)
+    if not d.is_dir():
+        raise ValueError("知识库不存在：%s" % name)
+    trash = DATA / "_deleted"
+    trash.mkdir(parents=True, exist_ok=True)
+    dest = trash / ("kb-%s-%s" % (time.strftime("%Y%m%d-%H%M%S"), name))
+    shutil.move(str(d), str(dest))
+    refs = _pages_update(name, None)
+    log("删除知识库 %s -> 回收站（导航摘 %d 处）" % (name, refs))
+    return {"ok": True, "name": name, "moved_to": str(dest), "pages_refs": refs}
 
 
 def fs_list(sub: str = "") -> dict:
