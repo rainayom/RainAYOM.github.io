@@ -35,7 +35,7 @@ from http.server import BaseHTTPRequestHandler, SimpleHTTPRequestHandler, Thread
 from pathlib import Path
 
 APP_NAME = "运维知识库控制台"
-APP_VER = "1.6.1"
+APP_VER = "1.6.2"
 ROOT = Path(os.environ.get("KB_ROOT") or Path(__file__).resolve().parent.parent)
 DATA = ROOT / "data"
 DOCS = ROOT / "docs"
@@ -1512,6 +1512,8 @@ def make_panel_handler(panel: Panel):
                     return self._json(panel.smb_info())
                 if u.path == "/api/tags":
                     return self._json(scan_tags())
+                if u.path == "/api/links":
+                    return self._json(links_list())
                 if u.path == "/api/backup":
                     return self._json({
                         "items": backup_local_list(),
@@ -1559,6 +1561,8 @@ def make_panel_handler(panel: Panel):
                     return self._json(set_doc_tags(b.get("rel", ""), b.get("tags") or []))
                 if u.path == "/api/backup":
                     return self._json(api_backup(panel, b))
+                if u.path == "/api/links":
+                    return self._json(api_links(panel, b))
                 if u.path == "/api/yuque/start":
                     return self._json(panel.yuque.start(b))
                 if u.path == "/api/yuque/stop":
@@ -2056,6 +2060,252 @@ def save_upload(raw: bytes) -> dict:
             pass
         return {"error": info.get("error") or "包内有非预期路径：%s" % (info.get("bad") or info.get("unsafe"))}
     return {"ok": True, "info": info}
+
+
+# ---------------------------------------------------------------- 友链
+# 收藏夹式清单：待处理 → 下载落库 → 归档。「已下载」不靠手标，
+# 直接扫 docs 里 md 的 front-matter/正文来源网址，命中即算已落库。
+LINKS_FILE = DATA / "links.json"
+LINKS_SKIP = DATA / "links_skip.json"
+DEF_SKIP = ["localhost", "127.0.0.1", "192.168.127.14"]
+LINKS_LOCK = threading.Lock()
+_SRC_CACHE = {"t": 0.0, "m": {}}
+
+
+def links_skip_get() -> dict:
+    hosts = None
+    try:
+        raw = json.loads(LINKS_SKIP.read_text(encoding="utf-8"))
+        if isinstance(raw, list):
+            hosts = [str(x).strip() for x in raw if str(x).strip()]
+    except (OSError, ValueError):
+        hosts = None
+    if not hosts:
+        hosts = list(DEF_SKIP)
+    return {"ok": True, "hosts": hosts}
+
+
+def links_skip_set(hosts) -> dict:
+    if isinstance(hosts, str):
+        hosts = re.split(r"[\s,，、]+", hosts)
+    out = []
+    for x in (hosts or []):
+        x = str(x or "").strip().lower().rstrip("/")
+        if not x or x in out:
+            continue
+        out.append(x)
+    if not out:
+        return {"error": "白名单不能为空：至少留一条（否则面板自己的地址也会被收进来）"}
+    LINKS_SKIP.parent.mkdir(parents=True, exist_ok=True)
+    LINKS_SKIP.write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
+    return {"ok": True, "hosts": out}
+
+
+def skip_hit(url: str) -> bool:
+    """命中白名单：按域名（含子域）或整段地址前缀比。"""
+    u = str(url or "").strip().lower()
+    if not u:
+        return False
+    try:
+        host = (urllib.parse.urlparse(u).hostname or "").lower()
+    except ValueError:
+        host = ""
+    for x in links_skip_get()["hosts"]:
+        x = str(x).lower()
+        if not x:
+            continue
+        if x.startswith("*."):
+            if host.endswith(x[1:]):
+                return True
+            continue
+        if "://" in x:
+            if u.startswith(x):
+                return True
+            continue
+        if host == x or host.endswith("." + x):
+            return True
+        if u.startswith(x):
+            return True
+    return False
+
+
+def _links_load() -> dict:
+    try:
+        with open(LINKS_FILE, encoding="utf-8") as f:
+            d = json.load(f)
+        if isinstance(d, dict) and isinstance(d.get("items"), list):
+            return d
+    except Exception:
+        pass
+    return {"items": []}
+
+
+def _links_save(d: dict) -> None:
+    LINKS_FILE.parent.mkdir(parents=True, exist_ok=True)
+    tmp = LINKS_FILE.with_name("links.json.tmp")
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(d, f, ensure_ascii=False, indent=1)
+    os.replace(tmp, LINKS_FILE)
+
+
+def _link_kind(url: str) -> str:
+    u = (url or "").lower()
+    if "yuque.com" in u:
+        return "语雀"
+    if "mp.weixin.qq.com" in u:
+        return "公众号"
+    if re.search(r"\.md($|[?#])", u):
+        return "md"
+    if re.match(r"^https?://", u):
+        return "网页"
+    return ""
+
+
+def _norm_url(u: str) -> str:
+    return (u or "").strip().strip("\"'").rstrip("/")
+
+
+def _source_index() -> dict:
+    """扫 docs 下所有 md，建「来源网址 → {path,title}」索引，缓存 30 秒。"""
+    now = time.time()
+    if _SRC_CACHE["m"] and now - _SRC_CACHE["t"] < 30:
+        return _SRC_CACHE["m"]
+    idx = {}
+    url_re = re.compile(r"https?://(?:www\.)?(?:yuque\.com|mp\.weixin\.qq\.com)/[^\s\)\"'<>]+")
+    try:
+        for md in DOCS.rglob("*.md"):
+            try:
+                head = md.read_text(encoding="utf-8", errors="replace")[:4000]
+            except OSError:
+                continue
+            rel = md.relative_to(DOCS).as_posix()
+            title = ""
+            m = re.search(r"^title:\s*(.+)$", head, re.M)
+            if m:
+                title = m.group(1).strip().strip("\"'")
+            if not title:
+                for line in head.splitlines():
+                    if line.startswith("# "):
+                        title = line[2:].strip()
+                        break
+            ms = re.search(r"^source:\s*(\S+)", head, re.M)
+            if ms:
+                idx.setdefault(_norm_url(ms.group(1)), {"path": rel, "title": title})
+            for u in url_re.findall(head):
+                idx[_norm_url(u)] = {"path": rel, "title": title}
+    except OSError:
+        pass
+    _SRC_CACHE["m"] = idx
+    _SRC_CACHE["t"] = now
+    return idx
+
+
+def links_list() -> dict:
+    with LINKS_LOCK:
+        d = _links_load()
+    idx = _source_index()
+    out = []
+    for it in d["items"]:
+        u = _norm_url(it.get("url", ""))
+        hit = idx.get(u)
+        name = (hit or {}).get("title") or it.get("name") or (u.rsplit("/", 1)[-1] if u else "") or u
+        out.append({"url": it.get("url", ""), "name": name,
+                    "kind": it.get("kind") or _link_kind(u),
+                    "downloaded": bool(hit),
+                    "path": (hit or {}).get("path", it.get("path", "")),
+                    "archived": bool(it.get("archived")),
+                    "added": it.get("added", ""), "done_at": it.get("done_at", "")})
+    return {"ok": True, "items": out, "skip": links_skip_get()["hosts"],
+            "archived": sum(1 for x in out if x["archived"]),
+            "pending": sum(1 for x in out if not x["archived"]),
+            "downloaded": sum(1 for x in out if x["downloaded"])}
+
+
+def links_add(urls: str) -> dict:
+    raw = [x for x in re.split(r"[\s,，、]+", urls or "") if x]
+    with LINKS_LOCK:
+        d = _links_load()
+        have = {_norm_url(i.get("url", "")) for i in d["items"]}
+        added, skipped, blocked = [], [], []
+        for u in raw:
+            u = _norm_url(u)
+            if not u:
+                continue
+            kind = _link_kind(u)
+            if skip_hit(u):
+                blocked.append(u)
+                continue
+            if not kind or u in have:
+                skipped.append(u)
+                continue
+            d["items"].insert(0, {"url": u, "kind": kind, "name": "", "archived": False,
+                                  "added": time.strftime("%Y-%m-%d %H:%M")})
+            have.add(u)
+            added.append(u)
+        _links_save(d)
+    return {"ok": True, "added": added, "skipped": skipped, "blocked": blocked}
+
+
+def links_update(urls: list, archived=None, remove: bool = False) -> dict:
+    want = {_norm_url(u) for u in (urls or [])}
+    with LINKS_LOCK:
+        d = _links_load()
+        keep, hit = [], 0
+        for it in d["items"]:
+            u = _norm_url(it.get("url", ""))
+            if u in want:
+                hit += 1
+                if remove:
+                    continue
+                if archived is not None:
+                    it["archived"] = bool(archived)
+                    it["done_at"] = time.strftime("%Y-%m-%d %H:%M") if archived else ""
+            keep.append(it)
+        d["items"] = keep
+        _links_save(d)
+    return {"ok": True, "changed": hit}
+
+
+def api_links(panel: "Panel", b: dict) -> dict:
+    act = b.get("act", "")
+    if act == "add":
+        r = links_add(b.get("urls", ""))
+        if r.get("added"):
+            log("友链新增 %d 条" % len(r["added"]))
+        return r
+    if act == "archive":
+        return links_update(b.get("urls") or [], archived=bool(b.get("on", True)))
+    if act == "delete":
+        return links_update(b.get("urls") or [], remove=True)
+    if act == "skip":
+        return links_skip_set(b.get("hosts") or [])
+    if act == "download":
+        u = _norm_url(b.get("url", ""))
+        if skip_hit(u):
+            return {"error": "这条在白名单里，不下载：%s" % u}
+        kind = _link_kind(u)
+        try:
+            if kind == "语雀":
+                if panel.yuque.running():
+                    return {"error": "语雀同步正在跑，等它结束再下载这条"}
+                r = panel.yuque.start({"url": u, "target": "语雀下载", "sync": True, "rebuild": True})
+                return {"ok": bool(r.get("started")), **r, "job": "yuque",
+                        "hint": "已开始语雀下载，切到「语雀同步」看进度"}
+            if kind == "公众号":
+                bucket = panel.wx["album"] if "album_id=" in u else panel.wx["articles"]
+                if bucket.running():
+                    return {"error": "微信任务正在跑，等它结束再下载这条"}
+                r = bucket.start({"kind": bucket.kind, "url": u, "urls": [u],
+                                  "dest": "待归档/微信专辑" if bucket.kind == "album" else "待归档/微信文章",
+                                  "rebuild": True})
+                if r.get("error"):
+                    return r
+                return {"ok": True, **r, "job": "wechat",
+                        "hint": "已开始下载，切到「微信专辑」看进度"}
+            return {"error": "Windows 版还没有网页抓取（%s）：语雀和公众号可直接下载，网页请手动存" % kind}
+        except Exception as e:
+            return {"error": "启动下载失败：%r" % (e,)}
+    return {"error": "未知动作"}
 
 
 def gh_headers(token: str) -> dict:

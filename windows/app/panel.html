@@ -190,6 +190,7 @@ textarea{background:var(--bg2);border:1px solid var(--line);border-radius:8px;pa
     <button data-tab="doc">文档</button>
     <button data-tab="yq">语雀同步</button>
     <button data-tab="wx">微信专辑</button>
+    <button data-tab="lk">友链</button>
     <button data-tab="tags">标签</button>
     <button data-tab="bak">备份</button>
     <button data-tab="log">日志</button>
@@ -435,6 +436,40 @@ textarea{background:var(--bg2);border:1px solid var(--line);border-radius:8px;pa
       <h3>下载记录</h3>
       <div class="sub">最近 20 次（专辑与单篇分开记）</div>
       <div id="wxHist"><div class="empty">还没有下载记录</div></div>
+    </div>
+  </div>
+
+  <!-- ======================= 友链 ======================= -->
+  <div id="tab-lk" style="display:none">
+    <div class="card">
+      <h3>添加链接 <em>语雀 / 公众号 / 网页</em></h3>
+      <div class="sub">一行一个链接，也可以从收藏夹整段粘进来；重复的会自动跳过，白名单里的直接拦下</div>
+      <textarea id="lkUrls" spellcheck="false" style="width:100%;height:96px;margin:10px 0"
+        placeholder="https://www.yuque.com/xxx/yyy&#10;https://mp.weixin.qq.com/s/zzz"></textarea>
+      <label class="chk"><input type="checkbox" id="lkThen"> 加完顺手把能下的都下下来</label>
+      <div class="btns">
+        <button class="btn primary" id="lkAdd">加入清单</button>
+        <button class="btn" id="lkDlAll">全部未下载的一次下完</button>
+        <button class="btn" id="lkRef">刷新</button>
+      </div>
+      <div class="sub" id="lkVerdict" style="margin-top:8px"></div>
+    </div>
+
+    <div class="card">
+      <h3>链接清单 <em>data\links.json</em></h3>
+      <div class="sub" id="lkStat">加载中…</div>
+      <div class="btns" style="margin-bottom:8px">
+        <button class="mini" id="lkArchSel">归档选中已下载</button>
+        <button class="mini" id="lkDelSel">删除选中</button>
+      </div>
+      <div id="lkList" class="tagdocs"></div>
+    </div>
+
+    <div class="card">
+      <h3>白名单 <em>这些站点不收录</em></h3>
+      <div class="sub">按域名（含子域）或整段地址前缀匹配，一行一个；默认排除 localhost / 127.0.0.1 / 本机面板地址</div>
+      <textarea id="lkSkip" spellcheck="false" style="width:100%;height:80px;margin:10px 0"></textarea>
+      <div class="btns"><button class="btn" id="lkSkipSave">保存白名单</button></div>
     </div>
   </div>
 
@@ -901,7 +936,7 @@ let CFG={},LAST=null,ROOT="";
 $$("nav button").forEach(b=>b.onclick=()=>{
   UI.tab=b.dataset.tab;
   $$("nav button").forEach(x=>x.classList.toggle("on",x===b));
-  ["ov","doc","yq","wx","tags","bak","log","set"].forEach(t=>$("#tab-"+t).style.display=t===UI.tab?"":"none");
+  ["ov","doc","yq","wx","lk","tags","bak","log","set"].forEach(t=>$("#tab-"+t).style.display=t===UI.tab?"":"none");
   if(UI.tab!=="yq"){clearInterval(YQ.timer);YQ.timer=0;}
   if(UI.tab!=="wx"){clearInterval(WX.timer);WX.timer=0;}
   if(UI.tab==="doc")loadTree();
@@ -912,6 +947,7 @@ $$("nav button").forEach(b=>b.onclick=()=>{
   if(UI.tab==="bak")loadBackup();
   if(UI.tab==="yq"){yqPoll();if(!YQ.timer)YQ.timer=setInterval(yqPoll,900);}
   if(UI.tab==="wx"){wxPoll();if(!WX.timer)WX.timer=setInterval(wxPoll,900);}
+  if(UI.tab==="lk"){loadLinks();}
 });
 
 /* ---------------- 标签 ---------------- */
@@ -1405,6 +1441,109 @@ $("#wxDl").onclick=()=>{
   const a=document.createElement("a");
   a.href=url;a.download="wechat-"+WX.view+"-"+new Date().toISOString().slice(0,19).replace(/[:T]/g,"")+".log";a.click();
   setTimeout(()=>URL.revokeObjectURL(url),3000);
+};
+
+/* ---------------- 友链 ---------------- */
+const LK={items:[],sel:new Set()};
+async function loadLinks(){
+  let r=null;
+  try{ r=await api("/api/links"); }catch(e){ $("#lkStat").textContent="读取失败："+e.message; return; }
+  LK.items=(r&&r.items)||[];
+  LK.sel.forEach(u=>{ if(!LK.items.some(x=>x.url===u)) LK.sel.delete(u); });
+  $("#lkStat").textContent=`共 ${LK.items.length} 条：待处理 ${(r&&r.pending)||0} · 已归档 ${(r&&r.archived)||0} · 已落库 ${(r&&r.downloaded)||0} · 选中 ${LK.sel.size}`;
+  $("#lkSkip").value=((r&&r.skip)||[]).join("\n");
+  renderLinks();
+}
+function renderLinks(){
+  const box=$("#lkList");
+  if(!LK.items.length){ box.innerHTML='<div class="sub">清单还是空的，上面粘几个链接进来</div>'; return; }
+  box.innerHTML=LK.items.map((it,i)=>`<div class="trow">
+      <input type="checkbox" data-sel="${i}" ${LK.sel.has(it.url)?"checked":""}>
+      <span class="p"><a href="${esc(it.url)}" target="_blank" rel="noopener">${esc(it.name||it.url)}</a></span>
+      <span class="sub">${esc(it.kind||"?")} · ${esc(it.added||"")}</span>
+      ${it.downloaded?`<span class="tag ok">已落库</span>`:`<span class="tag">未下载</span>`}
+      ${it.archived?`<span class="tag">已归档</span>`:""}
+      <button class="mini" data-dl="${esc(it.url)}">下载</button>
+      <button class="mini" data-ar="${esc(it.url)}" data-on="${it.archived?0:1}">${it.archived?"取消归档":"归档"}</button>
+      <button class="mini" data-del1="${esc(it.url)}">删除</button>
+    </div>`).join("");
+  box.querySelectorAll("input[data-sel]").forEach(c=>c.onchange=()=>{
+    const it=LK.items[+c.dataset.sel];
+    if(c.checked) LK.sel.add(it.url); else LK.sel.delete(it.url);
+    $("#lkStat").textContent=$("#lkStat").textContent.replace(/选中 \d+/,"选中 "+LK.sel.size);
+  });
+  box.querySelectorAll("button[data-dl]").forEach(b=>b.onclick=async()=>{
+    $("#lkVerdict").textContent="正在启动下载…";
+    const r=await api("/api/links",{method:"POST",body:JSON.stringify({act:"download",url:b.dataset.dl})});
+    $("#lkVerdict").textContent=r.error?r.error:(r.hint||"已开始下载");
+    toast(r.error?"没成功":"已开始下载",!r.error);
+  });
+  box.querySelectorAll("button[data-ar]").forEach(b=>b.onclick=async()=>{
+    await api("/api/links",{method:"POST",body:JSON.stringify({act:"archive",urls:[b.dataset.ar],on:b.dataset.on==="1"})});
+    loadLinks();
+  });
+  box.querySelectorAll("button[data-del1]").forEach(b=>b.onclick=async()=>{
+    if(!confirm("从清单里删掉这条？文档本身不会删")) return;
+    await api("/api/links",{method:"POST",body:JSON.stringify({act:"delete",urls:[b.dataset.del1]})});
+    LK.sel.delete(b.dataset.del1); loadLinks();
+  });
+}
+async function waitJobsIdle(){
+  for(let i=0;i<240;i++){
+    let y=null,a=null,r=null;
+    try{ [y,a,r]=await Promise.all([api("/api/yuque"),api("/api/wechat?kind=album"),api("/api/wechat?kind=articles")]); }catch(e){ return false; }
+    if(!(y&&y.running)&&!(a&&a.running)&&!(r&&r.running)) return true;
+    await new Promise(s=>setTimeout(s,3000));
+  }
+  return false;
+}
+async function lkDownloadList(urls){
+  let ok=0,bad=0;
+  for(const u of urls){
+    $("#lkVerdict").textContent=`下载中 ${ok+bad+1}/${urls.length}：${u}`;
+    const r=await api("/api/links",{method:"POST",body:JSON.stringify({act:"download",url:u})});
+    if(r.error){ bad++; $("#lkVerdict").textContent=r.error; continue; }
+    if(!(await waitJobsIdle())){ $("#lkVerdict").textContent="等下载超时，先停下，稍后再点"; break; }
+    ok++;
+  }
+  await loadLinks();
+  $("#lkVerdict").textContent=`下载结束：成功 ${ok} 条，失败/跳过 ${bad} 条`;
+  toast(`下载完成 ${ok} 条`,ok>0);
+}
+$("#lkAdd").onclick=async()=>{
+  const urls=$("#lkUrls").value.trim();
+  if(!urls) return toast("先粘链接",false);
+  const r=await api("/api/links",{method:"POST",body:JSON.stringify({act:"add",urls})});
+  if(r.error) return toast(r.error,false);
+  $("#lkUrls").value="";
+  $("#lkVerdict").textContent=`新增 ${r.added.length} 条，重复/无效 ${r.skipped.length} 条，白名单拦下 ${(r.blocked||[]).length} 条`;
+  await loadLinks();
+  if($("#lkThen").checked&&r.added.length) await lkDownloadList(r.added);
+};
+$("#lkDlAll").onclick=async()=>{
+  const todo=LK.items.filter(x=>!x.downloaded&&!x.archived&&(x.kind==="语雀"||x.kind==="公众号"));
+  if(!todo.length) return toast("没有可下载的（网页类型只能手动存）",false);
+  if(!confirm(`依次下载 ${todo.length} 条？一条跑完再跑下一条，耗时可能较长。`)) return;
+  await lkDownloadList(todo.map(x=>x.url));
+};
+$("#lkRef").onclick=loadLinks;
+$("#lkArchSel").onclick=async()=>{
+  const sel=LK.items.filter(x=>LK.sel.has(x.url)&&x.downloaded&&!x.archived);
+  if(!sel.length) return toast("选中的里面没有「已落库且未归档」的",false);
+  const r=await api("/api/links",{method:"POST",body:JSON.stringify({act:"archive",urls:sel.map(x=>x.url),on:true})});
+  toast(`已归档 ${r.changed||0} 条`,true); loadLinks();
+};
+$("#lkDelSel").onclick=async()=>{
+  if(!LK.sel.size) return toast("还没勾选",false);
+  if(!confirm(`从清单里删掉选中的 ${LK.sel.size} 条？文档本身不会删`)) return;
+  const r=await api("/api/links",{method:"POST",body:JSON.stringify({act:"delete",urls:[...LK.sel]})});
+  LK.sel.clear(); toast(`已删 ${r.changed||0} 条`,true); loadLinks();
+};
+$("#lkSkipSave").onclick=async()=>{
+  const hosts=$("#lkSkip").value.split(/[\s,，、]+/).filter(Boolean);
+  const r=await api("/api/links",{method:"POST",body:JSON.stringify({act:"skip",hosts})});
+  if(r.error) return toast(r.error,false);
+  toast("白名单已保存",true); loadLinks();
 };
 
 /* ---------------- 启动 ---------------- */
