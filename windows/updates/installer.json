@@ -4,5 +4,6 @@
   "file": "kbconsole-installer-1.6.9.zip",
   "size": 24839667,
   "sha256": "84cf57a277a7eb8ebf49820b8887321313ba2eeb4e37fb6c29a806722e2969d4",
-  "hint": "全量安装包：kb-bootstrap.ps1 在新机器上自动下载解压并跑 install.bat /auto"
+  "hint": "全量安装包：kb-bootstrap.ps1 在新机器上自动下载解压并跑 install.bat /auto",
+  "path": "windows/packages"
 }

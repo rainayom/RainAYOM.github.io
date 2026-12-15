@@ -442,12 +442,19 @@ function Do-Install($kbDir) {
         $ins = ([Text.Encoding]::UTF8.GetString((Get-Raw "windows/updates/installer.json"))) | ConvertFrom-Json
     } catch { $ins = $null }
     if ($ins -and $ins.file) { $insFile = [string]$ins.file }
+    $insDir = "windows/packages"
+    if ($ins -and $ins.path) { $insDir = ([string]$ins.path).Trim('/') }
 
     $tmp = Join-Path $env:TEMP ("kb-install-" + $script:Stamp)
     New-Item -ItemType Directory -Force -Path $tmp | Out-Null
     $zip = Join-Path $tmp $insFile
     Say "  下载安装包 $insFile" "DarkGray"
-    Save-Remote "windows/dist/$insFile" $zip "安装包" | Out-Null
+    try {
+        Save-Remote "$insDir/$insFile" $zip "安装包" | Out-Null
+    } catch {
+        Say "  $insDir 下没取到，换 windows/dist 再试" "DarkYellow"
+        Save-Remote "windows/dist/$insFile" $zip "安装包" | Out-Null
+    }
     if ($ins -and $ins.sha256) {
         $got = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLower()
         if ($got -ne ([string]$ins.sha256).ToLower()) { throw "安装包 sha256 对不上：$got" }
