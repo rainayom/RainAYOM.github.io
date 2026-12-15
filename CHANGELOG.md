@@ -1,259 +1,20 @@
-## 1.5.9 · 运行监控改版 + 主备资源明细 + 浅蓝主题（2026-12-15）
-
-- **服务/定时器列表**：两个卡片各限 10 行高度（约 410px）超出滚动，卡片不再被服务数量撑到半屏；每行固定 `状态点 / 名称+unit+状态 / 上次检查 / 检查` 四列网格，「检查」永远贴最右，名字再长也不会换行错位。
-- **检查结果全屏**：点「检查」不再就地挤出一小段，而是整屏弹层展示结论、详情、检查时间与最近 journal 日志（沿用 v1.5.8 的 `======` 分隔与红黄绿着色），底部可「重新检查 / 全部检查一遍」；卡片右上角新增 ⛶ 全屏列出该卡片全部单元与状态。
-- **异常优先展示**：检查失败或 systemd 处于 failed 的单元自动置顶标红，并在页面右上角弹出「⚠ N 个单元异常」浮窗，点一项直接打开对应单元的全屏详情；`failed_units` 增加 `systemctl is-failed` 复核，不再把刚跑完的 oneshot 误报成失败。
-- **趋势图三分线**：「服务可用趋势」改为常驻服务在线 / 定时器在线 / 总共在线三条线，历史采样新增 `so/sn/to/tn` 字段（老数据缺失时自动只画已有线）。
-- **资源明细（📊 明细）**：`host` 采集补齐 CPU 型号、物理核/线程、当前与最高频率、每核占用、负载三值、内存 Cached/Buffers/Available、Swap、各挂载点容量与 inode、CPU 占用最高的进程；新增 `failed_res[]` 记录异常单元的主 PID、线程数、RSS、累计 CPU、退出码、重启次数与命令行。前端分组全屏展示。
-- **自动刷新只刷数据**：5/30/60 秒自动刷新改为原地更新（数字、列表、曲线），已展开的检查结果、已打开的弹层都不再被冲掉；手动 ↻ 仍整页重绘。
-- **主题**：右上角主题按钮换成下拉（明亮 / 暗色 / 浅蓝），新增浅蓝配色（浅蓝底 `#e9f3fd`、蓝灰分隔线），跟随 `kb_ui` 本地保存。
-- 文档新增 6.14「运行监控改版」；面板 1.7.30。
-
-## 1.5.8 · 文章目录规范 + 面板日志统一配色（2026-12-15）
-
-- **文章目录规范（#1）**：新增工具 `kb-layout`（`check` / `fix [--root 子目录]`）。规范是「一篇正文 = 同级 `<编号-标题>.md` + 同名文件夹只放图片」，改正此前把正文写成 `<目录>/index.md`、正文与图片混层的写法。`fix` 会把 `index.md` 搬到同级、给指向目录内图片的相对链接补 `X/` 前缀、目录空了就删掉，改前逐篇备份到 `backup/layout-<时间>/`。
-- **全库整改**：`kb-layout fix` 已把 163 篇 `待归档/微信专辑/**` 的文章从 `X/index.md` 搬到同级 `X.md`（备份 `/srv/mkdocs/backup/layout-20261215-163248`），全部为纯文字无图文章；`kb-docorder` 顺序表随后按编号自然重排（14 个目录被刷新），左侧导航与右侧表格仍保持同一顺序。
-- **下载即规范**：`server/vendor/wechat_album.py`（含 `windows/app/` 同名文件）在落地流程里新增 `_fix_layout()`，下载完自动跑 `kb-layout fix --root <本次专辑目录>`，新文章不再需要事后人工整理。
-- **面板日志统一格式（#2）**：新增 `kbLogHTML(lines)` / `kbLogPaint(el,lines)` 两个前端工具函数——**首尾各一条 `======================` 分隔线**，逐行判色：错误（错误/失败/异常/error/fail/traceback/denied/✗/❌）标红、警告（警告/注意/跳过/重试/超时/warn/⚠）标黄、成功（成功/完成/已推送/已备份/已同步/运行正常/ok/✔/✅）标绿，其余常态色，深浅主题分别调过对比度。
-- **覆盖范围**：`download.js` 的语雀/网页/公众号专辑/正文清理/去水印五个日志块、`overview.js` 的推送日志与单元检查 journal 与全站自检逐项日志、`kbfiles.js` 的打包/同步日志、`mirror.js` 的主备镜像日志、`panel.js` 的历史推送日志与一键升级进度，全部改用统一渲染（不再直接写 `textContent`）。
-- **文档**：使用指南新增 6.12（文章目录规范：规则、`kb-layout` 用法、备份位置、下载器自动执行）、6.13（面板日志统一格式与配色）；变更记录补一行。
-- 版本号：`VERSION` 1.5.8，面板 1.7.29。
-
-## 1.5.7 · 目录顺序统一 + 图片去水印 + 运行监控自检（2026-12-15）
-
-- **左侧导航与右侧表格同源排序**：新增唯一顺序源 `.kborders.json`（207 个目录、1200+ 条目，放仓库根目录）与工具 `kb-docorder`（`sync` 收新文件按 mtime 追到末尾 / `apply` 按序重写全部 `.pages` / `move` 单条上下或置顶置底或移到指定文档前后 / `check` 一致性自检）。`kb-site-build` 改为 `kb-inner-config → kb-pages-fix → kb-docorder sync → kb-docorder apply → mkdocs build`，因为 `kb-pages-fix` 会补 `- ...` 兜底，必须在它之后再写顺序；`hooks/index_listing.py` 的 DOC-LIST / SECTION-LIST 也读同一份顺序表。结果：左边标题顺序 = 右边 001/002 编号顺序，新文章自动排最后。
-- **面板右键调序**：内容中心文档列表右键 →「上移 / 下移 / 移到最前 / 移到最后 / 查看目录顺序 / 打开线上页面」；「查看目录顺序」弹层列出目录全部条目，每行带 ↑↓ 并可「移到这之前 / 之后」。接口 `GET /api/doc/order`、`POST /api/doc/order/move`，改完后台触发站点重建。
-- **图片去水印（新）**：`kb-watermark` 用模板匹配替代"右下角有浅灰文字就抹掉"——模板按图宽等比多档缩放，在底部 30% 做**梯度图归一化互相关**，候选位置再用按笔画密度取分位数二值化的 Dice 复核；只清模板笔画覆盖的像素并用窗口内中位色填平，周围正文不动。单张用例实测水印消失、正文完整，时间戳/按钮边框不再误伤。
-- **下载即去水印**：`server/vendor/wechat_album.py` 在写目录主页前调 `kb-watermark clean --dir <本次专辑目录>`（工具缺失或目录不在 `docs/` 下静默跳过），新下载图片落地即无水印。
-- **面板去水印卡片**：下载页新增「🧽 图片去水印（公众号水印）」，可扫描已有图片 / 扫描并清理 / 刷新，4 秒轮询进度与命中样例；接口 `GET /api/watermark`、`POST /api/watermark`。
-- **运行监控拆分服务与定时器**：概览页「运行监控」分成「常驻服务」（`N/N 运行正常`）与「定时器任务」（`N/N 定时运行 · 下次时间`）两张卡，每行一个「检查」按钮，点开即跑 `systemctl show` + `journalctl -n 15` 并把结论与日志展开在该行；两张卡各有「全部检查一遍」。
-- **新增全站自检**：一格格小框，覆盖每个 service/timer 单体检、`hooks/` 全部 `py_compile` 与 `mkdocs.yml` 挂载数、`kb-docorder check` 顺序一致性、站点 8000 与面板 8090 HTTP（401/403 记为正常）、GitHub 302 通道、SMB 同步、主备镜像、备份新鲜度（48h 内有 docs/full）、磁盘 <92%；每框带 `<details>检查日志`。接口 `POST/GET /api/selfcheck`、`POST /api/unit/check`，状态写 `backup/admin/selfcheck.json`。
-- **文档**：使用指南新增 6.9（显示顺序与右键调序）、6.10（图片去水印与下载自动清理）、6.11（服务/定时器分区检查与全站自检）。
-- 面板 1.7.28。
-
-## 1.5.6 · 备份自带来源与类型 + 恢复前可校验（2026-12-15）
-
-- **备份包自带来源**：整库快照改名 `kb-<类型>-<主机>-<时间>.tar.gz`，类型区分 `docs`（知识库文档）/ `conf`（站点配置）/ `full`（文档+配置）/ `arc`（待归档）/ `pre-restore`（恢复前快照）/ `pre-upgrade`（升级前快照）。文件名一眼看出「哪台机器、备了什么」。
-- **双份清单**：每个包旁边有同名 `.json`（来源 IP + 主机名 + 主备角色、内容范围、md 篇数与文件数、保留份数、说明）；包内第一个成员是 `BACKUP-MANIFEST.json`，拷到 U 盘或发到别的机器也认得出。
-- **新增「校验」按钮**（`POST /api/backup/verify`）：解包到临时目录做体检——能否打开、顶层路径是否安全、有无清单、md 是否都能 UTF-8 读、篇数与清单是否一致、`mkdocs.yml` 是否像配置、待归档包是否只含待归档且未混进正式文档。只读，不动仓库，返回逐项结果。
-- **「立即备份」改下拉**：文档+配置 / 仅知识库文档 / 仅站点配置，默认文档+配置；面板列表新增「类型」（彩色徽章）与「来源」（IP + 主机名）两列，「内容」列显示「N 篇 · M 文件」，表下加六类图例说明。
-- **待归档备份统一命名** `kb-arc-<主机>-<时间>.tar.gz`，同样带清单，面板可直接恢复（只覆盖 `docs/待归档`，正式文档不动）。
-- **定时目录备份加 `source.json`**：`backup/kb/<时间>/` 里除 `manifest.json` 外再写一份 `source.json`，写明 host、ip、主备角色、`md_docs`/`md_archive`，以及每个 `.tar.zst` 的中文含义（前端 / 文档 / 待归档 / 后端配置）；推 SMB 时一起带过去，Windows 里打开就知道是谁备的。
-- **恢复能力实测**：`kb-docs-*` 恢复后正式文档回到 115 篇、`docs/待归档` 原样保留；`kb-arc-*` 恢复后待归档回到 893 篇、正式文档不再变动；每次恢复前自动生成 `kb-pre-restore-*` 可回滚；恢复后站点重建 exit=0、首页 200。
-- 面板 1.7.27。
-
-## 1.5.5 · Windows 一键安装/更新 + 面板版本检查（2026-12-15）
-
-- **修「新文档不进列表/导航」**：章节首页的「当前收录 N 篇」改为构建时按真实篇数生成（`hooks/index_listing.py`），`<code>SECTION-LIST</code>` 列表照旧自动扫描；`kb-site-build` 构建前调用 `kb-pages-fix`，按列表项缩进给缺 `- ...` 的 `.pages` 补齐（错误的列首写法会被纠正），新建/拖入的 md 不用再手工改导航。
-- **新增 `windows/kb-bootstrap.ps1`**：一条命令（CMD / PowerShell 均可）完成「测 GitHub 连通性 → 不通就拉起 steamcommunity_302 → 认本机进程与安装目录 → 没装自动装、装了直接升级 → 输出地址/账号/密码并写结果 JSON」。全程 `[n/8]` 步骤与下载进度条，结果落 `data\bootstrap-<时间>.json` 与 `C:\ProgramData\KBConsole\bootstrap-last.json`。
-- **面板「版本与更新」**：右上角头像红点提示有更新；弹窗分 Linux（面板/站点，显示 `当前 → 最新`、落后提交与提交标题、一键升级）与 Windows（`windows/VERSION → latest.json`、notes、下载与一键命令）两块。新增 `GET /api/versions`、`GET/POST /api/upgrade`、`kb-self-upgrade.service`（备份 → stash → ff/rebase → 重启 → autosync 重建）。面板 1.7.26。
-- **备份与容灾**：整库快照 / 文件备份 / 镜像同步三页并为一个分组，各自标清用途、产物与保留份数。
-- **Windows 目录收拢**：`updates/latest.json` → `windows/updates/`，升级包 → `windows/dist/`，浏览器扩展 → `windows/ext/`，全量安装包 → `windows/packages/`；客户端与面板默认目录改 `windows/updates` 并保留 `updates` 旧路径兜底，老机器不掉线。
-- **发布脚本**：`发布更新.ps1` 现在同时产出升级包、`latest.json`、全量安装包与 `installer.json`（安装包只留最新一份），并自动同步 `updates/` 兼容镜像。
-- **文档**：使用指南新增 6.6（备份三分组）、6.7（版本检查与一键升级）、6.8（Windows 一键安装/更新）。
-
-## 1.5.4 · 面板服务清单去重（2026-12-14）
-
-- 由 timer 驱动的 oneshot 服务（sitebuild / autopush / autopush-hourly / log-rotate）不再单独占一行，只显示 timer，状态为「定时运行」，正跑时「运行中」。
-- 面板从 15 行降到 11 行，无「待触发」空行；核实 4 个 timer 与 5 个常驻服务全部在用，未删任何单元。
-- 面板 1.7.16。
-
-## 1.5.4 · 备份拆分（2026-12-14）
-
-- 「立即备份」排除 `docs/待归档`：整包 972 MB → 23 MB，15 份保留不再吃满磁盘。
-- 新增「待归档单独备份」：`arc-YYYYmmdd-HHMMSS.tar.gz`，只打 `docs/待归档`，保留 3 份，恢复只覆盖该目录，正式文档不受影响。
-- 恢复主库时先把 `docs/待归档` 挪开、恢复完搬回，避免「整目录重建」把未归档内容删掉。
-- 面板 1.7.15，备份页类型新增「待归档」。
-## 2026-12-14 · GitHub 通道交给 Steamcommunity 302 + 导航/站点自动同步收尾
-
-- **删除 `kb-gh-ip` 全套**（脚本、`kb-gh-ip.timer`/`service`、`/etc/sudoers.d/kb-admin-gh`、`/var/lib/mkdocs/gh-ip.json`）。
-  改为由本机 `s302-1000.service`（Steamcommunity 302 v15）把 `github.com` / `api` / `codeload` / `raw` / `objects` / `rainayom.github.io`
-  解析到 `127.0.0.1:443`，由内置 Caddy 反代加速；实测 `curl https://github.com/` 200（1.5s）、`api.github.com` 200（0.6s）、`git ls-remote` 与 `git push --dry-run` 均正常。
-- 面板「备份」页的线路卡改成 **302 通道状态**（本机 443 连通 + `s302-1000.service` 是否 active），不再调用已删除的优选脚本；
-  拉远程失败时会自动 `systemctl restart s302-1000.service`。面板 1.7.14。
-- **修站点偶发只剩几百个文件**：`kb-site-build` 现在自己 `flock`，`mkdocs-sitebuild.timer` 与 `kb-autosync` 同时触发时只跑一个，
-  不再出现两个构建同时写 `site.tmp`、换站换出半成品的情况（现 1006 个 html / 9246 个文件）。
-- **修 autosync 与构建锁自锁**：`kb-site-build` 自己持 `flock -w 600` 排队，`kb-autosync` 不再套第二层锁（同一文件双层锁会把自己锁死，表现就是「新建目录后页面一直 404」）；构建失败保留待重建标记，下一轮自动重试。实测新建文件夹约 110 秒页面 200、删除约 105 秒 404。
-- **8000 换多线程服务** `kb-serve.py`：HTML 一律 `no-cache`（改完 8 秒重建好，刷新即见新页面），css/js/图片 1 小时缓存，HTTP/1.1 长连接。
-- **左侧导航自动生成**：docs 下 13 个 `.pages` 统一补 `- ...`，新拖进来的目录不用再手改导航；新建文件夹仍自动补 `index.md`（模板带 `<!-- KB-CARDS -->`，子目录/文章卡片自动列出），
-  并收紧规则：`img`/`assets`/`images`/`stylesheets` 这类素材目录和「文章同名图片夹」不再被塞索引页。
-
-## 2026-12-14 · GitHub 线路优选改为真实请求探测
-
-- 原来只测 TLS 握手：握手能过但请求挂死的线路也会被选中，`git push` 依旧卡 21 秒报 `Couldn't connect to server`。
-  现在每个候选 IP 都要真发一次 HTTPS 请求并读到状态行，**响不出来的直接淘汰**。
-- 探测时**校验证书域名**：证书对不上的镜像（实测出现过 `no alternative certificate subject name`）不再入选。
-- `api.github.com` 拆出独立 IP 池（`140.82.112.5/.113.5/.114.5/.116.5/.121.5/.6` 与 `20.27.177.116`/`20.205.243.168`/`4.237.22.38`）：
-  之前复用 `github.com` 的 `.3` 拿到的是网页前端，API 一律 404，Release 也就发不出去。
-- 实测：优选后 `git ls-remote`、`git push`、`api.github.com` 首次即通。
-
-## 2026-12-14（SMB 改动自动同步：文件夹即页面）
-
-- **新增常驻服务 `kb-autosync`**：每 5 秒轻扫 `docs/`（只看目录和 md/图片 mtime），SMB 里新增、移动、改名、删除文档后，去抖 8 秒自动触发 `kb-site-build` 原子重建，8000 页面 8–15 秒内更新；构建用 `flock` 串行，和原来的 10 分钟定时器不冲突。
-- **文件夹即页面**：通过 SMB 新建的空文件夹会自动生成 `index.md`（带 `tags` 与 H1），导航里立刻出现；删除文件夹后页面与导航一起消失。文章图片文件夹（同级有 `文章名.md`）不会被误塞索引页。
-- **SMB 写权限修好**：`docs/` 全库目录统一 `2775`（setgid + 组可写）、文件 `664`，`mdftp` 可以在任意子目录里新建/拖拽/删除，不再出现 `Permission denied`。
-- **面板知识库实时**：`/api/kb` 读的是磁盘实时目录，SMB 改完刷新面板即可看到新库/新页面。
-
-## 2026-12-14（文章目录统一 + GitHub 加速换 UsbEAm 池）
-
-- **文章目录统一成「文章名.md + 同名文件夹放图片」**：语雀的 `X.md + X.assets/`、微信/网页的 `X/index.md + X/assets/` 全部转成 `X.md + X/`，正文图片引用同步改写成 `X/img_001.png`。一次性迁移 712 篇、7888 张图，站点与面板阅读页均已验证（页面 200、图片 200）。
-- **下载链路同步改造**：`wechat_md` / `wechat_album` / `yuque_md` / `web_md` 以及扩展直传 `web_upload` 都按新布局落盘；面板「整理」按钮（`normalize_docs`）方向反转，旧目录再点一次即可归位。
-- **专辑目录主页链接跟着改**：`X/index.md` → `X.md`，24 个专辑首页已批量修正。
-- **GitHub 线路候选池换成 UsbEAm Hosts Editor 的 GitHub 规则 IP**：`kb-gh-ip` 的 `github.com / codeload / api` 候选改为羽翼城整理的全球节点（52.x / 13.x / 140.82.x / 192.30.x / 20.x 等 26 个），仍按 TLS 握手耗时挑最快写 `/etc/hosts`，每 30 分钟自动重测。本轮实测 `github.com → 140.82.121.4`、`api → 140.82.121.4`。
-- **推送恢复稳定**：换池后 autopush 连续两次自动提交并推送成功（main `f56a5c49`），gh-pages 已随之发布 `1.5.4`。
-
-## 2026-12-14（GitHub 线路自动优选 + 面板首屏/内存优化）
-
-- **自动测速优选 GitHub 线路**：新增 `deploy/kb-gh-ip`（装到 `/usr/local/sbin/kb-gh-ip`）+ `kb-gh-ip.timer` 每 30 分钟跑一次。并发探测 `github.com`、`codeload.github.com`、`api.github.com`、`raw.githubusercontent.com`、`objects.githubusercontent.com`、`rainayom.github.io` 的候选 IP（内置表 + `api.github.com/meta` 官方段），按 TLS 握手耗时挑最快的写进 `/etc/hosts` 的标记块，替换旧的手工固定 IP。实测把 `github.com` 切到 20.27.177.113（约 270ms）。
-- **「刷新远程列表」不再干等 21 秒**：`git fetch` 超时从 600s 压到 25s，并加低速断线参数；失败时后台自动触发一次线路优选并提示「10 秒后再点刷新」。远程列表结果加 60 秒缓存，手动刷新走 `?force=1`。实测冷启动 0.9s（原来直接 21s 报错）、命中缓存 1ms。
-- **首屏提速**：`/api/status` 冷启动从 1.5s 降到 0.7s（待归档 892 篇不再逐篇读正文算字数，图片/占用改由「存储」页精确统计）；静态 JS/CSS 走 gzip（`panel.js` 从 ~60KB 压到 19.7KB），并保留 1 小时浏览器缓存。
-- **内存优化**：概览趋势图把 7 天约 1 万点抽稀到 400 点再画（只影响渲染，鼠标悬停仍读原值），单页 SVG 路径与 DOM 明显变轻。
-- **图片快很多**：`/api/asset` 加 ETag + `max-age=86400`，回看同一篇文档时图片直接 304 不再重下；正文 `<img>` 统一加 `loading="lazy" decoding="async"`，长文档先把视口里的图加载出来。
-- 备份页新增「GitHub 线路」一行：显示当前使用的 IP 与握手耗时、上次优选时间，旁边一个「测速优选」按钮可手动重测。
-- 面板版本 **1.7.11**，`panel.js?v=20261214c`。
-
-## 2026-12-14（面板口径与稳定性：文档=不含待归档、待归档独立、地址跟随主机、推送失败不标红）
-
-- **文档统计口径拆分**：`docs` 只算正常文档（现 110 篇 / 23 MB），`待归档/` 另算一块（892 篇 / 981 MB，图片 7943 张）。首页「文档总数」、概览「文档占用趋势」都改成不含待归档，趋势采样也换新口径。
-- **待归档在「存储」页单独管理**：`/api/docs/size` 返回值新增 `arc`，知识库表与「docs 合计」都把 `待归档` 摘出去；存储页多一块「待归档（内网 8000，不进 GitHub Pages）」，显示篇数、合计、正文、图片、文件数。
-- **地址不再写死 7.130**：存储页「待归档（8000）」按钮和它的悬浮提示改成读 `location.hostname`，换服务器 IP 后按钮自动跟着变；面板采集白名单的默认值也改成当前主机。
-- **推送失败不再把单元标成 failed**：`autopush.sh` 的 `git push` 改成 3 次重试，网络确实不通时打印「本轮跳过，下一轮自动重试」并正常退出（退出码 0），改动留在本地等下一轮；此前 GitHub 网络抖动会让 `mkdocs-autopush.service` / `-hourly` 反复进 failed 状态，概览显示 8/10。
-- 面板版本升到 **1.7.10**，`panel.js?v=20261214b`，避免浏览器拿旧前端。
-## 2026-12-14（SMB 共享恢复 + 面板读日志权限）
-
-- **重装 samba 并重建共享**：7.40 迁移时 samba 没跟着装回来，面板「共享」页报 `缺少 /usr/local/bin/kb-smb`。已 `dnf install samba samba-client`，重建 `mdftp`（uid 990、`/sbin/nologin`、入 `docs` 组，系统库与 Samba 库密码统一为同一值），执行 `deploy/install-smb-helper.sh` 装回 `/usr/local/sbin/kb-smb` 与 sudoers 规则，建 `[docs]` 共享 → `/srv/mkdocs/repo/docs`（`valid users = mdftp`、`read only = no`、`force group = docs`、`create mask 0664`、`directory mask 2775`）。`smb`/`nmb` 已 `enable --now`；Windows 实测 `\\192.168.7.40\docs` 可读写，新建文件属主 `mdftp:docs`。
-- **面板「历史推送日志」修复**：以 `mkdocs` 身份读 journal，报 `No journal files were opened due to insufficient permissions`。已 `usermod -aG systemd-journal mkdocs` 并重启 `mkdocs-admin`，现在能正常列出发布记录。
-- **服务趋势重新计入 smb**：`smb.service` 装回后按 `_unit_exists()` 逻辑自动回到服务清单，现为 **10/10 在线**。
-- **地址收口到 7.40**：`地址与账号总览` 的 SMB / SFTP / SSH 三行、`使用指南/index.md`、`管理面板/archive.md` 里的 `192.168.7.130` 全部改为 `192.168.7.40`，SMB 共享名由 `share` 改为 `docs`；`/srv/mkdocs/CREDENTIALS.local.md` 同步更新。
-
-## 2026-12-14（发布版本收敛 + 面板服务清单按实际装机过滤）
-
-- **gh-pages 只留两个版本**：原来堆了 `1.2 / 1.3 / 1.5 / 1.5.2 / 1.5.4`，而 `latest` 还指向 `1.3`，所以线上 `https://rainayom.github.io/1.5.4/` 是 12-08 的旧快照，跟内网 7.40 不一致。已 `mike deploy 1.5.4 --update-aliases latest` 并用 `mike delete` 删掉 `1.2 / 1.5 / 1.5.2`，`versions.json` 现在只有 **1.5.4（latest）+ 1.3**。
-- **版本号改为读仓库 `VERSION` 文件**：两个 autopush 单元原来写死 `Environment=VERSION=1.3`，于是每次发版都往 1.3 目录里写。现在单元里删掉该变量，`autopush.sh` 按「显式 VERSION → 仓库根 `VERSION`（当前 1.5.4）→ 最近 tag」的顺序取值，发下一版只要改 `VERSION` 文件。
-- **面板「服务可用趋势」按实际装机过滤**：`smb.service`、`nginx.service` 是 7.130 时代装过的，7.40 上根本没装，一直显示成两个红点（9/11 在线）。`admin_server.py` 的 `FIXED_SERVICES` 现在会先判断 unit 文件是否存在，不存在就不列；装回来又会自动出现。现在显示 9/9 全绿。
-
-## 2026-12-14（使用指南重组 + Tools 系列专辑入库）
-
-- **导航重组**：`docs/guide.md` 改为 `docs/使用指南/index.md`，`docs/admin-guide/` 改为 `docs/使用指南/管理面板/`，`docs/地址与账号总览/` 改为 `docs/使用指南/地址与账号总览/`，新增 `docs/使用指南/.pages` 固定顺序。一级导航不再单列「管理面板」「地址与账号总览」。面板里「手册」「看说明」链接同步改到 `latest/使用指南/管理面板/`，`panel.js` 版本号升到 `20261214a`。
-- **Tools 系列专辑入库**：7.130 故障时中断的 269 篇在 7.40 重下完成，落到 `待归档/微信专辑/Tools 系列`，实收 **268 篇**（第 109 篇「再见 VPN！下一代内核级虚拟网络神器来了」原文已删除，抓不到正文）。专辑总览重生成：**17 本 · 868 篇**。
-- 下载器的断点续传依赖专辑目录下的 `.album.json`，这份在 7.130 崩溃时没写出，所以本次是覆盖式从头重下；第二次运行靠新生成的 `.album.json` 只补了 10 篇失败的。
-- **顺手**：`gen_album_index.py` 从 `/tmp` 挪进仓库 `scripts/gen_album_index.py`，换机器不用再找。
-
-## 2026-12-14（服务器迁移：192.168.7.130 → 192.168.7.40）
-
-- **7.130 整机故障**，`/srv` 已全量拷贝到 7.40 的 `/root/srv/srv`，原样还原到 `/srv/mkdocs`（5.1 GB）。按文件里记的属主重建了 `mkdocs`（uid 991）与 `docs`（gid 1002），权限不变。
-- **脚本与单元重新落地**：`kb-inner-config`、`kb-site-build`（原子构建到 `site.tmp`、成功才换 `site`）、`kb-log-rotate` 三个脚本按 12-11 的最终版本重建；systemd 单元恢复为 `mkdocs-serve`(8000 静态) / `mkdocs-admin`(8090) / `mkdocs-editor`(8080) / `mkdocs-sitebuild.timer`(每 10 分钟) / `kb-log-rotate.timer`(每天 00:10) / `mkdocs-autopush{,-hourly}.timer`。
-- **站点地址改到新机器**：内网配置生成器、`mkdocs.local.yml`、面板 `settings.json` 的链接都改成 `http://192.168.7.40:8000/`；文档里 6 个带端口的旧地址（`guide.md`、`地址与账号总览/服务与账号总览.md`、Docker 手册、`admin-guide/*`）一并替换。7.130 的主机清单描述没有改动。
-- **GitHub 推送改走 token**：7.130 的部署私钥在 `/var/lib/mkdocs/.ssh`，不在 `/srv` 里，没随备份过来。改用 `backup/admin/gh_token` 的 HTTPS 方式（系统级 `url.insteadOf` + `credential.helper store`，凭据放 `/var/lib/mkdocs/.git-credentials`），面板 `settings.json` 的 `github.auth` 由 `ssh` 改 `token`。已实测 main 与 gh-pages 都能推送。
-- **验证**：8000 首页 / 待归档 / 微信专辑、8090 面板、8080 编辑器全 200；面板 v1.7.9 的状态缓存生效（`/api/status` 约 2 毫秒）；docs 925 篇、站点 886 MB。
-- **收尾**：7.130 故障时正在下的「Tools 系列」专辑（269 篇，已完成 190 篇）在 7.40 上续传，下完合入 `待归档/微信专辑` 并重生成专辑总览。
-
-## 未发布 — 2026-12-11（面板 v1.7.9：微信下载落点固定在待归档）
-
-- **整本专辑下载不再问目标库**：专辑卡的「目标知识库」下拉换成固定文案「待归档/微信专辑（不进正式库、不同步 Pages）」，前端把 `dest` 写死，避免手选成 `Linux运维/_清洗验证3` 这类目录，把同一本专辑下出两份（本次 Openstack 就是这样重复的）。
-- **单篇/批量导入回到默认**：上次若记在非「待归档」目录下，进页面自动回到 `待归档/微信文章`，仍可临时改。
-- 清理了重复的 `docs/Linux运维/_清洗验证3/企业级云计算平台 Openstack`（19 篇，已移入回收站 `backup/admin/_deleted/dup-osc-20261211-171424/`），专辑总览刷新为 16 本 600 篇并重建 8000 站点。
-- 面板版本 1.7.9。
-
-## 未发布 — 2026-12-11（面板 v1.7.8：页面先出骨架再填数据，运行监控从 3 秒降到毫秒）
-
-- **`/api/status` 加缓存**：这个接口要遍历 `docs/` 统计篇数体积、再串行跑几次 `git`/`systemctl`，实测 2.7–2.9 秒，是「运行监控」慢的主因。改成 20 秒缓存 + 持锁计算（预热线程和用户请求同时来也只算一遍），并加 `_status_warmer` 后台线程：15 分钟内有人用过面板就每 40 秒刷一次缓存。实测 `/api/status` 由 2.76 s 降到 **0.002 s**。
-- **骨架屏**：`overview.js` 先把导航、跳转按钮、4 张 KPI 卡框、图表框画出来（灰色流光占位），再把 `/api/status`、`/api/hist`、`/api/ext/info` **三个接口并行**请求填进去——原来是 status 与 hist 串行、再 `await` ext，任何一个慢整页就白屏。
-- **子页面也有骨架**：`panel.core.js` 新增 `sklPage(title,icon)`，切到还没加载过脚本的页面时先渲染标题 + 占位卡，脚本到位后替换；另加 `prefetchPages()`，首页空闲时按顺序 `prefetch` 其余页面脚本，第二次点页面不再等网络。
-- 骨架屏只在首次进入时显示，定时静默刷新（`SILENT`）不闪。
-- 面板版本 1.7.8。
-
-## 未发布 — 2026-12-11（面板 v1.7.7：下载进度/实时速度 + 按天日志 + 清除按钮）
-
-- **实时速度与已下体积**：三个下载任务（语雀 / 公众号单篇 / 公众号专辑）的状态接口新增 `bytes`、`bps`、`phase` 三个字段。服务端每 10 秒统计一次目标目录体积，与上次做差取指数平滑值当速度；进度条右侧直接显示「下载中 · 已下 501.7 MB · 115 KB/s」，阶段会在「读取目录 / 下载中 / 收尾」之间切换。
-- **刷新页面不丢**：任务状态、日志、进度一直由 `backup/admin/job_state.json` 落盘，页面刷新或面板重启后照样显示上次的任务；只有点「清除记录」或重新发起任务才会重置。
-- **新增「清除」按钮**：三张下载卡都在「刷新」右边加了橙色虚线按钮（专辑卡叫「清除记录」），点一下二次确认后只清界面上的日志/进度/结果，**已下载的文件一个都不动**；任务正在跑时按钮自动禁用并提示「任务进行中，结束后才能清除」。
-- **下载日志按天存**：所有下载输出改为写 `backup/admin/logs/<kind>-YYYYMMDD.log`（`wechat` / `album` / `yuque`），跨天自动换文件，写满也不截断（界面只显示最近 300 行）。
-- **日志自动打包**：`kb-log-rotate.timer` 每天 00:10 把非当天的 `.log` 压成 `.log.gz`，整月的再打成一个 `download-logs-YYYY-MM.tar.gz`，只保留最近 6 个月；老的 `wechat.log`、`wechat_album.log`、`yuque.log` 已就地 gzip。
-- 面板版本 1.7.7。
-
-## 未发布 — 2026-12-11（面板 v1.7.6：内网站收敛成一个站 + 归档不重复 + 1 GB 口径）
-
-- **只留一个内网站**：`http://192.168.7.130:8000/` 同时显示正式知识库和待归档，独立的 8010 归档站整套删掉（service / timer / 目录）。文档只有 `docs/` 一份，两份构建配置（`mkdocs.yml` 给 Pages 排除待归档，内网配置自动生成）互不影响。
-- **8000 改成静态站 + 原子构建**：`mkdocs serve` 在 500+ 篇、200 MB 图的规模下每次重建吃满单核、构建期间端口不监听（实测 2 分钟以上 000），换成 `python3 -m http.server` 服务 `site/`，另配 `mkdocs-sitebuild.timer` 每 10 分钟构建一次。构建先输出到 `site.tmp`，成功才整体替换 `site`——构建期间页面照常可看，构建失败保留上一版。
-- **内网配置改自动生成** `kb-inner-config`：由 `mkdocs.yml` 去掉 `exclude_docs` 生成 `.mkdocs.inner.yml`（`INHERIT` 是合并而非覆盖，手写排除项总被父配置带走）。踩坑记录：`exclude_docs` 的 pattern 会匹配任意层级，写 `微信专辑/` 会把 `待归档/微信专辑` 一起排掉，469 篇直接消失——所以内网配置只写绝不命中的 `__never_match__/**`。
-- **归档不再重复**：删掉 `docs/微信专辑 -> 待归档/微信专辑` 软链（下载进程已在用新路径），站点里只剩 `待归档/微信专辑/` 一个入口，旧的 `/微信专辑/` 返回 404。
-- **下载直接落待归档**：`wechat_album.py` 批量下载改为先落 `docs/.incoming/<album_id>`，整本下完再 `rsync` 进 `docs/待归档/微信专辑/`——避免构建时撞上正在写的图片而整站构建失败（`FileNotFoundError: assets/img_001.png`）。
-- **Pages 配额按 1 GB**：`PAGES_LIMIT` 默认由 1.8 GB 改为 1.0 GB（`PAGES_LIMIT_GB` 可覆盖），扇形图与「剩余」按 1 GB 算。待归档参与备份（`docs` 整棵树打包含 `待归档/`），但不进 Pages。
-- **重复文章清理**：按正文归一化 sha1 判重 540 篇（0 组重复），按标题归一化查到 4 组同名、其中 2 组真重复，较短的两篇连同目录移入回收站 `backup/admin/_deleted/dup-20261211-161146/`，并把这些文章在专辑目录页里的链接去掉。
-- 存储页右上按钮由「归档站 :8010」改为「📦 待归档（8000）」。
-- **公网不再出现待归档入口**：`index_listing` / `tags_json` 按 `site_url` 判断，公网构建时首页文档目录、标签索引都跳过 `待归档/`（内网 8000 照常列出），线上 `微信专辑`、`微信文章` 两个入口彻底消失，点旧地址直接 404。
-- **公网产物与内网站点分目录**：`mkdocs.yml` 的 `site_dir` 改为 `site-pub`，内网配置显式用 `site`。此前 mike 发布时会 `Clean site directory` 把 8000 的站点清成公网版（归档全没了），现在两边互不覆盖。
-- **首页不再列下载中转目录**：`index_listing` 跳过任何以 `.` 开头的路径段，`docs/.incoming/…` 不会出现在公网首页的文档目录里变成死链。
-- 面板版本 1.7.6。
-
-## 未发布 — 2026-12-11（面板 v1.7.5：页面拆成「微服务」+ 存储容量扇形图 + 待归档知识库）
-
-- **面板拆页**：原来的单文件 `web/panel.js`（2200 行）拆成内核 `panel.js`（路由/主题/设置/下载轮询/公共工具）+ `web/pages/*.js` 十个独立页面（overview、docs、files、wx、yq、kb、tags、backup、share、collect、storage）。每个页面自己一个文件、自己注册，改一页不会碰到别的页；语法检查逐个 `node --check`。
-- **加页面不用改别人**：新增 `web/pages/xxx.js`，首行写 `// @page key=title= icon= order= group=`（`group=content` 归到「内容中心」左侧栏，留空则进顶栏），后端 `/api/panel/pages` 扫描下发，前端按需 `<script>` 懒加载。同一文件可带 `alias=key:标题:图标:排序` 出第二个入口（语雀/微信下载就是这么共用一个文件）。
-- **新增「存储」页**：GitHub Pages 容量环形图（配额默认 1 GB，可用环境变量 `PAGES_LIMIT_GB` 改），分段显示 gh-pages 各版本目录实占 + 剩余配额；下方是 docs 占用排查——按知识库列出合计/正文/图片/文档数占比条，再按目录列 Top 40（点目录名直接在面板里看正文）。
-- **新接口**：`GET /api/panel/pages`（页面清单）、`GET /api/pages/size`（`git ls-tree gh-pages` 统计，2 分钟缓存）、`GET /api/docs/size?root=&top=`（按知识库/目录统计 md 与图片，2 分钟缓存）、`GET /api/doc/html?path=`（markdown 渲染成 HTML）、`GET /api/asset?path=`（docs 内图片等原文件，防越界）。
-- **新增「待归档知识库」`docs/待归档/`**：`微信专辑`、`微信文章`、`网页下载` 全部移入，`mkdocs.yml` 用 `exclude_docs` 整目录排除，**不构建、不发布、不占 Pages 配额、不进搜索/标签**；在 `docs/待归档/index.md` 写清规则（要公开就从这里移到正式知识库）。面板里照旧能浏览、编辑、阅读。
-- **下载默认落到待归档**：专辑/单篇/网页下载的默认目标目录改为 `待归档/微信专辑`、`待归档/微信文章`、`待归档/网页下载`，面板「正文净化」的默认目录同步。
-- **归档文档面板内阅读**：文档页给归档路径加「归档·不发布」徽标，按钮从「线上预览」变「本地阅读」，用 `/api/doc/html` 渲染正文、图片走 `/api/asset`，站点里 404 的归档文章也能直接看。
-- 面板版本 1.7.5。
-
-## 未发布 — 2026-12-11（面板 v1.7.4：正文净化 + 一键去重 + 任务续显 + 暗色修复）
-
-- **正文净化 `server/vendor/doc_clean.py`（新增，纯标准库）**：`scan / clean / dedupe` 三个子命令。删掉每篇的引流头部（「戳下方名片，关注并星标」「回复 1024 获取 2TB 学习资源」「👉体系化学习：…」这类整段导航链接）、尾部广告（「来源：…」之后的推荐阅读/推荐号/二维码/广告图/短广告句），以及行内夹带的「微信搜索公众号…回复：1024」；删完顺手清掉 `assets/` 里不再被引用的图片。
-- **下载即净化**：`wechat_md.convert()` 落盘前调用 `clean_text()` + `purge_assets()`，新抓的单篇/专辑文章入库就是干净的，不用事后补跑。
-- **已清理存量**：`docs/微信专辑` 147 篇就地清理，删 2544 行、756 张广告图，体积 99MB → 29MB；重跑幂等（第二次只动 4 篇 3 行）。清理前备份在 `backup/微信专辑-清洗前-20261211-144921.tgz`。
-- **面板「🧹 正文净化」卡片**：「内容中心 → 微信下载」页新增——目标目录（默认 `微信专辑`）、`扫描` / `一键清理`，重复段落框（默认「大家好，我是民工哥」）、`扫描重复` / `全部删除`；结果区显示「共 N 篇 / 命中 M 篇 / 删 X 行 Y 图 / 释放 Z」。后端 `POST /api/docs/clean`，目标目录越界直接拒绝。
-- **一键去重**：同一段落在文内出现 2 次以上，只留第一处，其余连行删除；对代码块内内容不动。
-- **刷新/重开面板能接回任务**：下载状态每 1.5 秒落盘 `backup/admin/job_state.json`（起止各强制写一次），面板启动时读回快照，`running` 一律置 false 并标 `resumed`；只要任务还在跑，打开面板自动跳到「微信下载」页，日志、进度、进度百分比、目标目录全部还原，标签页标题显示 `⏳ 公众号下载中 34/147`。
-- **暗色模式修白底**：`input` 没写 `type` 的（如「不采集的站点」）此前落到浏览器默认白底 + 浅灰字；改为除 checkbox/radio/file/range/color 外统一深底浅字，补 `::placeholder` 颜色、`--hover` 变量、`.clstate.pz` 暗色底；逐页（采集归档/微信下载/文档/运行监控/设置弹窗）核对无白底残留。
-- **专辑编号修 bug**：部分专辑接口不返回 `pos_num`，导致所有篇目落成 `000-标题` 互相覆盖、`.album.json` 只剩 1 条。改为缺编号时按抓取顺序补 `001/002/…`；已下载的 MySQL/PostgreSQL 两本用 `server/vendor/repair_album.py` 就地重编号并重建目录主页。
-- **专辑总览自动生成**：新增 `server/vendor/gen_nav.py`，扫描 `docs/微信专辑/*/.album.json` 重写总览 `index.md`（专辑/公众号/篇数表）与 `.pages` 导航，新增专辑不再需要手工加 nav。
-- 面板版本 1.7.4。
-
-## 未发布 — 2026-12-11（面板 v1.7.2：公众号「专辑」整本下载 + 目录主页）
-
-- **新增 `server/vendor/wechat_album.py`**：粘贴公众号专辑链接（`mp.weixin.qq.com/mp/appmsgalbum?...&album_id=...`）即可整本下载。专辑页加 `&f=json` 直接拿结构化列表，`continue_flag=1` 时用上一页最后一条的 `begin_msgid` + `begin_itemidx` 翻页（一页 10 篇）；条目按 `msgid + itemidx` 去重。
-- **一篇一个目录**：`docs/<知识库>/<专辑名>/NNN-标题/index.md` + 同级 `assets/`，编号取专辑里的 `pos_num`，标题重名不会撞目录；正文仍复用 `wechat_md.convert()`，标题层级/代码块/表格/图片本地化全部保留。
-- **自动生成目录主页**：`<专辑名>/index.md` 顶部是统计表（公众号 / 篇数 / 总字数 / 图片数 / 最近更新），下面 147 行表格逐篇链接；另外写 `.album.json` 存增量状态。
-- **断点续传**：已存在 `index.md` 的篇目直接跳过，重跑只补新增与失败项；限速 `--delay`、失败重试两次，被风控拦到时记录到失败列表继续下一篇。
-- **面板入口**：`POST /api/wechat/album`、`GET /api/wechat/album/status`；「文档下载 → 微信公众号」卡片下新增「📚 整本专辑」区（链接框、进度条、实时日志、与单篇共用目标知识库下拉）。面板版本 1.7.2。
-- 首个实测专辑：[Linux 系统常用命令](https://rainayom.github.io/1.3/%E5%BE%AE%E4%BF%A1%E4%B8%93%E8%BE%91/Linux%20%E7%B3%BB%E7%BB%9F%E5%B8%B8%E7%94%A8%E5%91%BD%E4%BB%A4/)（民工哥技术之路），147 篇 / 83.1 万字 / 983 张图 / 99MB，全部成功。
-
-## 未发布 — 2026-12-10（扩展 v1.5.2：修掉扩展页「错误」提示）
-
-- 现象：`edge://extensions` 里「知识库链接采集器」出现 **错误** 按钮，服务工作进程显示「不活动」。
-- 原因：扩展目录里的文件已经换成 1.5.0/1.5.1，但浏览器里还挂着旧的 content script。旧脚本所在标签页的 `chrome.runtime` 已失效，`chrome.runtime.sendMessage(...)` 与 `chrome.storage.local.get(...)` 直接抛 `Extension context invalidated`，被 Edge 记成扩展错误。
-- 修法（`content.js`）：新增 `sendBg()` 统一包装后台消息——先判 `chrome.runtime.id`，用 `chrome.runtime.lastError` 吸收失败，异常一律转成 `{ok:false,error:"扩展已更新，请刷新本页"}` 回给面板，不再往控制台抛错；`getCfg()` / `markSent()` 也加了 try/catch，扩展重载瞬间只安静返回空配置。
-- 顺带：面板「采集归档」拿到 `ok:false` 时会显示「扩展没响应：…刷新本页」，不再只是无反应。
-- 扩展版本 1.5.2；重载后版本号会从 1.5.0 变成 1.5.2，可据此确认重载生效。
-
-## 未发布 — 2026-12-10（扩展 v1.5.1：采集白名单 + 文档标题可点开）
-
-- **白名单：服务器自己的站点不再被采集**。面板「采集归档」粘贴框下面新增一行 `🚫 不采集的站点`，默认 `192.168.7.130, localhost, 127.0.0.1`，可改成域名（含子域）、`*.example.com` 或整段地址前缀。三层都拦：扩展嗅探直接跳过（`content.js` / `popup.js` 的标签页与收藏夹列表也会过滤）、面板「从浏览器收藏夹导入」过滤、后端 `/api/links/add` 与 `/api/links/download`、`/api/web/upload` 一律拒绝（错误信息：「这条在白名单里，不采集」）。
-- **白名单存在服务器**：`backup/admin/link_skip.json`，接口 `GET /api/links/skip` 读、`POST /api/links/skip {hosts:"a, b"}` 写；面板打开时把这份列表随令牌一起下发给扩展（`kbSkip`），两边口径不会跑偏；扩展弹窗设置里也能直接改（「不采集的站点，逗号分隔」）。
-- **归档文档标题可点开**：采集归档表格里，只要这条已经下载（有 `path`），文档名称变成链接，点一下新标签打开本机站点页面 `http://<面板域名>:8000/<文档目录>/`，末尾带 `↗`；没下载的仍是纯文字。
-- 扩展版本 1.5.1。
-
-## 未发布 — 2026-12-10（扩展 v1.5.0：浏览网页自动嗅探 → 采集归档）
-
-- **打开网页就自动嗅探**：命中 GitHub 的 `.md`、`raw.githubusercontent` 原文、任意 `.md` 结尾的地址、语雀、公众号，或者带文章容器、正文 ≥1200 字且有标题的内页，扩展自动把这条链接送进「采集归档 → 待处理」，右下角弹一条提示（9 秒消失，带「打开采集归档 →」）；同一地址只送一次（本地记最近 800 条）。
-- **`.md` / GitHub 文档走浏览器直传**：服务器连 GitHub 时好时坏，扩展改为在浏览器里取到 Markdown 原文，`POST /api/web/upload` 直接落盘成 `docs/网页下载/<标题>/index.md`（front matter 带 `source:`），采集归档里立刻显示「已下载」，不用再点下载。浏览器取不到原文才回退成「只记链接」。
-- **普通网页可转 Markdown**：新增 `server/vendor/web_md.py`（零依赖标准库），GitHub 链接换 raw、仓库首页取 README，其余抓 HTML → 选正文（article > main > 正文类容器 > body）→ 转 Markdown（标题/段落/列表/代码块/引用/链接/图片/表格，跳过导航与页脚）。产物同样是 `<目标目录>/<标题>/index.md`。
-- **后端新增网页任务**：`POST /api/links/download` 对 `md / 网页` 走 `web_run`（串行、日志 `backup/web.log`），`GET /api/web/status` 看进度；GitHub 直连失败自动换 jsdelivr 镜像重试。
-- **面板放开限制**：采集归档里所有未下载条目都能点「下载」，批量下载不再只挑语雀/公众号；提示文案改为「语雀 / 公众号 / .md / 普通网页都能收：网页会抓正文转成 Markdown」。
-- 扩展版本 1.5.0（`manifest` 新增 `host_permissions`，供后台取 Markdown 原文）。
-- `server/vendor/web_md.py` 顺带修掉与模块级 `WEB`（静态目录变量）撞名的问题，网页任务状态改用 `WEBJOB`。
-
-## 未发布 — 2026-12-09（扩展 v1.2.0：免登录 + 收藏夹导入）
-
-- **扩展不用再登密码**：新增扩展令牌（`X-KB-Token`，32 位十六进制，存 `backup/admin/ext_token`）；面板新增「扩展连接」卡（地址 / 令牌掩码 + 👁 显示 + 复制 + 重新生成）。`/api/*` 的 401 去掉 `WWW-Authenticate`，扩展连不上只报错，不再弹浏览器原生登录框。
-- **老扩展自动换令牌**：已存账号密码的扩展首次打开会调 `GET /api/ext/info` 换一个令牌存本地，之后只带令牌；该接口对只读账号只返回地址，不给令牌。
-- **新增「浏览器收藏夹」来源**：`manifest` 加 `bookmarks` 权限，弹窗顶部两个模式胶囊（当前标签页 / 浏览器收藏夹），收藏夹模式可按文件夹筛选、关键字搜索、全选，批量送入「待处理」清单。
-- **链接类型放宽**：`.md` → `md`、其他 http(s) → `网页`，只做记录不下抓；`语雀 / 公众号` 仍可直接下载。
-- 采集归档页支持勾选 + 全选 + 搜索 + 批量下载。
-
 # 变更日志
+
+## 1.5.11 · 明亮主题显示修复（2026-12-16）
+
+### 修复
+
+- **明亮（白色）主题下按钮、下拉框变纯黑块、文字看不见**：`panel.css` 里几十条主题覆盖规则写成了
+  `body[data-theme=light],body[data-theme=blue] .btn{…}`。这个选择器在逗号左侧只命中 `body` 本身，
+  `.btn` 等后缀只在 `blue` 分支生效，因此 **light 主题下所有覆盖规则整体失效**：按钮沿用暗色主题的
+  `#222836` 深底，文字又是 `--fg` 的深色，结果就是黑底黑字的黑块。
+- 现已把 50 条规则全部展开为 `body[data-theme=light] X,body[data-theme=blue] X` 的正确形式，
+  覆盖 `.btn`（含 `pri/danger/hover/disabled`）、`nav button.on`、`select`、`input`、`textarea`、
+  `.tag`、`.list`、`tr:hover`、`.toast`、`.hint`、`.tmenu`、`.ctip`、`.dlhead` 等。
+- 验证：明亮主题下运行监控、备份与容灾、内容中心、标签、共享 5 个页面共 1129 个控件中
+  **深色控件 0 个**；暗色主题仍是深底浅字，浅蓝主题不受影响。
+- 面板版本 **v1.7.32**。
+
 
 ## 未发布 — 2026-12-09（扩展 v1.4.1：书签整理可补做、可见）
 
@@ -322,6 +83,209 @@
   - 定时站点重建 `mkdocs-sitebuild.timer` 10 分钟 → 20 分钟，降低与 `mike deploy` 抢 CPU/IO。
   - `kb-docorder` 扫描直接跳过 `exclude_docs` 目录树，顺序同步更快。
 - 面板版本 **v1.7.31**。
+
+
+## 1.5.9 · 运行监控改版 + 主备资源明细 + 浅蓝主题（2026-12-15）
+- **服务/定时器列表**：两个卡片各限 10 行高度（约 410px）超出滚动，卡片不再被服务数量撑到半屏；每行固定 `状态点 / 名称+unit+状态 / 上次检查 / 检查` 四列网格，「检查」永远贴最右，名字再长也不会换行错位。
+- **检查结果全屏**：点「检查」不再就地挤出一小段，而是整屏弹层展示结论、详情、检查时间与最近 journal 日志（沿用 v1.5.8 的 `======` 分隔与红黄绿着色），底部可「重新检查 / 全部检查一遍」；卡片右上角新增 ⛶ 全屏列出该卡片全部单元与状态。
+- **异常优先展示**：检查失败或 systemd 处于 failed 的单元自动置顶标红，并在页面右上角弹出「⚠ N 个单元异常」浮窗，点一项直接打开对应单元的全屏详情；`failed_units` 增加 `systemctl is-failed` 复核，不再把刚跑完的 oneshot 误报成失败。
+- **趋势图三分线**：「服务可用趋势」改为常驻服务在线 / 定时器在线 / 总共在线三条线，历史采样新增 `so/sn/to/tn` 字段（老数据缺失时自动只画已有线）。
+- **资源明细（📊 明细）**：`host` 采集补齐 CPU 型号、物理核/线程、当前与最高频率、每核占用、负载三值、内存 Cached/Buffers/Available、Swap、各挂载点容量与 inode、CPU 占用最高的进程；新增 `failed_res[]` 记录异常单元的主 PID、线程数、RSS、累计 CPU、退出码、重启次数与命令行。前端分组全屏展示。
+- **自动刷新只刷数据**：5/30/60 秒自动刷新改为原地更新（数字、列表、曲线），已展开的检查结果、已打开的弹层都不再被冲掉；手动 ↻ 仍整页重绘。
+- **主题**：右上角主题按钮换成下拉（明亮 / 暗色 / 浅蓝），新增浅蓝配色（浅蓝底 `#e9f3fd`、蓝灰分隔线），跟随 `kb_ui` 本地保存。
+- 文档新增 6.14「运行监控改版」；面板 1.7.30。
+## 1.5.8 · 文章目录规范 + 面板日志统一配色（2026-12-15）
+- **文章目录规范（#1）**：新增工具 `kb-layout`（`check` / `fix [--root 子目录]`）。规范是「一篇正文 = 同级 `<编号-标题>.md` + 同名文件夹只放图片」，改正此前把正文写成 `<目录>/index.md`、正文与图片混层的写法。`fix` 会把 `index.md` 搬到同级、给指向目录内图片的相对链接补 `X/` 前缀、目录空了就删掉，改前逐篇备份到 `backup/layout-<时间>/`。
+- **全库整改**：`kb-layout fix` 已把 163 篇 `待归档/微信专辑/**` 的文章从 `X/index.md` 搬到同级 `X.md`（备份 `/srv/mkdocs/backup/layout-20261215-163248`），全部为纯文字无图文章；`kb-docorder` 顺序表随后按编号自然重排（14 个目录被刷新），左侧导航与右侧表格仍保持同一顺序。
+- **下载即规范**：`server/vendor/wechat_album.py`（含 `windows/app/` 同名文件）在落地流程里新增 `_fix_layout()`，下载完自动跑 `kb-layout fix --root <本次专辑目录>`，新文章不再需要事后人工整理。
+- **面板日志统一格式（#2）**：新增 `kbLogHTML(lines)` / `kbLogPaint(el,lines)` 两个前端工具函数——**首尾各一条 `======================` 分隔线**，逐行判色：错误（错误/失败/异常/error/fail/traceback/denied/✗/❌）标红、警告（警告/注意/跳过/重试/超时/warn/⚠）标黄、成功（成功/完成/已推送/已备份/已同步/运行正常/ok/✔/✅）标绿，其余常态色，深浅主题分别调过对比度。
+- **覆盖范围**：`download.js` 的语雀/网页/公众号专辑/正文清理/去水印五个日志块、`overview.js` 的推送日志与单元检查 journal 与全站自检逐项日志、`kbfiles.js` 的打包/同步日志、`mirror.js` 的主备镜像日志、`panel.js` 的历史推送日志与一键升级进度，全部改用统一渲染（不再直接写 `textContent`）。
+- **文档**：使用指南新增 6.12（文章目录规范：规则、`kb-layout` 用法、备份位置、下载器自动执行）、6.13（面板日志统一格式与配色）；变更记录补一行。
+- 版本号：`VERSION` 1.5.8，面板 1.7.29。
+## 1.5.7 · 目录顺序统一 + 图片去水印 + 运行监控自检（2026-12-15）
+- **左侧导航与右侧表格同源排序**：新增唯一顺序源 `.kborders.json`（207 个目录、1200+ 条目，放仓库根目录）与工具 `kb-docorder`（`sync` 收新文件按 mtime 追到末尾 / `apply` 按序重写全部 `.pages` / `move` 单条上下或置顶置底或移到指定文档前后 / `check` 一致性自检）。`kb-site-build` 改为 `kb-inner-config → kb-pages-fix → kb-docorder sync → kb-docorder apply → mkdocs build`，因为 `kb-pages-fix` 会补 `- ...` 兜底，必须在它之后再写顺序；`hooks/index_listing.py` 的 DOC-LIST / SECTION-LIST 也读同一份顺序表。结果：左边标题顺序 = 右边 001/002 编号顺序，新文章自动排最后。
+- **面板右键调序**：内容中心文档列表右键 →「上移 / 下移 / 移到最前 / 移到最后 / 查看目录顺序 / 打开线上页面」；「查看目录顺序」弹层列出目录全部条目，每行带 ↑↓ 并可「移到这之前 / 之后」。接口 `GET /api/doc/order`、`POST /api/doc/order/move`，改完后台触发站点重建。
+- **图片去水印（新）**：`kb-watermark` 用模板匹配替代"右下角有浅灰文字就抹掉"——模板按图宽等比多档缩放，在底部 30% 做**梯度图归一化互相关**，候选位置再用按笔画密度取分位数二值化的 Dice 复核；只清模板笔画覆盖的像素并用窗口内中位色填平，周围正文不动。单张用例实测水印消失、正文完整，时间戳/按钮边框不再误伤。
+- **下载即去水印**：`server/vendor/wechat_album.py` 在写目录主页前调 `kb-watermark clean --dir <本次专辑目录>`（工具缺失或目录不在 `docs/` 下静默跳过），新下载图片落地即无水印。
+- **面板去水印卡片**：下载页新增「🧽 图片去水印（公众号水印）」，可扫描已有图片 / 扫描并清理 / 刷新，4 秒轮询进度与命中样例；接口 `GET /api/watermark`、`POST /api/watermark`。
+- **运行监控拆分服务与定时器**：概览页「运行监控」分成「常驻服务」（`N/N 运行正常`）与「定时器任务」（`N/N 定时运行 · 下次时间`）两张卡，每行一个「检查」按钮，点开即跑 `systemctl show` + `journalctl -n 15` 并把结论与日志展开在该行；两张卡各有「全部检查一遍」。
+- **新增全站自检**：一格格小框，覆盖每个 service/timer 单体检、`hooks/` 全部 `py_compile` 与 `mkdocs.yml` 挂载数、`kb-docorder check` 顺序一致性、站点 8000 与面板 8090 HTTP（401/403 记为正常）、GitHub 302 通道、SMB 同步、主备镜像、备份新鲜度（48h 内有 docs/full）、磁盘 <92%；每框带 `<details>检查日志`。接口 `POST/GET /api/selfcheck`、`POST /api/unit/check`，状态写 `backup/admin/selfcheck.json`。
+- **文档**：使用指南新增 6.9（显示顺序与右键调序）、6.10（图片去水印与下载自动清理）、6.11（服务/定时器分区检查与全站自检）。
+- 面板 1.7.28。
+## 1.5.6 · 备份自带来源与类型 + 恢复前可校验（2026-12-15）
+- **备份包自带来源**：整库快照改名 `kb-<类型>-<主机>-<时间>.tar.gz`，类型区分 `docs`（知识库文档）/ `conf`（站点配置）/ `full`（文档+配置）/ `arc`（待归档）/ `pre-restore`（恢复前快照）/ `pre-upgrade`（升级前快照）。文件名一眼看出「哪台机器、备了什么」。
+- **双份清单**：每个包旁边有同名 `.json`（来源 IP + 主机名 + 主备角色、内容范围、md 篇数与文件数、保留份数、说明）；包内第一个成员是 `BACKUP-MANIFEST.json`，拷到 U 盘或发到别的机器也认得出。
+- **新增「校验」按钮**（`POST /api/backup/verify`）：解包到临时目录做体检——能否打开、顶层路径是否安全、有无清单、md 是否都能 UTF-8 读、篇数与清单是否一致、`mkdocs.yml` 是否像配置、待归档包是否只含待归档且未混进正式文档。只读，不动仓库，返回逐项结果。
+- **「立即备份」改下拉**：文档+配置 / 仅知识库文档 / 仅站点配置，默认文档+配置；面板列表新增「类型」（彩色徽章）与「来源」（IP + 主机名）两列，「内容」列显示「N 篇 · M 文件」，表下加六类图例说明。
+- **待归档备份统一命名** `kb-arc-<主机>-<时间>.tar.gz`，同样带清单，面板可直接恢复（只覆盖 `docs/待归档`，正式文档不动）。
+- **定时目录备份加 `source.json`**：`backup/kb/<时间>/` 里除 `manifest.json` 外再写一份 `source.json`，写明 host、ip、主备角色、`md_docs`/`md_archive`，以及每个 `.tar.zst` 的中文含义（前端 / 文档 / 待归档 / 后端配置）；推 SMB 时一起带过去，Windows 里打开就知道是谁备的。
+- **恢复能力实测**：`kb-docs-*` 恢复后正式文档回到 115 篇、`docs/待归档` 原样保留；`kb-arc-*` 恢复后待归档回到 893 篇、正式文档不再变动；每次恢复前自动生成 `kb-pre-restore-*` 可回滚；恢复后站点重建 exit=0、首页 200。
+- 面板 1.7.27。
+## 1.5.5 · Windows 一键安装/更新 + 面板版本检查（2026-12-15）
+- **修「新文档不进列表/导航」**：章节首页的「当前收录 N 篇」改为构建时按真实篇数生成（`hooks/index_listing.py`），`<code>SECTION-LIST</code>` 列表照旧自动扫描；`kb-site-build` 构建前调用 `kb-pages-fix`，按列表项缩进给缺 `- ...` 的 `.pages` 补齐（错误的列首写法会被纠正），新建/拖入的 md 不用再手工改导航。
+- **新增 `windows/kb-bootstrap.ps1`**：一条命令（CMD / PowerShell 均可）完成「测 GitHub 连通性 → 不通就拉起 steamcommunity_302 → 认本机进程与安装目录 → 没装自动装、装了直接升级 → 输出地址/账号/密码并写结果 JSON」。全程 `[n/8]` 步骤与下载进度条，结果落 `data\bootstrap-<时间>.json` 与 `C:\ProgramData\KBConsole\bootstrap-last.json`。
+- **面板「版本与更新」**：右上角头像红点提示有更新；弹窗分 Linux（面板/站点，显示 `当前 → 最新`、落后提交与提交标题、一键升级）与 Windows（`windows/VERSION → latest.json`、notes、下载与一键命令）两块。新增 `GET /api/versions`、`GET/POST /api/upgrade`、`kb-self-upgrade.service`（备份 → stash → ff/rebase → 重启 → autosync 重建）。面板 1.7.26。
+- **备份与容灾**：整库快照 / 文件备份 / 镜像同步三页并为一个分组，各自标清用途、产物与保留份数。
+- **Windows 目录收拢**：`updates/latest.json` → `windows/updates/`，升级包 → `windows/dist/`，浏览器扩展 → `windows/ext/`，全量安装包 → `windows/packages/`；客户端与面板默认目录改 `windows/updates` 并保留 `updates` 旧路径兜底，老机器不掉线。
+- **发布脚本**：`发布更新.ps1` 现在同时产出升级包、`latest.json`、全量安装包与 `installer.json`（安装包只留最新一份），并自动同步 `updates/` 兼容镜像。
+- **文档**：使用指南新增 6.6（备份三分组）、6.7（版本检查与一键升级）、6.8（Windows 一键安装/更新）。
+## 1.5.4 · 面板服务清单去重（2026-12-14）
+- 由 timer 驱动的 oneshot 服务（sitebuild / autopush / autopush-hourly / log-rotate）不再单独占一行，只显示 timer，状态为「定时运行」，正跑时「运行中」。
+- 面板从 15 行降到 11 行，无「待触发」空行；核实 4 个 timer 与 5 个常驻服务全部在用，未删任何单元。
+- 面板 1.7.16。
+## 1.5.4 · 备份拆分（2026-12-14）
+- 「立即备份」排除 `docs/待归档`：整包 972 MB → 23 MB，15 份保留不再吃满磁盘。
+- 新增「待归档单独备份」：`arc-YYYYmmdd-HHMMSS.tar.gz`，只打 `docs/待归档`，保留 3 份，恢复只覆盖该目录，正式文档不受影响。
+- 恢复主库时先把 `docs/待归档` 挪开、恢复完搬回，避免「整目录重建」把未归档内容删掉。
+- 面板 1.7.15，备份页类型新增「待归档」。
+## 2026-12-14 · GitHub 通道交给 Steamcommunity 302 + 导航/站点自动同步收尾
+- **删除 `kb-gh-ip` 全套**（脚本、`kb-gh-ip.timer`/`service`、`/etc/sudoers.d/kb-admin-gh`、`/var/lib/mkdocs/gh-ip.json`）。
+  改为由本机 `s302-1000.service`（Steamcommunity 302 v15）把 `github.com` / `api` / `codeload` / `raw` / `objects` / `rainayom.github.io`
+  解析到 `127.0.0.1:443`，由内置 Caddy 反代加速；实测 `curl https://github.com/` 200（1.5s）、`api.github.com` 200（0.6s）、`git ls-remote` 与 `git push --dry-run` 均正常。
+- 面板「备份」页的线路卡改成 **302 通道状态**（本机 443 连通 + `s302-1000.service` 是否 active），不再调用已删除的优选脚本；
+  拉远程失败时会自动 `systemctl restart s302-1000.service`。面板 1.7.14。
+- **修站点偶发只剩几百个文件**：`kb-site-build` 现在自己 `flock`，`mkdocs-sitebuild.timer` 与 `kb-autosync` 同时触发时只跑一个，
+  不再出现两个构建同时写 `site.tmp`、换站换出半成品的情况（现 1006 个 html / 9246 个文件）。
+- **修 autosync 与构建锁自锁**：`kb-site-build` 自己持 `flock -w 600` 排队，`kb-autosync` 不再套第二层锁（同一文件双层锁会把自己锁死，表现就是「新建目录后页面一直 404」）；构建失败保留待重建标记，下一轮自动重试。实测新建文件夹约 110 秒页面 200、删除约 105 秒 404。
+- **8000 换多线程服务** `kb-serve.py`：HTML 一律 `no-cache`（改完 8 秒重建好，刷新即见新页面），css/js/图片 1 小时缓存，HTTP/1.1 长连接。
+- **左侧导航自动生成**：docs 下 13 个 `.pages` 统一补 `- ...`，新拖进来的目录不用再手改导航；新建文件夹仍自动补 `index.md`（模板带 `<!-- KB-CARDS -->`，子目录/文章卡片自动列出），
+  并收紧规则：`img`/`assets`/`images`/`stylesheets` 这类素材目录和「文章同名图片夹」不再被塞索引页。
+## 2026-12-14 · GitHub 线路优选改为真实请求探测
+- 原来只测 TLS 握手：握手能过但请求挂死的线路也会被选中，`git push` 依旧卡 21 秒报 `Couldn't connect to server`。
+  现在每个候选 IP 都要真发一次 HTTPS 请求并读到状态行，**响不出来的直接淘汰**。
+- 探测时**校验证书域名**：证书对不上的镜像（实测出现过 `no alternative certificate subject name`）不再入选。
+- `api.github.com` 拆出独立 IP 池（`140.82.112.5/.113.5/.114.5/.116.5/.121.5/.6` 与 `20.27.177.116`/`20.205.243.168`/`4.237.22.38`）：
+  之前复用 `github.com` 的 `.3` 拿到的是网页前端，API 一律 404，Release 也就发不出去。
+- 实测：优选后 `git ls-remote`、`git push`、`api.github.com` 首次即通。
+## 2026-12-14（SMB 改动自动同步：文件夹即页面）
+- **新增常驻服务 `kb-autosync`**：每 5 秒轻扫 `docs/`（只看目录和 md/图片 mtime），SMB 里新增、移动、改名、删除文档后，去抖 8 秒自动触发 `kb-site-build` 原子重建，8000 页面 8–15 秒内更新；构建用 `flock` 串行，和原来的 10 分钟定时器不冲突。
+- **文件夹即页面**：通过 SMB 新建的空文件夹会自动生成 `index.md`（带 `tags` 与 H1），导航里立刻出现；删除文件夹后页面与导航一起消失。文章图片文件夹（同级有 `文章名.md`）不会被误塞索引页。
+- **SMB 写权限修好**：`docs/` 全库目录统一 `2775`（setgid + 组可写）、文件 `664`，`mdftp` 可以在任意子目录里新建/拖拽/删除，不再出现 `Permission denied`。
+- **面板知识库实时**：`/api/kb` 读的是磁盘实时目录，SMB 改完刷新面板即可看到新库/新页面。
+## 2026-12-14（文章目录统一 + GitHub 加速换 UsbEAm 池）
+- **文章目录统一成「文章名.md + 同名文件夹放图片」**：语雀的 `X.md + X.assets/`、微信/网页的 `X/index.md + X/assets/` 全部转成 `X.md + X/`，正文图片引用同步改写成 `X/img_001.png`。一次性迁移 712 篇、7888 张图，站点与面板阅读页均已验证（页面 200、图片 200）。
+- **下载链路同步改造**：`wechat_md` / `wechat_album` / `yuque_md` / `web_md` 以及扩展直传 `web_upload` 都按新布局落盘；面板「整理」按钮（`normalize_docs`）方向反转，旧目录再点一次即可归位。
+- **专辑目录主页链接跟着改**：`X/index.md` → `X.md`，24 个专辑首页已批量修正。
+- **GitHub 线路候选池换成 UsbEAm Hosts Editor 的 GitHub 规则 IP**：`kb-gh-ip` 的 `github.com / codeload / api` 候选改为羽翼城整理的全球节点（52.x / 13.x / 140.82.x / 192.30.x / 20.x 等 26 个），仍按 TLS 握手耗时挑最快写 `/etc/hosts`，每 30 分钟自动重测。本轮实测 `github.com → 140.82.121.4`、`api → 140.82.121.4`。
+- **推送恢复稳定**：换池后 autopush 连续两次自动提交并推送成功（main `f56a5c49`），gh-pages 已随之发布 `1.5.4`。
+## 2026-12-14（GitHub 线路自动优选 + 面板首屏/内存优化）
+- **自动测速优选 GitHub 线路**：新增 `deploy/kb-gh-ip`（装到 `/usr/local/sbin/kb-gh-ip`）+ `kb-gh-ip.timer` 每 30 分钟跑一次。并发探测 `github.com`、`codeload.github.com`、`api.github.com`、`raw.githubusercontent.com`、`objects.githubusercontent.com`、`rainayom.github.io` 的候选 IP（内置表 + `api.github.com/meta` 官方段），按 TLS 握手耗时挑最快的写进 `/etc/hosts` 的标记块，替换旧的手工固定 IP。实测把 `github.com` 切到 20.27.177.113（约 270ms）。
+- **「刷新远程列表」不再干等 21 秒**：`git fetch` 超时从 600s 压到 25s，并加低速断线参数；失败时后台自动触发一次线路优选并提示「10 秒后再点刷新」。远程列表结果加 60 秒缓存，手动刷新走 `?force=1`。实测冷启动 0.9s（原来直接 21s 报错）、命中缓存 1ms。
+- **首屏提速**：`/api/status` 冷启动从 1.5s 降到 0.7s（待归档 892 篇不再逐篇读正文算字数，图片/占用改由「存储」页精确统计）；静态 JS/CSS 走 gzip（`panel.js` 从 ~60KB 压到 19.7KB），并保留 1 小时浏览器缓存。
+- **内存优化**：概览趋势图把 7 天约 1 万点抽稀到 400 点再画（只影响渲染，鼠标悬停仍读原值），单页 SVG 路径与 DOM 明显变轻。
+- **图片快很多**：`/api/asset` 加 ETag + `max-age=86400`，回看同一篇文档时图片直接 304 不再重下；正文 `<img>` 统一加 `loading="lazy" decoding="async"`，长文档先把视口里的图加载出来。
+- 备份页新增「GitHub 线路」一行：显示当前使用的 IP 与握手耗时、上次优选时间，旁边一个「测速优选」按钮可手动重测。
+- 面板版本 **1.7.11**，`panel.js?v=20261214c`。
+## 2026-12-14（面板口径与稳定性：文档=不含待归档、待归档独立、地址跟随主机、推送失败不标红）
+- **文档统计口径拆分**：`docs` 只算正常文档（现 110 篇 / 23 MB），`待归档/` 另算一块（892 篇 / 981 MB，图片 7943 张）。首页「文档总数」、概览「文档占用趋势」都改成不含待归档，趋势采样也换新口径。
+- **待归档在「存储」页单独管理**：`/api/docs/size` 返回值新增 `arc`，知识库表与「docs 合计」都把 `待归档` 摘出去；存储页多一块「待归档（内网 8000，不进 GitHub Pages）」，显示篇数、合计、正文、图片、文件数。
+- **地址不再写死 7.130**：存储页「待归档（8000）」按钮和它的悬浮提示改成读 `location.hostname`，换服务器 IP 后按钮自动跟着变；面板采集白名单的默认值也改成当前主机。
+- **推送失败不再把单元标成 failed**：`autopush.sh` 的 `git push` 改成 3 次重试，网络确实不通时打印「本轮跳过，下一轮自动重试」并正常退出（退出码 0），改动留在本地等下一轮；此前 GitHub 网络抖动会让 `mkdocs-autopush.service` / `-hourly` 反复进 failed 状态，概览显示 8/10。
+- 面板版本升到 **1.7.10**，`panel.js?v=20261214b`，避免浏览器拿旧前端。
+## 2026-12-14（SMB 共享恢复 + 面板读日志权限）
+- **重装 samba 并重建共享**：7.40 迁移时 samba 没跟着装回来，面板「共享」页报 `缺少 /usr/local/bin/kb-smb`。已 `dnf install samba samba-client`，重建 `mdftp`（uid 990、`/sbin/nologin`、入 `docs` 组，系统库与 Samba 库密码统一为同一值），执行 `deploy/install-smb-helper.sh` 装回 `/usr/local/sbin/kb-smb` 与 sudoers 规则，建 `[docs]` 共享 → `/srv/mkdocs/repo/docs`（`valid users = mdftp`、`read only = no`、`force group = docs`、`create mask 0664`、`directory mask 2775`）。`smb`/`nmb` 已 `enable --now`；Windows 实测 `\\192.168.7.40\docs` 可读写，新建文件属主 `mdftp:docs`。
+- **面板「历史推送日志」修复**：以 `mkdocs` 身份读 journal，报 `No journal files were opened due to insufficient permissions`。已 `usermod -aG systemd-journal mkdocs` 并重启 `mkdocs-admin`，现在能正常列出发布记录。
+- **服务趋势重新计入 smb**：`smb.service` 装回后按 `_unit_exists()` 逻辑自动回到服务清单，现为 **10/10 在线**。
+- **地址收口到 7.40**：`地址与账号总览` 的 SMB / SFTP / SSH 三行、`使用指南/index.md`、`管理面板/archive.md` 里的 `192.168.7.130` 全部改为 `192.168.7.40`，SMB 共享名由 `share` 改为 `docs`；`/srv/mkdocs/CREDENTIALS.local.md` 同步更新。
+## 2026-12-14（发布版本收敛 + 面板服务清单按实际装机过滤）
+- **gh-pages 只留两个版本**：原来堆了 `1.2 / 1.3 / 1.5 / 1.5.2 / 1.5.4`，而 `latest` 还指向 `1.3`，所以线上 `https://rainayom.github.io/1.5.4/` 是 12-08 的旧快照，跟内网 7.40 不一致。已 `mike deploy 1.5.4 --update-aliases latest` 并用 `mike delete` 删掉 `1.2 / 1.5 / 1.5.2`，`versions.json` 现在只有 **1.5.4（latest）+ 1.3**。
+- **版本号改为读仓库 `VERSION` 文件**：两个 autopush 单元原来写死 `Environment=VERSION=1.3`，于是每次发版都往 1.3 目录里写。现在单元里删掉该变量，`autopush.sh` 按「显式 VERSION → 仓库根 `VERSION`（当前 1.5.4）→ 最近 tag」的顺序取值，发下一版只要改 `VERSION` 文件。
+- **面板「服务可用趋势」按实际装机过滤**：`smb.service`、`nginx.service` 是 7.130 时代装过的，7.40 上根本没装，一直显示成两个红点（9/11 在线）。`admin_server.py` 的 `FIXED_SERVICES` 现在会先判断 unit 文件是否存在，不存在就不列；装回来又会自动出现。现在显示 9/9 全绿。
+## 2026-12-14（使用指南重组 + Tools 系列专辑入库）
+- **导航重组**：`docs/guide.md` 改为 `docs/使用指南/index.md`，`docs/admin-guide/` 改为 `docs/使用指南/管理面板/`，`docs/地址与账号总览/` 改为 `docs/使用指南/地址与账号总览/`，新增 `docs/使用指南/.pages` 固定顺序。一级导航不再单列「管理面板」「地址与账号总览」。面板里「手册」「看说明」链接同步改到 `latest/使用指南/管理面板/`，`panel.js` 版本号升到 `20261214a`。
+- **Tools 系列专辑入库**：7.130 故障时中断的 269 篇在 7.40 重下完成，落到 `待归档/微信专辑/Tools 系列`，实收 **268 篇**（第 109 篇「再见 VPN！下一代内核级虚拟网络神器来了」原文已删除，抓不到正文）。专辑总览重生成：**17 本 · 868 篇**。
+- 下载器的断点续传依赖专辑目录下的 `.album.json`，这份在 7.130 崩溃时没写出，所以本次是覆盖式从头重下；第二次运行靠新生成的 `.album.json` 只补了 10 篇失败的。
+- **顺手**：`gen_album_index.py` 从 `/tmp` 挪进仓库 `scripts/gen_album_index.py`，换机器不用再找。
+## 2026-12-14（服务器迁移：192.168.7.130 → 192.168.7.40）
+- **7.130 整机故障**，`/srv` 已全量拷贝到 7.40 的 `/root/srv/srv`，原样还原到 `/srv/mkdocs`（5.1 GB）。按文件里记的属主重建了 `mkdocs`（uid 991）与 `docs`（gid 1002），权限不变。
+- **脚本与单元重新落地**：`kb-inner-config`、`kb-site-build`（原子构建到 `site.tmp`、成功才换 `site`）、`kb-log-rotate` 三个脚本按 12-11 的最终版本重建；systemd 单元恢复为 `mkdocs-serve`(8000 静态) / `mkdocs-admin`(8090) / `mkdocs-editor`(8080) / `mkdocs-sitebuild.timer`(每 10 分钟) / `kb-log-rotate.timer`(每天 00:10) / `mkdocs-autopush{,-hourly}.timer`。
+- **站点地址改到新机器**：内网配置生成器、`mkdocs.local.yml`、面板 `settings.json` 的链接都改成 `http://192.168.7.40:8000/`；文档里 6 个带端口的旧地址（`guide.md`、`地址与账号总览/服务与账号总览.md`、Docker 手册、`admin-guide/*`）一并替换。7.130 的主机清单描述没有改动。
+- **GitHub 推送改走 token**：7.130 的部署私钥在 `/var/lib/mkdocs/.ssh`，不在 `/srv` 里，没随备份过来。改用 `backup/admin/gh_token` 的 HTTPS 方式（系统级 `url.insteadOf` + `credential.helper store`，凭据放 `/var/lib/mkdocs/.git-credentials`），面板 `settings.json` 的 `github.auth` 由 `ssh` 改 `token`。已实测 main 与 gh-pages 都能推送。
+- **验证**：8000 首页 / 待归档 / 微信专辑、8090 面板、8080 编辑器全 200；面板 v1.7.9 的状态缓存生效（`/api/status` 约 2 毫秒）；docs 925 篇、站点 886 MB。
+- **收尾**：7.130 故障时正在下的「Tools 系列」专辑（269 篇，已完成 190 篇）在 7.40 上续传，下完合入 `待归档/微信专辑` 并重生成专辑总览。
+## 未发布 — 2026-12-11（面板 v1.7.9：微信下载落点固定在待归档）
+- **整本专辑下载不再问目标库**：专辑卡的「目标知识库」下拉换成固定文案「待归档/微信专辑（不进正式库、不同步 Pages）」，前端把 `dest` 写死，避免手选成 `Linux运维/_清洗验证3` 这类目录，把同一本专辑下出两份（本次 Openstack 就是这样重复的）。
+- **单篇/批量导入回到默认**：上次若记在非「待归档」目录下，进页面自动回到 `待归档/微信文章`，仍可临时改。
+- 清理了重复的 `docs/Linux运维/_清洗验证3/企业级云计算平台 Openstack`（19 篇，已移入回收站 `backup/admin/_deleted/dup-osc-20261211-171424/`），专辑总览刷新为 16 本 600 篇并重建 8000 站点。
+- 面板版本 1.7.9。
+## 未发布 — 2026-12-11（面板 v1.7.8：页面先出骨架再填数据，运行监控从 3 秒降到毫秒）
+- **`/api/status` 加缓存**：这个接口要遍历 `docs/` 统计篇数体积、再串行跑几次 `git`/`systemctl`，实测 2.7–2.9 秒，是「运行监控」慢的主因。改成 20 秒缓存 + 持锁计算（预热线程和用户请求同时来也只算一遍），并加 `_status_warmer` 后台线程：15 分钟内有人用过面板就每 40 秒刷一次缓存。实测 `/api/status` 由 2.76 s 降到 **0.002 s**。
+- **骨架屏**：`overview.js` 先把导航、跳转按钮、4 张 KPI 卡框、图表框画出来（灰色流光占位），再把 `/api/status`、`/api/hist`、`/api/ext/info` **三个接口并行**请求填进去——原来是 status 与 hist 串行、再 `await` ext，任何一个慢整页就白屏。
+- **子页面也有骨架**：`panel.core.js` 新增 `sklPage(title,icon)`，切到还没加载过脚本的页面时先渲染标题 + 占位卡，脚本到位后替换；另加 `prefetchPages()`，首页空闲时按顺序 `prefetch` 其余页面脚本，第二次点页面不再等网络。
+- 骨架屏只在首次进入时显示，定时静默刷新（`SILENT`）不闪。
+- 面板版本 1.7.8。
+## 未发布 — 2026-12-11（面板 v1.7.7：下载进度/实时速度 + 按天日志 + 清除按钮）
+- **实时速度与已下体积**：三个下载任务（语雀 / 公众号单篇 / 公众号专辑）的状态接口新增 `bytes`、`bps`、`phase` 三个字段。服务端每 10 秒统计一次目标目录体积，与上次做差取指数平滑值当速度；进度条右侧直接显示「下载中 · 已下 501.7 MB · 115 KB/s」，阶段会在「读取目录 / 下载中 / 收尾」之间切换。
+- **刷新页面不丢**：任务状态、日志、进度一直由 `backup/admin/job_state.json` 落盘，页面刷新或面板重启后照样显示上次的任务；只有点「清除记录」或重新发起任务才会重置。
+- **新增「清除」按钮**：三张下载卡都在「刷新」右边加了橙色虚线按钮（专辑卡叫「清除记录」），点一下二次确认后只清界面上的日志/进度/结果，**已下载的文件一个都不动**；任务正在跑时按钮自动禁用并提示「任务进行中，结束后才能清除」。
+- **下载日志按天存**：所有下载输出改为写 `backup/admin/logs/<kind>-YYYYMMDD.log`（`wechat` / `album` / `yuque`），跨天自动换文件，写满也不截断（界面只显示最近 300 行）。
+- **日志自动打包**：`kb-log-rotate.timer` 每天 00:10 把非当天的 `.log` 压成 `.log.gz`，整月的再打成一个 `download-logs-YYYY-MM.tar.gz`，只保留最近 6 个月；老的 `wechat.log`、`wechat_album.log`、`yuque.log` 已就地 gzip。
+- 面板版本 1.7.7。
+## 未发布 — 2026-12-11（面板 v1.7.6：内网站收敛成一个站 + 归档不重复 + 1 GB 口径）
+- **只留一个内网站**：`http://192.168.7.130:8000/` 同时显示正式知识库和待归档，独立的 8010 归档站整套删掉（service / timer / 目录）。文档只有 `docs/` 一份，两份构建配置（`mkdocs.yml` 给 Pages 排除待归档，内网配置自动生成）互不影响。
+- **8000 改成静态站 + 原子构建**：`mkdocs serve` 在 500+ 篇、200 MB 图的规模下每次重建吃满单核、构建期间端口不监听（实测 2 分钟以上 000），换成 `python3 -m http.server` 服务 `site/`，另配 `mkdocs-sitebuild.timer` 每 10 分钟构建一次。构建先输出到 `site.tmp`，成功才整体替换 `site`——构建期间页面照常可看，构建失败保留上一版。
+- **内网配置改自动生成** `kb-inner-config`：由 `mkdocs.yml` 去掉 `exclude_docs` 生成 `.mkdocs.inner.yml`（`INHERIT` 是合并而非覆盖，手写排除项总被父配置带走）。踩坑记录：`exclude_docs` 的 pattern 会匹配任意层级，写 `微信专辑/` 会把 `待归档/微信专辑` 一起排掉，469 篇直接消失——所以内网配置只写绝不命中的 `__never_match__/**`。
+- **归档不再重复**：删掉 `docs/微信专辑 -> 待归档/微信专辑` 软链（下载进程已在用新路径），站点里只剩 `待归档/微信专辑/` 一个入口，旧的 `/微信专辑/` 返回 404。
+- **下载直接落待归档**：`wechat_album.py` 批量下载改为先落 `docs/.incoming/<album_id>`，整本下完再 `rsync` 进 `docs/待归档/微信专辑/`——避免构建时撞上正在写的图片而整站构建失败（`FileNotFoundError: assets/img_001.png`）。
+- **Pages 配额按 1 GB**：`PAGES_LIMIT` 默认由 1.8 GB 改为 1.0 GB（`PAGES_LIMIT_GB` 可覆盖），扇形图与「剩余」按 1 GB 算。待归档参与备份（`docs` 整棵树打包含 `待归档/`），但不进 Pages。
+- **重复文章清理**：按正文归一化 sha1 判重 540 篇（0 组重复），按标题归一化查到 4 组同名、其中 2 组真重复，较短的两篇连同目录移入回收站 `backup/admin/_deleted/dup-20261211-161146/`，并把这些文章在专辑目录页里的链接去掉。
+- 存储页右上按钮由「归档站 :8010」改为「📦 待归档（8000）」。
+- **公网不再出现待归档入口**：`index_listing` / `tags_json` 按 `site_url` 判断，公网构建时首页文档目录、标签索引都跳过 `待归档/`（内网 8000 照常列出），线上 `微信专辑`、`微信文章` 两个入口彻底消失，点旧地址直接 404。
+- **公网产物与内网站点分目录**：`mkdocs.yml` 的 `site_dir` 改为 `site-pub`，内网配置显式用 `site`。此前 mike 发布时会 `Clean site directory` 把 8000 的站点清成公网版（归档全没了），现在两边互不覆盖。
+- **首页不再列下载中转目录**：`index_listing` 跳过任何以 `.` 开头的路径段，`docs/.incoming/…` 不会出现在公网首页的文档目录里变成死链。
+- 面板版本 1.7.6。
+## 未发布 — 2026-12-11（面板 v1.7.5：页面拆成「微服务」+ 存储容量扇形图 + 待归档知识库）
+- **面板拆页**：原来的单文件 `web/panel.js`（2200 行）拆成内核 `panel.js`（路由/主题/设置/下载轮询/公共工具）+ `web/pages/*.js` 十个独立页面（overview、docs、files、wx、yq、kb、tags、backup、share、collect、storage）。每个页面自己一个文件、自己注册，改一页不会碰到别的页；语法检查逐个 `node --check`。
+- **加页面不用改别人**：新增 `web/pages/xxx.js`，首行写 `// @page key=title= icon= order= group=`（`group=content` 归到「内容中心」左侧栏，留空则进顶栏），后端 `/api/panel/pages` 扫描下发，前端按需 `<script>` 懒加载。同一文件可带 `alias=key:标题:图标:排序` 出第二个入口（语雀/微信下载就是这么共用一个文件）。
+- **新增「存储」页**：GitHub Pages 容量环形图（配额默认 1 GB，可用环境变量 `PAGES_LIMIT_GB` 改），分段显示 gh-pages 各版本目录实占 + 剩余配额；下方是 docs 占用排查——按知识库列出合计/正文/图片/文档数占比条，再按目录列 Top 40（点目录名直接在面板里看正文）。
+- **新接口**：`GET /api/panel/pages`（页面清单）、`GET /api/pages/size`（`git ls-tree gh-pages` 统计，2 分钟缓存）、`GET /api/docs/size?root=&top=`（按知识库/目录统计 md 与图片，2 分钟缓存）、`GET /api/doc/html?path=`（markdown 渲染成 HTML）、`GET /api/asset?path=`（docs 内图片等原文件，防越界）。
+- **新增「待归档知识库」`docs/待归档/`**：`微信专辑`、`微信文章`、`网页下载` 全部移入，`mkdocs.yml` 用 `exclude_docs` 整目录排除，**不构建、不发布、不占 Pages 配额、不进搜索/标签**；在 `docs/待归档/index.md` 写清规则（要公开就从这里移到正式知识库）。面板里照旧能浏览、编辑、阅读。
+- **下载默认落到待归档**：专辑/单篇/网页下载的默认目标目录改为 `待归档/微信专辑`、`待归档/微信文章`、`待归档/网页下载`，面板「正文净化」的默认目录同步。
+- **归档文档面板内阅读**：文档页给归档路径加「归档·不发布」徽标，按钮从「线上预览」变「本地阅读」，用 `/api/doc/html` 渲染正文、图片走 `/api/asset`，站点里 404 的归档文章也能直接看。
+- 面板版本 1.7.5。
+## 未发布 — 2026-12-11（面板 v1.7.4：正文净化 + 一键去重 + 任务续显 + 暗色修复）
+- **正文净化 `server/vendor/doc_clean.py`（新增，纯标准库）**：`scan / clean / dedupe` 三个子命令。删掉每篇的引流头部（「戳下方名片，关注并星标」「回复 1024 获取 2TB 学习资源」「👉体系化学习：…」这类整段导航链接）、尾部广告（「来源：…」之后的推荐阅读/推荐号/二维码/广告图/短广告句），以及行内夹带的「微信搜索公众号…回复：1024」；删完顺手清掉 `assets/` 里不再被引用的图片。
+- **下载即净化**：`wechat_md.convert()` 落盘前调用 `clean_text()` + `purge_assets()`，新抓的单篇/专辑文章入库就是干净的，不用事后补跑。
+- **已清理存量**：`docs/微信专辑` 147 篇就地清理，删 2544 行、756 张广告图，体积 99MB → 29MB；重跑幂等（第二次只动 4 篇 3 行）。清理前备份在 `backup/微信专辑-清洗前-20261211-144921.tgz`。
+- **面板「🧹 正文净化」卡片**：「内容中心 → 微信下载」页新增——目标目录（默认 `微信专辑`）、`扫描` / `一键清理`，重复段落框（默认「大家好，我是民工哥」）、`扫描重复` / `全部删除`；结果区显示「共 N 篇 / 命中 M 篇 / 删 X 行 Y 图 / 释放 Z」。后端 `POST /api/docs/clean`，目标目录越界直接拒绝。
+- **一键去重**：同一段落在文内出现 2 次以上，只留第一处，其余连行删除；对代码块内内容不动。
+- **刷新/重开面板能接回任务**：下载状态每 1.5 秒落盘 `backup/admin/job_state.json`（起止各强制写一次），面板启动时读回快照，`running` 一律置 false 并标 `resumed`；只要任务还在跑，打开面板自动跳到「微信下载」页，日志、进度、进度百分比、目标目录全部还原，标签页标题显示 `⏳ 公众号下载中 34/147`。
+- **暗色模式修白底**：`input` 没写 `type` 的（如「不采集的站点」）此前落到浏览器默认白底 + 浅灰字；改为除 checkbox/radio/file/range/color 外统一深底浅字，补 `::placeholder` 颜色、`--hover` 变量、`.clstate.pz` 暗色底；逐页（采集归档/微信下载/文档/运行监控/设置弹窗）核对无白底残留。
+- **专辑编号修 bug**：部分专辑接口不返回 `pos_num`，导致所有篇目落成 `000-标题` 互相覆盖、`.album.json` 只剩 1 条。改为缺编号时按抓取顺序补 `001/002/…`；已下载的 MySQL/PostgreSQL 两本用 `server/vendor/repair_album.py` 就地重编号并重建目录主页。
+- **专辑总览自动生成**：新增 `server/vendor/gen_nav.py`，扫描 `docs/微信专辑/*/.album.json` 重写总览 `index.md`（专辑/公众号/篇数表）与 `.pages` 导航，新增专辑不再需要手工加 nav。
+- 面板版本 1.7.4。
+## 未发布 — 2026-12-11（面板 v1.7.2：公众号「专辑」整本下载 + 目录主页）
+- **新增 `server/vendor/wechat_album.py`**：粘贴公众号专辑链接（`mp.weixin.qq.com/mp/appmsgalbum?...&album_id=...`）即可整本下载。专辑页加 `&f=json` 直接拿结构化列表，`continue_flag=1` 时用上一页最后一条的 `begin_msgid` + `begin_itemidx` 翻页（一页 10 篇）；条目按 `msgid + itemidx` 去重。
+- **一篇一个目录**：`docs/<知识库>/<专辑名>/NNN-标题/index.md` + 同级 `assets/`，编号取专辑里的 `pos_num`，标题重名不会撞目录；正文仍复用 `wechat_md.convert()`，标题层级/代码块/表格/图片本地化全部保留。
+- **自动生成目录主页**：`<专辑名>/index.md` 顶部是统计表（公众号 / 篇数 / 总字数 / 图片数 / 最近更新），下面 147 行表格逐篇链接；另外写 `.album.json` 存增量状态。
+- **断点续传**：已存在 `index.md` 的篇目直接跳过，重跑只补新增与失败项；限速 `--delay`、失败重试两次，被风控拦到时记录到失败列表继续下一篇。
+- **面板入口**：`POST /api/wechat/album`、`GET /api/wechat/album/status`；「文档下载 → 微信公众号」卡片下新增「📚 整本专辑」区（链接框、进度条、实时日志、与单篇共用目标知识库下拉）。面板版本 1.7.2。
+- 首个实测专辑：[Linux 系统常用命令](https://rainayom.github.io/1.3/%E5%BE%AE%E4%BF%A1%E4%B8%93%E8%BE%91/Linux%20%E7%B3%BB%E7%BB%9F%E5%B8%B8%E7%94%A8%E5%91%BD%E4%BB%A4/)（民工哥技术之路），147 篇 / 83.1 万字 / 983 张图 / 99MB，全部成功。
+## 未发布 — 2026-12-10（扩展 v1.5.2：修掉扩展页「错误」提示）
+- 现象：`edge://extensions` 里「知识库链接采集器」出现 **错误** 按钮，服务工作进程显示「不活动」。
+- 原因：扩展目录里的文件已经换成 1.5.0/1.5.1，但浏览器里还挂着旧的 content script。旧脚本所在标签页的 `chrome.runtime` 已失效，`chrome.runtime.sendMessage(...)` 与 `chrome.storage.local.get(...)` 直接抛 `Extension context invalidated`，被 Edge 记成扩展错误。
+- 修法（`content.js`）：新增 `sendBg()` 统一包装后台消息——先判 `chrome.runtime.id`，用 `chrome.runtime.lastError` 吸收失败，异常一律转成 `{ok:false,error:"扩展已更新，请刷新本页"}` 回给面板，不再往控制台抛错；`getCfg()` / `markSent()` 也加了 try/catch，扩展重载瞬间只安静返回空配置。
+- 顺带：面板「采集归档」拿到 `ok:false` 时会显示「扩展没响应：…刷新本页」，不再只是无反应。
+- 扩展版本 1.5.2；重载后版本号会从 1.5.0 变成 1.5.2，可据此确认重载生效。
+## 未发布 — 2026-12-10（扩展 v1.5.1：采集白名单 + 文档标题可点开）
+- **白名单：服务器自己的站点不再被采集**。面板「采集归档」粘贴框下面新增一行 `🚫 不采集的站点`，默认 `192.168.7.130, localhost, 127.0.0.1`，可改成域名（含子域）、`*.example.com` 或整段地址前缀。三层都拦：扩展嗅探直接跳过（`content.js` / `popup.js` 的标签页与收藏夹列表也会过滤）、面板「从浏览器收藏夹导入」过滤、后端 `/api/links/add` 与 `/api/links/download`、`/api/web/upload` 一律拒绝（错误信息：「这条在白名单里，不采集」）。
+- **白名单存在服务器**：`backup/admin/link_skip.json`，接口 `GET /api/links/skip` 读、`POST /api/links/skip {hosts:"a, b"}` 写；面板打开时把这份列表随令牌一起下发给扩展（`kbSkip`），两边口径不会跑偏；扩展弹窗设置里也能直接改（「不采集的站点，逗号分隔」）。
+- **归档文档标题可点开**：采集归档表格里，只要这条已经下载（有 `path`），文档名称变成链接，点一下新标签打开本机站点页面 `http://<面板域名>:8000/<文档目录>/`，末尾带 `↗`；没下载的仍是纯文字。
+- 扩展版本 1.5.1。
+## 未发布 — 2026-12-10（扩展 v1.5.0：浏览网页自动嗅探 → 采集归档）
+- **打开网页就自动嗅探**：命中 GitHub 的 `.md`、`raw.githubusercontent` 原文、任意 `.md` 结尾的地址、语雀、公众号，或者带文章容器、正文 ≥1200 字且有标题的内页，扩展自动把这条链接送进「采集归档 → 待处理」，右下角弹一条提示（9 秒消失，带「打开采集归档 →」）；同一地址只送一次（本地记最近 800 条）。
+- **`.md` / GitHub 文档走浏览器直传**：服务器连 GitHub 时好时坏，扩展改为在浏览器里取到 Markdown 原文，`POST /api/web/upload` 直接落盘成 `docs/网页下载/<标题>/index.md`（front matter 带 `source:`），采集归档里立刻显示「已下载」，不用再点下载。浏览器取不到原文才回退成「只记链接」。
+- **普通网页可转 Markdown**：新增 `server/vendor/web_md.py`（零依赖标准库），GitHub 链接换 raw、仓库首页取 README，其余抓 HTML → 选正文（article > main > 正文类容器 > body）→ 转 Markdown（标题/段落/列表/代码块/引用/链接/图片/表格，跳过导航与页脚）。产物同样是 `<目标目录>/<标题>/index.md`。
+- **后端新增网页任务**：`POST /api/links/download` 对 `md / 网页` 走 `web_run`（串行、日志 `backup/web.log`），`GET /api/web/status` 看进度；GitHub 直连失败自动换 jsdelivr 镜像重试。
+- **面板放开限制**：采集归档里所有未下载条目都能点「下载」，批量下载不再只挑语雀/公众号；提示文案改为「语雀 / 公众号 / .md / 普通网页都能收：网页会抓正文转成 Markdown」。
+- 扩展版本 1.5.0（`manifest` 新增 `host_permissions`，供后台取 Markdown 原文）。
+- `server/vendor/web_md.py` 顺带修掉与模块级 `WEB`（静态目录变量）撞名的问题，网页任务状态改用 `WEBJOB`。
+## 未发布 — 2026-12-09（扩展 v1.2.0：免登录 + 收藏夹导入）
+- **扩展不用再登密码**：新增扩展令牌（`X-KB-Token`，32 位十六进制，存 `backup/admin/ext_token`）；面板新增「扩展连接」卡（地址 / 令牌掩码 + 👁 显示 + 复制 + 重新生成）。`/api/*` 的 401 去掉 `WWW-Authenticate`，扩展连不上只报错，不再弹浏览器原生登录框。
+- **老扩展自动换令牌**：已存账号密码的扩展首次打开会调 `GET /api/ext/info` 换一个令牌存本地，之后只带令牌；该接口对只读账号只返回地址，不给令牌。
+- **新增「浏览器收藏夹」来源**：`manifest` 加 `bookmarks` 权限，弹窗顶部两个模式胶囊（当前标签页 / 浏览器收藏夹），收藏夹模式可按文件夹筛选、关键字搜索、全选，批量送入「待处理」清单。
+- **链接类型放宽**：`.md` → `md`、其他 http(s) → `网页`，只做记录不下抓；`语雀 / 公众号` 仍可直接下载。
+- 采集归档页支持勾选 + 全选 + 搜索 + 批量下载。
 
 ## v1.5.4 — 2026-12-08
 
