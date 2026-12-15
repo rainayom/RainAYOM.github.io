@@ -3,14 +3,10 @@ nav:
   - index.md
   - 001-世界上最牛逼的 Web 服务器 Nginx 1.30.0 正式发布！更快、更稳定、更安全.md
   - 002-面试官：连设计一个零宕机 Nginx 高可用集群架构都不会？你来面试什么运维工程师？.md
-  - 003-运维工程师必会！Nginx 防火墙这样配：IP 自动封禁 + CC 攻击防护，面试官听完直呼专业。。。.md
   - 004-这套生产级 Nginx 服务优化与防盗链配置方案，让面试官当场拍板给我 Offer 了！.md
-  - 005-Nginx 服务器流量分发技巧，详细实战教程来了.md
-  - 006-Nginx 性能优化全方案！打造一个高效服务器.md
   - 007-深入理解 Nginx 工作原理及优化技巧：从新手小白到专家的实用学习指南！.md
   - 008-Nginx 实现动态封禁 IP，详细教程来了.md
   - 009-Nginx 服务器 Linux 内核参数优化详解.md
-  - 010-Nginx 各种代理配置，太全了！.md
   - 011-一文帮你搞懂 nginx-ingress 控制器.md
   - 012-Nginx Location 匹配规则最佳实践.md
   - 013-只知道 Nginx 牛逼！却不知道它怎么支持百万并发？.md
@@ -53,17 +49,13 @@ nav:
   - 050-就是要让你搞懂Nginx，这篇就够了！.md
   - 051-Nginx 流控搞不好，背锅跑路少不了！.md
   - 052-又一款 Nginx 管理可视化神器！配置、监控一条龙.md
-  - 053-Nginx配置中一个不起眼字符的巨大作用，失之毫厘谬以千里.md
   - 054-葵花宝典！一文搞定 Nginx 限流配置.md
   - 055-超实用 Nginx 极简教程，覆盖了常用场景.md
   - 056-超强干货！通过filebeat、logstash、rsyslog 几种方式采集 nginx 日志.md
   - 057-浅谈Nginx服务器的内部核心架构设计！.md
   - 058-使用Nginx+Telegraf+Influxb+Grafana构建高逼格Nginx集群监控系统！.md
   - 059-5 分钟完成 Nginx 直播服务部署（直播 + 分流 + 画面水印）.md
-  - 060-Nginx 又一牛X的功能！流量拷贝.md
   - 061-高性能 Nginx HTTPS 调优！为 HTTPS 提速 30%.md
-  - 062-超详细！Nginx 日志配置实践（有彩蛋）.md
-  - 063-Nginx 实践：location 路径匹配.md
   - 064-从 Nginx 优秀的核心架构设计，揭秘其为何能支持高并发？.md
   - 065-基于 Nginx+lua+Memcache 实现灰度发布.md
   - 066-史上最全的Nginx配置参数中文说明.md
@@ -76,18 +68,26 @@ nav:
   - 073-构建高效安全的Nginx Web服务器.md
   - 074-太赞了！墙裂推荐这款网页版 Nginx 配置生成器，好用到爆！.md
   - 075-深度总结｜深入浅出Nginx.md
-  - 076-NginxWebUI 1.8.0版本发布.md
   - 077-利用ELK分析Nginx日志生产实战(高清多图).md
   - 078-请务必收藏！Nginx 五大常见应用场景.md
-  - 079-Nginx+keepalived高可用配置实战(内附彩蛋).md
-  - 080-HTTP服务器Nginx服务介绍续.md
   - 081-基于 Nginx 的 HTTPS 性能优化实践.md
   - 082-终极指南：提高Nginx服务器硬度的12个技巧.md
-  - 083-Nginx+Tomcat多实例及负载均衡配置.md
   - 084-LNMP架构应用实战—Nginx反向代理负载均衡配置.md
   - 085-1分钟搞定 Nginx 版本的平滑升级与回滚.md
   - 086-强大！Nginx 配置在线一键生成“神器”.md
   - 087-LNMP架构应用实战——Nginx配置虚拟主机.md
-  - 088-Nginx 到底可以做什么？看完这篇你就懂了！.md
-  - 089-Nginx优化配置详解.md
   - 090-LNMP架构应用实战——Nginx服务介绍与安装.md
+  - 006-Nginx 性能优化全方案！打造一个高效服务器.md
+  - 076-NginxWebUI 1.8.0版本发布.md
+  - 003-运维工程师必会！Nginx 防火墙这样配：IP 自动封禁 + CC 攻击防护，面试官听完直呼专业。。。.md
+  - 060-Nginx 又一牛X的功能！流量拷贝.md
+  - 083-Nginx+Tomcat多实例及负载均衡配置.md
+  - 089-Nginx优化配置详解.md
+  - 005-Nginx 服务器流量分发技巧，详细实战教程来了.md
+  - 080-HTTP服务器Nginx服务介绍续.md
+  - 053-Nginx配置中一个不起眼字符的巨大作用，失之毫厘谬以千里.md
+  - 010-Nginx 各种代理配置，太全了！.md
+  - 088-Nginx 到底可以做什么？看完这篇你就懂了！.md
+  - 062-超详细！Nginx 日志配置实践（有彩蛋）.md
+  - 063-Nginx 实践：location 路径匹配.md
+  - 079-Nginx+keepalived高可用配置实战(内附彩蛋).md

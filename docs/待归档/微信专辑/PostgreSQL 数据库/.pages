@@ -21,10 +21,10 @@ nav:
   - 018-进阶数据库系列（十八）：PostgreSQL 基于 repmgr 高可用架构实践.md
   - 019-进阶数据库系列（十九）：PostgreSQL 基于 Pgpool 实现读写分离.md
   - 020-进阶数据库系列（二十）：PostgreSQL 数据库备份与恢复.md
-  - 021-进阶数据库系列（二十一）：PostgreSQL 数据目录同步工具 pg_rewind.md
   - 022-进阶数据库系列（二十二）：PostgreSQL 数据库作业调度工具 pgAgent.md
-  - 023-进阶数据库系列（二十三）：PostgreSQL 性能优化.md
   - 024-进阶数据库系列（二十四）：PostgreSQL 数据库日志与日常巡检.md
   - 025-进阶数据库系列（二十五）：PostgreSQL 数据库日常运维管理.md
   - 026-进阶数据库系列（二十六）：PostgreSQL 数据库监控管理.md
   - 027-卷到位了！PostgreSQL 打怪升级进阶成神之路（2023最新版）.md
+  - 023-进阶数据库系列（二十三）：PostgreSQL 性能优化.md
+  - 021-进阶数据库系列（二十一）：PostgreSQL 数据目录同步工具 pg_rewind.md

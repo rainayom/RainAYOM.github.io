@@ -26,9 +26,7 @@ nav:
   - 023-浅谈 Kubernetes 在生产环境中架构.md
   - 024-5 款顶级 Kubernetes 日志监控工具.md
   - 025-全网最详细的 K8s Service 不能访问排查流程.md
-  - 026-VMware开源K8s集群岩机监控工具.md
   - 027-超赞！阿里云内部超全K8sECSRDSOSSDevOpsDTS实战手册，提供下载！.md
-  - 029-亲测好用的 K8s & DevOps 工具.md
   - 030-轻量级 Kubernetes 发行版本 k0s 来了.md
   - 031-详解k8s 4 种类型 Service.md
   - 032-10个小技巧提高 Kubernetes 容器效率.md
@@ -36,13 +34,10 @@ nav:
   - 034-K8S 从懵圈到熟练：读懂此文，集群节点不下线！.md
   - 035-k8s 日志收集的那些套路.md
   - 038-从0到1，手把手教你入门 etcd.md
-  - 039-Kubernetes 上对应用程序进行故障排除的 6 个技巧.md
   - 040-利用 Harbor 搭建企业级私有镜像仓库（文末赠书）.md
-  - 041-Kubernetes 常见问题总结.md
   - 042-Kubernetes 之修改证书时限.md
   - 043-k8s 和 Docker 关系简单说明.md
   - 044-etcd 服务入门指南.md
-  - 045-超详细！K8s 面试题总结.md
   - 046-建设 Kubernetes 生产环境的 16条建议.md
   - 047-一个完整的、全面 k8s 化的集群稳定架构（值得借鉴）.md
   - 048-从零开始了解 kubernetes，还有谁不会？.md
@@ -59,17 +54,11 @@ nav:
   - 060-啪啪打脸！k8s 为啥又把 swap 拿回来了.md
   - 062-CentOS 上使用 Kubeadm 方式搭建 K8s 集群，一次性成功！收藏了.md
   - 063-扔掉 ELK ！来试试这套我司使用 7 年多的轻量级 kubernetes 日志解决方案，真香！.md
-  - 064-运维总监怒怼开发：你真的需要 K8s 吗？.md
   - 065-Kubernetes 多集群管理解决方案.md
   - 066-Kubesphere 实践：实现 Kubernetes 多集群同时应用部署！.md
-  - 067-使用 RBD 作为 Kubernetes 存储解决方案的最佳实践指南！.md
-  - 070-使用 kubeseal 加密和管理 k8s 集群的 secret.md
   - 071-Etcd 优化实践！增加 30% 的写入性能.md
-  - 072-Kubernetes v1.32 发布了！.md
-  - 073-Docker Engine 28 重磅更新！.md
   - 074-Kubernetes 上构建高可用 MySQL 集群：完整部署指南与最佳实践.md
   - 075-再有谁说不会 k8s 四种 Service 类型！就把这个给他扔过去.md
-  - 076-Kubernetes v1.33 版本要来了！新特性一览.md
   - 077-别再死磕命令行了！来试试这款可视化运维神器吧，香，太香了，用完爱不释手.md
   - 078-黑客看了都害怕的 K8s 集群安全加固方案，运维必看！.md
   - 079-扔掉 K8s Dashboard ！试试这款可视化运维管理神器，轻量、零代码、中文支持，确实可以封神了！.md
@@ -79,3 +68,14 @@ nav:
   - 083-再见 Ingress NGINX！Kubernetes 新一代流量管理利器来了！.md
   - 084-再见 Ingress！Kubernetes 又一新流量管理利器来了！.md
   - 085-Kubernetes v1.35 Timbernetes（世界树） 来了！垂直扩容、KYAML 优化、废弃 cgroup.md
+  - 041-Kubernetes 常见问题总结.md
+  - 026-VMware开源K8s集群岩机监控工具.md
+  - 070-使用 kubeseal 加密和管理 k8s 集群的 secret.md
+  - 076-Kubernetes v1.33 版本要来了！新特性一览.md
+  - 045-超详细！K8s 面试题总结.md
+  - 064-运维总监怒怼开发：你真的需要 K8s 吗？.md
+  - 067-使用 RBD 作为 Kubernetes 存储解决方案的最佳实践指南！.md
+  - 072-Kubernetes v1.32 发布了！.md
+  - 073-Docker Engine 28 重磅更新！.md
+  - 029-亲测好用的 K8s & DevOps 工具.md
+  - 039-Kubernetes 上对应用程序进行故障排除的 6 个技巧.md

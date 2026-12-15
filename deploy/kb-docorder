@@ -89,9 +89,31 @@ def all_dirs():
     return out
 
 
+def excluded_top():
+    """mkdocs.yml 里 exclude_docs 排除的顶层目录（如 待归档），不能写进 .pages。"""
+    out = set()
+    try:
+        txt = open(os.path.join(REPO, "mkdocs.yml"), encoding="utf-8").read()
+    except OSError:
+        return out
+    m = re.search(r"^exclude_docs:\s*[|>]\s*\n((?:[ \t]+.*\n)+)", txt, re.M)
+    if not m:
+        return out
+    for line in m.group(1).splitlines():
+        p = line.strip()
+        if not p or p.startswith("#"):
+            continue
+        out.add(p.split("/")[0])
+    return out
+
+
 def sync():
     d = load()
     dirs = d["dirs"]
+    ex = excluded_top()
+    # 被 exclude_docs 排除的目录整枝从顺序表里摘掉（构建时它们不在 nav 里）
+    for r in [k for k in dirs if k and k.split("/")[0] in ex]:
+        del dirs[r]
     added = 0
     removed = 0
     for full in all_dirs():
@@ -107,6 +129,9 @@ def sync():
             new.sort(key=lambda n: (os.path.getmtime(os.path.join(full, n)), n))
             added += len(new)
         removed += len((dirs.get(r) or [])) - len(old)
+        if not r:
+            old = [x for x in old if x not in ex]
+            new = [x for x in new if x not in ex]
         dirs[r] = old + new
         if "index.md" in dirs[r]:
             dirs[r].remove("index.md")
