@@ -29,7 +29,7 @@ OK=0; ERR=""; FILES=""; BYTES=""; TRANSFERS=""
 
 # 1) 文档
 set +e
-rsync -a --delete --stats   --exclude='*.wm.tmp' --exclude='.*.wm' --exclude='.~*'   -e "$SSH" "$REPO/docs/" "root@$PEER:$REPO/docs/" >/tmp/mirror-rsync.log 2>/tmp/mirror-rsync.err
+rsync -a --delete --stats   --exclude='*.wm.tmp' --exclude='.*.wm' --exclude='.~*' --exclude='/待归档/'   -e "$SSH" "$REPO/docs/" "root@$PEER:$REPO/docs/" >/tmp/mirror-rsync.log 2>/tmp/mirror-rsync.err
 RC=$?
 set -e
 # 24 = 传输中有文件消失（并发改写临时文件），文档内容仍然同步成功

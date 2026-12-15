@@ -244,8 +244,11 @@ def check():
     missing = []
     extra = []
     pages_bad = []
+    ex = excluded_top()
     for full in all_dirs():
         r = relp(full)
+        if r and r.split("/")[0] in ex:
+            continue
         now = set(scan_dir(full))
         have = dirs.get(r)
         if have is None:
