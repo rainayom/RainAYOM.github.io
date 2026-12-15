@@ -5341,7 +5341,7 @@ sudo<span class="w"> </span>systemctl<span class="w"> </span>restart<span class=
 <td><code>mkdocs-serve.service</code></td>
 <td>8000</td>
 <td><code>mkdocs:docs</code></td>
-<td>文档站：用 <code>python3 -m http.server</code> 直接托管 <code>/srv/mkdocs/site</code> 这个构建产物目录，<code>Restart=always</code></td>
+<td>文档站：用 <code>python3 -m http.server</code> 直接托管 <code>/srv/mkdocs/repo/site</code> 这个构建产物目录，<code>Restart=always</code></td>
 <td>只读静态；站点内容由 <code>mkdocs-sitebuild</code> 每 10 分钟兜底重建、SMB 有改动时由 <code>kb-autosync</code> 立即重建，不要手改 <code>site/</code></td>
 </tr>
 <tr>
@@ -5382,9 +5382,9 @@ sudo<span class="w"> </span>systemctl<span class="w"> </span>restart<span class=
 <tr>
 <td><code>s302-1000.service</code></td>
 <td>127.0.0.1:443 / 80（本机回环）</td>
-<td><code>s302</code>（uid 1000），进程 <code>steamcommunity_302.cli</code> + <code>caddy</code></td>
-<td><strong>GitHub 通道</strong>：把 <code>github.com</code>、<code>api.github.com</code>、<code>codeload</code>、<code>raw.githubusercontent.com</code>、<code>objects.githubusercontent.com</code>、<code>rainayom.github.io</code> 等域名在 hosts 里指到 <code>127.0.0.1</code>，由内置 Caddy 反代出去并做加速</td>
-<td>hosts 条目带 <code>#S302</code> 标记（由 302 自己维护，重装/重启会重写）；运行配置 <code>/var/lib/Steamcommunity_302/caddy-runtime/generated.caddyfile</code>；证书由内置本地 CA 签发（<code>/var/lib/Steamcommunity_302/caddy-storage/pki/authorities/local/</code>），有效期 3 天自动续；控制入口 <code>/run/s302/1000/control.sock</code></td>
+<td><code>s302</code>（uid 1000；单元加 <code>AmbientCapabilities=CAP_NET_BIND_SERVICE</code> 才绑得了 80/443），子进程 <code>steamcommunity_302.caddy</code></td>
+<td><strong>GitHub 通道</strong>：<code>github.com</code>、<code>api.github.com</code>、<code>codeload</code>、<code>raw.githubusercontent.com</code>、<code>objects.githubusercontent.com</code>、<code>rainayom.github.io</code> 等域名在 hosts 里指向 <code>127.0.0.1</code>，由内置 Caddy 用本机 CA 证书对本机反代出去（443），同时在 80 端口提供 HTTP/CONNECT 代理</td>
+<td>程序 <code>/var/lib/Steamcommunity_302/app/versions/15.0.10/</code>（<code>steamcommunity_302.cli</code>、<code>steamcommunity_302.caddy</code>、<code>S302_rules.ini</code>，来自官网 V15.0.10 deb 解包）；配置 <code>/var/lib/Steamcommunity_302/config.json</code>（<code>settings.rules.enabled=["github"]</code>、<code>settings.engine.startOnDaemonLaunch=true</code>、<code>settings.hosts.autoModify=false</code>）；hosts 里 <code>#S302</code> 段由 <code>/usr/local/sbin/kb-s302-hosts</code> 依据规则生成，改规则后重跑一次；CA <code>caddy-storage/pki/authorities/local/root.crt</code> 已导入 <code>/etc/pki/ca-trust/source/anchors/s302-root-ca.crt</code>（<code>update-ca-trust extract</code>）；控制入口 <code>/run/s302/1000/control.sock</code>；日志 <code>journalctl -u s302-1000</code></td>
 </tr>
 <tr>
 <td><code>sshd.service</code></td>
@@ -5453,6 +5453,10 @@ sudo<span class="w"> </span>systemctl<span class="w"> </span>restart<span class=
 </tr>
 </thead>
 <tbody>
+<tr>
+<td>2026-12-15</td>
+<td><strong>7.40 整机重装后恢复发布链</strong>：仓库由 <code>codeload</code> 拉 v1.5.4 源码包重建，重装 8 个单元；按官网 V15.0.10 deb 解包重装 <code>s302-1000.service</code>（<code>github</code> 规则、hosts <code>#S302</code> 段、CA 入系统信任库）后 <code>git ls-remote</code> / <code>git push</code> 恢复；<code>mkdocs-autopush.timer</code>（5 分钟）与 <code>mkdocs-autopush-hourly.timer</code>（1 小时）重新启用，PAT 写 <code>/var/lib/mkdocs/.git-credentials</code>（600）</td>
+</tr>
 <tr>
 <td>2026-12-14</td>
 <td><strong>GitHub 通道改由 <code>s302-1000.service</code>（Steamcommunity 302）承担</strong>，hosts 交给它维护；删除 <code>kb-gh-ip</code> 脚本、单元、sudoers 与状态文件，面板备份页改为显示 302 通道状态</td>
