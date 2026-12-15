@@ -1,0 +1,9 @@
+[Unit]
+Description=每小时把待归档冷数据增量镜像到备站 7.130
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/kb-arc-sync
+TimeoutStartSec=3600

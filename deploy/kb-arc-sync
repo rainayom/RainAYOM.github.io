@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# 待归档冷数据每小时增量镜像到备站。
+# 5 分钟主镜像 kb-mirror-sync 故意排除 docs/待归档（文件多、体积大），
+# 冷数据改由本任务每小时同步一次，减少高频扫描带来的 IO 与发布构建争抢。
+set -uo pipefail
+REPO=/srv/mkdocs/repo
+PEER=192.168.7.130
+LOG=/var/log/kb-arc-sync.log
+SSH="ssh -o BatchMode=yes -o StrictHostKeyChecking=no -o ConnectTimeout=8 -o ServerAliveInterval=10"
+
+exec 8>/run/kb-arc-sync.lock || exit 0
+flock -n 8 || { echo "[$(date +'%F %T')] 已有待归档同步在跑，跳过" >>"$LOG"; exit 0; }
+
+log(){ printf '[%s] %s\n' "$(date +'%F %T')" "$*" >>"$LOG"; }
+T0=$(date +%s%3N)
+log "开始同步 待归档 -> $PEER"
+
+rsync -a --delete --stats \
+  --exclude='*.wm.tmp' --exclude='.*.wm' --exclude='.~*' \
+  -e "$SSH" "$REPO/docs/待归档/" "root@$PEER:$REPO/docs/待归档/" \
+  >/tmp/arc-rsync.log 2>/tmp/arc-rsync.err
+RC=$?
+MS=$(( $(date +%s%3N)-T0 ))
+# 24 = 部分文件传输中消失，视为成功（与主镜像一致）
+if [ $RC -eq 0 ] || [ $RC -eq 24 ]; then
+  TR=$(awk '/Number of regular files transferred:/{gsub(/,/,"",$NF);print $NF;exit}' /tmp/arc-rsync.log)
+  BY=$(awk '/Total transferred file size:/{sub(/^[^:]*: /,"");print;exit}' /tmp/arc-rsync.log)
+  log "完成 传输文件=${TR:-0} 大小=${BY:-0} 耗时=${MS}ms"
+else
+  ERR=$(tail -2 /tmp/arc-rsync.err | tr '\n' ' ')
+  log "失败 rc=$RC 耗时=${MS}ms $ERR"
+fi
+chmod 644 "$LOG" 2>/dev/null || true
+exit 0

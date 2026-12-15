@@ -145,7 +145,7 @@ function ovAlerts(list){
     <span class="dot bad"></span><b>${esc(svcName(s.name))}</b>
     <span class="muted">${esc(s.name)}</span></div>`).join("");
  box.classList.add("show");
- box.querySelectorAll(".ova-i").forEach(it=>it.onclick=()=>chkAndShow(it.dataset.u,true));
+ box.querySelectorAll(".ova-i").forEach(it=>it.onclick=()=>{OV_BACK=null;chkAndShow(it.dataset.u,true)});
 }
 document.addEventListener("click",e=>{
   const fb=e.target.closest(".foldb");
@@ -205,6 +205,8 @@ function badUnits(d){
 }
 /* ---- 单元检查结果缓存：自动刷新只刷接口数据，不把已有检查结果冲掉 ---- */
 const CHK_CACHE={};
+/* 单元详情的返回栈：从全屏总表进入时记 {kind}，详情页显示“返回整体列表” */
+let OV_BACK=null;
 function chkText(s){return (CHK_CACHE[s]&&CHK_CACHE[s].at)?"上次 "+CHK_CACHE[s].at:"未检查"}
 function unitOK(r){return !!(r&&r.ok)}
 function chkUnitRowHTML(s,kind){
@@ -260,8 +262,11 @@ function showUnitFull(name){
    <div class="ovf-kv"><span>检查时间</span><span>${esc(c.at||"-")}</span></div>
    <div class="ovf-sub">最近日志（journalctl / systemctl show）</div>
    <pre class="log" style="max-height:none">${kbLogHTML(c.log&&c.log.length?c.log:"（无日志）")}</pre>`,
-  `<button class="btn" id="ovfRechk">重新检查</button>
+  `${OV_BACK?`<button class="btn pri" id="ovfBack">← 返回整体${OV_BACK.kind==="tmr"?"定时器":"服务"}窗口</button>`:""}
+   <button class="btn" id="ovfRechk">重新检查</button>
    <button class="btn mini" id="ovfChkAll">全部检查一遍</button>`);
+ const bk=$("#ovfBack");
+ if(bk)bk.onclick=()=>showUnitsFull(OV_BACK.kind,window._ovLastData||{});
  const rb=$("#ovfRechk");
  if(rb)rb.onclick=async()=>{rb.disabled=true;rb.textContent="检查中…";await chkAndShow(name);rb.disabled=false;rb.textContent="重新检查"};
  const ab=$("#ovfChkAll");
@@ -337,9 +342,10 @@ function showUnitsFull(kind,d){
    <table class="ovf-tb"><thead><tr><th></th><th>名称</th><th>单元</th><th>状态</th><th>上次检查</th><th></th></tr></thead>
     <tbody>${rows||'<tr><td colspan="6" class="muted">无</td></tr>'}</tbody></table>`,
   `<button class="btn mini" id="ovfAllChk">全部检查一遍</button>`);
- document.querySelectorAll(".uf-chk").forEach(b=>b.onclick=()=>chkAndShow(b.dataset.u));
+ document.querySelectorAll(".uf-chk").forEach(b=>b.onclick=()=>{OV_BACK={kind};chkAndShow(b.dataset.u)});
  const all=$("#ovfAllChk");
  if(all)all.onclick=async()=>{
+  OV_BACK={kind};
   all.disabled=true;
   for(const s of list){await chkAndShow(s.name,false)}
   all.disabled=false;showUnitsFull(kind,window._ovLastData||d);
@@ -444,6 +450,7 @@ function renderOv(d,h,ex){
     <span class="muted">下次触发时间在日志里</span></div></div>
   <div class="card"><div class="spread"><h3 style="margin:0">🩺 全站自检</h3>
     <span class="row"><span class="muted" id="scAt">还没跑过</span>
+     <button class="btn mini" id="scFull" title="全屏查看全部自检结果">⛶</button>
      <button class="btn mini" id="scRun">立即自检</button></span></div>
    <div class="muted" style="margin:6px 0">服务、定时器、hooks、导航与表格顺序、站点/面板 HTTP、GitHub 302、SMB 同步、主备镜像、备份新鲜度、磁盘 —— 每项都能点开看检查日志。</div>
    <div id="scBox" class="sc-grid"><div class="muted">点「立即自检」跑一遍</div></div></div>
@@ -470,14 +477,14 @@ function wireOv(d,h,ex){
  const okSvc=svcList.filter(s=>s.ok).length, okTmr=tmrList.filter(s=>s.ok).length;
  /* ---- 单元：检查 / 全屏 ---- */
  document.querySelectorAll(".urow .u-chk").forEach(b=>{
-  b.onclick=()=>chkAndShow(b.closest(".urow").dataset.u);
+  b.onclick=()=>{OV_BACK=null;chkAndShow(b.closest(".urow").dataset.u)};
  });
  document.querySelectorAll(".ufull").forEach(b=>{
   b.onclick=()=>showUnitsFull(b.dataset.kind,d);
  });
  const bsa=$("#chkSvcAll"),bta=$("#chkTmrAll");
- if(bsa)bsa.onclick=()=>chkAllUnits();
- if(bta)bta.onclick=()=>chkAllUnits();
+ if(bsa)bsa.onclick=()=>{OV_BACK=null;chkAllUnits()};
+ if(bta)bta.onclick=()=>{OV_BACK=null;chkAllUnits()};
  const rd=$("#resDetail");
  if(rd)rd.onclick=()=>showResFull(window._ovLastData||d);
  const plb=$("#btnPLog");if(plb)plb.onclick=openPushLog;
@@ -488,26 +495,45 @@ function wireOv(d,h,ex){
   scAt.textContent=(res.at||"")+" · "+(res.passed??"")+"/"+(res.total??"");
   scRoot.innerHTML=res.items.map(it=>{
    const ok=it.ok?"ok":"bad";
-   return `<div class="sc-item ${ok}"><div class="sc-h"><span class="dot ${ok}"></span>
+   return `<div class="sc-item ${ok}"><div class="sc-h sc-open" data-k="${esc(it.key||"")}" title="点击全屏查看本项日志"><span class="dot ${ok}"></span>
      <b>${esc(it.label||it.key)}</b><span style="flex:1"></span>
-     <button class="btn mini sc-zoom" data-k="${esc(it.key||"")}" title="全屏看这一项">⛶</button>
      <span class="tg ${ok}">${it.ok?"正常":"异常"}</span></div>
     <div class="muted sc-d">${esc(it.detail||"")}</div>
     <details class="sc-log"><summary>检查日志</summary>
      <pre class="log" style="max-height:150px">${kbLogHTML((it.log&&it.log.length)?it.log:"（无）")}</pre></details></div>`}).join("");
-  scRoot.querySelectorAll(".sc-zoom").forEach(b=>{
-   b.onclick=()=>{
-    const key=b.dataset.k;
-    const it=(window._scData&&window._scData.items||[]).find(x=>String(x.key)===key);
-    if(!it)return;
-    ovFull(`🩺 ${esc(it.label||key)}`,
-     `<div class="ovf-kv"><span>结论</span><b class="${it.ok?"lg-ok":"lg-err"}">${it.ok?"✔ 正常":"✘ 异常"}</b></div>
-      <div class="ovf-kv"><span>详情</span><span>${esc(it.detail||"-")}</span></div>
-      <div class="ovf-sub">检查日志</div>
-      <pre class="log" style="max-height:none">${kbLogHTML((it.log&&it.log.length)?it.log:"（无）")}</pre>`);
-   };
+  scRoot.querySelectorAll(".sc-open").forEach(h=>{
+   h.onclick=()=>showSelfItem(h.dataset.k);
   });
   window._scData=res;
+ };
+ const findSC=key=>(window._scData&&window._scData.items||[]).find(x=>String(x.key)===String(key));
+ function showSelfItem(key){
+  const it=findSC(key);if(!it)return;
+  ovFull(`🩺 ${esc(it.label||key)}`,
+   `<div class="ovf-kv"><span>结论</span><b class="${it.ok?"lg-ok":"lg-err"}">${it.ok?"✔ 正常":"✘ 异常"}</b></div>
+    <div class="ovf-kv"><span>详情</span><span>${esc(it.detail||"-")}</span></div>
+    <div class="ovf-sub">检查日志</div>
+    <pre class="log" style="max-height:none">${kbLogHTML((it.log&&it.log.length)?it.log:"（无）")}</pre>`,
+   `<button class="btn mini" id="ovfScBack">← 返回全部自检</button>`);
+  const b=$("#ovfScBack");if(b)b.onclick=()=>showSelfAll();
+ }
+ function showSelfAll(){
+  const res=window._scData;if(!res||!res.items)return;
+  ovFull(`🩺 全站自检 · ${esc(res.at||"")} · ${res.passed??0}/${res.total??0}`,
+   res.items.map(it=>{const ok=it.ok?"ok":"bad";return `
+    <div class="ovf-grp scf-open" data-k="${esc(it.key||"")}" style="cursor:pointer" title="点击只看这一项">
+     <h4 style="display:flex;align-items:center;gap:8px"><span class="dot ${ok}"></span>
+      ${esc(it.label||it.key)}<span class="tg ${ok}">${it.ok?"正常":"异常"}</span></h4>
+     <div class="muted">${esc(it.detail||"")}</div>
+     <pre class="log" style="max-height:220px">${kbLogHTML((it.log&&it.log.length)?it.log:"（无）")}</pre></div>`;}).join(""),
+   `<button class="btn pri" id="ovfScRun">重新自检</button>`);
+  document.querySelectorAll(".scf-open").forEach(g=>g.onclick=()=>showSelfItem(g.dataset.k));
+  const rb=$("#ovfScRun");if(rb)rb.onclick=()=>{$("#scRun")&&$("#scRun").click();ovFullClose();};
+ }
+ const scf=$("#scFull");
+ if(scf)scf.onclick=()=>{
+  if(window._scData&&window._scData.items)showSelfAll();
+  else{$("#scRun")&&$("#scRun").click();toast("自检结果生成后可点右上角 ⛶ 全屏查看");}
  };
  api("/api/selfcheck").then(renderSC).catch(()=>{});
  const scb=$("#scRun");
@@ -623,7 +649,7 @@ function patchOv(d,h,ex){
  if(ls)ls.innerHTML=unitListHTML(svcList,"svc");
  if(lt)lt.innerHTML=unitListHTML(tmrList,"tmr");
  document.querySelectorAll(".urow .u-chk").forEach(b=>{
-  b.onclick=()=>chkAndShow(b.closest(".urow").dataset.u);
+  b.onclick=()=>{OV_BACK=null;chkAndShow(b.closest(".urow").dataset.u)};
  });
  ovAlerts(badUnits(d));
  drawOvCharts(d,h);

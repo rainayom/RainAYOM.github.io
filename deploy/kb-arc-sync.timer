@@ -1,0 +1,11 @@
+[Unit]
+Description=每小时同步一次待归档到备站
+
+[Timer]
+OnCalendar=hourly
+AccuracySec=1min
+Persistent=true
+Unit=kb-arc-sync.service
+
+[Install]
+WantedBy=timers.target

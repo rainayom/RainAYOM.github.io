@@ -56,7 +56,7 @@ USERS_FILE = BACKUP / "users.json"
 EXT_TOKEN_FILE = BACKUP / "ext_token"   # 浏览器扩展用的访问令牌（明文，面板可查看/重置）
 PAUSE_FILE = BACKUP / "collect_pause.json"   # 「暂停采集」开关：暂停后拒绝新的采集入库
 _STATIC_GZ: dict = {}   # 静态资源 gzip 结果缓存：(路径, mtime) -> bytes
-APP_VER = "1.7.30"          # 面板版本号（前端 header 显示）
+APP_VER = "1.7.31"          # 面板版本号（前端 header 显示）
 EXT_VER = "1.7.1"          # 期望的扩展版本号（扩展 v 比它小就提示更新）
 UPD_STATUS = BACKUP / "upgrade.json"   # 一键升级的进度/结果
 VER_CACHE = BACKUP / "versions.json"  # 版本检查缓存（10 分钟）
@@ -667,7 +667,7 @@ def api_status(force: bool = False):
     _STATUS_LAST_HIT[0] = now
     with _STATUS_LOCK:
         cached = _STATUS_CACHE["data"]
-        if not force and cached is not None and now - _STATUS_CACHE["ts"] < 20:
+        if not force and cached is not None and now - _STATUS_CACHE["ts"] < 60:
             return cached
         # 持锁计算：预热线程和用户请求同时到达时只算一遍，别叠加成 6 秒
         data = _status_compute()
@@ -684,7 +684,7 @@ _STATUS_LAST_HIT = [0.0]
 def _status_warmer():
     """有人用过面板就每 40 秒后台刷一次缓存，下次进页面直接命中。"""
     while True:
-        time.sleep(40)
+        time.sleep(60)
         try:
             if time.time() - _STATUS_LAST_HIT[0] < 900:
                 api_status(force=True)
@@ -2021,7 +2021,7 @@ def selfcheck():
     # 7) 镜像同步（主备在线副本）
     mir = {}
     try:
-        mir = json.loads((BACKUP / "admin" / "mirror.json").read_text(encoding="utf-8"))
+        mir = json.loads((BACKUP / "mirror.json").read_text(encoding="utf-8"))
     except (OSError, ValueError):
         pass
     mlog = [f"角色 {mir.get('role','?')} → {mir.get('peer','?')}",
@@ -3562,7 +3562,7 @@ LINKS_FILE = BACKUP / "links.json"
 LINKS_LOCK = threading.Lock()
 _SRC_CACHE = {"t": 0.0, "m": {}}
 # 白名单：这些站点/地址一律不采集（服务器自己、本机面板等）
-SKIP_FILE = BACKUP / "admin" / "link_skip.json"
+SKIP_FILE = BACKUP / "link_skip.json"
 DEF_SKIP = ["192.168.7.130", "localhost", "127.0.0.1"]
 
 

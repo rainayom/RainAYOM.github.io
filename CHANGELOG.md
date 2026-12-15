@@ -304,6 +304,25 @@
 - 公众号进度条、目标目录常显、失败态红色标识补齐。
 - **窄屏布局优化**：宽度不足 1180px 时页头改为两行（标题与工具一行、导航一行横向滚动），不再出现导航按钮竖排把正文挤下去；620px 以下隐藏时钟、压缩按钮。
 
+## v1.5.10（2026-12-15）
+
+### 修复
+
+- **自动发布失败 `Nav entry "待归档" not found`**：`kb-docorder` 之前只按目录名排除，根键实际是 `.`，导致 `待归档` 仍被写进根 `.pages`。现在 `sync/apply/check/all_dirs` 全部识别 `mkdocs.yml` 的 `exclude_docs`，根目录（`""`/`.`）统一过滤，遍历时直接剪枝排除树；顺序检查、站点构建、`mike deploy` 均恢复正常（实测构建约 14 秒，发布全程约 34 秒）。
+- **全站自检“主备镜像同步”误报“还没跑过”**：自检里把已是 `backup/admin` 的 `BACKUP` 又拼了一层 `admin`，实际读取 `backup/admin/admin/mirror.json`。改为 `BACKUP/mirror.json`；同样问题的 `link_skip.json` 路径一并修正，并自动迁移旧文件。自检恢复 **25/25**。
+
+### 新增 / 优化
+
+- **监控页全屏交互调整**：
+  - 常驻服务、定时器、全站自检每张卡片**右上角只保留一个全屏入口**；自检不再每项一个按钮，改为点击条目标题行看该项全屏日志。
+  - 从全屏总表进入单个服务/定时器后，详情窗口底部新增 **「← 返回整体服务/定时器窗口」**；自检详情支持「← 返回全部自检」。
+- **待归档同步改为 1 小时一次**：新增 `kb-arc-sync.service/.timer`（`OnCalendar=hourly`），专门把 `docs/待归档/` 增量镜像到备站；5 分钟主镜像 `kb-mirror-sync` 排除该大目录，减少高频扫描与 IO 争抢。日志 `/var/log/kb-arc-sync.log`，定时器可在面板直接检查。
+- **发布与刷新性能**：
+  - `/api/status` 缓存 20s → 60s，后台保活扫描 40s → 60s，减少每轮对 7900+ 图片与 `ps/journalctl` 的扫描；命中缓存约 2ms。
+  - 定时站点重建 `mkdocs-sitebuild.timer` 10 分钟 → 20 分钟，降低与 `mike deploy` 抢 CPU/IO。
+  - `kb-docorder` 扫描直接跳过 `exclude_docs` 目录树，顺序同步更快。
+- 面板版本 **v1.7.31**。
+
 ## v1.5.4 — 2026-12-08
 
 - **不再周期性闪 PowerShell 黑框**：所有 `subprocess` 调用（powershell / git / taskkill / netstat）统一加 `CREATE_NO_WINDOW`；面板 30 秒一次的 SMB 状态探测不再建控制台窗口。
