@@ -1775,8 +1775,9 @@ def upgrade_status() -> dict:
 def upgrade_start(target: str = "linux") -> dict:
     if target != "linux":
         return {"ok": False, "error": "Windows 端请在 Windows 上运行「一键更新.ps1」，或从 Release 下载新包；本机是 Linux 面板，不能代升 Windows 客户端"}
-    r = subprocess.run(["sudo", "-n", "systemctl", "start", UPD_SVC],
-                       capture_output=True, text=True, timeout=25)
+    # --no-block：oneshot 单元会跑几十秒（要重建站点），不能让 HTTP 请求等着
+    r = subprocess.run(["sudo", "-n", "systemctl", "start", "--no-block", UPD_SVC],
+                       capture_output=True, text=True, timeout=20)
     if r.returncode != 0:
         return {"ok": False, "error": (r.stderr or r.stdout or "启动升级单元失败").strip()}
     return {"ok": True, "state": "running", "from": APP_VER}
