@@ -5144,7 +5144,7 @@
 <td><code>https://github.com/rainayom/RainAYOM.github.io.git</code></td>
 <td>443 / HTTPS</td>
 <td>token（<code>github_pat_…</code>）</td>
-<td><code>/var/lib/mkdocs/.git-credentials</code>（600）、<code>/home/mkdocs/.git-credentials</code></td>
+<td><code>/var/lib/mkdocs/.git-credentials</code>（600，autopush 用）、<code>/srv/mkdocs/backup/admin/gh_token</code>（600，面板「远程备份 / 发布」用）</td>
 </tr>
 <tr>
 <td>公网展示</td>
@@ -5453,6 +5453,10 @@ sudo<span class="w"> </span>systemctl<span class="w"> </span>restart<span class=
 </tr>
 </thead>
 <tbody>
+<tr>
+<td>2026-12-15</td>
+<td><strong>修面板「远程备份」报 GitHub 连不上</strong>：旧配置 <code>auth=ssh</code> 指向随盘丢失的 <code>/var/lib/mkdocs/.ssh/github_deploy2</code>，改为 token 认证（写入 <code>/srv/mkdocs/backup/admin/gh_token</code>，600）；<code>admin_server.py</code> 两处加固——<code>ssh_key</code> 只在 <code>auth=ssh</code> 时校验、ssh 私钥丢失时自动回落 https 远端，避免整页 500 级报错；同时把默认入口链接里的 <code>192.168.7.130</code> 改成 <code>192.168.7.40</code></td>
+</tr>
 <tr>
 <td>2026-12-15</td>
 <td><strong>7.40 整机重装后恢复发布链</strong>：仓库由 <code>codeload</code> 拉 v1.5.4 源码包重建，重装 8 个单元；按官网 V15.0.10 deb 解包重装 <code>s302-1000.service</code>（<code>github</code> 规则、hosts <code>#S302</code> 段、CA 入系统信任库）后 <code>git ls-remote</code> / <code>git push</code> 恢复；<code>mkdocs-autopush.timer</code>（5 分钟）与 <code>mkdocs-autopush-hourly.timer</code>（1 小时）重新启用，PAT 写 <code>/var/lib/mkdocs/.git-credentials</code>（600）</td>
