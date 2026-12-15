@@ -4234,7 +4234,18 @@ class Handler(BaseHTTPRequestHandler):
             except Exception:
                 return self._send(404, "not found", "text/plain; charset=utf-8")
             ctype = MIME.get(p.suffix.lower(), "application/octet-stream")
-            hdr = {"Cache-Control": "max-age=3600"}
+            # CSS / HTML 是「改了就得立刻生效」的一类：不设强缓存，每次用 ETag 校验，
+            # 命中直接 304（几十字节），改样式后普通刷新就能看到，不用强制刷新。
+            # JS 的 URL 自带 ?v=面板版本，可以放心给 1 小时缓存。
+            if p.suffix.lower() in (".css", ".html"):
+                _st = p.stat()
+                _etag = '"%x-%x"' % (int(_st.st_mtime), _st.st_size)
+                if (self.headers.get("If-None-Match") or "") == _etag:
+                    return self._send(304, b"", ctype,
+                                      {"ETag": _etag, "Cache-Control": "no-cache"})
+                hdr = {"Cache-Control": "no-cache", "ETag": _etag}
+            else:
+                hdr = {"Cache-Control": "max-age=3600"}
             # JS/CSS 之类文本资源 gzip 后体积小一半多，首屏快一截；压缩结果按 (路径, mtime) 缓存
             if (p.suffix.lower() in (".js", ".css", ".html", ".json", ".svg", ".map")
                     and len(data) > 2048
