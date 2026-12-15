@@ -4,7 +4,7 @@
 
 **一条链路**：`docs/*.md` → MkDocs Material 构建 → `mike` 多版本 → `gh-pages` → Cloudflare/Pages 对外。
 
-当前版本 **v1.5.4**（站点版本 `1.5.2`，`latest` 指向它）。
+当前版本 **v1.5.5**（站点版本 `1.5.2`，`latest` 指向它）。
 
 **两套部署形态，源码在本仓库分开存放**：
 
@@ -56,6 +56,7 @@
 | 远程备份 | 备份包 commit 到仓库 `backups/` 并推送 GitHub，任意机器 clone 后可直接拉取恢复 |
 | 自动发布 | `mkdocs-autopush.timer` 每 5 分钟：autotag → commit → rebase → push → `mike deploy` |
 | 首页目录 | hook 扫描全部 md 生成分类索引，新增文件自动收录 |
+| Windows 一键装/升 | `windows/kb-bootstrap.ps1`：测 GitHub 连通性 → 不通拉 302 → 认进程与安装目录 → 没装就装、装了升级 → 输出地址账号密码并写结果 JSON |
 
 ## 目录
 
@@ -88,10 +89,19 @@ packaging/               打源码包 / 离线包（build-bundles.sh）
 docs/                    正文、样式、脚本、图片
   ops/                   运维专题（服务与账号总览等）
   guide.md               使用指南
-windows/                 Windows 版整套源码（app/ seed-docs/ manual/ tools/ 安装脚本）
+windows/                 Windows 版整套东西都在这里（源码 / 手册 / 安装包 / 更新清单）
   app/kbpanel.py         Windows 面板主程序（站点 + 面板，单文件）
   app/panel.html         面板前端
   app/vendor/yuque_md.py 语雀下载器
+  kb-bootstrap.ps1       一键引导：连通性 → 302 加速 → 探测/安装/升级 → 结果 JSON
+  install.bat / install.ps1   安装（在线 / 离线）
+  一键更新.ps1           机器上的在线升级入口
+  发布更新.ps1           维护者出包：改版本 → 打包 → 写清单 → 传 GitHub
+  updates/latest.json    客户端与面板都读的更新清单
+  updates/installer.json 全量安装包清单（path / file / sha256）
+  packages/              全量安装包 kbconsole-installer-<版本>.zip（只留最新）
+  dist/                  升级包 kbconsole-<版本>.zip（git 忽略，留最近 5 个）
+  ext/                   浏览器扩展 Link Collector
   tools/make-package.ps1 打 online / offline 包
 ```
 
@@ -240,6 +250,18 @@ Windows 映射：资源管理器 → 右键「此电脑」→ 映射网络驱动
 - **功能对齐**：文档编辑、标签（含逐篇改标签）、知识库管理、本地整库备份 / 恢复、语雀下载、备份推到 GitHub 指定仓库。
 - **安装**：`install.bat`（在线）或 `install-offline.ps1`（离线包，含 runtime）；装到 `D:\KBConsole`，配置在 `data\`，凭据在 `data\admin.token`。
 - **打包**：`tools/make-package.ps1` 出 `KBConsole-<版本>-online.zip`（不含 runtime，约 23MB）与 `-offline.zip`（含 runtime，约 102MB）。
+
+### 一条命令装或升（推荐）
+
+面板「版本与更新」里 Windows 卡片有「复制一键安装/更新命令」，粘到 **CMD 或 PowerShell** 回车就行：
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -Command "iwr -UseBasicParsing 'https://raw.githubusercontent.com/rainayom/RainAYOM.github.io/main/windows/kb-bootstrap.ps1' -OutFile $env:TEMP\kb-bootstrap.ps1; & $env:TEMP\kb-bootstrap.ps1"
+```
+
+脚本 `windows/kb-bootstrap.ps1` 的顺序：测连通性（github / raw / api / jsDelivr）→ 全不通就用本机 `steamcommunity_302` 加速（没有则去官网发布页取包拉起，最多等 90 秒）→ 查 `kbpanel.py` 进程与 8000/8090 端口 → 按 `-Dir`、进程目录、`data\bootstrap.json`、常见路径找安装目录 → 没装就下 `windows/packages/` 的全量包装（校 sha256，跑 `install.bat /auto`），装了就走 `一键更新.ps1` → 打印地址、账号、密码、端口与更新结果，并写 `data\bootstrap-<时间>.json` 与 `C:\ProgramData\KBConsole\bootstrap-last.json`。
+
+常用参数：`-CheckOnly`（只体检）、`-Dir D:\KBConsole`、`-NoUpdate`、`-Skip302`、`-SitePort/-AdminPort`、`-Force`。
 
 ```powershell
 # 从源码直接跑（已装 MkDocs 的机器）

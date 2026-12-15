@@ -1,3 +1,11 @@
+## 1.5.5 · Windows 一键安装/更新 + 面板版本检查（2026-12-15）
+
+- **新增 `windows/kb-bootstrap.ps1`**：一条命令（CMD / PowerShell 均可）完成「测 GitHub 连通性 → 不通就拉起 steamcommunity_302 → 认本机进程与安装目录 → 没装自动装、装了直接升级 → 输出地址/账号/密码并写结果 JSON」。全程 `[n/8]` 步骤与下载进度条，结果落 `data\bootstrap-<时间>.json` 与 `C:\ProgramData\KBConsole\bootstrap-last.json`。
+- **面板「版本与更新」**：右上角头像红点提示有更新；弹窗分 Linux（面板/站点，显示 `当前 → 最新`、落后提交与提交标题、一键升级）与 Windows（`windows/VERSION → latest.json`、notes、下载与一键命令）两块。新增 `GET /api/versions`、`GET/POST /api/upgrade`、`kb-self-upgrade.service`（备份 → stash → ff/rebase → 重启 → autosync 重建）。面板 1.7.26。
+- **备份与容灾**：整库快照 / 文件备份 / 镜像同步三页并为一个分组，各自标清用途、产物与保留份数。
+- **Windows 目录收拢**：`updates/latest.json` → `windows/updates/`，升级包 → `windows/dist/`，浏览器扩展 → `windows/ext/`，全量安装包 → `windows/packages/`；客户端与面板默认目录改 `windows/updates` 并保留 `updates` 旧路径兜底，老机器不掉线。
+- **发布脚本**：`发布更新.ps1` 现在同时产出升级包、`latest.json`、全量安装包与 `installer.json`（安装包只留最新一份），并自动同步 `updates/` 兼容镜像。
+- **文档**：使用指南新增 6.6（备份三分组）、6.7（版本检查与一键升级）、6.8（Windows 一键安装/更新）。
 
 ## 1.5.4 · 面板服务清单去重（2026-12-14）
 
