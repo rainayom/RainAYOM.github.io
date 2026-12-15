@@ -2,12 +2,15 @@
   "ver": "1.6.8",
   "date": "2026-12-15",
   "file": "kbconsole-1.6.8.zip",
-  "size": 467242,
-  "sha256": "3633e8ae7ed41911b65f3e37ec82f21fa99422c22a840360ce9f1a2a527f362d",
+  "size": 472133,
+  "sha256": "6697741ad63ae8323791f491f8b27775b78a367a392f95713b35ba7f47b5c53a",
   "notes": [
-    "一键升级：设置页「版本与更新」，按版本号从 GitHub 拉新包",
-    "从 GitHub 同步（远端为主）：备份页远程卡片，先看差异再整库覆盖",
-    "支持 Linux 版 kb-*.tar.gz 备份包"
+    "一键升级：设置页「版本与更新」，管理员可见，按版本号从 GitHub 拉新包",
+    "一键更新.ps1：不打开面板也能升，-Check 只看不动",
+    "从 GitHub 同步（远端为主）：备份页远程卡片",
+    "支持 Linux 版 kb-*.tar.gz 备份包",
+    "修：前端从未调用 loadMe，按角色隐藏/只读态现在生效",
+    "修：raw.githubusercontent 502 时改走 API raw 与镜像"
   ],
   "hint": "升级只替换 app\\ 与 manual\\，docs\\ data\\ backups\\ 不动；失败会自动回滚"
 }
