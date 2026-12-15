@@ -37,7 +37,7 @@ async function loadPagesMeta(){
  try{ const r=await api("/api/panel/pages"); PAGES=(r&&r.pages)||[]; }catch(e){ PAGES=[]; }
  TABS=PAGES.filter(p=>!p.group).sort((a,b)=>(a.order||0)-(b.order||0))
    .map(p=>({key:p.key,title:p.title,icon:p.icon}));
- if(!TABS.some(t=>t.key===TAB)) TAB=(TABS[0]||{}).key||"overview";
+ if(!TABS.some(t=>t.key===TAB)&&!grpNames().includes(TAB)) TAB=(TABS[0]||{}).key||"overview";
  prefetchPages();
 }
 /* ---------------- 「内容」分组：文档 / 文件 / 知识库 共用一个入口，左侧栏切换 ---------------- */
@@ -46,6 +46,13 @@ const grpList=()=>PAGES.filter(p=>p.group==="content").sort((a,b)=>(a.order||0)-
 const GRPUI=Object.assign({tab:"docs",mode:"pin"},JSON.parse(localStorage.getItem("kb_grp")||"{}"));
 function saveGrp(){localStorage.setItem("kb_grp",JSON.stringify(GRPUI));}
 let CTAB=GRPUI.tab, GRPW=null;   // GRPW：分组内子页面写内容的容器，null 时写 #view
+/* 多分组支持：group 同名的一批页面共用一个顶栏入口 + 左侧栏（备份与容灾 = 整库/文件/镜像） */
+const GROUPS={content:{title:"内容中心",icon:"📚"},backup:{title:"备份与容灾",icon:"🛡"}};
+const grpItems=g=>PAGES.filter(p=>p.group===g).sort((a,b)=>(a.order||0)-(b.order||0))
+  .map(p=>[p.key,p.title,p.icon]);
+const grpNames=()=>[...new Set(PAGES.filter(p=>p.group).map(p=>p.group))];
+const GRP2=()=>Object.assign({},JSON.parse(localStorage.getItem("kb_grp2")||"{}"));
+function grpSave2(g,k){const m=GRP2();m[g]=k;localStorage.setItem("kb_grp2",JSON.stringify(m));}
 const V=()=>({set innerHTML(h){(GRPW||$("#view")).innerHTML=h},get innerHTML(){return (GRPW||$("#view")).innerHTML}});
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -635,7 +642,10 @@ async function api(p,opt){const r=await fetch(p,{headers:{"Content-Type":"applic
 /* 顶栏项：一级页 + 一个「内容中心」（把 group=content 的那些页收进去） */
 function navList(){
  const out=TABS.slice();
- if(grpList().length) out.splice(Math.min(1,out.length),0,{key:"content",title:"内容中心",icon:"📚"});
+ grpNames().reverse().forEach(g=>{
+  const G=GROUPS[g]||{title:g,icon:"📁"};
+  out.splice(Math.min(1,out.length),0,{key:g,title:G.title,icon:G.icon});
+ });
  return out;
 }
 function nav(){$("#nav").innerHTML=navList().map(({key:k,title:t,icon:ic})=>`<button data-k="${k}" class="${k===TAB?"on":""}" title="${t}"><span class="nic">${ic||""}</span><span>${t}</span></button>`).join("");
@@ -665,11 +675,50 @@ function prefetchPages(){
 /* 渲染当前页：先画骨架 → 等页面脚本 → 交给它自己画 */
 async function render(){nav();syncRefresh();GRPW=null;
  if(TAB==="content"){vContent();return}
+ if(grpNames().includes(TAB)){vGroup(TAB);return}
  const meta=PAGES.find(p=>p.key===TAB);
  if(!__PAGES[TAB]) V().innerHTML=sklPage(meta&&meta.title,meta&&meta.icon);
  const page=await ensurePage(TAB);
  if(page&&page.render)page.render();
  else V().innerHTML='<div class="card"><b>页面没加载出来</b><div class="muted" style="margin-top:6px">检查 web/pages/ 下有没有 '+esc(TAB)+'.js，或刷新重试。</div></div>';
+}
+
+/* 通用分组页：任意 group 一批页面共用左侧栏 */
+async function vGroup(name){
+ const GRP=grpItems(name);
+ if(!GRP.length){$("#view").innerHTML='<div class="muted">还没有分组页面</div>';return}
+ const mem=GRP2(); let ct=mem[name];
+ if(!GRP.some(x=>x[0]===ct)) ct=GRP[0][0];
+ mem[name]=ct; localStorage.setItem("kb_grp2",JSON.stringify(mem));
+ const G=GROUPS[name]||{title:name,icon:"📁"};
+ const KBHINT={
+  backup:"\u{1F4BE} <b>整库快照</b>：误删误改后<b>整站回滚</b> —— 含文档 + 配置 + 数据库的整库打包，保留 15 份。",
+  kbfiles:"\u{1F5C4} <b>文件备份</b>：<b>换机重建 / 异地留档</b> —— 4 个 .tar.zst 压缩包（前端·后端·文档·待归档），保留 5 份，自动推 SMB 和另一台机器。",
+  mirror:"\u{1F6F0} <b>镜像同步</b>：<b>故障秒切</b> —— 不是压缩包，是 7.130 上的在线副本，每 5 分钟单向同步，7.40 挂了直接切站。"
+ };
+ GRPW=null;
+ $("#view").innerHTML=`<div id="grpwrap" style="display:flex;flex-direction:column;gap:10px">
+  <div class="card kbhint" style="padding:8px 10px;font-size:12px;line-height:1.55">${KBHINT[ct]||""}</div>
+  <div class="grp m-pin" id="grp2">
+   <aside class="grpnav">
+    <div class="grpnav-h"><span class="ttl">${esc(G.title)}</span></div>
+    ${GRP.map(([k,t,ic])=>`<button class="gbtn${k===ct?" on":""}" data-g2="${k}"><span class="ic">${ic}</span><span>${t}</span></button>`).join("")}
+    <div class="grpnav-f">三者互补：整库回滚 · 文件重建 · 镜像切换</div>
+   </aside>
+   <div class="grpbody" id="grpBody2"></div>
+  </div>
+ </div>`;
+ $("#grp2").querySelectorAll(".gbtn").forEach(b=>b.onclick=()=>{
+  if(b.dataset.g2===ct)return; grpSave2(name,b.dataset.g2); vGroup(name);});
+ GRPW=$("#grpBody2");
+ const cur=GRP.find(x=>x[0]===ct)||GRP[0];
+ if(!__PAGES[ct]) GRPW.innerHTML=sklPage(cur[1],cur[2]);
+ const page=await ensurePage(ct);
+ if(page&&page.render){
+  try{ await page.render(); }
+  catch(e){ const box=document.querySelector("#grpBody2");
+   if(box) box.innerHTML='<div class="card"><b>子页面渲染出错</b><div class="muted" style="margin-top:6px">'+esc(String(e&&e.message||e))+'</div></div>'; }
+ } else if(GRPW) GRPW.innerHTML='<div class="muted">这个子页面没加载出来：'+esc(ct)+'</div>';
 }
 
 /* 分组页：左侧栏（固定/悬浮/隐藏）+ 右侧子页面 */

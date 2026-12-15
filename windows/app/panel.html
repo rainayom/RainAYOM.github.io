@@ -640,13 +640,18 @@ textarea{background:var(--bg2);border:1px solid var(--line);border-radius:8px;pa
         <button class="btn" id="bkLocal">只打本地包</button>
         <button class="btn" id="bkArc">打包 待归档</button>
         <button class="btn" id="bkUpload">上传恢复包</button>
-        <button class="btn" id="bkList">刷新远程列表</button>
         <input type="file" id="bkFile" accept=".zip,.gz,.tgz" style="display:none">
       </div>
       <div class="sub" id="bkVerdict" style="margin-top:8px"></div>
     </div>
     <div class="card">
       <h3>远程备份 <em>仓库里的 zip</em></h3>
+      <div class="btns">
+        <button class="btn" id="bkList">刷新远程列表</button>
+        <button class="btn primary" id="bkSyncPrev">从 GitHub 同步（远端为主）</button>
+        <span class="sub">以最新一个 kb 包为准整库覆盖；先看差异，同步前自动拍 pre-sync 快照。</span>
+      </div>
+      <div id="bkSyncBox" style="margin-top:10px"></div>
       <div id="bkRemote" class="tagdocs">点「刷新远程列表」加载</div>
     </div>
     <div class="card">
@@ -1587,8 +1592,10 @@ function renderRemote(items){
       <span class="p">${esc(it.name)}</span>
       <span class="sub">${fmtSize(it.size||0)}</span>
       <button class="mini" data-pull="${esc(it.name)}">拉取并恢复</button>
+      <button class="mini" data-sync="${esc(it.name)}">整库同步</button>
     </div>`).join("");
   box.querySelectorAll("button[data-pull]").forEach(b=>b.onclick=()=>pullBackup(b.dataset.pull));
+  box.querySelectorAll("button[data-sync]").forEach(b=>b.onclick=()=>syncPreview(b.dataset.sync));
 }
 async function saveBkConf(){
   const body={act:"conf",repo:$("#bkRepo").value.trim(),branch:$("#bkBranch").value.trim()||"main",
@@ -1666,6 +1673,56 @@ async function pullBackup(name){
     else { $("#bkVerdict").textContent=(r&&r.error)||"拉取失败"; toast("失败",false); }
   }catch(e){ $("#bkVerdict").textContent="拉取失败："+e.message; }
 }
+async function syncPreview(name){
+  const box=$("#bkSyncBox");
+  box.innerHTML=`<div class="sub">正在比对远端${name?"「"+name+"」":"最新包"}与本地…（首次要下载远端包，可能慢一点）</div>`;
+  try{
+    const r=await api("/api/backup",{method:"POST",body:JSON.stringify({act:"sync_preview",name:name||""})});
+    if(!r||r.error){ box.innerHTML=`<div class="sub">比对失败：${esc((r&&r.error)||"未知错误")}</div>`; return; }
+    const list=(arr,total,tag)=>arr.length?`<div class="sub" style="margin-top:6px">${tag}</div>${
+      arr.slice(0,12).map(x=>`<code style="display:block">${esc(x)}</code>`).join("")}${
+      total>12?`<div class="sub">… 仅列出前 12 个，合计 ${total} 个</div>`:""}`:"";
+    box.innerHTML=`
+      <div class="card" style="margin:0">
+        <h3>远端 ${esc(r.name)} <em>远端为主</em></h3>
+        <div class="sub">
+          远端 ${r.remote_md} 篇 / ${r.remote_files} 个文件 ·
+          本地 ${r.local_files} 个文件 · 完全相同 ${r.same} 个 ·
+          <b style="color:#b42318">将删除 ${r.extra_count}</b> ·
+          <b style="color:#067647">将补入 ${r.missing_count}</b>
+          ${r.cached?" · 用的是已下载的本地副本":""}
+        </div>
+        ${list(r.extra,r.extra_count,"本地多出（会被删掉；pre-sync 快照里仍可取回）：")}
+        ${list(r.missing,r.missing_count,"远端有、本地没有（会新增）：")}
+        <div class="sub" style="margin-top:8px">覆盖范围：docs + mkdocs.yml + hooks + overrides；<b>docs\\待归档</b> 不在包里，原样保留。
+        ${r.candidates&&r.candidates.length>1?`其它可选包：${r.candidates.slice(0,6).map(n=>`<code>${esc(n)}</code>`).join("、")}`:""}</div>
+        <div class="btns" style="margin-top:10px">
+          <button class="btn primary" id="bkSyncGo">按远端同步（覆盖本地）</button>
+          <button class="btn" id="bkSyncCancel">取消</button>
+        </div>
+      </div>`;
+    $("#bkSyncCancel").onclick=()=>{ box.innerHTML=""; };
+    $("#bkSyncGo").onclick=()=>syncGo(r.name);
+  }catch(e){ box.innerHTML=`<div class="sub">比对失败：${esc(e.message)}</div>`; }
+}
+async function syncGo(name){
+  const msg=`确认用远端「${name}」覆盖本机？\n\n· docs 整体以远端为准，本地多出的文件会消失（pre-sync 快照可回滚）\n· mkdocs.yml / hooks / overrides 一并覆盖\n· docs\\待归档 保留\n· 完成后自动重建站点`;
+  if(!confirm(msg)) return;
+  $("#bkSyncBox").innerHTML='<div class="sub">正在下载并按远端覆盖，随后重建站点…</div>';
+  $("#bkVerdict").textContent="远端同步中…";
+  try{
+    const r=await api("/api/backup",{method:"POST",body:JSON.stringify({act:"sync",name,rebuild:true})});
+    if(r&&r.ok){
+      $("#bkVerdict").textContent=`已按远端 ${r.from} 同步：删 ${r.deleted_count} · 补 ${r.added_count} · 现存 ${r.files} 个文件（快照 ${r.snapshot}），${r.rebuilt?"站点已重建":"重建失败："+(r.build||"")}`;
+      $("#bkSyncBox").innerHTML="";
+      toast("已按远端同步",true); loadBackup(); loadOverview();
+    } else {
+      $("#bkVerdict").textContent=(r&&r.error)||"同步失败";
+      $("#bkSyncBox").innerHTML=`<div class="sub">同步失败：${esc((r&&r.error)||"未知错误")}${r&&r.snapshot?`（已拍快照 ${esc(r.snapshot)}）`:""}</div>`;
+      toast("同步失败",false);
+    }
+  }catch(e){ $("#bkVerdict").textContent="同步失败："+e.message; $("#bkSyncBox").innerHTML=`<div class="sub">同步失败：${esc(e.message)}</div>`; }
+}
 async function delBackup(name){
   if(!confirm(`删除本地备份 ${name}？`)) return;
   await api("/api/backup",{method:"POST",body:JSON.stringify({act:"delete",name})});
@@ -1678,6 +1735,7 @@ $("#bkArc").onclick=doArchive;
 $("#bkUpload").onclick=()=>$("#bkFile").click();
 $("#bkFile").onchange=e=>{ const f=e.target.files&&e.target.files[0]; if(f) uploadBackup(f); e.target.value=""; };
 $("#bkList").onclick=listRemote;
+$("#bkSyncPrev").onclick=()=>syncPreview();
 $$(".secthead .tog").forEach(t=>{
   const sect=t.closest(".sect"), key=sect.dataset.sect;
   if(UI.folds[key])sect.classList.add("folded");

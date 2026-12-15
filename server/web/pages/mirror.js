@@ -1,4 +1,5 @@
-// @page key=mirror title=镜像同步 icon=🛰 order=45 group=
+// @page key=mirror title=镜像同步 icon=🛰 order=3 group=backup
+/* 区别：不是压缩包，是 7.130 上的在线副本，每 5 分钟单向同步，用于 7.40 故障时立即切站 */
 /* 站点镜像：7.40（主）⇄ 7.130（备）同步状态、日志、按时辰记录 */
 function _mt(t){ if(!t)return "—"; const d=new Date(t*1000); const p=n=>String(n).padStart(2,"0");
  return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`; }
@@ -11,7 +12,7 @@ function _mine(s){
 }
 async function vMirror(){
  const d=await api("/api/mirror");
- if(TAB!=="mirror")return;
+ if(!(document.querySelector("#grpBody2")||document.querySelector("#view")))return;
  const L=d.local||{}, PS=d.peer_state||{}, P=PS.local||{};
  const log=(d.log||[]).join("\n")||"（暂无日志）";
  const bk=(d.backups||[]).map(b=>`<tr><td>${esc(b.name)}</td><td>${b.size} MB</td><td class="muted">${esc(b.mtime)}</td></tr>`).join("")

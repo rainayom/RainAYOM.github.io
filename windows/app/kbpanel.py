@@ -36,7 +36,7 @@ from http.server import BaseHTTPRequestHandler, SimpleHTTPRequestHandler, Thread
 from pathlib import Path
 
 APP_NAME = "运维知识库控制台"
-APP_VER = "1.6.6"
+APP_VER = "1.6.7"
 ROOT = Path(os.environ.get("KB_ROOT") or Path(__file__).resolve().parent.parent)
 DATA = ROOT / "data"
 DOCS = ROOT / "docs"
@@ -2008,11 +2008,14 @@ SITE_DIR = ROOT / "site"
 ARCHIVE_DIR = "待归档"            # 未归档内容：默认不进备份包，恢复时原样保留
 KEEP_BACKUPS, KEEP_PRE, ARC_KEEP = 15, 5, 3
 SAFE_TOP = {"docs", "mkdocs.yml", "hooks", "overrides", "site"}
-NAME_RE = re.compile(r"^(kb-backup|pre-restore|up|arc)-[\w.\-]+\.(zip|tar\.gz)$")
+# Linux 版打包时会带上的零碎顶层文件：认得、但不动、也不当可疑路径
+SAFE_IGNORE = {"VERSION", "requirements.txt", "requirements.lock.txt", "README.md",
+               ".gitignore", "mkdocs.yml.bak", "manual"}
+NAME_RE = re.compile(r"^(kb-backup|kb|pre-restore|pre-sync|up|arc)-[\w.\-]+\.(zip|tar\.gz)$")
 
 
 def backup_kind(name: str) -> str:
-    if name.startswith("pre-restore"):
+    if name.startswith("pre-restore") or name.startswith("pre-sync"):
         return "pre"
     if name.startswith("arc-"):
         return "arc"
@@ -2233,7 +2236,7 @@ def inspect_backup(name: str) -> dict:
     except Exception as e:
         return {"error": "包打不开：%r" % (e,)}
     tops = sorted({n.split("/")[0] for n in names if n})
-    bad = [t for t in tops if t not in SAFE_TOP]
+    bad = [t for t in tops if t not in SAFE_TOP and t not in SAFE_IGNORE]
     unsafe = [n for n in names if n.startswith("/") or ".." in Path(n).parts]
     return {"ok": True, "name": p.name, "kind": backup_kind(p.name),
             "size": p.stat().st_size, "at": int(p.stat().st_mtime),
@@ -2242,7 +2245,7 @@ def inspect_backup(name: str) -> dict:
             "tops": tops, "bad": bad, "unsafe": unsafe[:5]}
 
 
-def restore_backup(name: str, mode: str = "docs") -> dict:
+def restore_backup(name: str, mode: str = "docs", snap: bool = True) -> dict:
     """mode=docs 只还原 docs；mode=all 连 mkdocs.yml / hooks / overrides 一起。"""
     name = os.path.basename(name or "")
     if not NAME_RE.match(name):
@@ -2260,7 +2263,7 @@ def restore_backup(name: str, mode: str = "docs") -> dict:
     if not tops:
         return {"error": "包内没有可恢复的内容"}
 
-    snap = make_backup(prefix="pre-restore")       # 先给当前状态拍快照，随时能回滚
+    snap = make_backup(prefix="pre-restore") if snap else {"name": ""}  # 先拍快照，随时能回滚
     tmp = DATA / "_restore"
     if tmp.exists():
         shutil.rmtree(tmp, ignore_errors=True)
@@ -2689,6 +2692,133 @@ def backup_push(panel) -> dict:
     log("备份已上传 %s -> %s/%s (%d KB)" % (info["name"], repo, remote, len(data) // 1024))
     return {"ok": True, "local": info, "remote": remote,
             "url": (res.get("content") or {}).get("html_url", "")}
+
+
+def _zip_docs_set(path: Path) -> set:
+    """备份包里 docs 下的文件相对路径（不含 待归档），用来跟本地比差异。
+    zip 和 Linux 那边打的 tar.gz 都吃；目录条目不算文件。"""
+    out = set()
+    try:
+        if _is_tar(path):
+            with tarfile.open(path, "r:gz") as tar:
+                names = [m.name for m in tar.getmembers() if m.isfile()]
+        else:
+            with zipfile.ZipFile(path) as z:
+                names = [i.filename for i in z.infolist() if not i.is_dir()]
+    except Exception:
+        return out
+    for n in names:
+        n = n.replace("\\", "/")
+        if not n.startswith("docs/"):
+            continue
+        rel = n[5:]
+        if not rel or rel.startswith(ARCHIVE_DIR + "/"):
+            continue
+        out.add(rel)
+    return out
+
+
+def _local_docs_set() -> set:
+    out = set()
+    if DOCS.is_dir():
+        for p in DOCS.rglob("*"):
+            if p.is_file():
+                rel = p.relative_to(DOCS).as_posix()
+                if rel.startswith(ARCHIVE_DIR + "/"):
+                    continue
+                out.add(rel)
+    return out
+
+
+def remote_pick(panel, name: str = "") -> dict:
+    """挑远端要同步的包：给了名字用它，否则取最新一个 kb-*.zip。"""
+    lst = backup_remote_list(panel)
+    if lst.get("error"):
+        return {"error": lst["error"]}
+    items = [i for i in lst.get("items", [])
+             if str(i.get("name", "")).startswith("kb-")
+             and str(i.get("name", "")).endswith((".zip", ".tar.gz", ".tgz"))]
+    if not items:
+        return {"error": "远端备份目录里没有 kb-*.zip / kb-*.tar.gz"}
+    items.sort(key=lambda x: x["name"], reverse=True)
+    if name:
+        hit = [i for i in items if i["name"] == name]
+        if not hit:
+            return {"error": "远端没有这个包：%s" % name}
+        return {"item": hit[0], "items": items}
+    return {"item": items[0], "items": items}
+
+
+def remote_fetch(panel, name: str, size: int = 0) -> dict:
+    """把远端包拉到 backups\\；本地已有同名的就不再下一遍。"""
+    p = BACKUP_DIR / os.path.basename(name)
+    if p.is_file() and (not size or p.stat().st_size == size):
+        return {"path": p, "cached": True}
+    repo = (panel.cfg.get("backup_repo") or "").strip()
+    token = (panel.cfg.get("backup_token") or "").strip()
+    branch = (panel.cfg.get("backup_branch") or "main").strip()
+    sub = (panel.cfg.get("backup_path") or "backups").strip().strip("/")
+    if not repo or not token:
+        return {"error": "需要先填仓库和 token"}
+    try:
+        data = gh_get_file(repo, token, "%s/%s" % (sub, name), branch)
+    except Exception as e:
+        return {"error": "下载失败：%r" % (e,)}
+    BACKUP_DIR.mkdir(parents=True, exist_ok=True)
+    p.write_bytes(data)
+    log("从远端下载备份 %s（%d KB）" % (name, len(data) // 1024))
+    return {"path": p, "cached": False, "bytes": len(data)}
+
+
+def remote_diff(panel, name: str = "") -> dict:
+    """远端的包 vs 本机 docs：多出来会被删、缺的会补上。"""
+    pick = remote_pick(panel, name)
+    if pick.get("error"):
+        return pick
+    it = pick["item"]
+    got = remote_fetch(panel, it["name"], int(it.get("size") or 0))
+    if got.get("error"):
+        return got
+    info = inspect_backup(it["name"])
+    if info.get("error"):
+        return info
+    if info["bad"] or info["unsafe"]:
+        return {"error": "包里有非预期路径：%s" % (info["bad"] or info["unsafe"])}
+    rs, ls = _zip_docs_set(BACKUP_DIR / it["name"]), _local_docs_set()
+    extra = sorted(ls - rs)
+    missing = sorted(rs - ls)
+    same = len(ls & rs)
+    return {"ok": True, "name": it["name"], "remote_md": info["md"], "remote_files": len(rs),
+            "local_files": len(ls), "same": same, "extra_count": len(extra),
+            "missing_count": len(missing), "extra": extra[:30], "missing": missing[:30],
+            "tops": info["tops"], "cached": got.get("cached", False),
+            "candidates": [i["name"] for i in pick["items"][:12]]}
+
+
+def remote_sync(panel, name: str = "", rebuild: bool = True) -> dict:
+    """以远端为准：下载 → 快照 → 用远端包整体覆盖 docs（+mkdocs.yml/hooks/overrides）→ 重建。
+
+    本地多出来的文件随之消失；docs\\待归档 不在包里，原样保留。
+    """
+    d = remote_diff(panel, name)
+    if d.get("error"):
+        return d
+    snap = make_backup(prefix="pre-sync")
+    r = restore_backup(d["name"], mode="all", snap=False)
+    if r.get("error"):
+        return {"error": r["error"], "snapshot": snap.get("name", ""), "diff": d}
+    out = {"ok": True, "from": d["name"], "snapshot": snap.get("name", ""),
+           "deleted": [x for x in d["extra"]], "added": [x for x in d["missing"]],
+           "deleted_count": d["extra_count"], "added_count": d["missing_count"],
+           "md": r.get("md"), "files": r.get("files"), "restored": r.get("restored")}
+    if rebuild:
+        ok, msg = panel.rebuild()
+        out["rebuilt"] = ok
+        out["build"] = "" if ok else msg[-500:]
+    log("按远端同步完成：%s（删 %d 补 %d，快照 %s，重建%s）" % (
+        d["name"], d["extra_count"], d["missing_count"], snap.get("name", ""),
+        "成功" if out.get("rebuilt") else "未做/失败"))
+    return out
 
 
 def backup_remote_list(panel) -> dict:
@@ -3222,6 +3352,11 @@ def api_backup(panel: Panel, b: dict) -> dict:
             log("已从 %s 恢复（%s，快照 %s），重建%s" % (
                 b.get("name", ""), r.get("mode"), r.get("snapshot"), "成功" if ok else "失败"))
         return r
+    if act == "sync_preview":
+        return remote_diff(panel, os.path.basename(str(b.get("name") or "")))
+    if act == "sync":
+        return remote_sync(panel, os.path.basename(str(b.get("name") or "")),
+                           rebuild=bool(b.get("rebuild", True)))
     if act == "pull":
         name = os.path.basename(str(b.get("name") or ""))
         repo = (panel.cfg.get("backup_repo") or "").strip()

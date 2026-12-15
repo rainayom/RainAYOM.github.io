@@ -1,9 +1,10 @@
-// @page key=kbfiles title=文件备份 icon=🗄 order=41 group=
+// @page key=kbfiles title=文件备份 icon=🗄 order=2 group=backup
+/* 区别：4 个 .tar.zst（前端站点/后端程序/正式文档/待归档），保留 5 份，每天打包并自动推 SMB，用于换机重建与异地留档 */
 /* 知识库文件备份：前端/后端/文档/待归档 压缩包 + SMB 目标自动同步 */
 function _kbMb(n){ return (n==null?"—":n+" MB"); }
 async function vKbFiles(){
  const d=await api("/api/kbfiles");
- if(TAB!=="kbfiles")return;
+ if(!(document.querySelector("#grpBody2")||document.querySelector("#view")))return;
  const snaps=(d.snapshots||[]).map(s=>{
    const packs=(s.packs||[]).map(p=>`${esc(p.name.replace(/^kb-[\d-]+-/,"").replace(".tar.zst",""))} ${p.mb}MB`).join(" · ")||"—";
    return `<tr><td><b>${esc(s.ts)}</b></td><td>${s.mb} MB</td><td class="muted">${packs}</td>

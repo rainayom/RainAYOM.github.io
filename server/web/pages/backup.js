@@ -1,4 +1,5 @@
-// @page key=backup title=备份 icon=💾 order=40 group=
+// @page key=backup title=整库快照 icon=💾 order=1 group=backup
+/* 区别：整库 tar.gz（docs+配置），保留 15 份，粒度=文档，用于误删误改回滚、可上传/下载/恢复 */
 /* ---------------- 备份 / 恢复 ---------------- */
 async function vBackup(){
  const rows=await api("/api/backups");

@@ -56,7 +56,7 @@ USERS_FILE = BACKUP / "users.json"
 EXT_TOKEN_FILE = BACKUP / "ext_token"   # 浏览器扩展用的访问令牌（明文，面板可查看/重置）
 PAUSE_FILE = BACKUP / "collect_pause.json"   # 「暂停采集」开关：暂停后拒绝新的采集入库
 _STATIC_GZ: dict = {}   # 静态资源 gzip 结果缓存：(路径, mtime) -> bytes
-APP_VER = "1.7.16"          # 面板版本号（前端 header 显示）
+APP_VER = "1.7.22"          # 面板版本号（前端 header 显示）
 EXT_VER = "1.7.1"          # 期望的扩展版本号（扩展 v 比它小就提示更新）
 _token_lock = threading.Lock()
 
@@ -3670,7 +3670,9 @@ def _web_path(name: str) -> Path:
 
 
 def render_page() -> bytes:
-    return _web_path("index.html").read_bytes()
+    # 版本号注入到 script 的 ?v=，改前端后刷新即生效，不再被浏览器缓存困住
+    html = _web_path("index.html").read_text(encoding="utf-8")
+    return html.replace("__VER__", APP_VER).encode("utf-8")
 
 
 def boot_js(me) -> bytes:
