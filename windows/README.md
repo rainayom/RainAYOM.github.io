@@ -2,7 +2,7 @@
 
 把原来跑在 openEuler 上的「MkDocs 站点 + 管理面板 + SMB 共享 + 定时发布」搬到 Windows：一个托盘图标常驻任务栏，右键就能开知识库和后台管理，依赖、站点、服务一次装好。
 
-**版本 1.5.4** · 支持 Windows 10 / 11（x64）· 在线安装 / 离线安装两套
+**版本 1.6.0** · 支持 Windows 10 / 11（x64）· 在线安装 / 离线安装两套
 
 ## 一分钟装完
 
@@ -57,6 +57,7 @@ install.bat /?
 - **概览**：CPU、内存、磁盘、文档篇数四个数；服务可用趋势、资源占用趋势、文档占用趋势三张图；最近日志。图能悬停读数、右上角 `⛶` 放大、整段可折叠。**访问入口卡**列站点/面板地址、账号、密码，以及 **共享地址、共享账号、共享密码、连接向导** 四行。
 - **文档**：左侧 `docs/` 目录树，右侧 Markdown 编辑器，保存写真实文件，删除进 `data\_deleted` 回收站。
 - **语雀同步**：贴一个公开的语雀知识库或单篇文档地址，下载 → 自动同步进 `docs/` → 重建站点。带进度条与实时日志（`yuque_md` 的每行输出直接滚在网页上），历史留最近 20 次。下载的单篇会自动整理成 `文档名/index.md` + `文档名/assets/`，图片不会错位。页面右上角可切换**明/暗主题**。
+- **微信专辑**：贴公众号「专辑」页地址（地址里带 `album_id`），整本抓下来：`docs\待归档\微信专辑\<专辑名>\index.md` 目录主页（公众号 / 篇数 / 总字数 / 图片 / 最近更新 + 每篇一行链接）、`001-标题.md` 单篇、`001-标题\` 图片，`.album.json` 记增量状态，重跑只补新增。同页还有**单篇 / 多篇**：一行一个链接，最多 20 篇。两者都带进度条、实时日志、最近 20 次记录，跑完可选自动重建站点。
 - **标签**：读全库 front-matter 的 `tags`，标签云带篇数，点一下筛选；每篇文档行末「改标签」，多个用逗号分隔，写入时保留 front-matter 其它字段。
 - **备份**：本地一键打包 `docs`、`mkdocs.yml`、`overrides`、`hooks` 到 `backups\`；填好 GitHub 仓库、分支、目录和 token 后可以直接传到指定仓库的 `backups/`，换机器拉下来一键恢复（走 GitHub API，**不用装 Git**）。恢复前会先把现有 `docs` 挪到 `data\_deleted`，恢复完自动重建站点。
 - **日志**：`data/panel.log` 尾部 500 行，构建、发布、共享、报错都在这。
@@ -66,13 +67,13 @@ install.bat /?
 
 ```
 KBConsole\
-├─ app\            kbpanel.py（托盘+站点+面板）、panel.html、vendor\yuque_md.py（语雀下载器）
+├─ app\            kbpanel.py（托盘+站点+面板）、panel.html、vendor\（yuque_md / wechat_album / wechat_md / doc_clean）
 ├─ runtime\        Python（离线是嵌入式，在线是 venv）
 ├─ docs\           Markdown 与图片，SMB 共享的就是这里
 ├─ site\           构建产物，静态服务器读它
 ├─ hooks\          kb_cards.py（卡片）、tags_json.py（生成 tags.json）、assets_path.py（修相对图片路径）
 ├─ backups\        本地备份 zip，GitHub 备份也从这里取
-├─ data\           config.json、admin.token、history.json、panel.log、yuque.json、yuque.log、_deleted\
+├─ data\           config.json、admin.token、history.json、panel.log、yuque.*、wechat_album.*、wechat_articles.*、_deleted\
 ├─ yuque\          语雀下载暂存（跑完就复制进 docs\，只留最近 4 次）
 ├─ mkdocs.yml      站点配置，可换成你自己的仓库配置
 ├─ 连接知识库共享.hta  共享连接向导（双击即用，局域网任意机器都能跑）
@@ -91,6 +92,8 @@ KBConsole\
 | SMB | samba | `New-SmbShare`，指向 `docs/`，安装时默认创建 |
 | 多版本（mike） | 有 | 无，单版本静态站 |
 | 用户体系 | admin + 只读账号 | 单管理员 + Basic 认证 |
+| 语雀同步 | 面板内任务 | 同左，面板「语雀同步」页 |
+| 微信专辑 / 单篇 | 面板「下载中心」 | 1.6.0 起同左，面板「微信专辑」页 |
 
 要连回原来那台 Linux 服务器，把 `docs/` 换成仓库里的 `docs/`、`mkdocs.yml` 换成仓库那份即可；面板本身不依赖那台机器。
 

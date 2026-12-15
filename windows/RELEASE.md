@@ -1,5 +1,22 @@
 # 发布说明
 
+## v1.6.0 · 复现 Linux 版的微信专辑能力
+
+### 新增
+
+- **面板新增「微信专辑」页**（对应 Linux 版「下载中心」里的微信两块）：
+  - **整本专辑下载**：粘 `mp.weixin.qq.com/mp/appmsgalbum?...&album_id=...`，一次抓完整个专辑。产物 `docs\待归档\微信专辑\<专辑名>\`：`index.md` 目录主页（公众号 / 篇数 / 总字数 / 图片 / 最近更新 + 每篇一行链接）、`001-标题.md`、`001-标题\` 图片、`.pages` 导航、`.album.json` 增量状态；重跑只补新增。
+  - **单篇 / 多篇**：一行一个 `mp.weixin.qq.com/s/...`，最多 20 篇，正文自动去广告段、修中英文空格、代码块转 fenced。
+  - 进度条读脚本的 `[3/4] (n/m)`，日志实时滚（`data\wechat_album.log` / `data\wechat_articles.log`），记录留最近 20 次，跑完可自动 `mkdocs build`。
+- **随包新增三个下载器**：`app\vendor\wechat_album.py`、`wechat_md.py`、`doc_clean.py`（纯标准库，与 Linux 版同一份源码）。
+- **新增接口**：`GET /api/wechat?kind=album|articles`、`POST /api/wechat/start|stop|clear`，与语雀同步同一套「子进程 + 实时日志」模型。
+- 新增手册 `manual\08-微信专辑.md`。
+
+### 说明
+
+- 专辑默认落在 `待归档/`，与 Linux 版一致；备份仍会把 `待归档` 一并打包（Windows 版没有 Linux 那套「排除待归档」逻辑）。
+- 版本号 1.5.4 → 1.6.0。
+
 ## v1.5.4 · 管理员运行 + 不再闪黑框 + 托盘退出修好
 
 ### 修复

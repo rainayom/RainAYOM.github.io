@@ -34,7 +34,7 @@ from http.server import BaseHTTPRequestHandler, SimpleHTTPRequestHandler, Thread
 from pathlib import Path
 
 APP_NAME = "运维知识库控制台"
-APP_VER = "1.5.4"
+APP_VER = "1.6.0"
 ROOT = Path(os.environ.get("KB_ROOT") or Path(__file__).resolve().parent.parent)
 DATA = ROOT / "data"
 DOCS = ROOT / "docs"
@@ -443,6 +443,7 @@ class Panel:
         self.smb_cache = (0.0, False)
         self.autopush_last = ""
         self.yuque = Yuque(self)
+        self.wx = {"album": WxTask(self, "album"), "articles": WxTask(self, "articles")}
 
     # -- 服务状态
     def smb_state(self) -> bool:
@@ -1100,6 +1101,308 @@ class Yuque:
         return {"ok": True, "vendor": self.vendor_info()}
 
 
+# ---------------------------------------------------------------- 微信下载（专辑 / 单篇）
+WX_ALBUM_DEFAULT = "待归档/微信专辑"
+WX_ART_DEFAULT = "待归档/微信文章"
+
+
+def count_articles(root: Path, nested_only: bool = False) -> int:
+    """统计 root 下 .md 篇数；nested_only 只看下一级目录里的（专辑模式）。"""
+    n = 0
+    base = Path(root)
+    try:
+        for p in base.rglob("*.md"):
+            if nested_only and p.parent == base:
+                continue
+            n += 1
+    except Exception:
+        return n
+    return n
+
+
+class WxTask:
+    """把 vendor 里的两个微信下载器跑成后台子进程，输出实时喂给网页。
+
+    album    : 公众号「专辑」整本 → docs/<目标>/<专辑名>/index.md + 001-xxx.md + 001-xxx/图片
+    articles : 单篇 / 多篇链接 → docs/<目标>/<标题>/index.md
+    """
+
+    MAX_LINES = 4000
+
+    def __init__(self, panel: "Panel", kind: str):
+        self.panel = panel
+        self.kind = kind            # album | articles
+        self.proc = None
+        self.lines = []
+        self.phase = ""
+        self.state = "idle"
+        self.stat = {"done": 0, "total": 0, "ok": 0, "fail": 0}
+        self.task = {}
+        self.result = {}
+        self.t0 = 0.0
+        self.t1 = 0.0
+        self._stopping = False
+        self._lock = threading.Lock()
+        self.script = VENDOR / ("wechat_album.py" if kind == "album" else "wechat_md.py")
+        self.hist_file = DATA / ("wechat_%s.json" % kind)
+        self.log_file = DATA / ("wechat_%s.log" % kind)
+
+    # ---- 状态与输出
+    def running(self) -> bool:
+        return self.state in ("running", "building")
+
+    def emit(self, line: str) -> None:
+        line = (line or "").rstrip("\r\n")
+        if not line.strip():
+            return
+        with self._lock:
+            self.lines.append(line)
+            if len(self.lines) > self.MAX_LINES:
+                self.lines = self.lines[-self.MAX_LINES:]
+        self._parse(line)
+        try:
+            with open(self.log_file, "a", encoding="utf-8") as f:
+                f.write(time.strftime("%H:%M:%S") + "  " + line + "\n")
+        except Exception:
+            pass
+
+    def _parse(self, line: str) -> None:
+        s = line.strip()
+        m = re.search(r"专辑：(.+?) ｜ 公众号：(.+?) ｜ 共 (\d+) 篇", s)
+        if m:
+            self.task["album"] = m.group(1).strip()
+            self.task["nickname"] = m.group(2).strip()
+            self.stat["total"] = int(m.group(3))
+            self.phase = "读取目录"
+        m = re.match(r"\[3/4\]\s*\((\d+)/(\d+)\)", s)
+        if m:
+            self.stat["done"] = int(m.group(1))
+            self.stat["total"] = int(m.group(2))
+            self.phase = "下载文章"
+        m = re.match(r"\[(\d)/(\d)\]", s)
+        if m and self.kind == "album":
+            self.phase = {1: "读取专辑目录", 2: "准备下载", 3: "下载文章", 4: "写目录主页"}.get(
+                int(m.group(1)), self.phase)
+        m = re.match(r"OK\s+(\{.*\})\s*$", s)
+        if m:
+            try:
+                d = json.loads(m.group(1))
+            except Exception:
+                return
+            if self.kind == "album":
+                self.result.update({k: d.get(k) for k in ("album", "total", "have", "ok", "fail", "words", "images")})
+                self.stat["total"] = int(d.get("total") or self.stat["total"] or 0)
+                self.stat["ok"] = int(d.get("ok") or 0)
+                self.stat["fail"] = int(d.get("fail") or 0)
+            else:
+                self.result.update({"title": d.get("title"), "words": d.get("words"),
+                                    "images": d.get("images")})
+                self.stat["ok"] += 1
+
+    def vendor_info(self) -> dict:
+        files = [self.script]
+        if self.kind == "album":
+            files.append(VENDOR / "wechat_md.py")
+        files.append(VENDOR / "doc_clean.py")
+        miss = [f.name for f in files if not f.exists()]
+        return {"path": str(self.script), "exists": self.script.exists(), "miss": miss,
+                "size": self.script.stat().st_size if self.script.exists() else 0}
+
+    def history(self) -> list:
+        h = load_json(self.hist_file, []) or []
+        return list(reversed(h[-20:]))
+
+    def _push_hist(self, rec: dict) -> None:
+        h = load_json(self.hist_file, []) or []
+        h.append(rec)
+        save_json(self.hist_file, h[-80:])
+
+    def snapshot(self, offset: int = 0) -> dict:
+        with self._lock:
+            total = len(self.lines)
+            lines = self.lines[offset:] if 0 <= offset < total else ([] if offset else list(self.lines))
+        end = self.t1 or (time.time() if self.t0 else 0)
+        return {"kind": self.kind, "lines": lines, "next": total, "running": self.running(),
+                "state": self.state, "phase": self.phase, "stat": self.stat, "task": self.task,
+                "result": self.result, "elapsed": int(end - self.t0) if self.t0 else 0,
+                "history": self.history(), "vendor": self.vendor_info()}
+
+    def clear(self) -> dict:
+        if self.running():
+            return {"error": "任务还在跑，等它结束再清"}
+        with self._lock:
+            self.lines = []
+        self.stat = {"done": 0, "total": 0, "ok": 0, "fail": 0}
+        self.phase = ""
+        self.result = {}
+        self.task = {}
+        self.state = "idle"
+        self.t0 = self.t1 = 0.0
+        return {"ok": True}
+
+    # ---- 启动 / 停止
+    def start(self, b: dict) -> dict:
+        if self.running():
+            return {"error": "上一个任务还没跑完，先点「停止」或等它结束"}
+        if not self.script.exists():
+            return {"error": "缺少下载器 app\\vendor\\%s，重装或从仓库补回" % self.script.name}
+
+        if self.kind == "album":
+            url = str(b.get("url") or "").strip()
+            if not re.match(r"^https?://mp\.weixin\.qq\.com/\S+", url):
+                return {"error": "请粘公众号专辑链接（mp.weixin.qq.com，地址里要带 album_id）"}
+            if "album_id=" not in url:
+                return {"error": "这是单篇文章链接；专辑链接里要有 album_id（公众号「专辑」页面复制）"}
+            dest = str(b.get("dest") or "").strip() or WX_ALBUM_DEFAULT
+            total = 0
+            urls = []
+        else:
+            urls = [x for x in re.split(r"[\s,，]+", str(b.get("urls") or "")) if x]
+            if not urls:
+                return {"error": "先粘公众号文章链接，一行一个"}
+            if len(urls) > 20:
+                return {"error": "一次最多 20 篇"}
+            bad = [u for u in urls if not re.match(r"^https?://mp\.weixin\.qq\.com/\S+", u)]
+            if bad:
+                return {"error": "不是公众号文章链接：%s" % bad[0][:90]}
+            dest = str(b.get("dest") or "").strip() or WX_ART_DEFAULT
+            url = urls[0]
+            total = len(urls)
+
+        rel = dest.replace("\\", "/").strip("/")
+        if ".." in rel.split("/"):
+            return {"error": "目标目录非法"}
+        target = (DOCS / rel).resolve()
+        if target != DOCS.resolve() and DOCS.resolve() not in target.parents:
+            return {"error": "目标目录越界"}
+        try:
+            target.mkdir(parents=True, exist_ok=True)
+        except Exception as e:
+            return {"error": "无法创建目录：%r" % (e,)}
+
+        cmd = [sys.executable, "-u", str(self.script)]
+        if self.kind == "album":
+            cmd += [url, str(target), "--delay", "1.2"]
+
+        with self._lock:
+            self.lines = []
+        self.stat = {"done": 0, "total": total, "ok": 0, "fail": 0}
+        self.phase = "启动"
+        self.state = "running"
+        self.result = {}
+        self.t0, self.t1 = time.time(), 0.0
+        self._stopping = False
+        self.task = {"url": url, "urls": urls, "dest": rel, "target": str(target),
+                     "rebuild": bool(b.get("rebuild", True)),
+                     "started": time.strftime("%Y-%m-%d %H:%M:%S")}
+        log("微信下载开始（%s）：%s" % (self.kind, url))
+        threading.Thread(target=self._run, args=(cmd,), daemon=True).start()
+        return {"ok": True, "started": True, "dest": rel, "total": total}
+
+    def stop(self) -> dict:
+        if not self.running():
+            return {"error": "没有在跑的任务"}
+        self._stopping = True
+        pid = getattr(self.proc, "pid", None)
+        if pid:
+            try:
+                subprocess.run(["taskkill", "/PID", str(pid), "/T", "/F"],
+                               capture_output=True, timeout=20, creationflags=CREATIONFLAGS)
+            except Exception:
+                try:
+                    self.proc.kill()
+                except Exception:
+                    pass
+        self.emit("!! 已请求停止（pid %s）" % pid)
+        return {"ok": True}
+
+    def _pump(self, cmd: list) -> int:
+        p = subprocess.Popen(cmd, cwd=str(ROOT), stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                             text=True, encoding="utf-8", errors="replace", bufsize=1,
+                             creationflags=CREATIONFLAGS)
+        self.proc = p
+        try:
+            for line in p.stdout:
+                self.emit(line)
+        except Exception as e:
+            self.emit("读取输出失败：%r" % (e,))
+        return p.wait()
+
+    def _run(self, cmd: list) -> None:
+        ok_all = True
+        try:
+            if self.kind == "album":
+                self.emit("== 微信专辑下载 ==")
+                self.emit("专辑: " + self.task["url"])
+                self.emit("目标: docs\\" + self.task["dest"].replace("/", "\\"))
+                if self._pump(cmd) != 0:
+                    ok_all = False
+            else:
+                self.emit("== 微信文章导入 ==")
+                urls = self.task.get("urls") or []
+                for i, u in enumerate(urls, 1):
+                    self.emit("")
+                    self.emit("======== %d/%d  %s" % (i, len(urls), u))
+                    try:
+                        if self._pump([sys.executable, "-u", str(self.script), u,
+                                       str(self.task["target"])]) != 0:
+                            ok_all = False
+                    except Exception as e:
+                        ok_all = False
+                        self.emit("异常：%r" % (e,))
+                    with self._lock:
+                        self.stat["done"] = i
+        except Exception as e:
+            ok_all = False
+            self.emit("异常：%r" % (e,))
+
+        self.t1 = time.time()
+        if self._stopping:
+            self.state = "stopped"
+        elif ok_all:
+            self.state = "done"
+        else:
+            self.state = "fail"
+        with self._lock:
+            if self.kind == "articles":
+                self.stat["ok"] = len(self.task.get("urls") or []) if ok_all else self.stat["ok"]
+            self.stat["fail"] = 0 if ok_all else max(1, self.stat["fail"])
+
+        n = count_articles(Path(self.task.get("target") or DOCS), nested_only=(self.kind == "album"))
+        self.result["count"] = n
+        what = "专辑" if self.kind == "album" else "本次"
+        self.emit("")
+        self.emit("%s %s，%s 下现有 %d 篇" % (what, "全部成功" if ok_all else "有失败，看上面对应段落",
+                                          self.task.get("dest", ""), n))
+
+        if self.task.get("rebuild") and self.state != "stopped":
+            self.state = "building"
+            self.emit("[build] 重建站点…")
+            ok2, out2 = self.panel.rebuild()
+            self.emit("[build] " + ("完成" if ok2 else "失败"))
+            if not ok2:
+                for ln in (out2 or "").splitlines()[-8:]:
+                    self.emit("  " + ln)
+            self.result["rebuilt"] = bool(ok2)
+            self.state = "done" if ok_all else "fail"
+
+        self.t1 = time.time()
+        rec = {"t": time.strftime("%Y-%m-%d %H:%M:%S"), "kind": self.kind,
+               "url": self.task.get("url", "")[:160], "dest": self.task.get("dest", ""),
+               "count": n, "album": self.task.get("album", ""),
+               "words": self.result.get("words") or 0, "images": self.result.get("images") or 0,
+               "state": self.state, "secs": int(self.t1 - self.t0),
+               "rebuilt": bool(self.result.get("rebuilt"))}
+        self.emit("== 结束：%s，用时 %d 秒 ==" % (
+            {"done": "成功", "fail": "失败", "stopped": "已停止"}.get(self.state, self.state),
+            int(self.t1 - self.t0)))
+        try:
+            self._push_hist(rec)
+        except Exception:
+            pass
+        log("微信下载结束（%s）：%s，%d 篇" % (self.kind, self.state, n))
+
+
 def platform_release() -> str:
     try:
         return f"{sys.getwindowsversion().major}.{sys.getwindowsversion().build}"
@@ -1201,6 +1504,9 @@ def make_panel_handler(panel: Panel):
                     return None
                 if u.path == "/api/yuque":
                     return self._json(panel.yuque.snapshot(int(q.get("offset", [0])[0])))
+                if u.path == "/api/wechat":
+                    t = panel.wx.get(q.get("kind", ["album"])[0]) or panel.wx["album"]
+                    return self._json(t.snapshot(int(q.get("offset", [0])[0])))
                 if u.path == "/api/share":
                     return self._json(panel.smb_info())
                 if u.path == "/api/tags":
@@ -1248,6 +1554,15 @@ def make_panel_handler(panel: Panel):
                     return self._json(panel.yuque.stop())
                 if u.path == "/api/yuque/update":
                     return self._json(panel.yuque.update_vendor())
+                if u.path == "/api/wechat/start":
+                    t = panel.wx.get(str(b.get("kind") or "album")) or panel.wx["album"]
+                    return self._json(t.start(b))
+                if u.path == "/api/wechat/stop":
+                    t = panel.wx.get(str(b.get("kind") or "album")) or panel.wx["album"]
+                    return self._json(t.stop())
+                if u.path == "/api/wechat/clear":
+                    t = panel.wx.get(str(b.get("kind") or "album")) or panel.wx["album"]
+                    return self._json(t.clear())
                 return self._json({"error": "not found"}, 404)
             except Exception as e:
                 log("POST %s 失败 %r" % (u.path, e))

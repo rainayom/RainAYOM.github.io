@@ -189,6 +189,7 @@ textarea{background:var(--bg2);border:1px solid var(--line);border-radius:8px;pa
     <button data-tab="ov" class="on">概览</button>
     <button data-tab="doc">文档</button>
     <button data-tab="yq">语雀同步</button>
+    <button data-tab="wx">微信专辑</button>
     <button data-tab="tags">标签</button>
     <button data-tab="bak">备份</button>
     <button data-tab="log">日志</button>
@@ -369,6 +370,71 @@ textarea{background:var(--bg2);border:1px solid var(--line);border-radius:8px;pa
       <h3>同步记录</h3>
       <div class="sub">最近 20 次</div>
       <div id="yqHist"><div class="empty">还没有同步记录</div></div>
+    </div>
+  </div>
+
+  <!-- ======================= 微信专辑 ======================= -->
+  <div id="tab-wx" style="display:none">
+    <div class="yqGrid">
+      <div class="card">
+        <h3>公众号专辑整本下载 <em>wechat-album</em></h3>
+        <div class="sub">粘公众号「专辑」页面地址（地址里带 album_id），一次抓完整本：目录主页 + 每篇 Markdown + 图片</div>
+        <div class="form" style="max-width:none">
+          <label>专辑地址</label>
+          <input type="text" id="wxUrl" placeholder="https://mp.weixin.qq.com/mp/appmsgalbum?__biz=...&amp;album_id=...">
+          <label>目标目录</label>
+          <input type="text" id="wxDest" placeholder="留空 = 待归档\微信专辑；也可写 微信专辑，放 docs 根下">
+        </div>
+        <div class="fs">
+          <label><input type="checkbox" id="wxBuild" checked> 完成后重建站点</label>
+        </div>
+        <div class="pgWrap">
+          <div class="pgTop"><span id="wxPhase">空闲</span><b id="wxPct">-</b></div>
+          <div class="pg" id="wxBar"><i></i></div>
+          <div class="hint" id="wxStat">还没有任务</div>
+        </div>
+        <div class="yqTools">
+          <button class="btn primary" id="wxStart">开始下载</button>
+          <button class="btn" id="wxStop" disabled>停止</button>
+          <button class="btn" id="wxClear">清空日志</button>
+          <button class="btn" id="wxDl">下载日志</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>单篇 / 多篇 <em>wechat-md</em></h3>
+        <div class="sub">一行一个文章链接，最多 20 篇；自动抓正文、图片、代码块，顺手修中英文空格</div>
+        <textarea id="wxrUrls" spellcheck="false" style="width:100%;height:118px;margin:10px 0"
+          placeholder="https://mp.weixin.qq.com/s/xxxxxxxx&#10;https://mp.weixin.qq.com/s/yyyyyyyy"></textarea>
+        <div class="form" style="max-width:none">
+          <label>目标目录</label>
+          <input type="text" id="wxrDest" placeholder="留空 = 待归档\微信文章">
+        </div>
+        <div class="fs" style="margin-top:10px">
+          <label><input type="checkbox" id="wxrBuild" checked> 完成后重建站点</label>
+        </div>
+        <div class="pgWrap">
+          <div class="pgTop"><span id="wxrPhase">空闲</span><b id="wxrPct">-</b></div>
+          <div class="pg" id="wxrBar"><i></i></div>
+          <div class="hint" id="wxrStat">还没有任务</div>
+        </div>
+        <div class="yqTools">
+          <button class="btn primary" id="wxrStart">开始导入</button>
+          <button class="btn" id="wxrStop" disabled>停止</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:14px">
+      <h3>运行日志 <em>data/wechat_album.log · data/wechat_articles.log</em></h3>
+      <div class="sub">下载器每行输出实时贴到这里，最多保留 4000 行</div>
+      <pre class="log yqLog" id="wxLog"></pre>
+    </div>
+
+    <div class="card" style="margin-top:14px">
+      <h3>下载记录</h3>
+      <div class="sub">最近 20 次（专辑与单篇分开记）</div>
+      <div id="wxHist"><div class="empty">还没有下载记录</div></div>
     </div>
   </div>
 
@@ -830,8 +896,9 @@ let CFG={},LAST=null,ROOT="";
 $$("nav button").forEach(b=>b.onclick=()=>{
   UI.tab=b.dataset.tab;
   $$("nav button").forEach(x=>x.classList.toggle("on",x===b));
-  ["ov","doc","yq","tags","bak","log","set"].forEach(t=>$("#tab-"+t).style.display=t===UI.tab?"":"none");
+  ["ov","doc","yq","wx","tags","bak","log","set"].forEach(t=>$("#tab-"+t).style.display=t===UI.tab?"":"none");
   if(UI.tab!=="yq"){clearInterval(YQ.timer);YQ.timer=0;}
+  if(UI.tab!=="wx"){clearInterval(WX.timer);WX.timer=0;}
   if(UI.tab==="doc")loadTree();
   if(UI.tab==="log")loadFullLog();
   if(UI.tab==="set")loadSettings();
@@ -839,6 +906,7 @@ $$("nav button").forEach(b=>b.onclick=()=>{
   if(UI.tab==="tags")loadTags();
   if(UI.tab==="bak")loadBackup();
   if(UI.tab==="yq"){yqPoll();if(!YQ.timer)YQ.timer=setInterval(yqPoll,900);}
+  if(UI.tab==="wx"){wxPoll();if(!WX.timer)WX.timer=setInterval(wxPoll,900);}
 });
 
 /* ---------------- 标签 ---------------- */
@@ -1165,6 +1233,118 @@ $("#yqUpdate").onclick=async()=>{
   const r=await api("/api/yuque/update",{method:"POST",headers:{"Content-Type":"application/json"},body:"{}"});
   toast(r.error||("下载器已更新到 v"+((r.vendor||{}).ver||"?")),!r.error);
   yqPoll();
+};
+
+/* ---------------- 微信专辑 / 单篇 ---------------- */
+const WX={view:"album",timer:0,album:{running:false},articles:{running:false}};
+const WXOFF={album:0,articles:0};
+const WX_STATE={done:"成功",fail:"失败",stopped:"已停止",running:"运行中",building:"构建中",idle:"空闲"};
+function wxEls(kind){
+  const p=kind==="album"?"wx":"wxr";
+  return {bar:$("#"+p+"Bar"),pct:$("#"+p+"Pct"),phase:$("#"+p+"Phase"),stat:$("#"+p+"Stat"),
+          start:$("#"+p+"Start"),stop:$("#"+p+"Stop")};
+}
+function wxRender(kind,s){
+  const el=wxEls(kind),st=s.stat||{},total=st.total||0,done=st.done||0;
+  const pct=total?Math.round(done/total*100):0;
+  el.bar.className="pg"+(s.running?(total?" run":" indet"):"");
+  el.bar.querySelector("i").style.width=(total?pct:0)+"%";
+  el.pct.textContent=total?pct+"%":(s.running?"…":"-");
+  el.phase.textContent=s.running?(s.phase||"运行中"):(WX_STATE[s.state]||"空闲");
+  const r=s.result||{};
+  el.stat.textContent=s.running
+    ?(total?`已处理 ${done} / ${total} · 用时 ${s.elapsed||0}s`:"正在读取专辑目录…")
+    :(s.state==="idle"?"还没有任务"
+      :`共 ${r.count||st.ok||0} 篇 · 字数 ${(r.words||0).toLocaleString()} · 图片 ${r.images||0} · 用时 ${s.elapsed||0}s${r.rebuilt?" · 已重建站点":""}`);
+  el.start.disabled=!!s.running;
+  el.stop.disabled=!s.running;
+  const was=WX[kind].running;
+  WX[kind].running=!!s.running;
+  if(was&&!s.running)toast((kind==="album"?"专辑下载":"文章导入")+"结束："+(WX_STATE[s.state]||s.state),s.state==="done");
+}
+function renderWxHist(list){
+  $("#wxHist").innerHTML=list&&list.length
+    ?`<table class="tbl"><tr><th>时间</th><th>类型</th><th>目标目录</th><th>篇数</th><th>字数 / 图</th><th>结果</th><th>用时</th></tr>${
+      list.map(r=>`<tr><td>${esc(r.t)}</td><td>${r.kind==="album"?"专辑":"单篇"}</td>
+      <td>${esc(r.dest||"-")}</td><td>${r.count||0}</td><td>${(r.words||0).toLocaleString()} / ${r.images||0}</td>
+      <td><span class="tag ${r.state==="done"?"ok":(r.state==="fail"?"bad":"")}">${WX_STATE[r.state]||r.state}</span>${
+        r.rebuilt?' <span class="tag">已构建</span>':""}</td><td>${r.secs}s</td></tr>`).join("")}</table>`
+    :'<div class="empty">还没有下载记录</div>';
+}
+async function wxPoll(){
+  if(UI.tab!=="wx")return;
+  let sa=null,sr=null;
+  try{
+    [sa,sr]=await Promise.all([
+      api("/api/wechat?kind=album&offset="+WXOFF.album),
+      api("/api/wechat?kind=articles&offset="+WXOFF.articles)
+    ]);
+  }catch(e){ return; }
+  [["album",sa],["articles",sr]].forEach(([kind,s])=>{
+    if(!s)return;
+    if(s.next<WXOFF[kind]){
+      WXOFF[kind]=0;
+      if(WX.view===kind)$("#wxLog").textContent="";
+      return;
+    }
+    if(kind===WX.view&&s.lines&&s.lines.length){
+      const pre=$("#wxLog");
+      pre.textContent+=(pre.textContent?"\n":"")+s.lines.join("\n");
+      pre.scrollTop=pre.scrollHeight;
+    }
+    WXOFF[kind]=s.next;
+    wxRender(kind,s);
+  });
+  const hist=[...(sa&&sa.history||[]),...(sr&&sr.history||[])]
+    .sort((x,y)=>(y.t||"").localeCompare(x.t||"")).slice(0,20);
+  renderWxHist(hist);
+}
+function wxFollow(kind){
+  if(WX.view!==kind){WX.view=kind;$("#wxLog").textContent="";}
+  WXOFF[kind]=0;
+}
+$("#wxStart").onclick=async()=>{
+  const url=$("#wxUrl").value.trim();
+  if(!url)return toast("先填公众号专辑链接",false);
+  wxFollow("album");
+  const r=await api("/api/wechat/start",{method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({kind:"album",url,dest:$("#wxDest").value.trim(),rebuild:$("#wxBuild").checked})});
+  if(r.error)return toast(r.error,false);
+  toast("已开始下载专辑，日志会实时滚出来");
+  wxPoll();if(!WX.timer)WX.timer=setInterval(wxPoll,900);
+};
+$("#wxrStart").onclick=async()=>{
+  const urls=$("#wxrUrls").value.trim();
+  if(!urls)return toast("先贴公众号文章链接",false);
+  wxFollow("articles");
+  const r=await api("/api/wechat/start",{method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({kind:"articles",urls,dest:$("#wxrDest").value.trim(),rebuild:$("#wxrBuild").checked})});
+  if(r.error)return toast(r.error,false);
+  toast("已开始导入，日志会实时滚出来");
+  wxPoll();if(!WX.timer)WX.timer=setInterval(wxPoll,900);
+};
+$("#wxStop").onclick=async()=>{
+  const r=await api("/api/wechat/stop",{method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({kind:"album"})});
+  toast(r.error||"已停止",!r.error);wxPoll();
+};
+$("#wxrStop").onclick=async()=>{
+  const r=await api("/api/wechat/stop",{method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({kind:"articles"})});
+  toast(r.error||"已停止",!r.error);wxPoll();
+};
+$("#wxClear").onclick=async()=>{
+  const r=await api("/api/wechat/clear",{method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({kind:WX.view})});
+  if(r.error)return toast(r.error,false);
+  $("#wxLog").textContent="";WXOFF[WX.view]=0;toast("日志已清空");wxPoll();
+};
+$("#wxDl").onclick=()=>{
+  const txt=$("#wxLog").textContent||"（空）";
+  const url=URL.createObjectURL(new Blob([txt],{type:"text/plain;charset=utf-8"}));
+  const a=document.createElement("a");
+  a.href=url;a.download="wechat-"+WX.view+"-"+new Date().toISOString().slice(0,19).replace(/[:T]/g,"")+".log";a.click();
+  setTimeout(()=>URL.revokeObjectURL(url),3000);
 };
 
 /* ---------------- 启动 ---------------- */
