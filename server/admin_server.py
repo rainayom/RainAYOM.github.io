@@ -3261,6 +3261,8 @@ class Handler(BaseHTTPRequestHandler):
                 if self.me.get("role") != "admin":
                     return self._json({"error": "只读账号无权查看用户列表"}, 403)
                 return self._json(api_users())
+            if path == "/api/mirror":
+                return self._json(mirror_status(local_only=(q.get("local", ["0"])[0] in ("1", "true"))))
             if path == "/api/gh":
                 return self._json(gh_status())
             if path == "/api/settings":
@@ -3410,6 +3412,10 @@ class Handler(BaseHTTPRequestHandler):
             if u.path == "/api/users/reset":
                 set_password(b.get("user", ""), b.get("pwd", ""))
                 return self._json({"ok": True, "msg": "密码已重置"})
+            if u.path == "/api/mirror/sync":
+                if self.me.get("role") != "admin":
+                    return self._json({"error": "只读账号不能触发同步"}, 403)
+                return self._json(mirror_sync())
             if u.path == "/api/gh/config":
                 return self._json(save_gh_config(b))
             if u.path == "/api/gh/test":
@@ -3545,6 +3551,88 @@ def boot_js(me) -> bytes:
     cfg["paused"] = collect_paused()
     raw = json.dumps(cfg, ensure_ascii=True).replace("</", "<\\/")
     return ("window.CFG=" + raw + ";").encode("utf-8")
+
+
+
+
+# ---------------------------------------------------------------- 站点镜像状态
+MIRROR_FILE = BACKUP / "mirror.json"
+MIRROR_LOG = Path("/var/log/kb-mirror-sync.log")
+NODE_BK_DIR = BACKUP / "node"
+
+
+def _local_ip() -> str:
+    try:
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        s.connect(("223.5.5.5", 53))
+        ip = s.getsockname()[0]
+        s.close()
+        return ip
+    except Exception:
+        return "127.0.0.1"
+
+
+def _mirror_peer() -> str:
+    ip = _local_ip()
+    # 站在 7.40 上对端是 7.130，站在 7.130 上对端是 7.40
+    return "192.168.7.130" if ip.endswith(".40") else "192.168.7.40"
+
+
+def _tail_file(p, n=40):
+    try:
+        with open(p, "r", encoding="utf-8", errors="replace") as f:
+            return [l.rstrip("\n") for l in f.readlines()[-n:]]
+    except OSError:
+        return []
+
+
+def _node_backups():
+    out = []
+    try:
+        for f in sorted(NODE_BK_DIR.glob("*.tar.gz"), key=lambda x: x.stat().st_mtime, reverse=True)[:10]:
+            st = f.stat()
+            out.append({"name": f.name, "size": round(st.st_size / 1048576, 2),
+                        "mtime": time.strftime("%Y-%m-%d %H:%M", time.localtime(st.st_mtime))})
+    except OSError:
+        pass
+    return out
+
+
+def _read_mirror_file():
+    try:
+        return json.loads(MIRROR_FILE.read_text(encoding="utf-8"))
+    except Exception:
+        return {}
+
+
+def _peer_mirror(peer: str):
+    try:
+        auth = base64.b64encode(TOKEN_FILE.read_text(encoding="utf-8").strip().splitlines()[0].encode()).decode()
+        req = urllib.request.Request(f"http://{peer}:8090/api/mirror?local=1")
+        req.add_header("Authorization", "Basic " + auth)
+        with urllib.request.urlopen(req, timeout=6) as r:
+            return json.loads(r.read().decode("utf-8", "replace"))
+    except Exception as e:
+        return {"error": str(e)[:200]}
+
+
+def mirror_status(local_only: bool = False) -> dict:
+    d = {"ok": True, "host": socket.gethostname(), "ip": _local_ip(), "peer": _mirror_peer(),
+         "local": _read_mirror_file(), "log": _tail_file(MIRROR_LOG, 40),
+         "backups": _node_backups(), "at": time.strftime("%Y-%m-%d %H:%M:%S")}
+    if local_only:
+        return d
+    ps = _peer_mirror(d["peer"])
+    d["peer_reach"] = bool(ps) and "error" not in ps
+    d["peer_state"] = ps
+    return d
+
+
+def mirror_sync() -> dict:
+    rc, out, err = run(["sudo", "-n", "systemctl", "start", "kb-mirror-sync.service"], 30)
+    if rc != 0:
+        return {"ok": False, "error": _mask((err or out).strip())[-300:] or "启动同步失败"}
+    return {"ok": True, "msg": "已触发同步，约 1 分钟后刷新看结果"}
 
 
 
