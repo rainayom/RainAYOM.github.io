@@ -980,7 +980,7 @@ function paintUpd(){
  else if(X.has) line=`检查更新 · 扩展 ${updDiff(X.actual,X.expect)}`;
  else line="检查更新 · 已是最新";
  tx.textContent=line;
- it.title=(L.has?`面板 ${L.cur} → ${L.latest}（落后 ${L.behind} 个提交）\n`:"")+
+ it.title=(L.has?`面板 v${L.cur}：远端还有 ${L.behind} 个提交${cmpVer(L.latest,L.cur)>0?`（→ v${L.latest}）`:""}\n`:"")+
           (W.has?`Windows ${W.cur} → ${W.latest}\n`:"")+
           (X.has?`扩展 ${X.actual} → ${X.expect}\n`:"")+ (any?"":"当前都是最新");
 }
@@ -1018,7 +1018,7 @@ function renderUpdateModal(){
    </div>
    <div class="muted" style="font-size:12px;margin-top:8px">
     浏览器扩展：当前 <b>v${esc(X.actual||"未检测到")}</b> · 期望 <b>v${esc(X.expect||"?")}</b>
-    ${X.has?"（到 <code>edge://extensions</code> 点「重新加载」；商店版等商店推送）":"（已对齐）"}</div>
+    ${!X.actual?"（本浏览器没检测到扩展；不影响本站升级）":(X.has?"（到 <code>edge://extensions</code> 点「重新加载」；商店版等商店推送）":"（已对齐）")}</div>
   </div>
 
   <div class="spread" style="margin:2px 0 6px"><b style="font-size:12.5px">升级日志</b>
@@ -1039,10 +1039,18 @@ function showLog(lines){
  const el=$("#upLog"); if(!el)return;
  if(lines&&lines.length) el.textContent=lines.join("\n");
 }
+let UPD_ARMD=false;
 async function startLinuxUpgrade(){
  const d=UPD.data||{}, L=d.linux||{};
- if(!confirm(`把本站从 v${L.cur} 升级到 v${L.latest}？\n会先备份代码，然后重启面板与站点（约 40 秒，页面会短暂断一下）。`))return;
- const b=$("#upLinux"); if(b){b.disabled=true;b.textContent="升级中…"}
+ const b=$("#upLinux");
+ if(!UPD_ARMD){
+  UPD_ARMD=true;
+  if(b){b.textContent="⚠ 再点一次开始（会重启面板，约 40 秒）"}
+  showLog(["将先备份代码，再合入远端提交、重启面板/站点并重建站点。","确认无误再点一次上面的按钮。"]);
+  return;
+ }
+ UPD_ARMD=false;
+ if(b){b.disabled=true;b.textContent="升级中…"}
  showLog(["提交升级任务…"]);
  try{
   const r=await api("/api/upgrade",{method:"POST",body:JSON.stringify({target:"linux"})});
