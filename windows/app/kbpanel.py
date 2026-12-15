@@ -2898,7 +2898,7 @@ def upd_conf(panel) -> dict:
     return {"repo": (cfg.get("update_repo") or cfg.get("backup_repo") or "").strip(),
             "token": (cfg.get("update_token") or cfg.get("backup_token") or "").strip(),
             "branch": (cfg.get("update_branch") or cfg.get("backup_branch") or "main").strip(),
-            "path": (cfg.get("update_path") or "updates").strip().strip("/")}
+            "path": (cfg.get("update_path") or "windows/updates").strip().strip("/")}
 
 
 def update_manifest(panel) -> dict:
@@ -2906,10 +2906,19 @@ def update_manifest(panel) -> dict:
     c = upd_conf(panel)
     if not c["repo"] or "/" not in c["repo"]:
         return {"error": "没配仓库：设置页填「更新仓库」(owner/repo)，或沿用备份仓库"}
-    try:
-        raw = gh_get_file2(c["repo"], c["token"], "%s/latest.json" % c["path"], c["branch"])
-    except Exception as e:
-        return {"error": "读不到 %s/latest.json：%r" % (c["path"], e)}
+    tried, raw, last = [], None, None
+    for p in (c["path"], "windows/updates", "updates"):
+        if p in tried:
+            continue
+        tried.append(p)
+        try:
+            raw = gh_get_file2(c["repo"], c["token"], "%s/latest.json" % p, c["branch"])
+            c["path"] = p
+            break
+        except Exception as e:
+            last = e
+    if raw is None:
+        return {"error": "读不到 latest.json（试过 %s）：%r" % ("、".join(tried), last)}
     try:
         m = json.loads(raw.decode("utf-8-sig"))
     except Exception:

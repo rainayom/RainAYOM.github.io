@@ -1014,8 +1014,12 @@ function renderUpdateModal(){
    <ul>${notesW}</ul>
    <div style="display:flex;gap:8px;flex-wrap:wrap">
     ${W.has&&winUrl?`<button class="btn primary" id="upWin" style="padding:5px 12px">⬇ 下载 ${esc(W.file||"新包")}</button>`:""}
-    <button class="btn" id="upWinCmd" style="padding:5px 12px">复制一键更新命令</button>
+    <button class="btn primary" id="upWinBoot" style="padding:5px 12px">复制一键安装/更新命令</button>
+    <button class="btn" id="upWinCmd" style="padding:5px 12px">复制 一键更新.ps1</button>
    </div>
+   <div class="muted" style="font-size:12px;margin-top:8px">
+    一键命令在 Windows 上会自动：查 GitHub 连通性（不通就拉起 302 加速）→ 看进程和安装目录 → 没装就装、装了直接升级 → 输出地址/账号/密码并写 <code>data\bootstrap-*.json</code>。
+    <a href="https://github.com/rainayom/RainAYOM.github.io/blob/main/windows/kb-bootstrap.ps1" target="_blank" rel="noopener">看脚本</a></div>
    <div class="muted" style="font-size:12px;margin-top:8px">
     浏览器扩展：当前 <b>v${esc(X.actual||"未检测到")}</b> · 期望 <b>v${esc(X.expect||"?")}</b>
     ${!X.actual?"（本浏览器没检测到扩展；不影响本站升级）":(X.has?"（到 <code>edge://extensions</code> 点「重新加载」；商店版等商店推送）":"（已对齐）")}</div>
@@ -1031,6 +1035,9 @@ function renderUpdateModal(){
  $("#upRefresh").onclick=async()=>{$("#upRefresh").textContent="检查中…";await loadVersions(true);renderUpdateModal();};
  if(L.has&&$("#upLinux")) $("#upLinux").onclick=()=>startLinuxUpgrade();
  if($("#upWin")) $("#upWin").onclick=()=>window.open(winUrl,"_blank");
+ const BOOT_URL="https://raw.githubusercontent.com/rainayom/RainAYOM.github.io/main/windows/kb-bootstrap.ps1";
+ const BOOT_CMD=`powershell -NoProfile -ExecutionPolicy Bypass -Command "iwr -UseBasicParsing '${BOOT_URL}' -OutFile $env:TEMP\\kb-bootstrap.ps1; & $env:TEMP\\kb-bootstrap.ps1"`;
+ if($("#upWinBoot")) $("#upWinBoot").onclick=()=>copyText(BOOT_CMD, "已复制：粘到 Windows 的 PowerShell 或 CMD 里回车就行（自动装或升）");
  $("#upWinCmd").onclick=()=>copyText(".\\一键更新.ps1", "已复制：在 Windows 安装目录（含 app\\kbpanel.py）的 PowerShell 里运行");
  showLog();
 }

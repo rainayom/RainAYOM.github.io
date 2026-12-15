@@ -14,7 +14,7 @@ param(
   [string]$Src = "",
   [string]$Repo = "",
   [string]$Token = "",
-  [string]$Path = "updates",
+  [string]$Path = "windows/updates",
   [string]$Branch = "main",
   [string]$Out = "",
   [switch]$NoUpload
@@ -29,6 +29,9 @@ if (-not $Src) {
 }
 if (-not $Out) { $Out = Join-Path $Here "dist" }
 New-Item -ItemType Directory -Force -Path $Out | Out-Null
+# 清单单独放 windows\updates\，包放 windows\dist\（仓库里这两个目录就是 Windows 的全部产物）
+$ManDir = Join-Path $Here "updates"
+New-Item -ItemType Directory -Force -Path $ManDir | Out-Null
 
 # 版本号写回源码，避免包里的版本和清单对不上
 $appPy = Join-Path $Src "app\kbpanel.py"
@@ -69,7 +72,7 @@ $manifest = [ordered]@{
   notes  = $Notes
   hint   = "升级只替换 app\ 与 manual\，docs\ data\ backups\ 不动；失败会自动回滚"
 }
-$manPath = Join-Path $Out "latest.json"
+$manPath = Join-Path $ManDir "latest.json"
 $manifest | ConvertTo-Json -Depth 5 | Set-Content -Path $manPath -Encoding UTF8
 
 Write-Host ("包：{0}（{1:N1} KB，sha256 {2}…）" -f $zipPath, ($size / 1KB), $sha.Substring(0, 16)) -ForegroundColor Green
@@ -98,8 +101,61 @@ function Put-File($rel, $bytes, $msg) {
     -Body ($body | ConvertTo-Json -Compress) -TimeoutSec 600 | Out-Null
 }
 
-Write-Host "上传 $Path/$name …" -ForegroundColor Gray
-Put-File "$Path/$name" ([IO.File]::ReadAllBytes($zipPath)) "release: $Ver"
+Write-Host "上传 windows/dist/$name …" -ForegroundColor Gray
+Put-File "windows/dist/$name" ([IO.File]::ReadAllBytes($zipPath)) "release: $Ver"
 Write-Host "上传 $Path/latest.json …" -ForegroundColor Gray
 Put-File "$Path/latest.json" ([IO.File]::ReadAllBytes($manPath)) "release: $Ver latest.json"
+
+# 兼容镜像：1.6.8 及更早的客户端把目录写死成 updates，同步一份过去
+if ($Path -ne "updates") {
+  Write-Host "同步兼容镜像 updates/ …" -ForegroundColor DarkGray
+  try {
+    Put-File "updates/$name" ([IO.File]::ReadAllBytes($zipPath)) "legacy mirror: $Ver"
+    Put-File "updates/latest.json" ([IO.File]::ReadAllBytes($manPath)) "legacy mirror: $Ver latest.json"
+  } catch {
+    Write-Host "兼容镜像同步失败（不影响正式发布）：$($_.Exception.Message)" Yellow
+  }
+}
+
+# 安装包（全量，含 install 脚本与 seed-docs）给 kb-bootstrap.ps1 在新机器上自动装
+$insName = "kbconsole-installer-$Ver.zip"
+$insPath = Join-Path $Out $insName
+if (Test-Path $insPath) { Remove-Item $insPath -Force }
+$stage2 = Join-Path $Out ("ins-" + $Ver)
+if (Test-Path $stage2) { Remove-Item $stage2 -Recurse -Force }
+New-Item -ItemType Directory -Force -Path $stage2 | Out-Null
+foreach ($n in @("app", "manual", "seed-docs", "tools", "share-client", "ext")) {
+  $p = Join-Path $Src $n
+  if (Test-Path $p) { Copy-Item $p (Join-Path $stage2 $n) -Recurse -Force }
+}
+foreach ($n in @("install.bat", "install.ps1", "install-online.ps1", "install-offline.ps1",
+                 "uninstall.ps1", "连接知识库共享.hta", "README.md", "RELEASE.md", "VERSION", "一键更新.ps1")) {
+  $p = Join-Path $Src $n
+  if (Test-Path $p) { Copy-Item $p (Join-Path $stage2 $n) -Force }
+}
+Get-ChildItem $stage2 -Recurse -Directory -Filter "__pycache__" | Remove-Item -Recurse -Force
+Get-ChildItem $stage2 -Recurse -Include "*.pyc" | Remove-Item -Force
+Compress-Archive -Path (Join-Path $stage2 "*") -DestinationPath $insPath -CompressionLevel Optimal
+Remove-Item $stage2 -Recurse -Force
+$insMan = [ordered]@{
+  ver    = $Ver
+  date   = (Get-Date -Format "yyyy-MM-dd")
+  file   = $insName
+  size   = (Get-Item $insPath).Length
+  sha256 = (Get-FileHash -Path $insPath -Algorithm SHA256).Hash.ToLower()
+  hint   = "全量安装包：kb-bootstrap.ps1 在新机器上自动下载解压并跑 install.bat /auto"
+}
+$insManPath = Join-Path $ManDir "installer.json"
+$insMan | ConvertTo-Json -Depth 4 | Set-Content -Path $insManPath -Encoding UTF8
+Get-ChildItem $Out -File -Filter "kbconsole-installer-*.zip" | Sort-Object LastWriteTime -Descending |
+  Select-Object -Skip 1 | ForEach-Object { Remove-Item $_.FullName -Force }
+Write-Host "上传 windows/dist/$insName …" -ForegroundColor Gray
+Put-File "windows/dist/$insName" ([IO.File]::ReadAllBytes($insPath)) "release: $Ver installer"
+Write-Host "上传 $Path/installer.json …" -ForegroundColor Gray
+Put-File "$Path/installer.json" ([IO.File]::ReadAllBytes($insManPath)) "release: $Ver installer.json"
+
+# 只留最近 5 个升级包
+$old = Get-ChildItem $Out -File -Filter "kbconsole-*.zip" | Where-Object { $_.Name -notmatch 'installer' } |
+  Sort-Object LastWriteTime -Descending
+if ($old.Count -gt 5) { $old | Select-Object -Skip 5 | ForEach-Object { Remove-Item $_.FullName -Force } }
 Write-Host "完成：面板「检查更新」就能看到 $Ver 了" -ForegroundColor Green
