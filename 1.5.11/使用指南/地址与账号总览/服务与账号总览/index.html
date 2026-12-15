@@ -6685,8 +6685,10 @@ grep<span class="w"> </span>-n<span class="w"> </span><span class="s2">"待归�
 <code>textarea</code>、<code>.tag</code>、<code>.list</code>、<code>tr:hover</code>、<code>.toast</code>、<code>.tmenu</code>、<code>.ctip</code> 等。</p>
 <p><strong>以后写主题样式记住</strong>：<code>light</code> 与 <code>blue</code> 要并列复用规则时，<strong>每个分支都要把后缀带上</strong>，
 不能用「逗号 + 一个后缀」的写法。</p>
-<p><strong>改完为什么还要强刷</strong>：<code>index.html</code> 里引用的是 <code>href="/static/panel.css"</code>，不带版本参数，
-浏览器可能继续用缓存。改 CSS 后按 <code>Ctrl + F5</code> 强刷一次即可（改 JS 不受影响，脚本 URL 带 <code>?v=版本号</code>）。</p>
+<p><strong>样式为什么曾经改了看不到</strong>：<code>index.html</code> 里引用的是 <code>href="/static/panel.css"</code>，不带版本参数，
+而面板原来给 <code>/static/</code> 一刀切设了 <code>Cache-Control: max-age=3600</code>，浏览器会拿旧样式一小时。
+现在 <code>.css</code> / <code>.html</code> 改为 <code>no-cache</code> + <code>ETag</code>：每次刷新只做一次 304 校验，几十字节，
+<strong>改完样式普通刷新就生效，不用再按 <code>Ctrl + F5</code></strong>。<code>.js</code> 的地址自带 <code>?v=面板版本</code>，仍按 1 小时强缓存。</p>
 
 
 
