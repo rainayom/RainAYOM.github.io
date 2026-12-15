@@ -56,8 +56,13 @@ USERS_FILE = BACKUP / "users.json"
 EXT_TOKEN_FILE = BACKUP / "ext_token"   # 浏览器扩展用的访问令牌（明文，面板可查看/重置）
 PAUSE_FILE = BACKUP / "collect_pause.json"   # 「暂停采集」开关：暂停后拒绝新的采集入库
 _STATIC_GZ: dict = {}   # 静态资源 gzip 结果缓存：(路径, mtime) -> bytes
-APP_VER = "1.7.22"          # 面板版本号（前端 header 显示）
+APP_VER = "1.7.23"          # 面板版本号（前端 header 显示）
 EXT_VER = "1.7.1"          # 期望的扩展版本号（扩展 v 比它小就提示更新）
+UPD_STATUS = BACKUP / "upgrade.json"   # 一键升级的进度/结果
+VER_CACHE = BACKUP / "versions.json"  # 版本检查缓存（10 分钟）
+UPD_SVC = "kb-self-upgrade.service"   # 升级用 oneshot 单元
+GH_SLUG = "rainayom/RainAYOM.github.io"
+_PVER_RE = re.compile(r'APP_VER\s*=\s*"([0-9][0-9.]*)"')
 _token_lock = threading.Lock()
 
 
@@ -1625,6 +1630,156 @@ def kbfiles_target(b):
         item["pass"] = b.get("pass")
     _kb_save_targets(items)
     return {"ok": True, "id": tid, "msg": "已保存，正在同步到该 SMB"}
+
+
+# ---------------- 版本检查与一键升级 ----------------
+def _gh_token() -> str:
+    try:
+        return (BACKUP / "gh_token").read_text(encoding="utf-8").strip()
+    except OSError:
+        return ""
+
+
+def _gh_file(path: str, timeout: int = 12) -> str:
+    """读仓库 main 上的文本文件。走 contents API，避开 raw 域名偶发 502。"""
+    url = ("https://api.github.com/repos/%s/contents/%s?ref=main"
+           % (GH_SLUG, urllib.parse.quote(path)))
+    hdr = {"Accept": "application/vnd.github.raw+json", "User-Agent": "kb-panel"}
+    tok = _gh_token()
+    if tok:
+        hdr["Authorization"] = "Bearer " + tok
+    req = urllib.request.Request(url, headers=hdr)
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return r.read().decode("utf-8", "replace")
+
+
+def _cmp_ver(a, b) -> int:
+    def t(v):
+        return [int(x) if str(x).isdigit() else 0 for x in str(v or "").split(".")]
+    pa, pb = t(a), t(b)
+    n = max(len(pa), len(pb))
+    pa += [0] * (n - len(pa))
+    pb += [0] * (n - len(pb))
+    return (pa > pb) - (pa < pb)
+
+
+def _rg(*args, timeout=30):
+    return subprocess.run(["git", "-C", str(REPO)] + list(args),
+                          capture_output=True, text=True, timeout=timeout)
+
+
+def versions_status(force=False, ext_actual="") -> dict:
+    """Linux（面板/站点）与 Windows（客户端/扩展）分开给版本、说明与是否可升。"""
+    try:
+        cache = json.loads(VER_CACHE.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        cache = {}
+    fresh = bool(cache.get("ts")) and (time.time() - float(cache.get("ts") or 0) < 600)
+    if fresh and not force:
+        d = cache
+    else:
+        d = {"ts": time.time(),
+             "checkedAt": datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")}
+        try:
+            m = _PVER_RE.search(_gh_file("server/admin_server.py"))
+            d["linuxLatest"] = m.group(1) if m else ""
+        except Exception as e:
+            d["linuxLatest"] = ""
+            d["fetchError"] = "取远端面板版本失败：%s" % e
+        try:
+            w = json.loads(_gh_file("updates/latest.json"))
+            d["winRemote"] = {"ver": w.get("ver", ""), "notes": w.get("notes") or [],
+                              "file": w.get("file", ""), "hint": w.get("hint", ""),
+                              "date": w.get("date", "")}
+        except Exception:
+            d["winRemote"] = {}
+        try:
+            BACKUP.mkdir(parents=True, exist_ok=True)
+            VER_CACHE.write_text(json.dumps(d, ensure_ascii=False), encoding="utf-8")
+        except OSError:
+            pass
+
+    behind, commits, git_err = 0, [], ""
+    try:
+        _rg("fetch", "--quiet", "origin", "main", timeout=25)
+        behind = int((_rg("rev-list", "--count", "HEAD..origin/main").stdout or "0").strip() or 0)
+        if behind:
+            commits = [ln.strip() for ln in
+                       _rg("log", "--oneline", "--no-decorate", "HEAD..origin/main").stdout.splitlines()][:15]
+    except Exception as e:
+        git_err = str(e)
+
+    try:
+        win_cur = (REPO / "windows" / "VERSION").read_text(encoding="utf-8").strip()
+    except OSError:
+        win_cur = ""
+    win_remote = d.get("winRemote") or {}
+    linux_latest = d.get("linuxLatest") or ""
+    linux_has = behind > 0 or (_cmp_ver(linux_latest, APP_VER) > 0 if linux_latest else False)
+    win_has = bool(win_remote.get("ver")) and _cmp_ver(win_remote.get("ver"), win_cur) > 0
+    ext_has = bool(ext_actual) and _cmp_ver(ext_actual, EXT_VER) < 0
+    win_file = win_remote.get("file") or ""
+    return {
+        "ok": True,
+        "checkedAt": d.get("checkedAt"),
+        "error": d.get("fetchError", "") or git_err,
+        "any": bool(linux_has or win_has or ext_has),
+        "linux": {
+            "cur": APP_VER,
+            "latest": linux_latest or APP_VER,
+            "has": bool(linux_has),
+            "behind": behind,
+            "notes": commits,
+            "canUpgrade": True,
+            "hint": "面板/站点：git 拉 origin/main（含程序与前端），自动备份后重启服务并重建站点",
+        },
+        "windows": {
+            "cur": win_cur,
+            "latest": win_remote.get("ver", ""),
+            "has": bool(win_has),
+            "notes": win_remote.get("notes") or [],
+            "file": win_file,
+            "date": win_remote.get("date", ""),
+            "hint": win_remote.get("hint", ""),
+            "url": ("https://github.com/%s/releases/download/win-%s/%s"
+                    % (GH_SLUG, win_remote.get("ver", ""), win_file)) if win_file else "",
+        },
+        "ext": {"expect": EXT_VER, "actual": ext_actual, "has": bool(ext_has)},
+    }
+
+
+def upgrade_status() -> dict:
+    try:
+        st = json.loads(UPD_STATUS.read_text(encoding="utf-8"))
+        if not isinstance(st, dict):
+            st = {}
+    except (OSError, ValueError):
+        st = {}
+    try:
+        act = subprocess.run(["systemctl", "is-active", UPD_SVC],
+                             capture_output=True, text=True, timeout=6).stdout.strip()
+    except Exception:
+        act = "unknown"
+    if act in ("active", "activating", "deactivating"):
+        st["state"] = "running"
+    st["service"] = act
+    st["panelVer"] = APP_VER
+    try:
+        log = Path("/var/log/kb-self-upgrade.log").read_text(encoding="utf-8", errors="replace").splitlines()[-25:]
+    except OSError:
+        log = []
+    st["log"] = log
+    return {"ok": True, **st}
+
+
+def upgrade_start(target: str = "linux") -> dict:
+    if target != "linux":
+        return {"ok": False, "error": "Windows 端请在 Windows 上运行「一键更新.ps1」，或从 Release 下载新包；本机是 Linux 面板，不能代升 Windows 客户端"}
+    r = subprocess.run(["sudo", "-n", "systemctl", "start", UPD_SVC],
+                       capture_output=True, text=True, timeout=25)
+    if r.returncode != 0:
+        return {"ok": False, "error": (r.stderr or r.stdout or "启动升级单元失败").strip()}
+    return {"ok": True, "state": "running", "from": APP_VER}
 
 
 def api_backups():
@@ -3379,6 +3534,12 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(self.me)
             if path == "/api/kbfiles":
                 return self._json(kbfiles_status())
+            if path == "/api/versions":
+                return self._json(versions_status(
+                    force=(q.get("force") or [""])[0] in ("1", "true", "yes"),
+                    ext_actual=(q.get("ext") or [""])[0]))
+            if path == "/api/upgrade":
+                return self._json(upgrade_status())
             if path == "/api/users":
                 if self.me.get("role") != "admin":
                     return self._json({"error": "只读账号无权查看用户列表"}, 403)
@@ -3519,6 +3680,9 @@ class Handler(BaseHTTPRequestHandler):
             # 只读账号放行自己的密码修改，其余写操作一律拒绝
             if self.me.get("role") != "admin" and u.path != "/api/me/password":
                 return self._json({"error": "只读账号没有修改权限，请联系管理员"}, 403)
+            if u.path == "/api/upgrade":
+                r = upgrade_start((b.get("target") or "linux").strip())
+                return self._json(r, 200 if r.get("ok") else 400)
             if u.path == "/api/kbfiles/backup":
                 return self._json(kbfiles_backup())
             if u.path == "/api/kbfiles/sync":

@@ -474,3 +474,17 @@ body[data-theme=light] table.cltab2 tbody tr:hover td{background:#f7faff}
 .skel{display:flex;flex-direction:column;gap:8px;margin:6px 0}
 .skel i{display:block;height:12px;border-radius:6px;background:linear-gradient(90deg,var(--line),var(--bg2),var(--line));background-size:200% 100%;animation:skfade 1.2s linear infinite}
 @keyframes skfade{0%{background-position:0 0}100%{background-position:-200% 0}}
+
+/* ---------------- 更新提示 ---------------- */
+.avatar{position:relative}
+.avatar.hasupd::after{content:"";position:absolute;top:1px;right:1px;width:8px;height:8px;border-radius:50%;
+ background:#ff4d4f;box-shadow:0 0 0 2px var(--bg,#fff)}
+.mi.upd{color:var(--acc,#4f8cff);font-weight:600}
+.mi.upd .udot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#ff4d4f;margin-right:7px;vertical-align:middle}
+.verpill{font-family:ui-monospace,Consolas,monospace;background:rgba(79,140,255,.12);color:var(--acc,#4f8cff);
+ padding:2px 8px;border-radius:999px;font-size:12px;white-space:nowrap}
+.upcard{border:1px solid var(--line,#e5e7eb);border-radius:10px;padding:12px;margin-bottom:10px}
+.upcard h4{margin:0 0 6px;font-size:14px}
+.upcard ul{margin:8px 0 10px;padding-left:18px;font-size:12.5px;line-height:1.65}
+.uplog{max-height:150px;overflow:auto;background:#0f172a;color:#cbd5e1;border-radius:8px;padding:8px 10px;
+ font-size:11.5px;white-space:pre-wrap;margin:0}

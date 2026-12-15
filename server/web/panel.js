@@ -956,3 +956,127 @@ function openInDocs(path){
   }
  }catch(e){}
 })();
+
+/* ---------------- 版本与更新（Linux / Windows 分开提示） ---------------- */
+let UPD={data:null,at:0,poll:null};
+function updDiff(cur,latest){return (cur||"?")+" → "+(latest||"?")}
+async function loadVersions(force){
+ try{
+  let xa=""; try{ xa=await extVersion(); }catch(e){}
+  const q="/api/versions"+(force?"?force=1&ext=":"?ext=")+encodeURIComponent(xa);
+  UPD.data=await api(q); UPD.at=Date.now(); paintUpd();
+ }catch(e){ console.warn("版本检查失败",e); }
+}
+function paintUpd(){
+ const d=UPD.data, btn=$("#avBtn"), it=$("#uUpd"), tx=$("#uUpdTxt");
+ if(!d||!btn||!it)return;
+ const L=d.linux||{}, W=d.windows||{}, X=d.ext||{};
+ const any=!!d.any;
+ btn.classList.toggle("hasupd",any);
+ it.style.display="";
+ let line="检查更新";
+ if(L.has) line=`检查更新 · 面板 ${cmpVer(L.latest,L.cur)>0?updDiff(L.cur,L.latest):"落后 "+L.behind+" 个提交"}`;
+ else if(W.has) line=`检查更新 · Windows ${updDiff(W.cur,W.latest)}`;
+ else if(X.has) line=`检查更新 · 扩展 ${updDiff(X.actual,X.expect)}`;
+ else line="检查更新 · 已是最新";
+ tx.textContent=line;
+ it.title=(L.has?`面板 ${L.cur} → ${L.latest}（落后 ${L.behind} 个提交）\n`:"")+
+          (W.has?`Windows ${W.cur} → ${W.latest}\n`:"")+
+          (X.has?`扩展 ${X.actual} → ${X.expect}\n`:"")+ (any?"":"当前都是最新");
+}
+function updBtn(id,txt,cls){return `<button class="btn ${cls||""}" id="${id}" style="padding:5px 12px">${txt}</button>`}
+function renderUpdateModal(){
+ const m=$("#modal"), d=UPD.data||{}, L=d.linux||{}, W=d.windows||{}, X=d.ext||{};
+ const notesL=(L.notes||[]).map(n=>`<li>${esc(n)}</li>`).join("")||'<li class="muted">没有新的提交</li>';
+ const notesW=(W.notes||[]).map(n=>`<li>${esc(n)}</li>`).join("")||'<li class="muted">没有新的说明</li>';
+ const winUrl=W.url||"";
+ m.innerHTML=`<div class="mbox" style="width:min(760px,96vw)">
+  <div class="spread"><h3 style="margin:0">版本与更新</h3>
+   <button class="btn" id="mX">✕</button></div>
+  <div class="muted" style="margin:6px 0 12px;font-size:12px">
+   检查时间 ${esc(d.checkedAt||"—")} · 版本源 GitHub main / windows updates/latest.json
+   ${d.error?` · <span style="color:#d97706">${esc(d.error)}</span>`:""}</div>
+
+  <div class="upcard">
+   <div class="spread"><h4>🖥 本站（Linux 面板 / 站点）</h4>
+    <span class="verpill">${L.has?(cmpVer(L.latest,L.cur)>0?updDiff(L.cur,L.latest):"v"+L.cur+" · 落后 "+L.behind+" 个提交"):"v"+(L.cur||"?")+" 已最新"}</span></div>
+   <div class="muted" style="font-size:12px">
+    ${L.has?`远端 main 还有 <b>${L.behind||0}</b> 个提交未合入；升级会先备份代码，再快进合并、重启面板/站点服务并重建站点，约 40 秒。`
+            :"与远端 main 一致，无需升级。"}</div>
+   <ul>${notesL}</ul>
+   ${L.has?updBtn("upLinux","⬆ 一键升级（Linux）","primary"):""}
+  </div>
+
+  <div class="upcard">
+   <div class="spread"><h4>🪟 Windows（客户端 / 浏览器扩展）</h4>
+    <span class="verpill">${W.has?updDiff(W.cur,W.latest):"v"+(W.cur||"?")+" 已最新"}</span></div>
+   <div class="muted" style="font-size:12px">${esc(W.hint||"只替换 app\\ 与 manual\\，docs\\ data\\ backups\\ 不动；失败自动回滚。")}</div>
+   <ul>${notesW}</ul>
+   <div style="display:flex;gap:8px;flex-wrap:wrap">
+    ${W.has&&winUrl?`<button class="btn primary" id="upWin" style="padding:5px 12px">⬇ 下载 ${esc(W.file||"新包")}</button>`:""}
+    <button class="btn" id="upWinCmd" style="padding:5px 12px">复制一键更新命令</button>
+   </div>
+   <div class="muted" style="font-size:12px;margin-top:8px">
+    浏览器扩展：当前 <b>v${esc(X.actual||"未检测到")}</b> · 期望 <b>v${esc(X.expect||"?")}</b>
+    ${X.has?"（到 <code>edge://extensions</code> 点「重新加载」；商店版等商店推送）":"（已对齐）"}</div>
+  </div>
+
+  <div class="spread" style="margin:2px 0 6px"><b style="font-size:12.5px">升级日志</b>
+   <button class="btn" id="upRefresh" style="padding:3px 9px;font-size:12px">重新检查</button></div>
+  <pre class="uplog" id="upLog">点「一键升级」后这里显示进度</pre>
+ </div>`;
+ m.classList.add("show");
+ $("#mX").onclick=()=>{stopPoll();m.classList.remove("show")};
+ m.onclick=e=>{if(e.target===m){stopPoll();m.classList.remove("show")}};
+ $("#upRefresh").onclick=async()=>{$("#upRefresh").textContent="检查中…";await loadVersions(true);renderUpdateModal();};
+ if(L.has&&$("#upLinux")) $("#upLinux").onclick=()=>startLinuxUpgrade();
+ if($("#upWin")) $("#upWin").onclick=()=>window.open(winUrl,"_blank");
+ $("#upWinCmd").onclick=()=>copyText(".\\一键更新.ps1", "已复制：在 Windows 安装目录（含 app\\kbpanel.py）的 PowerShell 里运行");
+ showLog();
+}
+function copyText(t,msg){try{navigator.clipboard.writeText(t);toast(msg||"已复制")}catch(e){toast(t)}}
+function showLog(lines){
+ const el=$("#upLog"); if(!el)return;
+ if(lines&&lines.length) el.textContent=lines.join("\n");
+}
+async function startLinuxUpgrade(){
+ const d=UPD.data||{}, L=d.linux||{};
+ if(!confirm(`把本站从 v${L.cur} 升级到 v${L.latest}？\n会先备份代码，然后重启面板与站点（约 40 秒，页面会短暂断一下）。`))return;
+ const b=$("#upLinux"); if(b){b.disabled=true;b.textContent="升级中…"}
+ showLog(["提交升级任务…"]);
+ try{
+  const r=await api("/api/upgrade",{method:"POST",body:JSON.stringify({target:"linux"})});
+  if(!r||!r.ok) throw new Error((r&&r.error)||"启动失败");
+  showLog(["已启动：git 快进 origin/main → 重启服务 → 重建站点"]);
+  pollUpgrade();
+ }catch(e){
+  showLog(["启动失败："+e.message]);
+  if(b){b.disabled=false;b.textContent="⬆ 一键升级（Linux）"}
+ }
+}
+function stopPoll(){ if(UPD.poll){clearTimeout(UPD.poll);UPD.poll=null;} }
+function pollUpgrade(){
+ stopPoll();
+ UPD.poll=setTimeout(async()=>{
+  let st=null;
+  try{ st=await api("/api/upgrade"); }catch(e){ showLog(["面板重启中，稍等…（"+new Date().toLocaleTimeString()+"）"]); return pollUpgrade(); }
+  const log=(st.log||[]).slice(-14);
+  if(st.state==="running"){ showLog([...log,"升级进行中…"]); return pollUpgrade(); }
+  if(st.state==="done"||st.state==="uptodate"){
+   showLog([...log,"","✅ "+(st.msg||"升级完成")+"，2 秒后自动刷新…"]);
+   setTimeout(()=>{location.href="/?cb="+Date.now()},2000);
+   return;
+  }
+  if(st.state==="failed"){ showLog([...log,"","❌ "+(st.msg||"升级失败")]); const b=$("#upLinux"); if(b){b.disabled=false;b.textContent="重试升级"} return; }
+  showLog([...log,"等待任务…"]); return pollUpgrade();
+ },1500);
+}
+(function initUpd(){
+ const it=$("#uUpd");
+ if(it) it.onclick=async()=>{
+   $("#umenu").classList.remove("show");
+   if(!UPD.data||Date.now()-UPD.at>60000) await loadVersions(true);
+   renderUpdateModal();
+ };
+ loadVersions(false);
+})();

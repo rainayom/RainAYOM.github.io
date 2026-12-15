@@ -1,0 +1,80 @@
+#!/usr/bin/env bash
+# 一键升级（Linux 面板/站点）：git 快进/变基到 origin/main → 装依赖 → 重启服务 → 重建站点
+# 状态写 /srv/mkdocs/backup/admin/upgrade.json，日志 /var/log/kb-self-upgrade.log
+set -uo pipefail
+REPO=/srv/mkdocs/repo
+STATE=/srv/mkdocs/backup/admin/upgrade.json
+LOG=/var/log/kb-self-upgrade.log
+
+st() { # $1=state $2=from $3=to $4=msg
+  python3 - "$1" "$2" "$3" "$4" "$STATE" <<'PY'
+import json, sys, time, re
+state, fr, to, msg, path = sys.argv[1:6]
+try:
+    old = json.load(open(path))
+except Exception:
+    old = {}
+now = time.strftime("%Y-%m-%d %H:%M:%S")
+d = {"state": state, "from": fr, "to": to, "msg": msg, "at": now,
+     "started": old.get("started") or (now if state == "running" else ""),
+     "log": "/var/log/kb-self-upgrade.log", "panelVer": ""}
+try:
+    src = open("/srv/mkdocs/repo/server/admin_server.py", encoding="utf-8").read()
+    m = re.search(r'APP_VER\s*=\s*"([0-9.]+)"', src)
+    d["panelVer"] = m.group(1) if m else ""
+except Exception:
+    pass
+json.dump(d, open(path, "w"), ensure_ascii=False, indent=1)
+PY
+}
+say() { echo "[$(date '+%F %T')] $*" >>"$LOG"; }
+
+mkdir -p "$(dirname "$STATE")"
+: >"$LOG"
+cd "$REPO" || { st failed "" "" "找不到仓库 $REPO"; exit 1; }
+from=$(git rev-parse --short HEAD 2>/dev/null || echo "unknown")
+st running "$from" "" "开始升级"
+
+if ! git fetch --quiet origin main 2>>"$LOG"; then
+  st failed "$from" "" "git fetch 失败（检查 302 通道与网络）"
+  say "fetch 失败"
+  exit 1
+fi
+behind=$(git rev-list --count HEAD..origin/main 2>/dev/null || echo 0)
+say "落后 origin/main $behind 个提交"
+if [ "$behind" = "0" ]; then
+  st uptodate "$from" "$from" "已是最新"
+  say "已是最新，退出"
+  exit 0
+fi
+
+b="/srv/mkdocs/backup/pre-upgrade-$(date +%Y%m%d-%H%M).tar.gz"
+tar -C "$REPO" --exclude docs --exclude site --exclude site-pub --exclude .git \
+    --exclude node-backups --exclude packages -czf "$b" . 2>>"$LOG" && say "已备份代码到 $b"
+
+if ! git merge --ff-only origin/main >>"$LOG" 2>&1; then
+  say "不是快进历史，改用 rebase 合入远端提交"
+  if ! git -c user.name=kb-upgrade -c user.email=kb@local pull --rebase origin main >>"$LOG" 2>&1; then
+    git rebase --abort >>"$LOG" 2>&1 || true
+    st failed "$from" "" "合入失败（冲突），见 /var/log/kb-self-upgrade.log"
+    exit 1
+  fi
+fi
+to=$(git rev-parse --short HEAD)
+say "代码已到 $to，开始装依赖/重启"
+
+if [ -f requirements.lock.txt ]; then
+  /srv/mkdocs/.venv/bin/python -m pip install -q -i https://pypi.tuna.tsinghua.edu.cn/simple \
+      -r requirements.lock.txt >>"$LOG" 2>&1 || say "pip 安装有告警（继续）"
+fi
+chown -R mkdocs:docs "$REPO" 2>/dev/null || true
+systemctl daemon-reload 2>>"$LOG" || true
+systemctl restart mkdocs-serve 2>>"$LOG" || say "mkdocs-serve 重启失败"
+systemctl restart mkdocs-editor 2>>"$LOG" || say "mkdocs-editor 重启失败"
+bash /usr/local/bin/kb-site-build >>"$LOG" 2>&1 || say "站点重建失败"
+systemctl restart mkdocs-admin 2>>"$LOG" || say "mkdocs-admin 重启失败"
+sleep 2
+
+ver=$(grep -m1 -o 'APP_VER = "[0-9.]*"' server/admin_server.py | grep -o '[0-9][0-9.]*' | head -1)
+st done "$from" "$to" "升级完成：$from → $to，面板 v${ver:-?}"
+say "完成 $from → $to，面板 v${ver:-?}"
