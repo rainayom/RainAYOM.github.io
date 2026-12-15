@@ -28,6 +28,7 @@ getent group docs >/dev/null || groupadd -g 1002 docs
 getent group mdftp >/dev/null || groupadd -r -g 990 mdftp
 id mkdocs >/dev/null 2>&1 || useradd -r -u 991 -g docs -G docs,systemd-journal -d /var/lib/mkdocs -s /bin/bash -M mkdocs
 id mdftp  >/dev/null 2>&1 || useradd -r -u 990 -g mdftp -G docs -s /usr/sbin/nologin -M mdftp
+id s302   >/dev/null 2>&1 || useradd -r -u 1000 -d /var/lib/Steamcommunity_302 -s /sbin/nologin -M s302
 install -d -o mkdocs -g docs -m 2775 $REPO $REPO/docs
 install -d -o mkdocs -g docs -m 0755 $PREFIX/backup $PREFIX/backup/admin
 install -d -o mkdocs -g docs -m 0700 /var/lib/mkdocs
@@ -105,6 +106,20 @@ if [[ -n "$RESTORE" && -f "$RESTORE" ]]; then
   cp -a "$TMP"/var/lib/mkdocs/. /var/lib/mkdocs/ 2>/dev/null || true
   [[ -f "$TMP/root-ssh-id_ed25519" ]] && install -m 600 "$TMP/root-ssh-id_ed25519" /root/.ssh/id_ed25519
   chown -R mkdocs:docs /var/lib/mkdocs $PREFIX/backup
+  # 302 加速通道：配置/规则/根证书（程序本体 76M 不在包内，需另行铺 app/versions/15.0.10）
+  if [[ -d "$TMP/s302" ]]; then
+    install -d -o s302 -g s302 -m 755 /var/lib/Steamcommunity_302 /run/s302/1000 2>/dev/null || true
+    cp -a "$TMP"/s302/config.json /var/lib/Steamcommunity_302/ 2>/dev/null || true
+    cp -a "$TMP"/s302/rules /var/lib/Steamcommunity_302/ 2>/dev/null || true
+    cp -a "$TMP"/s302/caddy-storage /var/lib/Steamcommunity_302/ 2>/dev/null || true
+    if [[ -f "$TMP/s302/s302-root-ca.crt" ]]; then
+      install -m 600 "$TMP/s302/s302-root-ca.crt" /etc/pki/ca-trust/source/anchors/s302-root-ca.crt 2>/dev/null \
+        && update-ca-trust extract >/dev/null 2>&1 || true
+    fi
+    chown -R s302:s302 /var/lib/Steamcommunity_302 2>/dev/null || true
+    [[ -x /var/lib/Steamcommunity_302/app/versions/15.0.10/steamcommunity_302.cli ]] \
+      && systemctl enable --now s302-1000 >/dev/null 2>&1 || true
+  fi
   rm -rf "$TMP"
   systemctl daemon-reload
 fi
