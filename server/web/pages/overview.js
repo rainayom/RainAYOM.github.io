@@ -516,7 +516,7 @@ function renderOv(d,h,ex){
   <div class="spread" style="padding-right:34px"><h3 style="margin:0">最近提交与自动发布日志</h3>
    <span class="row" style="gap:8px"><span class="muted">HEAD ${esc(d.git.head)}</span>
     <button class="btn mini" id="btnPLog">历史推送日志</button></span></div>
-  ${d.git.changed_files.length?`<div class="muted" style="margin-top:6px">改动：${esc(d.git.changed_files.slice(0,8).join("、"))}${d.git.changed>8?" …":""}</div>`:""}
+  ${d.git.changed_files.length?`<div class="muted" style="margin-top:6px;word-break:break-all;overflow-wrap:anywhere;white-space:normal">改动：${esc(d.git.changed_files.slice(0,8).join("、"))}${d.git.changed>8?" …":""}</div>`:""}
   <pre class="log" style="margin-top:8px">${kbLogHTML(d.autopush.log||"")}</pre>
   <div class="row" style="margin-top:10px"><button class="btn pri" id="btnPush">立即推送发布</button>
    <span class="spin" id="pushSpin" style="display:none"></span>
