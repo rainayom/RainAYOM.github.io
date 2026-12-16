@@ -56,7 +56,7 @@ USERS_FILE = BACKUP / "users.json"
 EXT_TOKEN_FILE = BACKUP / "ext_token"   # 浏览器扩展用的访问令牌（明文，面板可查看/重置）
 PAUSE_FILE = BACKUP / "collect_pause.json"   # 「暂停采集」开关：暂停后拒绝新的采集入库
 _STATIC_GZ: dict = {}   # 静态资源 gzip 结果缓存：(路径, mtime) -> bytes
-APP_VER = "1.7.45"          # 面板版本号（前端 header 显示）
+APP_VER = "1.7.46"          # 面板版本号（前端 header 显示）
 EXT_VER = "1.7.1"          # 期望的扩展版本号（扩展 v 比它小就提示更新）
 UPD_STATUS = BACKUP / "upgrade.json"   # 一键升级的进度/结果
 VER_CACHE = BACKUP / "versions.json"  # 版本检查缓存（10 分钟）
@@ -3112,7 +3112,10 @@ WX_LOCK = threading.Lock()
 KBJOB_DIR = Path("/run/kbjob")
 KBJOB_BIN = "/usr/local/bin/kb-job"
 JOB_KIND_CN = {"build": "站点重建", "publish": "发布 Pages", "sync": "文档同步",
-               "delete": "删除 / 清理", "restore": "恢复备份", "backup": "备份打包"}
+               "delete": "删除 / 清理", "restore": "恢复备份", "backup": "备份打包",
+               "mirror": "镜像同步", "arc": "待归档同步", "kb": "知识库同步",
+               "prune": "备份清理", "rotate": "日志清理", "node": "节点备份",
+               "kbbackup": "文件备份", "timer": "定时任务"}
 
 
 def _kbjob(*args, jid: str = "") -> str:

@@ -1,9 +1,15 @@
 // @page key=progress title=进度 icon=⏳ order=15 group=
 /* ---------------- 任务进度：当前任务实时进度 + 历史任务 + 详细日志 ---------------- */
-/* 数据全来自 /api/jobs：构建、发布由 kb-site-build / autopush.sh 用 kb-job 上报真实
-   百分比，同步 / 删除 / 恢复由后端 run_job 登记，格式统一，这里只负责画。 */
+/* 数据来自 /api/jobs：构建、发布、镜像同步、待归档同步、备份由对应脚本用 kb-job 上报，
+   面板内的动作由后端 run_job 登记，格式统一，这里只负责画。
+   刷新策略（重要）：整块 DOM 只在「换了任务 / 百分比变了」时重画，秒数由一个 1 秒的
+   小定时器单独改文本，日志只追加新增行 —— 这样界面不会每隔一两秒闪一下。 */
 (function () {
-  const KIND = { build: "🏗️", publish: "🚀", sync: "🔄", delete: "🗑️", restore: "♻️", backup: "💾" };
+  const KIND = {
+    build: "🏗️", publish: "🚀", sync: "🔄", delete: "🗑️", restore: "♻️",
+    backup: "💾", mirror: "🛰️", arc: "🗄️", kb: "📚", prune: "🧹",
+    rotate: "📜", node: "🖥️", kbbackup: "🧰", timer: "⏱️"
+  };
   const STY = `<style>
 #pgwrap{display:flex;flex-direction:column;gap:12px}
 #pgwrap .pgc{background:var(--card,#fff);border:1px solid var(--bd,#e3e6ea);border-radius:12px;padding:14px 16px}
@@ -15,7 +21,7 @@
 #pgwrap .pgtag.fail{color:#b3261e;border-color:#f0b0aa;background:#fdeeed}
 #pgwrap .pgtag.stale{color:#8a6d00;border-color:#e6d28a;background:#fdf8e6}
 #pgwrap .pgbar{position:relative;height:10px;border-radius:999px;background:rgba(127,127,127,.16);overflow:hidden;margin:12px 0 8px}
-#pgwrap .pgbar i{position:absolute;left:0;top:0;bottom:0;border-radius:999px;background:linear-gradient(90deg,#4f8cff,#2fb37a);transition:width .4s}
+#pgwrap .pgbar i{position:absolute;left:0;top:0;bottom:0;border-radius:999px;background:linear-gradient(90deg,#4f8cff,#2fb37a);transition:width .45s}
 #pgwrap .pgbar.done i{background:linear-gradient(90deg,#2fb37a,#2fb37a)}
 #pgwrap .pgbar.bad i{background:linear-gradient(90deg,#e5534b,#b3261e)}
 #pgwrap .pgm{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--muted,#6b7280)}
@@ -38,12 +44,13 @@
 #pgwrap .pge{padding:26px;text-align:center;color:var(--muted,#6b7280);font-size:13px}
 </style>`;
 
-  let TIMER = null;
+  let TIMER = null, DURT = null;
+  let CURKEY = "", HISTKEY = "", LASTLOG = 0, DURID = "";
 
   function dur(a, b) {
     if (!a) return "";
     b = b || Date.now() / 1000;
-    let s = Math.max(0, Math.round(b - a));
+    const s = Math.max(0, Math.round(b - a));
     if (s < 60) return s + " 秒";
     if (s < 3600) return Math.floor(s / 60) + " 分 " + String(s % 60).padStart(2, "0") + " 秒";
     return Math.floor(s / 3600) + " 时 " + Math.floor((s % 3600) / 60) + " 分";
@@ -61,42 +68,78 @@
   function siteUrl(j) {
     return j && j.site ? j.site : location.protocol + "//" + location.hostname + ":8000/";
   }
-  /* 日志上色：和面板其它日志一致的约定 —— 成功绿、警告黄、错误红 */
+  /* 日志上色：和面板其它日志一致 —— 成功绿、警告黄、错误红 */
   function paintLog(text) {
     if (!text) return '<span class="warn">（这条任务还没有写日志）</span>';
     return esc(text)
-      .replace(/(失败|fail|错误|Error|Traceback)/g, '<span class="err">$1</span>')
-      .replace(/(警告|等待|重试|跳过|warn)/g, '<span class="warn">$1</span>')
-      .replace(/(完成|成功|ok|build ok|恢复 \d+)/g, '<span class="hi">$1</span>');
+      .replace(/(失败|fail|错误|Error|Traceback|not found|需要密码)/g, '<span class="err">$1</span>')
+      .replace(/(警告|等待|重试|跳过|warn|skip)/g, '<span class="warn">$1</span>')
+      .replace(/(完成|成功| ok|build ok|恢复 \d+|done)/g, '<span class="hi">$1</span>');
   }
 
+  /* 秒数单独跑：每秒只改这几段文本，不动 DOM 结构，所以不会闪 */
+  function tickDur() {
+    const nodes = document.querySelectorAll("#pgwrap [data-t0]");
+    for (let i = 0; i < nodes.length; i++) {
+      const el = nodes[i];
+      const t0 = parseFloat(el.getAttribute("data-t0"));
+      const t1 = el.getAttribute("data-t1");
+      if (!t0) continue;
+      const now = t1 ? parseFloat(t1) : Date.now() / 1000;
+      const txt = (t1 ? "耗时 " : "已用 ") + dur(t0, now);
+      if (el.textContent !== txt) el.textContent = txt;
+    }
+  }
+
+  /* 日志增量刷新：内容没变就一个字符都不动；变长就只 append 新增部分 */
   async function loadLog(id, sel) {
     const box = document.querySelector(sel || "#pglog");
     if (!box || !id) return;
+    let r;
     try {
-      const r = await api("/api/jobs/log?id=" + encodeURIComponent(id));
-      box.innerHTML = paintLog(r.log);
-      box.scrollTop = box.scrollHeight;
+      r = await api("/api/jobs/log?id=" + encodeURIComponent(id));
     } catch (e) {
-      box.innerHTML = '<span class="err">日志读取失败：' + esc(String(e.message || e)) + "</span>";
+      if (box.dataset.full !== "__err") {
+        box.dataset.full = "__err";
+        box.innerHTML = '<span class="err">日志读取失败：' + esc(String(e.message || e)) + "</span>";
+      }
+      return;
     }
+    const txt = r.log || "";
+    if (box.dataset.full === txt) return;
+    box.dataset.full = txt;
+    const atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 48;
+    let added = null;
+    if (box.dataset.rendered && txt.indexOf(box.dataset.rendered) === 0) {
+      added = txt.slice(box.dataset.rendered.length);
+    }
+    if (added) {
+      box.insertAdjacentHTML("beforeend", paintLog(added));
+    } else {
+      box.innerHTML = paintLog(txt);
+    }
+    box.dataset.rendered = txt;
+    if (atBottom) box.scrollTop = box.scrollHeight;
   }
 
   function paintCur(j, others) {
     const box = document.querySelector("#pgcur");
     if (!box) return;
     if (!j) {
+      DURID = "";
       box.innerHTML = `<div class="pgh"><span class="ttl">当前没有任务在跑</span></div>
-        <div class="pge">构建、同步、删除、恢复都已完成。下次动作开跑时，这里会实时显示百分比、阶段和日志。</div>`;
+        <div class="pge">构建、发布、镜像同步、待归档同步、备份都已完成。下次动作开跑时，这里会实时显示百分比、阶段和日志。</div>`;
       return;
     }
+    DURID = j.id;
     const cls = j.state === "ok" ? "done" : (j.state === "fail" || j.state === "stale") ? "bad" : "";
     const running = j.state === "running";
     const more = (others || []).filter(function (x) { return x.id !== j.id; });
+    const t1 = running ? "" : String(j.ended_at || j.updated_at || "");
     box.innerHTML = `<div class="pgh"><span style="font-size:18px">${KIND[j.kind] || "⏳"}</span>
       <span class="ttl">${esc(j.title || j.kind_cn)}</span>${tag(j.state)}
-      <span style="font-size:12px;color:var(--muted,#6b7280)">
-        ${running ? "已用 " + dur(j.started_at) : "耗时 " + dur(j.started_at, j.ended_at || j.updated_at)}</span></div>
+      <span class="pgdur" data-t0="${j.started_at}" data-t1="${t1}"
+        style="font-size:12px;color:var(--muted,#6b7280)">${running ? "已用 " : "耗时 "}${dur(j.started_at, running ? undefined : (j.ended_at || j.updated_at))}</span></div>
       <div class="pgbar ${cls}"><i style="width:${j.percent}%"></i></div>
       <div class="pgm"><span>${esc(j.stage || "")}${j.msg ? " · " + esc(j.msg) : ""}</span>
         <span><b>${j.percent}%</b></span></div>
@@ -133,31 +176,26 @@
     box.onclick = function (e) {
       const b = e.target.closest("button[data-lg]");
       if (!b) return;
-      const hid = b.getAttribute("data-lg");
       const holder = document.querySelector("#pghlog");
       holder.innerHTML = '<div class="pglog" id="pghlogbox">加载中…</div>';
-      loadLog(hid, "#pghlogbox");
+      loadLog(b.getAttribute("data-lg"), "#pghlogbox");
     };
   }
-
-  /* 服务端 1.5 秒轮询一次，但只在「任务或百分比变了」时才重画，否则日志区会被反复
-     重建（滚动位置丢、请求也浪费）；运行中的任务日志每 3 秒单独刷一次。 */
-  let CURKEY = "", HISTKEY = "", LASTLOG = 0;
 
   async function tick() {
     if (typeof TAB !== "undefined" && TAB !== "progress") {
       if (TIMER) { clearInterval(TIMER); TIMER = null; }
+      if (DURT) { clearInterval(DURT); DURT = null; }
       return;
     }
     if (!document.querySelector("#pgcur")) return;
     let d;
     try { d = await api("/api/jobs?limit=12"); } catch (e) { return; }
     const jobs = d.jobs || [];
-    /* 没在跑的时候，把最近一条摆出来 —— 完成后两个跳转按钮还要能用 */
     const cur = d.active || jobs[0] || null;
     const ck = cur
       ? [cur.id, cur.percent, cur.state, cur.stage,
-         (d.running || []).map(function (x) { return x.id + ":" + x.percent; }).join(",")].join("|")
+         (d.running || []).map(function (x) { return x.id + ":" + x.percent + ":" + x.stage; }).join(",")].join("|")
       : "";
     if (ck !== CURKEY) { CURKEY = ck; paintCur(cur, d.running); LASTLOG = Date.now(); }
     const hk = jobs.map(function (j) { return j.id + ":" + j.state; }).join(",");
@@ -174,12 +212,16 @@
     host.innerHTML = STY + `<div id="pgwrap">
       <div class="pgc" id="pgcur"></div>
       <div class="pgc"><div class="pgh"><span class="ttl">历史任务</span>
-        <span style="font-size:12px;color:var(--muted,#6b7280)">构建 / 发布 / 同步 / 删除 / 恢复的完整记录，点「日志」看过程</span></div>
+        <span style="font-size:12px;color:var(--muted,#6b7280)">构建 / 发布 / 镜像同步 / 归档同步 / 备份 / 删除 / 恢复的完整记录，点「日志」看过程</span></div>
         <div id="pghist"></div></div>
     </div>`;
+    CURKEY = ""; HISTKEY = "";
     await tick();
     if (TIMER) clearInterval(TIMER);
+    if (DURT) clearInterval(DURT);
     TIMER = setInterval(tick, 1500);
+    DURT = setInterval(tickDur, 1000);
+    tickDur();
   }
 
   kbRegister({ key: "progress", render: vProgress });
