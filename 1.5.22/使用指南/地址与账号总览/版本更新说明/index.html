@@ -5150,6 +5150,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#172" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        商店提审：1.7.2 已提交，正在审阅
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -5982,6 +5993,17 @@
     <span class="md-ellipsis">
       
         备站 Steamcommunity 302：不用再装，已经一致
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#172" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        商店提审：1.7.2 已提交，正在审阅
       
     </span>
   </a>
@@ -7186,6 +7208,52 @@ tail<span class="w"> </span>-20<span class="w"> </span>/var/log/kb-backup-prune.
 </tbody>
 </table>
 <p>结论：备站这条 GitHub 通道是现成的，两站完全等价；<code>kb-mirror-sync</code>、<code>git push</code>、面板拉远程备份在两站都走同一个本地 302。</p>
+<h3 id="172">商店提审：1.7.2 已提交，正在审阅<a class="headerlink" href="#172" title="Permanent link">&para;</a></h3>
+<p>提交时踩到一个坑，记下来免得下次再犯：</p>
+<blockquote>
+<p>隐私（Privacy）步骤里的「隐私策略 URL」原来填的是
+<code>https://github.com/rainayom/RainAYOM.github.io/blob/main/server/web/ext/link-collector/PRIVACY.md</code>
+—— 这个路径不存在（文件实际在 <code>windows/ext/link-collector/PRIVACY.md</code>），页面提示
+「输入的 URL 似乎已损坏或无效」，并且右上「发布」按钮一直是灰的，保存也过不去。
+换成 <code>.../blob/main/windows/ext/link-collector/PRIVACY.md</code> 后立即通过（浏览器 HEAD 校验 200）。</p>
+</blockquote>
+<p>提交路径（7 个步骤全部打勾才算成）：</p>
+<table>
+<thead>
+<tr>
+<th>步骤</th>
+<th>本次填写</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>程序包</td>
+<td>替换为 <code>link-collector.zip</code>（42386 B，md5 <code>003d3f5e…</code>），状态「已验证当前程序包」</td>
+</tr>
+<tr>
+<td>可用性</td>
+<td>公用，241 个市场（共 241）</td>
+</tr>
+<tr>
+<td>属性</td>
+<td>类别「高效工作」；网站、支持联系人为空（非必填）；成人内容不勾</td>
+</tr>
+<tr>
+<td>隐私</td>
+<td>单一用途描述 113 字、tabs/storage/bookmarks/主机权限理由齐全；数据使用量全部不勾；隐私策略 URL 见上；三项「我证明以下披露内容属实」全勾</td>
+</tr>
+<tr>
+<td>Store 一览</td>
+<td>英语（美国）已完成（扩展名 + 描述），包内无 locales，只有一种语言</td>
+</tr>
+<tr>
+<td>提交你的扩展</td>
+<td>选「不需要，测试人员无需任何附加信息」；认证说明框随之置灰（可选）</td>
+</tr>
+</tbody>
+</table>
+<p>提交结果：扩展状态「知识库链接采集器 版本 1.7.2 ● 正在审阅」，提示「Microsoft 当前正在审阅提交。预计 7 个工作日后收到我们的反馈」。</p>
+<p>面板侧 <code>EXT_VER</code> 暂时仍为 <code>1.7.1</code>：商店还没上架 1.7.2 时把期望版本抬上去，会让所有已装扩展的用户一直看到「扩展落后」的提示；等商店审核通过后再改。</p>
 
 
 
