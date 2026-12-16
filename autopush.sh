@@ -48,6 +48,25 @@ flock -n 9 || { log "已有实例在运行，跳过本次"; exit 0; }
 
 cd "$ROOT"
 
+# 任务进度上报：面板「进度」页显示发布百分比 / 阶段 / 详细日志（kb-job 写 /run/kbjob/）
+JOB=/usr/local/bin/kb-job
+KB_JOB_ID=""
+if [[ -x "$JOB" ]]; then
+  KB_JOB_ID="$("$JOB" start publish "发布到 GitHub Pages（$VERSION）" \
+      --site=https://rainayom.github.io/ --panel=progress 2>/dev/null || true)"
+fi
+export KB_JOB_ID
+DONE_FLAG=0
+job() { if [[ -n "${KB_JOB_ID:-}" ]]; then "$JOB" "$@" 2>/dev/null || true; fi; }
+# 早退（无改动 / 推送失败跳过）也要给任务收尾，不能一直挂成「进行中」
+_finish() {
+  _st=$?
+  [[ "$DONE_FLAG" == "1" ]] && return 0
+  if [[ "$_st" -eq 0 ]]; then job done "本轮无需发布，已跳过"; else job fail "发布中断（退出码 $_st）"; fi
+}
+trap _finish EXIT
+job set 5 "检查文档改动"
+
 # 0) 新文档自动补标签（幂等：已带 tags 的文件不动，无新文件时几毫秒返回）
 if [[ -x "$VENV/bin/python" && -f "$ROOT/tools/autotag.py" ]]; then
   if ! "$VENV/bin/python" "$ROOT/tools/autotag.py" "$ROOT/docs" >/tmp/autotag.log 2>&1; then
@@ -58,6 +77,8 @@ if [[ -x "$VENV/bin/python" && -f "$ROOT/tools/autotag.py" ]]; then
     log "已为新文档补标签：$(grep -c '^\[tag\]' /tmp/autotag.log) 个"
   fi
 fi
+
+job set 15 "收集改动"
 
 # 1) 有无改动（常规模式排除 server/）
 SKIP_BUILD=0
@@ -86,6 +107,8 @@ else
   log "工作区干净，无新增改动"
 fi
 
+job set 30 "推送代码到 GitHub"
+
 # 2) main 是否领先远端
 AHEAD=0
 if git rev-parse --verify -q origin/main >/dev/null; then
@@ -106,6 +129,8 @@ else
     exit 0
   fi
 fi
+
+job set 40 "检查是否需要重新发布"
 
 # 3) 只有「确实有新东西」才构建：HEAD 变了、版本号变了、或本轮刚提交过
 #    以前只要工作区干净也会往下走，白白 mike deploy 一遍（一次 15~45 秒）
@@ -141,8 +166,16 @@ fi
 
 # 4) 构建并发布版本，产出 gh-pages
 HEAD_NOW="$(git rev-parse HEAD)"
+job set 50 "构建 Pages（mike deploy）"
+# mike 没有进度输出：50%→88% 按时间慢爬，真正结束以命令返回为准，靠 _TICK 文件刹车
+_TICK="/tmp/autopush-tick.$$"
+: >"$_TICK"
+( _p=52; while [[ -f "$_TICK" && "$_p" -le 88 ]]; do sleep 5; [[ -f "$_TICK" ]] || break; job set "$_p" "构建 Pages（mike deploy）"; _p=$((_p+2)); done ) &
+_TICKPID=$!
 log "mike deploy $VERSION -> $ALIAS"
 if mike deploy --update-aliases "$VERSION" "$ALIAS" 2>&1 | tail -3; then
+  rm -f "$_TICK"; kill "$_TICKPID" 2>/dev/null || true
+  job set 80 "版本已生成，清理旧版本"
   mike set-default "$ALIAS" >/dev/null 2>&1 || true
   # Pages 只保留最新 3 个版本（latest 是当前版本的别名，不单独计数）
   mapfile -t _vers < <("$VENV/bin/mike" list 2>/dev/null | awk '{print $1}' | grep -vx 'latest' | sort -V)
@@ -156,6 +189,7 @@ if mike deploy --update-aliases "$VERSION" "$ALIAS" 2>&1 | tail -3; then
       fi
     done
   fi
+  job set 90 "推送 gh-pages"
   log "推送 gh-pages"
   if push_retry gh-pages; then
     mkdir -p "$(dirname "$STATE")" 2>/dev/null || true
@@ -166,11 +200,14 @@ if mike deploy --update-aliases "$VERSION" "$ALIAS" 2>&1 | tail -3; then
     if [[ -x /usr/local/bin/kb-site-build ]]; then
       setsid /usr/local/bin/kb-site-build >/dev/null 2>&1 </dev/null &
       log "已触发本地站点重建（8000）"
+      job done "发布完成，Pages 约 1 分钟生效；本地站点正在重建"
+      DONE_FLAG=1
     fi
   else
     log "推送 gh-pages 失败：GitHub 连不上，部署已留在本地，下一轮重试"
     exit 0
   fi
 else
+  rm -f "$_TICK"; kill "$_TICKPID" 2>/dev/null || true
   die "mike deploy 失败"
 fi
