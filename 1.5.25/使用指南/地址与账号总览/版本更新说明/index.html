@@ -8652,7 +8652,8 @@ mkdocs ALL=(root) NOPASSWD: /usr/bin/systemctl start mkdocs-autopush.service
 </tbody>
 </table>
 <ul>
-<li>目录标题取该目录 <code>index.md</code> 的 H1；文章标题取 md 的 H1，取不到退回文件名（去掉 <code>.md</code>），再退回 front matter 的 <code>title</code>。</li>
+<li>标题取值顺序：front matter 的 <code>title</code>（与专辑首页右侧表格同源，886 篇里 884 篇都有）→ md 的 H1（跳过围栏代码块里的 <code># 注释</code>，否则会把 <code># 选择符合条件的文件</code> 这类 shell 注释当标题）→ 文件名（去掉 <code>.md</code>）。目录节点标题取该目录 <code>index.md</code> 的同一套结果。</li>
+<li>已实测：<code>Git 技术</code> 专辑右侧表格 33 篇文章标题，左侧目录 33 条逐字一致（唯一差异是 HTML 转义 <code>&amp;amp;</code>）。</li>
 <li>用 <code>navigation.indexes</code> 特性，Section 的 index 页作为该节点的落地页，不重复出现在子列表里。</li>
 <li>只读每个文件前 8KB 取 H1，893 篇额外读取约 0.3 秒。</li>
 </ul>
