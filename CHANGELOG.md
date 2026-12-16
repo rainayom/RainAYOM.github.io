@@ -1,5 +1,13 @@
 # 变更日志
 
+## 1.5.16 · 内网 8000 不再复制「待归档」：构建 117s → 17s（2026-12-16）
+
+- `kb-inner-config` 默认直接复用 `mkdocs.yml` 的 `exclude_docs`，内网站点与 Pages 内容一致。
+- 之前为了让 8000 能浏览 `docs/待归档`（975MB / 9000+ 文件）会清空 `exclude_docs`，单次构建 117 秒、`site/` 1.2GB；现为 17 秒、46MB，html 页面数不变（114）。
+- 待归档原文仍可通过 SMB `\\192.168.7.40\docs\待归档` 与面板「存储」页访问。
+- 需要临时整站浏览待归档：`KB_INNER_INCLUDE_ARCHIVE=1 /usr/local/bin/kb-inner-config && bash /usr/local/bin/kb-site-build`。
+- 面板版本 1.7.38。
+
 ## 1.5.15 · 镜像同步按需重建（备站不再每 2 分钟空构建）（2026-12-16）
 
 - `kb-mirror-sync` 第 3 步加"站点是否已最新"判定：对端 `site/` 比所有 `docs/*.md` 和 `mkdocs.yml` 都新时不再触发 `kb-site-build`，只记 `构建=uptodate`。
