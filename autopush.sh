@@ -105,19 +105,54 @@ else
   fi
 fi
 
-# 3) 本次没有可发布内容就不白跑构建
-if [[ "$SKIP_BUILD" == "1" && "$AHEAD" == "0" ]]; then
-  log "本次无可发布内容，跳过构建"
+# 3) 只有「确实有新东西」才构建：HEAD 变了、版本号变了、或本轮刚提交过
+#    以前只要工作区干净也会往下走，白白 mike deploy 一遍（一次 15~45 秒）
+STATE="${BUILD_STATE:-/var/lib/mkdocs/last-build.json}"
+HEAD_NOW="$(git rev-parse HEAD)"
+LAST_HEAD=""; LAST_VER=""
+if [[ -f "$STATE" ]]; then
+  LAST_HEAD="$(python3 - "$STATE" <<'PYEOF' 2>/dev/null || true
+import json,sys
+try:
+    print(json.load(open(sys.argv[1])).get("head",""))
+except Exception:
+    print("")
+PYEOF
+)"
+  LAST_VER="$(python3 - "$STATE" <<'PYEOF' 2>/dev/null || true
+import json,sys
+try:
+    print(json.load(open(sys.argv[1])).get("version",""))
+except Exception:
+    print("")
+PYEOF
+)"
+fi
+NEED=0
+[[ "$SKIP_BUILD" == "0" ]] && NEED=1            # 本轮提交了文档/标签
+[[ "$HEAD_NOW" != "$LAST_HEAD" ]] && NEED=1     # 别人（手工/别的任务）提交过
+[[ "$VERSION" != "$LAST_VER" ]] && NEED=1       # 版本号变了，要重发
+if [[ "$NEED" == "0" ]]; then
+  log "无改动、版本未变（HEAD ${HEAD_NOW:0:7} / $VERSION），跳过构建"
   exit 0
 fi
 
 # 4) 构建并发布版本，产出 gh-pages
+HEAD_NOW="$(git rev-parse HEAD)"
 log "mike deploy $VERSION -> $ALIAS"
 if mike deploy --update-aliases "$VERSION" "$ALIAS" 2>&1 | tail -3; then
   mike set-default "$ALIAS" >/dev/null 2>&1 || true
   log "推送 gh-pages"
   if push_retry gh-pages; then
+    mkdir -p "$(dirname "$STATE")" 2>/dev/null || true
+    printf '{"head":"%s","version":"%s","at":"%s"}\n' "$HEAD_NOW" "$VERSION" "$(date +'%F %T')" >"$STATE" 2>/dev/null || true
+    chown mkdocs:docs "$STATE" 2>/dev/null || true
     log "完成，Pages 约 1 分钟后更新：https://rainayom.github.io/"
+    # 8000 端口是 site/ 静态目录，跟着重建一次（原来靠 20 分钟的 sitebuild 定时器，现已并入这里）
+    if [[ -x /usr/local/bin/kb-site-build ]]; then
+      setsid /usr/local/bin/kb-site-build >/dev/null 2>&1 </dev/null &
+      log "已触发本地站点重建（8000）"
+    fi
   else
     log "推送 gh-pages 失败：GitHub 连不上，部署已留在本地，下一轮重试"
     exit 0
