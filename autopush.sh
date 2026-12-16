@@ -61,6 +61,7 @@ fi
 
 # 1) 有无改动（常规模式排除 server/）
 SKIP_BUILD=0
+COMMITTED=0        # 本轮是否真的产生了一次提交（决定要不要重建站点）
 if [[ -n "$(git status --porcelain)" ]]; then
   git add -A
   if [[ "$ALL" == "1" ]]; then
@@ -75,9 +76,9 @@ if [[ -n "$(git status --porcelain)" ]]; then
   else
     log "检测到改动，提交中"
     if [[ "$ALL" == "1" ]]; then
-      git commit -q -m "auto: $(date +'%F %T') 自动同步（含面板 server/）" || log "无实际变更，跳过提交"
+      git commit -q -m "auto: $(date +'%F %T') 自动同步（含面板 server/）" && COMMITTED=1 || log "无实际变更，跳过提交"
     else
-      git commit -q -m "auto: $(date +'%F %T') 自动同步文档" || log "无实际变更，跳过提交"
+      git commit -q -m "auto: $(date +'%F %T') 自动同步文档" && COMMITTED=1 || log "无实际变更，跳过提交"
     fi
   fi
 else
@@ -129,7 +130,7 @@ PYEOF
 )"
 fi
 NEED=0
-[[ "$SKIP_BUILD" == "0" ]] && NEED=1            # 本轮提交了文档/标签
+[[ "$COMMITTED" == "1" ]] && NEED=1             # 本轮刚提交过文档/标签
 [[ "$HEAD_NOW" != "$LAST_HEAD" ]] && NEED=1     # 别人（手工/别的任务）提交过
 [[ "$VERSION" != "$LAST_VER" ]] && NEED=1       # 版本号变了，要重发
 if [[ "$NEED" == "0" ]]; then
