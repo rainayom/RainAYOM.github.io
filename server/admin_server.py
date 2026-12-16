@@ -46,7 +46,7 @@ BACKUP = Path(os.environ.get("BACKUP_DIR", f"{HOME}/backup/admin")).resolve()
 TRASH = BACKUP / "_deleted"
 TOKEN_FILE = Path(os.environ.get("TOKEN_FILE", f"{HOME}/admin.token"))
 PORT = int(os.environ.get("ADMIN_PORT", "8090"))
-KEEP_BACKUPS = int(os.environ.get("KEEP_BACKUPS", "15"))
+KEEP_BACKUPS = int(os.environ.get("KEEP_BACKUPS", "6"))
 ARCHIVE_DIR = "待归档"          # 未归档内容：不进备份包，恢复时原样保留
 GIT_ENV = {**os.environ,
            "GIT_SSH_COMMAND": "ssh -i /var/lib/mkdocs/.ssh/github_deploy2 -o IdentitiesOnly=yes -o StrictHostKeyChecking=no"}
@@ -56,7 +56,7 @@ USERS_FILE = BACKUP / "users.json"
 EXT_TOKEN_FILE = BACKUP / "ext_token"   # 浏览器扩展用的访问令牌（明文，面板可查看/重置）
 PAUSE_FILE = BACKUP / "collect_pause.json"   # 「暂停采集」开关：暂停后拒绝新的采集入库
 _STATIC_GZ: dict = {}   # 静态资源 gzip 结果缓存：(路径, mtime) -> bytes
-APP_VER = "1.7.38"          # 面板版本号（前端 header 显示）
+APP_VER = "1.7.39"          # 面板版本号（前端 header 显示）
 EXT_VER = "1.7.1"          # 期望的扩展版本号（扩展 v 比它小就提示更新）
 UPD_STATUS = BACKUP / "upgrade.json"   # 一键升级的进度/结果
 VER_CACHE = BACKUP / "versions.json"  # 版本检查缓存（10 分钟）
@@ -2478,7 +2478,7 @@ def make_backup(kind="full"):
 
     # 按类型分别保留：常规 15 份，恢复前快照 5 份
     for k, keep in (("docs", KEEP_BACKUPS), ("conf", KEEP_BACKUPS),
-                    ("full", KEEP_BACKUPS), ("pre-restore", 5), ("pre-upgrade", 5)):
+                    ("full", KEEP_BACKUPS), ("pre-restore", 3), ("pre-upgrade", 3)):
         for p in sorted(BACKUP.glob(f"kb-{k}-*.tar.gz"), reverse=True)[keep:]:
             try:
                 p.unlink()
@@ -2495,7 +2495,7 @@ def make_backup(kind="full"):
             "note": meta["note"]}
 
 
-ARC_KEEP = int(os.environ.get("ARC_KEEP", "3"))
+ARC_KEEP = int(os.environ.get("ARC_KEEP", "2"))
 
 
 def make_backup_archive():

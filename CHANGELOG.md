@@ -1,5 +1,13 @@
 # 变更日志
 
+## 1.5.17 · 备份保留策略统一为「只留新的」（2026-12-16）
+
+- 新增 `kb-backup-prune` + `kb-backup-prune.timer`（每 6 小时，两站都装）：整库快照留最新 2 份、对端快照每个留 1 份、`admin/*.tar.gz` 按类型留 docs/conf/full 6 份、pre-restore/pre-upgrade 3 份、arc 2 份。
+- 面板侧轮转收紧：`KEEP_BACKUPS` 15→6，pre-restore/pre-upgrade 5→3，`ARC_KEEP` 3→2。
+- 一次性清理：主站 `/srv/mkdocs/backup` 13G → 7.0G，备站 11G → 3.6G；磁盘占用主站 21G → 15G、备站 17G → 9.8G。
+- 全部 13 个备份包 `gzip -t` 通过，此前的损坏包 `kb-pre-upgrade-vm_7_40-20261215-1113.tar.gz` 已不存在。
+- 面板版本 1.7.39。
+
 ## 1.5.16 · 内网 8000 不再复制「待归档」：构建 117s → 17s（2026-12-16）
 
 - `kb-inner-config` 默认直接复用 `mkdocs.yml` 的 `exclude_docs`，内网站点与 Pages 内容一致。
