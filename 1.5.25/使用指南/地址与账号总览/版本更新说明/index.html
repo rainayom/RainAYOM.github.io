@@ -5534,6 +5534,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="6.33 待归档目录树完整铺开（与正式知识库显示一致）">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#6331" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6.33.1 目录与专辑首页表格逐字对齐 + 备站构建脚本对齐
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
     </ul>
@@ -6752,6 +6769,23 @@
       
     </span>
   </a>
+  
+    <nav class="md-nav" aria-label="6.33 待归档目录树完整铺开（与正式知识库显示一致）">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#6331" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6.33.1 目录与专辑首页表格逐字对齐 + 备站构建脚本对齐
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
       
@@ -8707,6 +8741,50 @@ mkdocs ALL=(root) NOPASSWD: /usr/bin/systemctl start mkdocs-autopush.service
 </table>
 <p><strong>没有采用的方案</strong>：Material 的 <code>navigation.prune</code> 能把单页压回 62 KB，但它必须搭配 <code>navigation.instant</code>，页面切换改为 SPA 式替换 DOM；本站的 <code>edit-page.js</code>、<code>site-ui.js</code> 是在 <code>DOMContentLoaded</code> 上初始化的，instant 切换后这些功能会失效，故不启用。</p>
 <p><strong>回滚方式</strong>：<code>/srv/mkdocs/backup/admin/local_nav.py.&lt;时间戳&gt;</code> 是改前备份，覆盖回 <code>hooks/local_nav.py</code> 后跑 <code>bash /usr/local/bin/kb-site-build</code>。</p>
+<h3 id="6331">6.33.1 目录与专辑首页表格逐字对齐 + 备站构建脚本对齐<a class="headerlink" href="#6331" title="Permanent link">&para;</a></h3>
+<p><strong>标题来源修正</strong>：初版按 md 的 H1 取标题，但待归档文章的 H1 只有 163/886 篇有，正文里的 shell 注释（<code># 选择符合条件的文件</code>、<code># 把注释扩展到下一个换行符以前</code>）会被误当成 H1，左侧目录出现明显错乱的条目。改为 <strong>front matter 的 <code>title</code> 优先</strong>（886 篇里 884 篇有，正是专辑首页右侧表格渲染用的同一个字段），H1 只作兜底（并跳过围栏代码块），最后才用文件名。YAML 双引号串里的转义（<code>\"</code> → <code>"</code>）一并还原，否则目录里会出现反斜杠。</p>
+<p><strong>备站构建脚本落后</strong>：备站 <code>/usr/local/bin/kb-site-build</code> 还是 31 行的旧版（<code>sudo -n -u mkdocs</code> 硬编码、无 <code>KillMode</code> 判断、无日志可写探测），导致备站重建出来的产物目录顺序与主站不一致（<code>Git 技术</code> 排到第 495 位，主站是第 116 位）。已把主站 121 行新版同步过去，旧版备份在 <code>备站:/srv/mkdocs/backup/admin/kb-site-build.20261216-150837</code>。两站 <code>kb-site-build</code>、<code>hooks/local_nav.py</code> 的 md5 现已一致。</p>
+<p><strong>实测（主站 / 备站同时验证）</strong>：</p>
+<table>
+<thead>
+<tr>
+<th>专辑</th>
+<th>右侧表格篇数</th>
+<th>左侧目录命中</th>
+<th>一致率</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Git 技术</td>
+<td>33</td>
+<td>33</td>
+<td>100%</td>
+</tr>
+<tr>
+<td>Linux 系统常用命令</td>
+<td>146</td>
+<td>146</td>
+<td>100%</td>
+</tr>
+<tr>
+<td>Nginx 技术栈</td>
+<td>90</td>
+<td>90</td>
+<td>100%</td>
+</tr>
+<tr>
+<td>MySQL 数据库</td>
+<td>32</td>
+<td>32</td>
+<td>100%</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>主备导航逐条一致：1007 条对 1007 条，顺序完全相同（<code>Git 技术</code> 都在第 116 位）。</li>
+<li>主备首页 HTML 字节数完全相同（694,177 B）。</li>
+</ul>
 
 
 
