@@ -61,6 +61,7 @@ fi
 
 # 1) 有无改动（常规模式排除 server/）
 SKIP_BUILD=0
+KEEP_VERSIONS=3     # Pages 保留的版本数（不含 latest 别名）
 COMMITTED=0        # 本轮是否真的产生了一次提交（决定要不要重建站点）
 if [[ -n "$(git status --porcelain)" ]]; then
   git add -A
@@ -143,6 +144,18 @@ HEAD_NOW="$(git rev-parse HEAD)"
 log "mike deploy $VERSION -> $ALIAS"
 if mike deploy --update-aliases "$VERSION" "$ALIAS" 2>&1 | tail -3; then
   mike set-default "$ALIAS" >/dev/null 2>&1 || true
+  # Pages 只保留最新 3 个版本（latest 是当前版本的别名，不单独计数）
+  mapfile -t _vers < <("$VENV/bin/mike" list 2>/dev/null | awk '{print $1}' | grep -vx 'latest' | sort -V)
+  if (( ${#_vers[@]} > KEEP_VERSIONS )); then
+    for ((_i=0; _i<${#_vers[@]}-KEEP_VERSIONS; _i++)); do
+      _old="${_vers[$_i]}"
+      if "$VENV/bin/mike" delete --push "$_old" >/dev/null 2>&1; then
+        log "清理旧版本 $_old（只留最新 $KEEP_VERSIONS 个）"
+      else
+        log "清理旧版本 $_old 失败"
+      fi
+    done
+  fi
   log "推送 gh-pages"
   if push_retry gh-pages; then
     mkdir -p "$(dirname "$STATE")" 2>/dev/null || true

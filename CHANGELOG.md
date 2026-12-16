@@ -1,5 +1,11 @@
 # 变更日志
 
+## 1.5.18 · Pages 只保留最新 3 个版本（2026-12-16）
+
+- `autopush.sh` 增加 `KEEP_VERSIONS=3`：每次 `mike deploy` 成功后自动清理更老的版本目录，`latest` 是当前版本别名、不占名额。
+- 一次性清理 gh-pages：删除 `1.5.14` / `1.5.13` / `1.5.12` / `1.5.11` / `1.3`，保留 `1.5.17(latest)` / `1.5.16` / `1.5.15`。
+- 面板版本 1.7.40。
+
 ## 1.5.17 · 备份保留策略统一为「只留新的」（2026-12-16）
 
 - 新增 `kb-backup-prune` + `kb-backup-prune.timer`（每 6 小时，两站都装）：整库快照留最新 2 份、对端快照每个留 1 份、`admin/*.tar.gz` 按类型留 docs/conf/full 6 份、pre-restore/pre-upgrade 3 份、arc 2 份。
