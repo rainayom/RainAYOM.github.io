@@ -4919,6 +4919,67 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#618-v1513-1735" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6.18 备份自动可恢复性校验与发布构建去重（v1.5.13 / 面板 1.7.35）
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="6.18 备份自动可恢复性校验与发布构建去重（v1.5.13 / 面板 1.7.35）">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#_3" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        备份打完就体检，不用再手动点「校验」
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#_4" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        两类历史包怎么读（看到标红先看这里）
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#_5" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        发布构建去重：三条定时器合成一条「有改动才构建」
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#s302" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        顺带修掉的真故障：s302 加速通道重启后全挂
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -5548,6 +5609,67 @@
       
     </span>
   </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#618-v1513-1735" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6.18 备份自动可恢复性校验与发布构建去重（v1.5.13 / 面板 1.7.35）
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="6.18 备份自动可恢复性校验与发布构建去重（v1.5.13 / 面板 1.7.35）">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#_3" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        备份打完就体检，不用再手动点「校验」
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#_4" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        两类历史包怎么读（看到标红先看这里）
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#_5" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        发布构建去重：三条定时器合成一条「有改动才构建」
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#s302" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        顺带修掉的真故障：s302 加速通道重启后全挂
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
       
@@ -6722,6 +6844,62 @@ unit 短名去掉了 <code>mkdocs-</code> 前缀和 <code>.service</code> / <cod
 <p><strong>刷新不跳位</strong>：5 秒自动刷新只就地改状态点、标签和时间，不再重写整段列表——顺序、滚动位置、
 正在看的那一行都不动，检查结果也不会被刷掉。单个「检查」只更新本行；点「全部检查」跑完才按
 异常在前重排一次，并把滚动位置还原，照旧停在你刚才看的地方。</p>
+<h2 id="618-v1513-1735">6.18 备份自动可恢复性校验与发布构建去重（v1.5.13 / 面板 1.7.35）<a class="headerlink" href="#618-v1513-1735" title="Permanent link">&para;</a></h2>
+<h3 id="_3">备份打完就体检，不用再手动点「校验」<a class="headerlink" href="#_3" title="Permanent link">&para;</a></h3>
+<ul>
+<li>每次生成备份（文档 / 配置 / 文档+配置 / 待归档 / 恢复前 / 升级前）后，后端都会立刻跑一遍
+  <code>verify_backup()</code>，把结论写进同名 <code>.json</code> 清单的 <code>verify</code> 字段，并追加到
+  <code>/srv/mkdocs/backup/admin/backup_verify.json</code>（保留最近 100 条）。</li>
+<li>检查项：压缩包能否打开、顶层路径是否都在白名单（<code>docs/</code> <code>hooks/</code> <code>overrides/</code> <code>mkdocs.yml</code>
+  <code>requirements*</code>）、是否带清单、篇数与清单是否一致、解包后每篇 md 能否按 UTF-8 读、有没有误带待归档。</li>
+<li>待归档包（<code>kb-arc-*</code>，常有 1GB）只做浅校验、不解包，避免备份本身变慢；其余包解包逐篇读一遍。</li>
+<li>面板「备份与容灾」新增「可恢复性」列：<code>✔ 已校验 12-16 09:23:27</code> / <code>✘ 校验失败</code>，
+  鼠标停在上面能看到失败项与说明；「立即备份」成功的提示也会带「已自动校验通过」。</li>
+</ul>
+<h3 id="_4">两类历史包怎么读（看到标红先看这里）<a class="headerlink" href="#_4" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>现象</th>
+<th>含义</th>
+<th>怎么处理</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>标「代码仓快照（不含 docs）」</td>
+<td><code>kb-pre-upgrade-*</code> 是升级前打的<strong>代码</strong>快照，含 <code>server/</code> <code>windows/</code> <code>hooks/</code>，不含 <code>docs/</code></td>
+<td>只能手工解包回滚代码，不能做文档恢复</td>
+</tr>
+<tr>
+<td>校验失败「自动校验异常：Compressed file ended…」</td>
+<td>压缩包本身已损坏（<code>…1113</code>）</td>
+<td>不能用于恢复，建议删除或重新取包</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>早期用 <code>tar czf x.tar.gz .</code> 打的包，成员名都带 <code>./</code> 前缀，顶层会被算成 <code>.</code>，以前会被判
+  「顶层路径不安全」而拒绝恢复；现在成员名统一规范化后再判，这类包可以正常校验与恢复文档。</li>
+</ul>
+<h3 id="_5">发布构建去重：三条定时器合成一条「有改动才构建」<a class="headerlink" href="#_5" title="Permanent link">&para;</a></h3>
+<ul>
+<li>原来 5 分钟 <code>mkdocs-autopush.timer</code>、每小时 <code>mkdocs-autopush-hourly.timer</code>、20 分钟
+  <code>mkdocs-sitebuild.timer</code> 各构建一次，纯重复烧 CPU。</li>
+<li>现在只留 <code>mkdocs-autopush.timer</code>；<code>autopush.sh</code> 用 <code>/var/lib/mkdocs/last-build.json</code> 记录上次发布的
+  <code>{head, version}</code>，HEAD 与 VERSION 都没变就直接退出，不再白跑 <code>mike deploy</code>（单次 15~45 秒）。</li>
+<li>发布成功后自动后台触发 <code>kb-site-build</code> 重建 8000 端口静态站点，所以停掉 sitebuild 定时器不会让站点变旧。</li>
+<li>另外两个定时器已 <code>systemctl disable --now</code>，service 文件保留，需要时可手工 <code>systemctl start</code>。</li>
+<li>判忙与排障：<code>pgrep -f "autopush.sh|mike deploy"</code>；站点重建日志 <code>/tmp/site-build.log</code>。</li>
+</ul>
+<h3 id="s302">顺带修掉的真故障：s302 加速通道重启后全挂<a class="headerlink" href="#s302" title="Permanent link">&para;</a></h3>
+<ul>
+<li><code>s302-1000.service</code> 以 <code>User=s302</code> 运行，<code>/run</code> 是 tmpfs，重启后 <code>/run/s302</code> 不存在，
+  进程 <code>mkdir /run/s302/1000</code> 被拒 → 服务无限重启；而 <code>/etc/hosts</code> 又把 <code>github.com</code> 全指到 <code>127.0.0.1</code>，
+  结果整台机 GitHub 完全不可达（发布、推送、Release 全失败）。</li>
+<li>修法：unit 加 <code>RuntimeDirectory=s302</code>（由 systemd 建目录并按 <code>User</code> 授权），<code>systemctl restart s302-1000</code>
+  即恢复；排查命令：<code>systemctl status s302-1000</code>、<code>ss -lntp | grep :443</code>、<code>curl -I https://github.com</code>。</li>
+</ul>
 
 
 
