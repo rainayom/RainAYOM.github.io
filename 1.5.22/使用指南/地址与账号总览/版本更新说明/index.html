@@ -5343,6 +5343,50 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#630-title" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6.30 新建知识库后站点不更新（title 是纯数字把构建搞崩）
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#_25" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        根因
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#usrlocalbinkb-docorder" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        修法（/usr/local/bin/kb-docorder）
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2026-12-16-1353" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        验证（2026-12-16 13:53）
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -6368,6 +6412,50 @@
     <span class="md-ellipsis">
       
         6.29.1 左侧目录补到「专辑」这一层（13:33）
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#630-title" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6.30 新建知识库后站点不更新（title 是纯数字把构建搞崩）
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#_25" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        根因
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#usrlocalbinkb-docorder" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        修法（/usr/local/bin/kb-docorder）
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2026-12-16-1353" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        验证（2026-12-16 13:53）
       
     </span>
   </a>
@@ -7693,7 +7781,7 @@ tail<span class="w"> </span>-20<span class="w"> </span>/var/log/kb-backup-prune.
 </tbody>
 </table>
 <h3 id="_19">回退方式<a class="headerlink" href="#_19" title="Permanent link">&para;</a></h3>
-<div class="codehilite"><pre><span></span><code>sed<span class="w"> </span>-i<span class="w"> </span><span class="s1">'s/^KB_INNER_INCLUDE_ARCHIVE=1/KB_INNER_INCLUDE_ARCHIVE=0/'</span><span class="w"> </span>/etc/kb-inner.conf
+<div class="codehilite" data-lang="yaml"><pre><span></span><code>sed<span class="w"> </span>-i<span class="w"> </span><span class="s1">'s/^KB_INNER_INCLUDE_ARCHIVE=1/KB_INNER_INCLUDE_ARCHIVE=0/'</span><span class="w"> </span>/etc/kb-inner.conf
 bash<span class="w"> </span>/usr/local/bin/kb-site-build<span class="w">      </span><span class="c1"># 回到 46MB / 17 秒</span>
 </code></pre></div>
 
@@ -7852,6 +7940,79 @@ sed<span class="w"> </span>-i<span class="w"> </span><span class="s1">'/hooks\/l
 <li>目录顺序按 <code>index.md</code> 的 <code>src_path</code> 排序，与外层 <code>.kborders.json</code> 无关</li>
 </ul>
 <p>验证：<code>/待归档/微信专辑/</code> 的左侧 navigation 里 17 个专辑链接全部就位，<code>待归档</code> 标题带链接可返回 <code>/待归档/</code>。</p>
+<h3 id="630-title">6.30 新建知识库后站点不更新（title 是纯数字把构建搞崩）<a class="headerlink" href="#630-title" title="Permanent link">&para;</a></h3>
+<p>现象：在面板新建 <code>docs/123</code> 知识库后，首页一直不出现入口，<code>/123/</code> 一直 404。手工 <code>kb-site-build</code> 连续 <code>build fail (try 1/2/3)</code>。</p>
+<h3 id="_25">根因<a class="headerlink" href="#_25" title="Permanent link">&para;</a></h3>
+<p><code>kb-docorder apply</code> 写 <code>.pages</code> 时是裸写：</p>
+<div class="codehilite"><pre><span></span><code><span class="nt">title</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">123</span>
+<span class="nt">nav</span><span class="p">:</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">index.md</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">123</span>
+</code></pre></div>
+
+<p><code>123</code> 被 YAML 解析成整数，mkdocs-awesome-pages 直接抛错，整次构建失败：</p>
+<div class="codehilite"><pre><span></span><code>TypeError: Expected "title" attribute to be a string - got &lt;class 'int'&gt; [/srv/mkdocs/repo/docs/123/.pages]
+TypeError: Invalid nav item format 123 [/srv/mkdocs/repo/docs/.pages]
+</code></pre></div>
+
+<p>因为构建失败，<code>site/</code> 不会原子替换，站点停在旧版本 —— 看起来像"新知识库页面没生成"，实际是整站都没再更新。</p>
+<h3 id="usrlocalbinkb-docorder">修法（<code>/usr/local/bin/kb-docorder</code>）<a class="headerlink" href="#usrlocalbinkb-docorder" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>函数</th>
+<th>改动</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>_q(v)</code>（新增）</td>
+<td>写出前按需加引号：纯数字、<code>true/false/null/yes/no/on/off/~</code>、含特殊字符的值一律用单引号包起来</td>
+</tr>
+<tr>
+<td><code>_unquote(v)</code>（新增）</td>
+<td><code>_title</code> 读回旧值时反复剥掉多余引号（最多 6 层），修复历史被重复转义成 <code>"\"Linux运维\""</code> 的标题</td>
+</tr>
+<tr>
+<td><code>apply()</code></td>
+<td><code>title:</code> 与每个 <code>nav:</code> 项都走 <code>_q()</code></td>
+</tr>
+</tbody>
+</table>
+<p>第一次修复尝试用 <code>json.dumps</code> 加引号，反而把已带引号的 title 二次转义成 <code>"\"\\\"Linux运维\\\"\""</code>、<code>nav: - 123</code> 仍是裸数字 —— 回滚后改成「读时剥、写时按需加」才对。</p>
+<h3 id="2026-12-16-1353">验证（2026-12-16 13:53）<a class="headerlink" href="#2026-12-16-1353" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>检查</th>
+<th>结果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>构建</td>
+<td><code>build ok (try 1)</code>，html 1009（原 1008 + 新建的 123）</td>
+</tr>
+<tr>
+<td><code>/123/</code></td>
+<td>200，正文是自动生成的索引页</td>
+</tr>
+<tr>
+<td>顶部标签栏</td>
+<td>首页 / Linux运维 / 麒麟 Kylin 运维 / 项目实战 / 标签 / 使用指南 / 123 / 待归档</td>
+</tr>
+<tr>
+<td>左侧导航</td>
+<td>含 123</td>
+</tr>
+<tr>
+<td><code>/</code>、<code>/待归档/</code></td>
+<td>200</td>
+</tr>
+</tbody>
+</table>
+<p>备份：<code>/srv/mkdocs/backup/admin/kb-docorder.20261216-134714</code>（改动前）、<code>kb-docorder.preq.20261216-135042</code>。</p>
+<p>回退：<code>cp /srv/mkdocs/backup/admin/kb-docorder.20261216-134714 /usr/local/bin/kb-docorder &amp;&amp; bash /usr/local/bin/kb-site-build</code>。</p>
 
 
 
