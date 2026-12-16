@@ -5222,6 +5222,61 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#628-2026-12-16-1212" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6.28 首页恢复「待归档」入口（2026-12-16 12:12）
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#_20" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        根因
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#_21" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        改法
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2026-12-16-1212" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        验证（2026-12-16 12:12）
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#_22" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        回退
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -6126,6 +6181,61 @@
     <span class="md-ellipsis">
       
         回退方式
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#628-2026-12-16-1212" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6.28 首页恢复「待归档」入口（2026-12-16 12:12）
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#_20" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        根因
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#_21" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        改法
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2026-12-16-1212" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        验证（2026-12-16 12:12）
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#_22" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        回退
       
     </span>
   </a>
@@ -7153,7 +7263,7 @@ tail<span class="w"> </span>-20<span class="w"> </span>/var/log/kb-backup-prune.
 </tbody>
 </table>
 <p>手工查/删：</p>
-<div class="codehilite"><pre><span></span><code><span class="nb">cd</span><span class="w"> </span>/srv/mkdocs/repo
+<div class="codehilite" data-lang="bash"><pre><span></span><code><span class="nb">cd</span><span class="w"> </span>/srv/mkdocs/repo
 /srv/mkdocs/.venv/bin/mike<span class="w"> </span>list<span class="w">                 </span><span class="c1"># 当前版本与别名</span>
 /srv/mkdocs/.venv/bin/mike<span class="w"> </span>delete<span class="w"> </span>--push<span class="w"> </span><span class="m">1</span>.5.15<span class="w"> </span><span class="c1"># 单独删某个版本</span>
 </code></pre></div>
@@ -7454,6 +7564,76 @@ tail<span class="w"> </span>-20<span class="w"> </span>/var/log/kb-backup-prune.
 <div class="codehilite"><pre><span></span><code>sed<span class="w"> </span>-i<span class="w"> </span><span class="s1">'s/^KB_INNER_INCLUDE_ARCHIVE=1/KB_INNER_INCLUDE_ARCHIVE=0/'</span><span class="w"> </span>/etc/kb-inner.conf
 bash<span class="w"> </span>/usr/local/bin/kb-site-build<span class="w">      </span><span class="c1"># 回到 46MB / 17 秒</span>
 </code></pre></div>
+
+<h3 id="628-2026-12-16-1212">6.28 首页恢复「待归档」入口（2026-12-16 12:12）<a class="headerlink" href="#628-2026-12-16-1212" title="Permanent link">&para;</a></h3>
+<p>6.27 把待归档重新构建进站点后，<code>/待归档/</code> 已经能打开，但首页上找不到入口 —— 顶部导航、左侧目录、首页「文档目录」里都没有「待归档」三个字。</p>
+<h3 id="_20">根因<a class="headerlink" href="#_20" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>位置</th>
+<th>问题</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>hooks/index_listing.py</code></td>
+<td><code>public = "github.io" in site_url</code> 判据下，凡是 <code>待归档/</code> 开头的文档直接 <code>continue</code>。内网站点的 <code>site_url</code> 仍是 <code>https://rainayom.github.io/</code>，所以内网构建也被当成公网，893 篇被整片剔掉</td>
+</tr>
+<tr>
+<td><code>docs/.pages</code></td>
+<td>根 nav 只列 <code>index.md / Linux运维 / kylin / project / tags.md / 使用指南</code>，没有待归档</td>
+</tr>
+<tr>
+<td>为什么不动 nav</td>
+<td>6.15.4 踩过：<code>docs/.pages</code> 一旦写了 <code>待归档</code>，GitHub Pages 构建（<code>mkdocs.yml</code> 排除待归档）会报 <code>Nav entry "待归档" not found</code> 直接失败</td>
+</tr>
+</tbody>
+</table>
+<h3 id="_21">改法<a class="headerlink" href="#_21" title="Permanent link">&para;</a></h3>
+<p>只改 <code>hooks/index_listing.py</code> 的 <code>&lt;!-- DOC-LIST --&gt;</code> 分支：</p>
+<ul>
+<li>待归档文档不再丢弃，按<strong>二级目录</strong>聚合计数（<code>微信专辑/&lt;专辑&gt;</code>、<code>微信文章</code>、<code>网页下载</code>），不铺开 893 行；</li>
+<li>首页正文末尾多一节 <code>### 待归档（仅内网，892 篇）</code>，表格两列：目录、篇数，目录名可直接点进去；</li>
+<li>统计行改为 <code>共 **113** 篇文档。另有 **待归档 892 篇**（仅内网可见，见文末）。</code>；</li>
+<li>公网构建时 <code>files</code> 里没有待归档文档，这一节自然不出现，<strong>不会给 Pages 制造死链</strong>。</li>
+</ul>
+<h3 id="2026-12-16-1212">验证（2026-12-16 12:12）<a class="headerlink" href="#2026-12-16-1212" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>检查项</th>
+<th>结果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>首页 <code>待归档（仅内网，892 篇）</code></td>
+<td>出现</td>
+</tr>
+<tr>
+<td>首页指向待归档的链接</td>
+<td>20 条（17 个专辑 + 微信文章 + 网页下载 + 待归档首页）</td>
+</tr>
+<tr>
+<td>html 总数</td>
+<td>1008（待归档 893 仍在）</td>
+</tr>
+<tr>
+<td><code>/待归档/</code>、<code>/待归档/微信专辑/</code>、<code>/待归档/微信专辑/进击大数据/</code></td>
+<td>200</td>
+</tr>
+<tr>
+<td>GitHub Pages</td>
+<td>走 <code>mkdocs.yml</code>，首页无待归档章节</td>
+</tr>
+</tbody>
+</table>
+<h3 id="_22">回退<a class="headerlink" href="#_22" title="Permanent link">&para;</a></h3>
+<div class="codehilite"><pre><span></span><code><span class="nb">cd</span><span class="w"> </span>/srv/mkdocs/repo<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>git<span class="w"> </span>checkout<span class="w"> </span>--<span class="w"> </span>hooks/index_listing.py<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>bash<span class="w"> </span>/usr/local/bin/kb-site-build
+</code></pre></div>
+
+<p>备份：<code>/tmp/index_listing.bak.*</code>（改前自动留一份）。</p>
 
 
 
