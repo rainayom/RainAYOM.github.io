@@ -8,100 +8,115 @@
 这里只在 `-f .mkdocs.inner.yml` / `mkdocs.local.yml` 的构建里注入，
 公网构建完全不经过，因此不会影响 Release / Pages。
 
-层级（与磁盘目录一致，但文章不铺进树，避免每页 nav DOM 过大）：
+层级（6.33 起按磁盘结构完整铺开，与 Linux运维 / kylin 的目录树一致）：
     待归档
-      微信专辑 → 17 个专辑（每个专辑一张 index 页，文章在页内表格里点）
-      微信文章 → 子目录
-      网页下载
+      index（待归档知识库）
+      微信专辑
+        index + 各专辑（Section）
+          index + 该专辑下每一篇文章（逐篇进左侧目录）
+      微信文章 / 网页下载 同理
+文章标题取 md 的 H1，取不到退回文件名（去 .md），排序按自然序（001 < 002 < 010）。
 """
+
 import os
+import re
 
 ROOT = "待归档"
-LEVEL2 = ["微信专辑", "微信文章", "网页下载"]
 ALLOWED_CONF = (".mkdocs.inner.yml", "mkdocs.local.yml")
+
+_NUM = re.compile(r"(\d+)")
+_H1 = re.compile(r"^#\s+(.+?)\s*$", re.MULTILINE)
+_FM_TITLE = re.compile(r"^title:\s*(.+?)\s*$", re.MULTILINE)
 
 
 def _src(f):
     return str(getattr(f, "src_path", "")).replace("\\", "/")
 
 
-def _title_of(index_file):
-    """取 index.md 的 H1 当标题，取不到就用目录名。"""
-    import re
+def _natural(s):
+    """自然序：把数字段按数值比较，避免 10 排在 2 前面。"""
+    return [int(t) if t.isdigit() else t.lower() for t in _NUM.split(s)]
+
+
+def _title_of(abs_path, fallback):
+    """优先 H1，其次 front matter 的 title，再退回文件名。只读前 8KB。"""
     try:
-        text = open(index_file.abs_src_path, encoding="utf-8").read()
-    except (OSError, AttributeError):
-        return None
-    m = re.search(r"^#\s+(.+?)\s*$", text, re.MULTILINE)
-    return m.group(1).strip() if m else None
+        with open(abs_path, encoding="utf-8", errors="ignore") as fh:
+            text = fh.read(8192)
+    except (OSError, AttributeError, TypeError):
+        return fallback
+    m = _H1.search(text)
+    if m:
+        return m.group(1).strip()
+    m = _FM_TITLE.search(text)
+    if m:
+        return m.group(1).strip().strip('"\'')
+    return fallback
 
 
 def on_nav(nav, config, files):
     conf = os.path.basename(str(config.get("config_file_path") or ""))
     if conf not in ALLOWED_CONF:
         return nav
+    # 已经注入过（或别的 hook 已建）就不要再建一次，否则 Page 会重复进 nav
     for it in nav.items:
-        if getattr(it, "title", "") == ROOT:
+        if getattr(it, "title", "") == ROOT and getattr(it, "is_section", False):
             return nav
 
     from mkdocs.structure.nav import Section
     from mkdocs.structure.pages import Page
 
-    # src_path -> File
-    idx = {}
+    # ---- 一次遍历建出目录树 ----
+    tree = {}
     for f in files:
         s = _src(f)
-        if s.startswith(ROOT + "/") and s.endswith("/index.md"):
-            idx[s] = f
+        if not s.startswith(ROOT + "/") or not s.lower().endswith(".md"):
+            continue
+        parts = s.split("/")
+        for i in range(1, len(parts)):
+            d = "/".join(parts[:i])
+            node = tree.setdefault(d, {"files": {}, "dirs": set()})
+            if i < len(parts) - 1:
+                node["dirs"].add("/".join(parts[: i + 1]))
+            else:
+                node["files"][parts[-1]] = f
 
-    home = idx.get(ROOT + "/index.md")
-    if home is None:
+    if not tree:
         return nav
 
-    def page(src, fallback):
-        f = idx.get(src)
-        if f is None:
-            return None
-        t = _title_of(f) or fallback
-        return Page(t, f, config)
+    def build(dir_rel):
+        node = tree.get(dir_rel) or {"files": {}, "dirs": set()}
+        kids = []
 
-    kids = []
-    p_home = page(ROOT + "/index.md", ROOT)
-    if p_home:
-        kids.append(p_home)
+        # 1) 目录自身首页
+        ifile = node["files"].get("index.md")
+        if ifile is not None:
+            kids.append(Page(_title_of(ifile.abs_src_path, dir_rel.rsplit("/", 1)[-1]), ifile, config))
 
-    for lv2 in LEVEL2:
-        p2 = page("%s/%s/index.md" % (ROOT, lv2), lv2)
-        subs = []
-        if p2:
-            subs.append(p2)
-        # 三级：该二级目录下带 index.md 的子目录（如 微信专辑/进击大数据）
-        prefix = "%s/%s/" % (ROOT, lv2)
-        seen = set()
-        sec3_list = []
-        for src in sorted(idx):
-            if not src.startswith(prefix):
+        # 2) 直接子文章（index.md 之外），自然序
+        for name in sorted((n for n in node["files"] if n.lower() != "index.md"), key=_natural):
+            f = node["files"][name]
+            kids.append(Page(_title_of(f.abs_src_path, name[:-3]), f, config))
+
+        # 3) 子目录 → Section（标题优先取该目录 index.md 的 H1）
+        for d in sorted(node["dirs"], key=lambda p: _natural(p.rsplit("/", 1)[-1])):
+            sub = build(d)
+            if not sub:
                 continue
-            rest = src[len(prefix):]
-            if rest.count("/") != 1:      # 只要直接子目录
-                continue
-            sub = rest.split("/")[0]
-            if sub in seen:
-                continue
-            seen.add(sub)
-            p3 = page(src, sub)
-            if p3 is None:
-                continue
-            sec3 = Section(p3.title, [p3])
-            p3.parent = sec3
-            sec3_list.append(sec3)
-        subs.extend(sec3_list)
-        if not subs:
-            continue
-        sec2 = Section(lv2, subs)
-        for s in subs:
-            s.parent = sec2
-        kids.append(sec2)
+            name = d.rsplit("/", 1)[-1]
+            dnode = tree.get(d) or {}
+            dindex = (dnode.get("files") or {}).get("index.md")
+            title = _title_of(dindex.abs_src_path, name) if dindex is not None else name
+            sec = Section(title, sub)
+            for c in sub:
+                c.parent = sec
+            kids.append(sec)
+
+        return kids
+
+    kids = build(ROOT)
+    if not kids:
+        return nav
 
     sec = Section(ROOT, kids)
     sec.parent = nav
