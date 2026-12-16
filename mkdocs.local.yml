@@ -5,3 +5,15 @@ INHERIT: mkdocs.yml
 site_url: http://192.168.7.40:8000/
 exclude_docs: |
   __never_match__/**
+
+# 顶部标签栏加入「待归档」（与 Linux运维/kylin 并列）。
+# INHERIT 不能追加列表，所以这里完整列一遍（顺序与 mkdocs.yml 相同，末尾多一个 local_nav）。
+hooks:
+  - hooks/kb_homepage.py
+  - hooks/index_listing.py
+  - hooks/code_lang.py
+  - hooks/heading_demote.py
+  - hooks/edit_source.py
+  - hooks/tags_json.py
+  - hooks/kb_cards.py
+  - hooks/local_nav.py
