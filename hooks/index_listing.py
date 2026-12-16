@@ -95,6 +95,8 @@ def on_page_markdown(markdown, page, config, files):
     if MARKER_ALL in markdown:
         groups = {}
         count = 0
+        archive = {}  # 待归档下的二级分组：目录 -> 篇数
+        archive_n = 0
         # 公网（GitHub Pages）不列待归档：归档只在 7.130:8000 看
         public = "github.io" in (config.get("site_url") or "")
         for f in files:
@@ -105,6 +107,16 @@ def on_page_markdown(markdown, page, config, files):
             if any(seg.startswith(".") for seg in fs.split("/")):
                 continue
             if public and fs.startswith("待归档/"):
+                # 只统计到二级目录，避免首页铺开上千行
+                parts = fs.split("/")
+                if len(parts) > 3:
+                    key = "/".join(parts[:3])
+                elif len(parts) == 3:
+                    key = "/".join(parts[:2])
+                else:
+                    continue
+                archive[key] = archive.get(key, 0) + 1
+                archive_n += 1
                 continue
             parent = str(Path(fs).parent)
             label = "根目录" if parent == "." else parent
@@ -113,10 +125,20 @@ def on_page_markdown(markdown, page, config, files):
             )
             count += 1
 
-        lines = ["共 **%d** 篇文档。" % count, ""]
+        head = "共 **%d** 篇文档。" % count
+        if archive_n:
+            head += "另有 **待归档 %d 篇**（仅内网可见，见文末）。" % archive_n
+        lines = [head, ""]
         for label in sorted(groups):
             lines += ["### %s" % label, ""]
             lines += _doc_table(_sort_rows(groups[label]))
+            lines.append("")
+        if archive:
+            lines += ["### 待归档（仅内网，%d 篇）" % archive_n, ""]
+            lines += ["| 目录 | 篇数 |", "| --- | --- |"]
+            for key in sorted(archive):
+                nm = key.split("/")[-1]
+                lines.append("| [%s](%s/) | %d |" % (nm, key, archive[key]))
             lines.append("")
         return _fix_count(markdown, count).replace(MARKER_ALL, "\n".join(lines))
 
