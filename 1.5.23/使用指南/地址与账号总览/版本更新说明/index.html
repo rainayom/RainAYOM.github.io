@@ -5459,6 +5459,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#6316" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6.31.6 本轮顺带修掉的三个既有故障
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -6600,6 +6611,17 @@
     <span class="md-ellipsis">
       
         6.31.5 回退
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#6316" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6.31.6 本轮顺带修掉的三个既有故障
       
     </span>
   </a>
@@ -8321,6 +8343,44 @@ systemctl<span class="w"> </span>restart<span class="w"> </span>mkdocs-admin.ser
 </code></pre></div>
 
 <p>前端两份新脚本与 <code>index.html</code> 里的一行 <code>&lt;script src="/static/jobbar.js?v=__VER__"&gt;</code> 是纯增量，删掉即恢复原样，不影响任何既有功能。</p>
+<h3 id="6316">6.31.6　本轮顺带修掉的三个既有故障<a class="headerlink" href="#6316" title="Permanent link">&para;</a></h3>
+<p>做进度条时必须让「发布 → 触发重建」这条链路真跑通，过程中暴露出三个一直存在、但以前没人看得见的问题（因为以前面板只报一句「已触发」，失败了也不显示）：</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>现象</th>
+<th>根因</th>
+<th>修法</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>autopush 日志写「已触发本地站点重建（8000）」，但站点其实没重建；任务条永远停在 <code>0% 开始</code></td>
+<td><code>autopush.sh</code> 用 <code>setsid kb-site-build &amp;</code> 起后台进程，它和 autopush 同属一个 systemd cgroup；服务结束时默认 <code>KillMode=control-group</code> 会把 cgroup 里所有进程一起收掉</td>
+<td><code>/etc/systemd/system/mkdocs-autopush.service.d/override.conf</code> 设 <code>KillMode=process</code>，只杀主进程，让后台重建跑完（<code>systemctl daemon-reload</code> 生效）</td>
+</tr>
+<tr>
+<td>2</td>
+<td>面板「🚀 推送到 GitHub」点了报 <code>sudo: 需要密码</code></td>
+<td>面板以 <code>mkdocs</code> 身份运行，<code>trigger_autopush()</code> 里用的是 <code>sudo -n systemctl start ...</code>，而 sudoers 没给这条免密</td>
+<td>加 sudoers 白名单（仅两条 systemctl start），见下</td>
+</tr>
+<tr>
+<td>3</td>
+<td>站点重建连续 3 次失败，日志里却没有新内容</td>
+<td>① <code>kb-site-build</code> 里固定用 <code>sudo -n -u mkdocs</code> 跑 <code>mkdocs build</code>，被 autopush（同样是 mkdocs 身份）调用时必然因无免密失败；② 手工以 root 跑过一次后 <code>/tmp/site-build.log</code> 变成 <code>root:0644</code>，mkdocs 再追加写不进去，连带整轮构建失败</td>
+<td>脚本先判断 <code>id -un</code>：自己就是 mkdocs 时不套 sudo；日志先探可写性，不可写就退到私有日志，绝不让「写不进日志」把构建拖死</td>
+</tr>
+</tbody>
+</table>
+<p><strong>sudoers 白名单</strong>（<code>/etc/sudoers.d/kb-admin</code>，<code>visudo -c</code> 校验通过）：</p>
+<div class="codehilite"><pre><span></span><code>mkdocs ALL=(root) NOPASSWD: /usr/bin/systemctl start mkdocs-autopush-hourly.service
+mkdocs ALL=(root) NOPASSWD: /usr/bin/systemctl start mkdocs-autopush.service
+</code></pre></div>
+
+<p>同时给 <code>kb-site-build</code> 加了退出兜底 <code>trap</code>：真被 SIGTERM 打断时会把任务收尾成「构建中断（退出码 N）」，不会在面板上永远挂成进行中。</p>
 
 
 
