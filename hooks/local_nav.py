@@ -15,7 +15,10 @@
         index + 各专辑（Section）
           index + 该专辑下每一篇文章（逐篇进左侧目录）
       微信文章 / 网页下载 同理
-文章标题取 md 的 H1，取不到退回文件名（去 .md），排序按自然序（001 < 002 < 010）。
+
+标题必须与专辑首页右侧表格里的一致，所以取值顺序是：
+front matter 的 title（生成器写入的原标题，884/886 篇都有）→ md 的 H1（跳过围栏代码块
+里的 `# 注释`）→ 文件名（去掉 .md）。排序按自然序（001 < 002 < 010）。
 """
 
 import os
@@ -25,8 +28,8 @@ ROOT = "待归档"
 ALLOWED_CONF = (".mkdocs.inner.yml", "mkdocs.local.yml")
 
 _NUM = re.compile(r"(\d+)")
-_H1 = re.compile(r"^#\s+(.+?)\s*$", re.MULTILINE)
-_FM_TITLE = re.compile(r"^title:\s*(.+?)\s*$", re.MULTILINE)
+_H1 = re.compile(r"^#\s+(.+?)\s*$")
+_FM_TITLE = re.compile(r"^title:\s*(.+?)\s*$")
 
 
 def _src(f):
@@ -38,20 +41,50 @@ def _natural(s):
     return [int(t) if t.isdigit() else t.lower() for t in _NUM.split(s)]
 
 
+def _clean(t):
+    t = (t or "").strip()
+    if len(t) >= 2 and t[0] == t[-1] and t[0] in "\"'":
+        t = t[1:-1]
+    return t.strip().strip("*_` ").strip()
+
+
 def _title_of(abs_path, fallback):
-    """优先 H1，其次 front matter 的 title，再退回文件名。只读前 8KB。"""
+    """front matter title 优先（与右侧表格同源），其次 H1（跳过代码块），最后文件名。"""
     try:
         with open(abs_path, encoding="utf-8", errors="ignore") as fh:
-            text = fh.read(8192)
+            lines = fh.read(12288).splitlines()
     except (OSError, AttributeError, TypeError):
         return fallback
-    m = _H1.search(text)
-    if m:
-        return m.group(1).strip()
-    m = _FM_TITLE.search(text)
-    if m:
-        return m.group(1).strip().strip('"\'')
-    return fallback
+
+    fm_title = None
+    in_fm = False
+    in_code = False
+    h1_title = None
+    for i, raw in enumerate(lines):
+        stripped = raw.strip()
+        if i == 0 and stripped == "---":
+            in_fm = True
+            continue
+        if in_fm:
+            if stripped == "---" or stripped == "...":
+                in_fm = False
+                continue
+            if fm_title is None:
+                m = _FM_TITLE.match(stripped)
+                if m:
+                    fm_title = _clean(m.group(1))
+            continue
+        if stripped.startswith("```") or stripped.startswith("~~~"):
+            in_code = not in_code
+            continue
+        if in_code or stripped.startswith("<!--"):
+            continue
+        if h1_title is None:
+            m = _H1.match(raw.rstrip())
+            if m:
+                h1_title = _clean(m.group(1))
+
+    return fm_title or h1_title or fallback
 
 
 def on_nav(nav, config, files):
@@ -91,14 +124,15 @@ def on_nav(nav, config, files):
         # 1) 目录自身首页
         ifile = node["files"].get("index.md")
         if ifile is not None:
-            kids.append(Page(_title_of(ifile.abs_src_path, dir_rel.rsplit("/", 1)[-1]), ifile, config))
+            fallback = dir_rel.rsplit("/", 1)[-1]
+            kids.append(Page(_title_of(ifile.abs_src_path, fallback), ifile, config))
 
         # 2) 直接子文章（index.md 之外），自然序
         for name in sorted((n for n in node["files"] if n.lower() != "index.md"), key=_natural):
             f = node["files"][name]
             kids.append(Page(_title_of(f.abs_src_path, name[:-3]), f, config))
 
-        # 3) 子目录 → Section（标题优先取该目录 index.md 的 H1）
+        # 3) 子目录 → Section（标题优先取该目录 index.md 的标题）
         for d in sorted(node["dirs"], key=lambda p: _natural(p.rsplit("/", 1)[-1])):
             sub = build(d)
             if not sub:
