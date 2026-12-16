@@ -36,12 +36,13 @@ from http.server import BaseHTTPRequestHandler, SimpleHTTPRequestHandler, Thread
 from pathlib import Path
 
 APP_NAME = "运维知识库控制台"
-APP_VER = "1.7.0"
+APP_VER = "1.7.1"
 ROOT = Path(os.environ.get("KB_ROOT") or Path(__file__).resolve().parent.parent)
 DATA = ROOT / "data"
 DOCS = ROOT / "docs"
 SITE = ROOT / "site"
 CONF = DATA / "config.json"
+BUILD_HASH = DATA / "_build.hash"   # 上次成功构建时的 md5 清单，用来判断要不要重建
 TOKEN = DATA / "admin.token"
 HIST = DATA / "history.json"
 LOG = DATA / "panel.log"
@@ -484,6 +485,7 @@ class Panel:
         self.started = time.time()
         self.smb_cache = (0.0, False)
         self.autopush_last = ""
+        self.last_build = {"skipped": False, "changed": [], "fingerprint": ""}
         self.yuque = Yuque(self)
         self.wx = {"album": WxTask(self, "album"), "articles": WxTask(self, "articles")}
 
@@ -661,7 +663,27 @@ class Panel:
         log("auto push %s: %s" % ("OK" if ok else "FAIL", (r.stdout + r.stderr).strip()[:300]))
         return ok, (r.stdout + r.stderr).strip()[:2000]
 
-    def rebuild(self) -> tuple[bool, str]:
+    def rebuild(self, force: bool = False) -> tuple[bool, str]:
+        """构建站点。内容没变就直接跳过——靠 md5 清单判，不靠时间戳。"""
+        self.last_build = {"skipped": False, "changed": [], "fingerprint": ""}
+        try:
+            fp, detail = site_fingerprint()
+        except Exception as e:
+            fp, detail = "", {"skip": "指纹算不出来（%r），这次照常全量构建" % (e,)}
+        in_sync = fp and BUILD_HASH.is_file() and (SITE / "index.html").is_file()
+        if in_sync:
+            try:
+                old = json.loads(BUILD_HASH.read_text(encoding="utf-8"))
+            except Exception:
+                old = {}
+            if not force and fp == old.get("hash"):
+                self.last_build = {"skipped": True, "changed": [], "fingerprint": fp}
+                msg = ("内容没变化（上次构建 %s，docs %s 个文件），这次跳过，0 秒返回"
+                       % (old.get("time", "?"), old.get("files", "?")))
+                log("rebuild 跳过：%s" % msg)
+                return True, msg
+            if not force:
+                self.last_build["changed"] = changed_since(old.get("paths") or {}, detail.get("paths") or {})
         py = sys.executable
         cmd = [py, "-m", "mkdocs", "build", "--clean"]
         blog = DATA / "_build.log"
@@ -676,6 +698,15 @@ class Panel:
             txt = blog.read_text(encoding="utf-8", errors="ignore")
         except Exception as e:
             ok, txt = False, "构建异常：%r" % (e,)
+        if ok and fp:
+            try:
+                BUILD_HASH.write_text(json.dumps({
+                    "hash": fp, "paths": detail.get("paths") or {},
+                    "files": detail.get("files", 0),
+                    "time": time.strftime("%Y-%m-%d %H:%M:%S"),
+                }, ensure_ascii=False), encoding="utf-8")
+            except Exception:
+                pass
         log("rebuild %s" % ("OK" if ok else "FAIL"))
         return ok, txt.strip()[-4000:]
 
@@ -4025,11 +4056,79 @@ def api_backup(panel: Panel, b: dict) -> dict:
     return {"error": "未知动作"}
 
 
+def _md5_file(p: Path) -> str:
+    h = hashlib.md5()
+    with open(p, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+FP_TEXT_EXT = {".md", ".markdown", ".yml", ".yaml", ".css", ".js", ".html", ".json", ".txt"}
+
+
+def _fp_one(p: Path) -> str:
+    """文本类算 md5（改一个字就变），图片/二进制只认大小+时间——省掉几百次全盘读。"""
+    if p.suffix.lower() in FP_TEXT_EXT:
+        try:
+            return _md5_file(p)
+        except OSError:
+            return "?"
+    try:
+        st = p.stat()
+        return "b:%d:%d" % (st.st_size, int(st.st_mtime))
+    except OSError:
+        return "?"
+
+
+def site_fingerprint() -> tuple:
+    """参与构建的输入清单：docs（不含待归档）+ mkdocs.yml + hooks + overrides。
+
+    文本靠 md5、二进制靠大小+时间，跟"拷贝导致 mtime 全变"这种误判基本无关，
+    又能把算指纹的时间从秒级压到几十毫秒。
+    """
+    paths = {}
+    for f in DOCS.rglob("*"):
+        if not f.is_file():
+            continue
+        rel = f.relative_to(ROOT).as_posix()
+        if rel.startswith("docs/" + ARCHIVE_DIR + "/"):
+            continue
+        paths[rel] = _fp_one(f)
+    one = ROOT / "mkdocs.yml"
+    if one.is_file():
+        paths["mkdocs.yml"] = _fp_one(one)
+    for sub in ("hooks", "overrides"):
+        d = ROOT / sub
+        if not d.is_dir():
+            continue
+        for f in d.rglob("*"):
+            if not f.is_file():
+                continue
+            rel = f.relative_to(ROOT).as_posix()
+            if "__pycache__" in rel or f.suffix == ".pyc":   # 构建自己生成的缓存，不算输入
+                continue
+            paths[rel] = _fp_one(f)
+    digest = hashlib.md5("\n".join("%s:%s" % (k, paths[k])
+                                   for k in sorted(paths)).encode()).hexdigest()
+    return digest, {"paths": paths, "files": len(paths)}
+
+
+def changed_since(old: dict, new: dict) -> list:
+    out = []
+    for k in sorted(set(old) | set(new)):
+        if old.get(k) != new.get(k):
+            out.append(k)
+    return out
+
+
 def api_action(panel: Panel, b: dict) -> dict:
     act = b.get("act", "")
     if act == "rebuild":
-        ok, out = panel.rebuild()
-        return {"ok": ok, "out": out}
+        ok, out = panel.rebuild(force=bool(b.get("force")))
+        lb = getattr(panel, "last_build", {}) or {}
+        return {"ok": ok, "out": out, "skipped": bool(lb.get("skipped")),
+                "changed": lb.get("changed") or []}
     if act == "autopush":
         ok, out = panel.git_publish(True)
         return {"ok": ok, "out": out}

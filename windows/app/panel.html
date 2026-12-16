@@ -823,6 +823,7 @@ textarea{background:var(--bg2);border:1px solid var(--line);border-radius:8px;pa
         <div style="margin-top:14px;display:flex;gap:8px">
           <button class="btn primary" id="btnSaveSet">保存设置</button>
           <button class="btn" id="btnRebuild">重建站点</button>
+          <button class="btn" id="btnRebuildAll" title="不看 md5 差异，硬跑一次全量 mkdocs build --clean">强制全量重建</button>
         </div>
       </div>
     </div>
@@ -2126,9 +2127,26 @@ $("#btnDel").onclick=async()=>{
 };
 $("#btnBuild").onclick=()=>doAction("rebuild","重建完成");
 $("#btnRebuild").onclick=()=>doAction("rebuild","重建完成");
+$("#btnRebuildAll").onclick=async()=>{
+  if(!confirm("强制全量重建？不管 md5 有没有变，都会跑一次 mkdocs build --clean（约 15 秒）。")) return;
+  toast("全量重建中…");
+  const r=await api("/api/action",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({act:"rebuild",force:true})});
+  toast(r.ok?"全量重建完成":("失败："+(r.out||r.error||"")),r.ok);
+};
 async function doAction(act,okMsg){
   toast("执行中…");
   const r=await api("/api/action",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({act})});
+  if(act==="rebuild"&&r&&r.ok&&r.skipped){
+    toast("没改动，跳过了重建",true);
+    if(r.out)console.log(r.out);
+    return;
+  }
+  if(act==="rebuild"&&r&&r.ok&&(r.changed||[]).length){
+    const n=r.changed.length;
+    console.log("本次重建涉及的输入：",r.changed);
+    toast(`${okMsg||"重建完成"}（${n} 个文件有改动）`,true);
+    return;
+  }
   toast(r.ok?(okMsg||"完成"):("失败："+(r.out||r.error||"")),r.ok);
   if(r.out)console.log(r.out);
 }
