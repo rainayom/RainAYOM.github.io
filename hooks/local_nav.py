@@ -44,7 +44,10 @@ def _natural(s):
 def _clean(t):
     t = (t or "").strip()
     if len(t) >= 2 and t[0] == t[-1] and t[0] in "\"'":
+        q = t[0]
         t = t[1:-1]
+        # YAML 双引号串里的转义（\" → "，\\ → \），否则目录里会出现反斜杠
+        t = t.replace("\\" + q, q).replace("\\\\", "\\")
     return t.strip().strip("*_` ").strip()
 
 
