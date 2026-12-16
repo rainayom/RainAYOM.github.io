@@ -5277,6 +5277,61 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#629-2026-12-16-1230" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6.29 「待归档」进顶部标签栏（2026-12-16 12:30）
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#docspages" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        为什么不直接写进 docs/.pages
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#_23" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        改法
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2026-12-16-12281229" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        验证（2026-12-16 12:28~12:29）
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#_24" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        回退
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -6233,6 +6288,61 @@
         
           <li class="md-nav__item">
   <a href="#_22" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        回退
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#629-2026-12-16-1230" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6.29 「待归档」进顶部标签栏（2026-12-16 12:30）
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#docspages" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        为什么不直接写进 docs/.pages
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#_23" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        改法
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2026-12-16-12281229" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        验证（2026-12-16 12:28~12:29）
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#_24" class="md-nav__link">
     <span class="md-ellipsis">
       
         回退
@@ -7343,7 +7453,7 @@ tail<span class="w"> </span>-20<span class="w"> </span>/var/log/kb-backup-prune.
 <h3 id="edge">Edge 商店为什么驳回：商店外更新源<a class="headerlink" href="#edge" title="Permanent link">&para;</a></h3>
 <p>Partner Center 认证报告（政策 <strong>1.2.4 安全性</strong>）的原话是：<strong>「扩展通过附加元件商店以外的来源接收更新。请重新向商店提交延期申请。」</strong></p>
 <p>翻包就能对上：<code>popup.js</code> 顶部有</p>
-<div class="codehilite"><pre><span></span><code><span class="kd">const</span><span class="w"> </span><span class="nx">DL_URL</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"https://github.com/rainayom/RainAYOM.github.io/raw/main/windows/ext/link-collector.zip"</span><span class="p">;</span>
+<div class="codehilite" data-lang="bash"><pre><span></span><code><span class="kd">const</span><span class="w"> </span><span class="nx">DL_URL</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"https://github.com/rainayom/RainAYOM.github.io/raw/main/windows/ext/link-collector.zip"</span><span class="p">;</span>
 </code></pre></div>
 
 <p>版本比本机新时，弹窗文案是「发现新版本 vX，<strong>点这里下载更新</strong>，然后在 <code>edge://extensions</code> 点「重新加载」」。也就是说扩展自带了一条<strong>绕过商店的更新通道</strong>，审核按 1.2.4 判驳回，属实质命中，不是误判。</p>
@@ -7634,6 +7744,81 @@ bash<span class="w"> </span>/usr/local/bin/kb-site-build<span class="w">      </
 </code></pre></div>
 
 <p>备份：<code>/tmp/index_listing.bak.*</code>（改前自动留一份）。</p>
+<h3 id="629-2026-12-16-1230">6.29 「待归档」进顶部标签栏（2026-12-16 12:30）<a class="headerlink" href="#629-2026-12-16-1230" title="Permanent link">&para;</a></h3>
+<p>6.28 只让首页文末有入口，顶部标签栏（首页 / Linux运维 / 麒麟 Kylin 运维 / 项目实战 / 标签 / 使用指南）里还是看不到待归档。这一节把它挂到标签栏同级。</p>
+<h3 id="docspages">为什么不直接写进 <code>docs/.pages</code><a class="headerlink" href="#docspages" title="Permanent link">&para;</a></h3>
+<p><code>.pages</code> 是内网站点与 GitHub Pages <strong>共用</strong>的一份文件。6.15.4 已经验证过：一旦里面写了 <code>待归档</code>，Pages 构建（<code>mkdocs.yml</code> 里 <code>exclude_docs</code> 把它排除）会报 <code>Nav entry "待归档" not found</code>，整个发布失败。所以导航必须在<strong>构建时</strong>分环境注入，不能落在共享文件上。</p>
+<p>仓库里另有一份 <code>mkdocs.local.yml</code>（<code>INHERIT: mkdocs.yml</code>，<code>exclude_docs: __never_match__/**</code>，供本机/容器用），它和 <code>.mkdocs.inner.yml</code> 一样属于「含待归档」的配置，本次一并对齐。</p>
+<h3 id="_23">改法<a class="headerlink" href="#_23" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>文件</th>
+<th>改动</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>hooks/local_nav.py</code>（新增）</td>
+<td><code>on_nav</code> 里往一级导航末尾插一个 <code>待归档</code> 分节；只有当 <code>config_file_path</code> 是 <code>.mkdocs.inner.yml</code> 或 <code>mkdocs.local.yml</code> 时才动手，公网构建直接 return。已存在同名分节则跳过（幂等）</td>
+</tr>
+<tr>
+<td><code>/usr/local/bin/kb-inner-config</code>（v3）</td>
+<td>生成 <code>.mkdocs.inner.yml</code> 后，在 <code>hooks</code> 段末尾补一行 <code>- hooks/local_nav.py</code>（幂等，已有就跳过）。旧版备份 <code>/srv/mkdocs/backup/admin/kb-inner-config.20261216-122747</code></td>
+</tr>
+<tr>
+<td><code>mkdocs.local.yml</code></td>
+<td><code>INHERIT</code> 无法追加列表，所以完整列一遍 <code>hooks</code>，末尾多一个 <code>local_nav</code></td>
+</tr>
+</tbody>
+</table>
+<p>注入层级只做两层：<code>待归档</code> → 待归档首页 / 微信专辑 / 微信文章 / 网页下载。892 篇文章<strong>不</strong>铺进左侧树，避免首页 DOM 变几 MB。</p>
+<h3 id="2026-12-16-12281229">验证（2026-12-16 12:28~12:29）<a class="headerlink" href="#2026-12-16-12281229" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>检查项</th>
+<th>主站 7.40</th>
+<th>备站 7.130</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>顶部标签栏含「待归档」</td>
+<td>是（排在「使用指南」之后）</td>
+<td>是</td>
+</tr>
+<tr>
+<td>左侧目录</td>
+<td>待归档 → 微信专辑 / 微信文章 / 网页下载</td>
+<td>同</td>
+</tr>
+<tr>
+<td>html 总数</td>
+<td>1008</td>
+<td>1008</td>
+</tr>
+<tr>
+<td><code>/待归档/</code></td>
+<td>200</td>
+<td>200</td>
+</tr>
+<tr>
+<td>主页体积</td>
+<td>132KB（注入前 127KB）</td>
+<td>同量级</td>
+</tr>
+</tbody>
+</table>
+<p>Pages 侧：<code>mkdocs.yml</code> 没注册 <code>local_nav.py</code>，标签栏不含待归档，<code>1.5.22</code> 首页待归档章节 0 处，无死链。</p>
+<h3 id="_24">回退<a class="headerlink" href="#_24" title="Permanent link">&para;</a></h3>
+<div class="codehilite"><pre><span></span><code><span class="c1"># 只关导航、保留待归档页面</span>
+sed<span class="w"> </span>-i<span class="w"> </span><span class="s1">'/hooks\/local_nav\.py/d'</span><span class="w"> </span>/srv/mkdocs/repo/.mkdocs.inner.yml
+bash<span class="w"> </span>/usr/local/bin/kb-site-build
+<span class="c1"># 彻底回滚这次改动</span>
+rm<span class="w"> </span>-f<span class="w"> </span>/srv/mkdocs/repo/hooks/local_nav.py
+sed<span class="w"> </span>-i<span class="w"> </span><span class="s1">'/hooks\/local_nav\.py/d'</span><span class="w"> </span>/usr/local/bin/kb-inner-config<span class="w"> </span>/srv/mkdocs/repo/mkdocs.local.yml
+</code></pre></div>
 
 
 
