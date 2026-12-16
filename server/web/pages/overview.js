@@ -546,7 +546,9 @@ function wireOv(d,h,ex){
  const renderSC=res=>{
   if(!res||!res.items||!res.items.length){scRoot.innerHTML='<div class="muted">还没跑过，点「立即自检」</div>';return}
   scAt.textContent=(res.at||"")+" · "+(res.passed??"")+"/"+(res.total??"");
-  scRoot.innerHTML=res.items.map(it=>{
+  /* 异常项排最前；同为异常的按原顺序，恢复后自然回到原来位置（sort 稳定） */
+  const scItems=(res.items||[]).slice().sort((a,b)=>(a.ok?1:0)-(b.ok?1:0));
+  scRoot.innerHTML=scItems.map(it=>{
    const ok=it.ok?"ok":"bad";
    return `<div class="sc-item ${ok}"><div class="sc-h sc-open" data-k="${esc(it.key||"")}" title="点击全屏查看本项日志"><span class="dot ${ok}"></span>
      <b>${esc(it.label||it.key)}</b><span style="flex:1"></span>
@@ -572,8 +574,9 @@ function wireOv(d,h,ex){
  }
  function showSelfAll(){
   const res=window._scData;if(!res||!res.items)return;
+  const items=res.items.slice().sort((a,b)=>(a.ok?1:0)-(b.ok?1:0));
   ovFull(`🩺 全站自检 · ${esc(res.at||"")} · ${res.passed??0}/${res.total??0}`,
-   res.items.map(it=>{const ok=it.ok?"ok":"bad";return `
+   items.map(it=>{const ok=it.ok?"ok":"bad";return `
     <div class="ovf-grp scf-open" data-k="${esc(it.key||"")}" style="cursor:pointer" title="点击只看这一项">
      <h4 style="display:flex;align-items:center;gap:8px"><span class="dot ${ok}"></span>
       ${esc(it.label||it.key)}<span class="tg ${ok}">${it.ok?"正常":"异常"}</span></h4>

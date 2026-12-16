@@ -56,7 +56,7 @@ USERS_FILE = BACKUP / "users.json"
 EXT_TOKEN_FILE = BACKUP / "ext_token"   # 浏览器扩展用的访问令牌（明文，面板可查看/重置）
 PAUSE_FILE = BACKUP / "collect_pause.json"   # 「暂停采集」开关：暂停后拒绝新的采集入库
 _STATIC_GZ: dict = {}   # 静态资源 gzip 结果缓存：(路径, mtime) -> bytes
-APP_VER = "1.7.35"          # 面板版本号（前端 header 显示）
+APP_VER = "1.7.36"          # 面板版本号（前端 header 显示）
 EXT_VER = "1.7.1"          # 期望的扩展版本号（扩展 v 比它小就提示更新）
 UPD_STATUS = BACKUP / "upgrade.json"   # 一键升级的进度/结果
 VER_CACHE = BACKUP / "versions.json"  # 版本检查缓存（10 分钟）
@@ -2044,9 +2044,17 @@ def selfcheck():
             if t > newest_t:
                 newest, newest_t = p.name, t
     age_h = (time.time() - newest_t) / 3600 if newest_t else 999
-    add("backup", "备份新鲜度", newest_t > 0 and age_h <= 48,
-        (f"最近 {newest} · {age_h:.1f} 小时前" if newest else "没有文档备份"),
-        [f"最新包：{newest}", f"距今 {age_h:.1f} 小时"])
+    _role = ((mir.get("local") or {}).get("role") or mir.get("role") or "").lower()
+    if _role in ("slave", "backup", "peer"):
+        # 备站不承担备份：文档包由主站打、再由镜像同步过来，本地没有属正常
+        add("backup", "备份新鲜度", True,
+            "备站不承担备份（文档包由主站打后同步过来），跳过本项",
+            [f"角色 {_role}（备站）",
+             f"本地备份包 {len(list(BACKUP.glob('kb-*.tar.gz')))} 个"])
+    else:
+        add("backup", "备份新鲜度", newest_t > 0 and age_h <= 48,
+            (f"最近 {newest} · {age_h:.1f} 小时前" if newest else "没有文档备份"),
+            [f"最新包：{newest}", f"距今 {age_h:.1f} 小时"])
 
     # 9) 磁盘
     try:
