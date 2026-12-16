@@ -5332,6 +5332,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#6291-1333" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6.29.1 左侧目录补到「专辑」这一层（13:33）
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -6346,6 +6357,17 @@
     <span class="md-ellipsis">
       
         回退
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#6291-1333" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6.29.1 左侧目录补到「专辑」这一层（13:33）
       
     </span>
   </a>
@@ -7772,7 +7794,7 @@ bash<span class="w"> </span>/usr/local/bin/kb-site-build<span class="w">      </
 </tr>
 </tbody>
 </table>
-<p>注入层级只做两层：<code>待归档</code> → 待归档首页 / 微信专辑 / 微信文章 / 网页下载。892 篇文章<strong>不</strong>铺进左侧树，避免首页 DOM 变几 MB。</p>
+<p>注入层级做三层：<code>待归档</code> → <code>微信专辑</code>（17 个专辑各一节）/ <code>微信文章</code> / <code>网页下载</code>。892 篇文章仍<strong>不</strong>铺进左侧树（文章在各自专辑首页的表格里点），避免每页 nav DOM 过大。</p>
 <h3 id="2026-12-16-12281229">验证（2026-12-16 12:28~12:29）<a class="headerlink" href="#2026-12-16-12281229" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
@@ -7819,6 +7841,17 @@ bash<span class="w"> </span>/usr/local/bin/kb-site-build
 rm<span class="w"> </span>-f<span class="w"> </span>/srv/mkdocs/repo/hooks/local_nav.py
 sed<span class="w"> </span>-i<span class="w"> </span><span class="s1">'/hooks\/local_nav\.py/d'</span><span class="w"> </span>/usr/local/bin/kb-inner-config<span class="w"> </span>/srv/mkdocs/repo/mkdocs.local.yml
 </code></pre></div>
+
+<h3 id="6291-1333">6.29.1 左侧目录补到「专辑」这一层（13:33）<a class="headerlink" href="#6291-1333" title="Permanent link">&para;</a></h3>
+<p>第一版只注到二级，左侧只有 <code>待归档 → 微信专辑 / 微信文章 / 网页下载</code> 三项，进入「微信专辑」后左侧看不到 17 本专辑，只能回正文表格点。改成三层：</p>
+<ul>
+<li><code>待归档</code>（可点，回归档首页）</li>
+<li><code>微信专辑</code> → Git 技术 / Linux 系统常用命令 / MySQL 数据库 / Nginx 技术栈 / NoSQL 之 MongoDB / NoSQL 之 Redis / PostgreSQL / Tools 系列 / k8s 技术实践 / 企业常见应用与服务 / 企业级云计算平台 Openstack / 分布式协调中间件 Zookeeper / 搜索引擎 ElasticSearch / 构建企业级监控平台 / 消息中间件 Kafka / 消息中间件 RabbitMQ / 进击大数据</li>
+<li><code>微信文章</code>、<code>网页下载</code></li>
+<li>专辑标题取各 <code>index.md</code> 的 H1，取不到用目录名；单篇文章仍不进树（点专辑进目录主页，表格里逐篇点）</li>
+<li>目录顺序按 <code>index.md</code> 的 <code>src_path</code> 排序，与外层 <code>.kborders.json</code> 无关</li>
+</ul>
+<p>验证：<code>/待归档/微信专辑/</code> 的左侧 navigation 里 17 个专辑链接全部就位，<code>待归档</code> 标题带链接可返回 <code>/待归档/</code>。</p>
 
 
 
