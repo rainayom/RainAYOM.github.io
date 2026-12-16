@@ -637,3 +637,9 @@ body[data-theme=blue] tr:hover td{background:#f0f7ff}
 .sc-open{cursor:pointer;border-radius:8px;transition:background .15s}
 .sc-open:hover{background:rgba(127,127,127,.14)}
 #ovFullPage .ovf-grp.scf-open:hover{background:rgba(127,127,127,.10);border-radius:8px}
+
+/* 版本与更新：数据未回来时的骨架条 */
+.up-skel{height:12px;border-radius:6px;margin:9px 0;
+ background:linear-gradient(90deg,rgba(127,127,127,.13),rgba(127,127,127,.26),rgba(127,127,127,.13));
+ background-size:200% 100%;animation:upSkel 1.2s linear infinite}
+@keyframes upSkel{0%{background-position:200% 0}100%{background-position:-200% 0}}

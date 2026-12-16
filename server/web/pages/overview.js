@@ -122,7 +122,11 @@ function closeZoom(){
 /* ---------------- 全屏弹层：检查结果 / 服务全量列表 / 资源明细 ---------------- */
 function ovFull(title,bodyHTML,foot){
  let el=$("#ovFullPage");
- if(!el){el=document.createElement("div");el.id="ovFullPage";document.body.appendChild(el);}
+ if(!el){
+   el=document.createElement("div");el.id="ovFullPage";document.body.appendChild(el);
+   // 统一：点全屏窗口外的空白（遮罩本身）直接关闭；点框内不关
+   el.addEventListener("click",ev=>{if(ev.target===el)ovFullClose();});
+ }
  el.innerHTML=`<div class="ovf-box">
    <div class="spread ovf-head"><h3 style="margin:0">${title}</h3>
     <button class="btn mini" id="ovfX">✕ 关闭</button></div>

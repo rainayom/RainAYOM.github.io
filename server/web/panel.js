@@ -991,7 +991,7 @@ function openInDocs(path){
 })();
 
 /* ---------------- 版本与更新（Linux / Windows 分开提示） ---------------- */
-let UPD={data:null,at:0,poll:null};
+let UPD={data:null,at:0,poll:null,loading:false};
 function updDiff(cur,latest){return (cur||"?")+" → "+(latest||"?")}
 async function loadVersions(force){
  try{
@@ -1019,7 +1019,20 @@ function paintUpd(){
 }
 function updBtn(id,txt,cls){return `<button class="btn ${cls||""}" id="${id}" style="padding:5px 12px">${txt}</button>`}
 function renderUpdateModal(){
- const m=$("#modal"), d=UPD.data||{}, L=d.linux||{}, W=d.windows||{}, X=d.ext||{};
+ const m=$("#modal");
+ if(UPD.loading){                                  /* 数据还没回来：先给骨架，避免点了没反应 */
+  m.innerHTML=`<div class="mbox" style="width:min(760px,96vw)">
+   <div class="spread"><h3 style="margin:0">版本与更新</h3><button class="btn" id="mX">✕</button></div>
+   <div class="muted" style="margin:8px 0 14px;font-size:12.5px">正在检查更新…（要问 GitHub，通常 2~5 秒）</div>
+   <div class="upcard"><div class="up-skel"></div><div class="up-skel" style="width:62%"></div></div>
+   <div class="upcard"><div class="up-skel"></div><div class="up-skel" style="width:48%"></div></div>
+  </div>`;
+  m.classList.add("show");
+  $("#mX").onclick=()=>m.classList.remove("show");
+  m.onclick=e=>{if(e.target===m)m.classList.remove("show")};
+  return;
+ }
+ const d=UPD.data||{}, L=d.linux||{}, W=d.windows||{}, X=d.ext||{};
  const notesL=(L.notes||[]).map(n=>`<li>${esc(n)}</li>`).join("")||'<li class="muted">没有新的提交</li>';
  const notesW=(W.notes||[]).map(n=>`<li>${esc(n)}</li>`).join("")||'<li class="muted">没有新的说明</li>';
  const winUrl=W.url||"";
@@ -1065,7 +1078,7 @@ function renderUpdateModal(){
  m.classList.add("show");
  $("#mX").onclick=()=>{stopPoll();m.classList.remove("show")};
  m.onclick=e=>{if(e.target===m){stopPoll();m.classList.remove("show")}};
- $("#upRefresh").onclick=async()=>{$("#upRefresh").textContent="检查中…";await loadVersions(true);renderUpdateModal();};
+ $("#upRefresh").onclick=async()=>{UPD.loading=true;renderUpdateModal();try{await loadVersions(true)}finally{UPD.loading=false}renderUpdateModal();};
  if(L.has&&$("#upLinux")) $("#upLinux").onclick=()=>startLinuxUpgrade();
  if($("#upWin")) $("#upWin").onclick=()=>window.open(winUrl,"_blank");
  const BOOT_URL="https://raw.githubusercontent.com/rainayom/RainAYOM.github.io/main/windows/kb-bootstrap.ps1";
@@ -1123,7 +1136,10 @@ function pollUpgrade(){
  const it=$("#uUpd");
  if(it) it.onclick=async()=>{
    $("#umenu").classList.remove("show");
-   if(!UPD.data||Date.now()-UPD.at>60000) await loadVersions(true);
+   if(!UPD.data||Date.now()-UPD.at>60000){
+     UPD.loading=true; renderUpdateModal();      /* 先把窗口显示出来，再拉数据 */
+     try{ await loadVersions(true); }finally{ UPD.loading=false; }
+   }
    renderUpdateModal();
  };
  loadVersions(false);
