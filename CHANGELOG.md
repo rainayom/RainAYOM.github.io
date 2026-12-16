@@ -29,6 +29,11 @@
   三条构建路径合并为一条「有改动才构建」。`autopush.sh` 用 `/var/lib/mkdocs/last-build.json` 记
   `{head, version}`，HEAD 与 VERSION 都没变就跳过 `mike deploy`（省掉每 5 分钟一次 15~45 秒的白构建）；
   发布成功后自动后台触发 `kb-site-build` 重建 8000 端口静态站点。两个重复定时器已 `disable --now`。
+- **修掉"每轮仍在构建"的真 bug**：`autopush.sh` 里 `SKIP_BUILD` 默认是 `0`，被当成了「本轮已提交」，
+  于是工作区干净时也照样 `mike deploy` 一遍。改成显式 `COMMITTED` 标记后，无改动时 2 秒内退出
+  （日志：`无改动、版本未变（HEAD xxxx / 1.5.13），跳过构建`）。
+- **修掉 unit 里写死的 `Environment=VERSION=1.5.4`**：此前每次发布都部署成 `1.5.4` 并把 `latest` 指过去，
+  现在版本号只认仓库根 `VERSION` 文件。
 
 ## 1.5.12 · 服务/定时器列表定高 10 行 + 自动刷新不再重排（2026-12-16）
 
