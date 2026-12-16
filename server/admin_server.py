@@ -2045,7 +2045,7 @@ def selfcheck():
                 newest, newest_t = p.name, t
     age_h = (time.time() - newest_t) / 3600 if newest_t else 999
     _role = ((mir.get("local") or {}).get("role") or mir.get("role") or "").lower()
-    if _role in ("slave", "backup", "peer"):
+    if _role in ("slave", "mirror", "backup", "peer", "secondary"):
         # 备站不承担备份：文档包由主站打、再由镜像同步过来，本地没有属正常
         add("backup", "备份新鲜度", True,
             "备站不承担备份（文档包由主站打后同步过来），跳过本项",
