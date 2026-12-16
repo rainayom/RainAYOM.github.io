@@ -12,7 +12,7 @@ const RE = /^https?:\/\/(?:[^/]+\.)?(?:yuque\.com|mp\.weixin\.qq\.com)\//i;
 const VER = (function () {
   try { return (chrome.runtime.getManifest() || {}).version || "1.6.0"; } catch (e) { return "1.6.0"; }
 })();
-const DL_URL = "https://github.com/rainayom/RainAYOM.github.io/raw/main/windows/ext/link-collector.zip";
+const DL_URL = "https://microsoftedge.microsoft.com/addons/detail/7025ae7d-a389-43a0-829e-8a521a5ba3d8";
 
 let cfg = Object.assign({}, DEF);
 let skip = DEF_SKIP.slice();  // 不采集的站点
@@ -123,14 +123,15 @@ function showUpdate(latest, panelVer) {
   if (latest && cmpVer(latest, VER) > 0) {
     box.classList.add("on");
     txt.innerHTML = `发现新版本 <b>v${esc(latest)}</b>（当前 v${esc(VER)}），` +
-      `<a href="${DL_URL}" target="_blank" rel="noopener">点这里下载更新</a>，` +
-      `然后在 edge://extensions 点「重新加载」。`;
+      `<a href="${DL_URL}" target="_blank" rel="noopener">到 Edge 加载项商店更新</a>` +
+      `（商店版会自动更新，无需手动重装）。`;
     return;
   }
   if (panelVer && cmpVer(panelVer, VER) > 0) {
     box.classList.add("on");
     txt.innerHTML = `面板已是 <b>v${esc(panelVer)}</b>，扩展还是 v${esc(VER)}：` +
-      `<a href="${DL_URL}" target="_blank" rel="noopener">下载新版扩展</a> 后到 edge://extensions 点「重新加载」。`;
+      `<a href="${DL_URL}" target="_blank" rel="noopener">到 Edge 加载项商店更新扩展</a>` +
+      `（商店版会自动更新）。`;
     return;
   }
   box.classList.remove("on");
