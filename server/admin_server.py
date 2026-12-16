@@ -56,7 +56,7 @@ USERS_FILE = BACKUP / "users.json"
 EXT_TOKEN_FILE = BACKUP / "ext_token"   # 浏览器扩展用的访问令牌（明文，面板可查看/重置）
 PAUSE_FILE = BACKUP / "collect_pause.json"   # 「暂停采集」开关：暂停后拒绝新的采集入库
 _STATIC_GZ: dict = {}   # 静态资源 gzip 结果缓存：(路径, mtime) -> bytes
-APP_VER = "1.7.46"          # 面板版本号（前端 header 显示）
+APP_VER = "1.7.47"          # 面板版本号（前端 header 显示）
 EXT_VER = "1.7.1"          # 期望的扩展版本号（扩展 v 比它小就提示更新）
 UPD_STATUS = BACKUP / "upgrade.json"   # 一键升级的进度/结果
 VER_CACHE = BACKUP / "versions.json"  # 版本检查缓存（10 分钟）
@@ -1890,6 +1890,7 @@ def _unit_props(name: str):
                       "-p", "LoadState", "-p", "ActiveState", "-p", "SubState",
                       "-p", "UnitFileState", "-p", "Result", "-p", "NRestarts",
                       "-p", "ExecMainStatus", "-p", "ActiveEnterTimestamp",
+                      "-p", "ExecMainExitTimestamp", "-p", "Type",
                       "-p", "LastTriggerUSec", "-p", "NextElapseUSecRealtime"], 10)
     props = {}
     for line in out.splitlines():
@@ -1897,6 +1898,12 @@ def _unit_props(name: str):
             k, v = line.split("=", 1)
             props[k.strip()] = v.strip()
     return props
+
+
+def _fmt_exit_ts(ts: str) -> str:
+    """systemd 的 ExecMainExitTimestamp 形如 'Wed 2026-12-16 16:41:47 CST'，压成 '2026-12-16 16:41:47'。"""
+    m = re.search(r"(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2})", ts or "")
+    return m.group(1) if m else "-"
 
 
 def unit_check(name: str):
@@ -1909,7 +1916,11 @@ def unit_check(name: str):
     is_timer = name.endswith(".timer")
     active = p.get("ActiveState", "")
     sub = p.get("SubState", "")
-    ok = active == "active" and p.get("Result") in ("success", "")
+    is_oneshot = (p.get("Type") or "") == "oneshot"
+    res = p.get("Result") or ""
+    code = p.get("ExecMainStatus") or ""
+    exit_ts = _fmt_exit_ts(p.get("ExecMainExitTimestamp"))
+    ok = active == "active" and res in ("success", "")
     if is_timer:
         ok = active == "active"
         state_text = "定时运行" if ok else ("已停止" if active != "active" else sub)
@@ -1919,12 +1930,33 @@ def unit_check(name: str):
         else:
             nxt = nxt or "-"
         detail = f"{state_text} · 下次 {nxt} · 开机自启 {p.get('UnitFileState', '-')}"
+    elif is_oneshot:
+        # oneshot（含 static 一次任务）跑完就是 inactive/dead，不能按 ActiveState 判死，
+        # 要看上一次执行结果：Result=success 且退出码 0 才算正常。
+        running = active in ("active", "activating", "reloading")
+        if running:
+            ok, state_text = True, "正在运行"
+        elif res == "success" and code in ("0", ""):
+            # daemon-reload / 单元文件被替换后 systemd 会清掉时间戳，Result 仍留 success，
+            # 这种情况不能报「尚未运行过」，只说明本次开机没跑。
+            ok, state_text = True, ("上次运行成功" if exit_ts != "-"
+                                    else "就绪（运行记录已重置，最近一次成功）")
+        elif not res and exit_ts == "-":
+            ok, state_text = False, "尚未运行过"
+        else:
+            ok, state_text = False, "上次运行失败"
+        shown_ts = exit_ts if exit_ts != "-" else "（记录已重置）"
+        detail = (f"{state_text} · 一次性任务（oneshot）· 上次结束 {shown_ts}"
+                  f" · 退出码 {code or '-'}"
+                  + (f" · Result={res}" if res and res != "success" else "")
+                  + f" · 单元 {p.get('UnitFileState', '-')}")
     else:
         state_text = "运行正常" if ok else ("未运行" if active != "active" else f"异常 {sub}")
-        detail = (f"{state_text} · 已启用 {p.get('UnitFileState', '-')} · 重启 {p.get('NRestarts', '0')} 次"
+        detail = (f"{state_text} · 单元状态 {p.get('UnitFileState', '-')} · 重启 {p.get('NRestarts', '0')} 次"
                   f" · 退出码 {p.get('ExecMainStatus', '-')}")
     log = [f"{name} · {p.get('LoadState','')}/{active}/{sub}",
-           f"启动于 {p.get('ActiveEnterTimestamp','-') or '-'}",
+           f"启动于 {p.get('ActiveEnterTimestamp','-') or '-'}"
+           + (f" · 上次结束 {exit_ts}" if is_oneshot else ""),
            f"结果 Result={p.get('Result','') or '-'}",
            "--- journal ---"]
     log += (jou or "").splitlines()[-15:]
