@@ -56,7 +56,7 @@ USERS_FILE = BACKUP / "users.json"
 EXT_TOKEN_FILE = BACKUP / "ext_token"   # 浏览器扩展用的访问令牌（明文，面板可查看/重置）
 PAUSE_FILE = BACKUP / "collect_pause.json"   # 「暂停采集」开关：暂停后拒绝新的采集入库
 _STATIC_GZ: dict = {}   # 静态资源 gzip 结果缓存：(路径, mtime) -> bytes
-APP_VER = "1.7.33"          # 面板版本号（前端 header 显示）
+APP_VER = "1.7.35"          # 面板版本号（前端 header 显示）
 EXT_VER = "1.7.1"          # 期望的扩展版本号（扩展 v 比它小就提示更新）
 UPD_STATUS = BACKUP / "upgrade.json"   # 一键升级的进度/结果
 VER_CACHE = BACKUP / "versions.json"  # 版本检查缓存（10 分钟）
@@ -2382,6 +2382,7 @@ def api_backups():
             "mtime": time.strftime("%Y-%m-%d %H:%M", time.localtime(st.st_mtime)),
             "note": m.get("note", ""),
             "manifest": bool(m),
+            "verify": m.get("verify"),
         })
     return rows
 
@@ -2464,10 +2465,12 @@ def make_backup(kind="full"):
     size = round(dest.stat().st_size / 1048576, 2)
     meta["size_mb"] = size
     _bk_write_manifest(dest, meta)
+    # 打完立刻自检一遍：能不能解开、篇数对不对、文档能不能读
+    vr = _auto_verify(name)
 
     # 按类型分别保留：常规 15 份，恢复前快照 5 份
     for k, keep in (("docs", KEEP_BACKUPS), ("conf", KEEP_BACKUPS),
-                    ("full", KEEP_BACKUPS), ("pre-restore", 5)):
+                    ("full", KEEP_BACKUPS), ("pre-restore", 5), ("pre-upgrade", 5)):
         for p in sorted(BACKUP.glob(f"kb-{k}-*.tar.gz"), reverse=True)[keep:]:
             try:
                 p.unlink()
@@ -2480,6 +2483,7 @@ def make_backup(kind="full"):
     return {"ok": True, "name": name, "size": size, "kind": kind,
             "kind_label": meta["kind_label"], "md": md, "files": files,
             "include_archive": False,
+            "verify": {"ok": bool(vr.get("ok")), "summary": vr.get("summary", "")},
             "note": meta["note"]}
 
 
@@ -2520,6 +2524,7 @@ def make_backup_archive():
         tar.add(str(src), arcname=f"docs/{ARCHIVE_DIR}")
     meta["size_mb"] = round(dest.stat().st_size / 1048576, 2)
     _bk_write_manifest(dest, meta)
+    vr = _auto_verify(name, deep=False)
     packs = sorted(list(BACKUP.glob("kb-arc-*.tar.gz")) + list(BACKUP.glob("arc-*.tar.gz")),
                    key=lambda p: p.name, reverse=True)
     for p in packs[ARC_KEEP:]:
@@ -2530,6 +2535,7 @@ def make_backup_archive():
             pass
     return {"ok": True, "name": name, "size": meta["size_mb"], "md": md, "files": files,
             "host": host, "ip": ip,
+            "verify": {"ok": bool(vr.get("ok")), "summary": vr.get("summary", "")},
             "note": "只含 docs/待归档，恢复时只覆盖该目录，不动正式文档"}
 
 
@@ -2567,21 +2573,41 @@ SAFE_TOP = {"docs", "mkdocs.yml", "hooks", "overrides", "requirements.txt",
 NAME_RE = re.compile(r"^(kb|pre-restore|up)-[\w.\-]+\.tar\.gz$")
 
 
+def _norm_member(n: str) -> str:
+    """tar 成员名规范化：去掉 ./ 前缀、统一斜杠。
+
+    早期用 `tar czf ... .` 打的包，成员全是 ./docs/...，顶层会被算成 "."，
+    于是「顶层路径安全」和恢复时的路径白名单都会误判。
+    """
+    n = (n or "").replace("\\", "/")
+    while n.startswith("./"):
+        n = n[2:]
+    return n.lstrip("/")
+
+
 def _inspect(name):
     p = BACKUP / name
     if not p.exists():
         raise FileNotFoundError(name)
     with tarfile.open(p, "r:gz") as tar:
-        ms = tar.getmembers()
-    tops = sorted({m.name.split("/")[0] for m in ms})
-    md = [m for m in ms if m.name.endswith(".md") and m.isfile()]
+        ms = [m for m in tar.getmembers() if _norm_member(m.name)]
+    names = [(m, _norm_member(m.name)) for m in ms]
+    tops = sorted({n.split("/")[0] for _m, n in names})
+    md = [m for m, n in names if n.endswith(".md") and m.isfile()]
+    docs_md = [m for m, n in names if n.startswith("docs/") and n.endswith(".md") and m.isfile()]
+    repo = any(x in tops for x in ("server", "deploy", "docker", "windows"))
     return {"name": name, "size": round(p.stat().st_size / 1048576, 2),
-            "entries": len(ms), "md": len(md), "tops": tops,
+            "entries": len(ms), "md": len(md), "docs_md": len(docs_md),
+            "repo": repo, "tops": tops,
             "bad": [t for t in tops if t not in SAFE_TOP]}
 
 
-def verify_backup(name):
-    """恢复前体检：解包到临时目录核对清单、文档可读性与关键文件，不动仓库。"""
+def verify_backup(name, deep=True):
+    """恢复前体检：核对清单、文档可读性与关键文件，不动仓库。
+
+    deep=True  解包到临时目录逐篇读一遍（手工「校验」用）；
+    deep=False 只读 tar 目录、不解包（备份后自动校验用：待归档包常有 1GB，解包没意义）。
+    """
     p = BACKUP / name
     if not p.exists():
         raise FileNotFoundError(name)
@@ -2596,70 +2622,139 @@ def verify_backup(name):
         ok = ok and bool(good)
 
     add("压缩包可打开", True, f"{info['entries']} 个条目")
-    add("顶层路径安全", not info["bad"], "、" .join(info["tops"][:6]) +
-        ("…" if len(info["tops"]) > 6 else ""))
-    add("含清单文件", "BACKUP-MANIFEST.json" in info["tops"],
-        "旧包没有清单，按文件名判断类型" if "BACKUP-MANIFEST.json" not in info["tops"] else "")
-
-    tmp = Path(f"/tmp/kbverify-{int(time.time())}")
-    shutil.rmtree(tmp, ignore_errors=True)
-    tmp.mkdir(parents=True, exist_ok=True)
-    md_bad = 0
-    md_n = 0
-    try:
-        with tarfile.open(p, "r:gz") as tar:
-            for mm in tar.getmembers():
-                if mm.name.startswith("/") or ".." in Path(mm.name).parts:
-                    raise ValueError(f"非法成员：{mm.name}")
-            tar.extractall(tmp)
-        for cur, _d, fnames in os.walk(tmp):
-            for f in fnames:
-                if not f.endswith(".md"):
-                    continue
-                md_n += 1
-                try:
-                    (Path(cur) / f).read_text(encoding="utf-8")[:4096]
-                except (OSError, UnicodeDecodeError):
-                    md_bad += 1
-        add("文档可读（UTF-8）", md_bad == 0, f"{md_n} 篇 md，坏 {md_bad} 篇")
-        if m.get("md"):
-            add("篇数与清单一致", int(m["md"]) == md_n,
-                f"清单 {m['md']} 篇 / 实际 {md_n} 篇")
-        yml = tmp / "mkdocs.yml"
-        if yml.exists():
-            txt = yml.read_text(encoding="utf-8", errors="replace")
-            add("mkdocs.yml 像配置", "site_name:" in txt, f"{len(txt)} 字节")
-        kind = m.get("kind") or _bk_kind_from_name(name)
-        if kind == "arc":
-            add("含 docs/待归档", (tmp / "docs" / ARCHIVE_DIR).is_dir(), "待归档包只应含这一目录")
-            add("没混进正式文档", not [x for x in (tmp / "docs").glob("*.md")] if (tmp / "docs").is_dir() else True)
+    if info.get("repo"):
+        # 升级前整仓/代码快照（含 server/ deploy/ docker/ 等）：不走 docs 顶层白名单
+        if info["docs_md"]:
+            add("含 docs 目录", True, f"docs 下 {info['docs_md']} 篇 md")
+            add("整仓快照（可整体回滚）", True,
+                "含 docs/ 与源码，恢复时只取 docs/ 与站点配置；整体回滚请手工解包")
         else:
-            if kind in ("docs", "full") or (tmp / "docs").is_dir():
-                add("含 docs 目录", (tmp / "docs").is_dir())
-            if (tmp / f"docs/{ARCHIVE_DIR}").is_dir():
-                add("包内误带待归档", False, "待归档不应在主备包里")
-    finally:
+            add("代码仓快照（不含 docs）", True,
+                "含 server/ windows/ hooks/ 等源码，用于升级回滚；不能用于文档恢复")
+            add("关键文件在包内",
+                "server" in info["tops"] or "mkdocs.yml" in info["tops"],
+                "、".join([x for x in ("server", "mkdocs.yml", "hooks", "overrides")
+                           if x in info["tops"]]) or "未找到")
+    else:
+        add("顶层路径安全", not info["bad"],
+            "、".join(info["tops"][:6]) + ("…" if len(info["tops"]) > 6 else ""))
+        has_manifest = "BACKUP-MANIFEST.json" in info["tops"]
+        add("含清单文件", has_manifest or bool(m),
+            "" if has_manifest else
+            ("旧包无内嵌清单，已按同名 .json 清单认定" if m else "无清单，按文件名判断类型"))
+        if m.get("md") is not None:
+            add("篇数与清单一致", int(m["md"]) == info["md"],
+                f"清单 {m['md']} 篇 / 包内 {info['md']} 篇")
+
+    md_n = info["md"]
+    if deep:
+        tmp = Path(f"/tmp/kbverify-{int(time.time())}")
         shutil.rmtree(tmp, ignore_errors=True)
+        tmp.mkdir(parents=True, exist_ok=True)
+        md_bad = 0
+        md_read = 0
+        try:
+            with tarfile.open(p, "r:gz") as tar:
+                for mm in tar.getmembers():
+                    if mm.name.startswith("/") or ".." in Path(mm.name).parts:
+                        raise ValueError(f"非法成员：{mm.name}")
+                tar.extractall(tmp)
+            for cur, _d, fnames in os.walk(tmp):
+                for f in fnames:
+                    if not f.endswith(".md"):
+                        continue
+                    md_read += 1
+                    try:
+                        (Path(cur) / f).read_text(encoding="utf-8")[:4096]
+                    except (OSError, UnicodeDecodeError):
+                        md_bad += 1
+            md_n = md_read
+            add("文档可读（UTF-8）", md_bad == 0, f"{md_read} 篇 md，坏 {md_bad} 篇")
+            yml = tmp / "mkdocs.yml"
+            if yml.exists():
+                txt = yml.read_text(encoding="utf-8", errors="replace")
+                add("mkdocs.yml 像配置", "site_name:" in txt, f"{len(txt)} 字节")
+            kind = m.get("kind") or _bk_kind_from_name(name)
+            if kind == "arc":
+                add("含 docs/待归档", (tmp / "docs" / ARCHIVE_DIR).is_dir(),
+                    "待归档包只应含这一目录")
+                add("没混进正式文档",
+                    not [x for x in (tmp / "docs").glob("*.md")] if (tmp / "docs").is_dir() else True)
+            else:
+                if kind in ("docs", "full") or (tmp / "docs").is_dir():
+                    add("含 docs 目录", (tmp / "docs").is_dir())
+                if (tmp / f"docs/{ARCHIVE_DIR}").is_dir():
+                    add("包内误带待归档", False, "待归档不应在主备包里")
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+
     good = sum(1 for c in checks if c["ok"])
     summary = f"{good}/{len(checks)} 项通过" + ("" if ok else "，存在失败项，恢复前请先看失败原因")
-    return {"ok": ok, "summary": summary, "name": name, "kind": m.get("kind") or _bk_kind_from_name(name),
+    return {"ok": ok, "summary": summary, "name": name,
+            "kind": m.get("kind") or _bk_kind_from_name(name),
             "kind_label": m.get("kind_label") or BK_KINDS.get(_bk_kind_from_name(name), ("", ""))[0],
             "host": m.get("host", ""), "ip": m.get("ip", ""),
             "md": md_n, "entries": info["entries"], "size": info["size"],
-            "checks": checks}
+            "deep": deep, "checks": checks}
+
+
+VERIFY_LOG = BACKUP / "backup_verify.json"
+
+
+def _auto_verify(name: str, deep=None):
+    """备份生成后立刻体检一遍，把结论写进同名 .json 清单与汇总日志 backup_verify.json。
+
+    待归档包动辄 1GB，不做解包逐篇读，只核对结构与篇数。
+    校验失败不影响备份本身（包已经在），只是把它标红，让人在恢复前看到。
+    """
+    if deep is None:
+        deep = "arc" not in name
+    try:
+        r = verify_backup(name, deep=deep)
+    except Exception as exc:                     # noqa: BLE001
+        r = {"ok": False, "summary": f"自动校验异常：{exc}", "checks": [], "md": None}
+    at = time.strftime("%Y-%m-%d %H:%M:%S")
+    meta = _bk_read_manifest(name) or {}
+    if meta:
+        notes = [c.get("detail", "") for c in r.get("checks", [])
+                 if str(c.get("item", "")).startswith(("代码仓快照", "整仓快照"))]
+        meta["verify"] = {
+            "ok": bool(r.get("ok")), "summary": r.get("summary", ""), "at": at,
+            "md": r.get("md"), "deep": bool(deep),
+            "failed": [c["item"] for c in r.get("checks", []) if not c.get("ok")],
+            "note": (notes[0] if notes else "")[:200],
+        }
+        _bk_write_manifest(BACKUP / name, meta)
+    try:
+        rows = json.loads(VERIFY_LOG.read_text(encoding="utf-8"))
+        if not isinstance(rows, list):
+            rows = []
+    except (OSError, ValueError):
+        rows = []
+    rows = [x for x in rows if x.get("name") != name]
+    rows.insert(0, {"name": name, "ok": bool(r.get("ok")), "summary": r.get("summary", ""),
+                    "md": r.get("md"), "deep": bool(deep), "at": at})
+    try:
+        VERIFY_LOG.write_text(json.dumps(rows[:100], ensure_ascii=False, indent=1), encoding="utf-8")
+        os.chmod(VERIFY_LOG, 0o644)
+    except OSError:
+        pass
+    return r
 
 
 def restore_backup(name, mode="docs"):
     if not NAME_RE.match(name or ""):
         raise ValueError("非法备份名")
     info = _inspect(name)
-    if info["bad"]:
+    if info["bad"] and not info.get("repo"):
         raise ValueError(f"包内含非预期顶层路径：{info['bad']}")
     tops = [t for t in info["tops"] if t in ("docs", "hooks", "overrides", "mkdocs.yml")
             or t.startswith("requirements")]
     if mode != "all":
         tops = [t for t in tops if t == "docs"]
     if not tops:
+        if info.get("repo") and not info.get("docs_md"):
+            raise ValueError("该包是升级前代码快照（不含 docs），只能手工解包回滚代码，不能做文档恢复")
         raise ValueError("包内没有可恢复的内容")
     snap = make_backup("pre-restore")          # 先快照当前状态，可回滚
     tmp = Path(f"/tmp/kbadmin-restore-{int(time.time())}")

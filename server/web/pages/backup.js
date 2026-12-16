@@ -10,6 +10,12 @@ async function vBackup(){
  const src=r=>r.ip?`${esc(r.ip)}<br><span class="muted" style="font-size:11px">${esc(r.host||"")}</span>`:'<span class="muted">—</span>';
  const scope=r=>{const p=[];if(r.md!=null)p.push(`${r.md} 篇`);if(r.files!=null)p.push(`${r.files} 文件`);
    return `<span title="${esc(r.desc||"")}">${p.join(" · ")||'<span class="muted">旧包（无清单）</span>'}</span>`;};
+ /* 打完包就自动解包体检过一次，结论在这里；失败的点开看哪一项没过 */
+ const vfy=r=>{const v=r.verify;
+   if(!v)return '<span class="muted" style="font-size:11px">未校验</span>';
+   const tip=(v.ok?"自动校验通过":"未通过："+(v.failed||[]).join("、").slice(0,120))
+     +(v.note?" · "+v.note:"")+" · "+(v.at||"");
+   return `<span class="tg ${v.ok?"ok":"bad"}" title="${esc(tip)}">${v.ok?"✔ 已校验":"✘ 校验失败"}<span class="muted" style="font-weight:400"> ${esc((v.at||"").slice(5))}</span></span>`};
  V().innerHTML=`<div class="card"><div class="spread"><h3>整库备份（${rows.length} 份，共 ${tot.toFixed(1)} MB）</h3>
   <div class="row">
    <select id="mkKind" class="inp" title="选要备份的内容">
@@ -21,15 +27,16 @@ async function vBackup(){
    <button class="btn" id="mkArc">待归档单独备份</button>
    <label class="btn" style="cursor:pointer">上传备份包<input type="file" id="up" accept=".gz,.tgz" class="hide"></label>
    <span class="muted">常规保留 15 份 · 恢复前快照 5 份</span></div></div>
-  <table><thead><tr><th>文件</th><th>类型</th><th>来源</th><th>内容</th><th>大小</th><th>时间</th><th style="width:330px"></th></tr></thead><tbody>
+  <table><thead><tr><th>文件</th><th>类型</th><th>来源</th><th>内容</th><th>可恢复性</th><th>大小</th><th>时间</th><th style="width:330px"></th></tr></thead><tbody>
   ${rows.map(r=>`<tr><td style="font-family:var(--mono);font-size:12px">${esc(r.name)}</td>
    <td>${tag(r)}</td><td style="white-space:nowrap">${src(r)}</td><td class="muted">${scope(r)}</td>
+   <td style="white-space:nowrap">${vfy(r)}</td>
    <td>${r.size} MB</td><td class="muted">${esc(r.mtime)}</td>
    <td class="row"><button class="btn" data-rs="${esc(r.name)}">恢复</button>
    <button class="btn" data-vf="${esc(r.name)}" title="解包体检：清单、md 篇数、可读性，不动仓库">校验</button>
    <a class="btn" href="/api/backup/download?name=${encodeURIComponent(r.name)}">下载</a>
    <button class="btn" data-up="${esc(r.name)}">传 GitHub</button>
-   <button class="btn danger" data-x="${esc(r.name)}">删</button></td></tr>`).join("")||'<tr><td colspan="7" class="muted">还没有备份</td></tr>'}
+   <button class="btn danger" data-x="${esc(r.name)}">删</button></td></tr>`).join("")||'<tr><td colspan="8" class="muted">还没有备份</td></tr>'}
   </tbody></table>
   <div class="bk-legend">
    <div><b>知识库文档</b> <code>kb-docs-&lt;主机&gt;-&lt;时间&gt;.tar.gz</code>：docs/ 全部 md 与图片，<b>不含待归档</b>，最常用来回滚误删误改。</div>
@@ -40,11 +47,14 @@ async function vBackup(){
    <div><b>升级前快照</b> <code>pre-upgrade-…</code>：面板「一键升级」前自动打，升级出问题用它回滚。</div>
    <div>每个包同名 <code>.json</code> 清单记录来源主机/IP、内容范围、篇数与文件数；包内也有 <code>BACKUP-MANIFEST.json</code>，拷到别处也认得出。</div>
    <div class="muted">「校验」= 解包到临时目录核对清单与可读性，不动仓库；「恢复」= 先自动快照，再用包覆盖对应目录。</div>
+   <div><b>可恢复性</b>：每个包打完会<b>自动解包体检一次</b>（能否解开、顶层路径、清单、篇数、md 能否按 UTF-8 读），
+    结论记在同名 <code>.json</code> 的 <code>verify</code> 字段和 <code>backup_verify.json</code> 汇总里；
+    待归档包动辄 1GB，只做不解包的浅校验。失败的点「校验」看具体哪一项没过。</div>
   </div></div>`;
 
  $("#mk").onclick=async()=>{const b=$("#mk"),kind=$("#mkKind").value;b.disabled=true;b.textContent="打包中…";
   try{const r=await api("/api/backup",{method:"POST",body:JSON.stringify({kind})});
-   toast(`已生成 ${r.kind_label}：${r.name}（${r.size} MB，${r.md} 篇）`);vBackup()}
+   toast(`已生成 ${r.kind_label}：${r.name}（${r.size} MB，${r.md} 篇）${r.verify?(r.verify.ok?" · 已自动校验通过":" · 自动校验未通过，见「可恢复性」列"):""}`);vBackup()}
   catch(e){toast(e.message);b.disabled=false;b.textContent="立即备份"}};
 
  $("#mkArc").onclick=async()=>{const b=$("#mkArc");b.disabled=true;b.textContent="打包中…";

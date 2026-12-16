@@ -70,7 +70,7 @@ if [[ -n "$(git status --porcelain)" ]]; then
     log "常规模式：server/ 不进本次提交"
   fi
   if git diff --cached --quiet; then
-    log "本次只有 server/ 改动，留给每小时任务"
+    log "本次只有 server/ 改动（面板代码随发布手工提交），跳过构建"
     SKIP_BUILD=1
   else
     log "检测到改动，提交中"
