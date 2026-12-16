@@ -6891,6 +6891,9 @@ unit 短名去掉了 <code>mkdocs-</code> 前缀和 <code>.service</code> / <cod
 <li>发布成功后自动后台触发 <code>kb-site-build</code> 重建 8000 端口静态站点，所以停掉 sitebuild 定时器不会让站点变旧。</li>
 <li>另外两个定时器已 <code>systemctl disable --now</code>，service 文件保留，需要时可手工 <code>systemctl start</code>。</li>
 <li>判忙与排障：<code>pgrep -f "autopush.sh|mike deploy"</code>；站点重建日志 <code>/tmp/site-build.log</code>。</li>
+<li>验证「真的跳过了」：<code>journalctl -u mkdocs-autopush -n 20 | grep 跳过构建</code>，正常应看到
+  <code>无改动、版本未变（HEAD xxxxxxx / 1.5.13），跳过构建</code>，整轮 2~3 秒结束。</li>
+<li>版本号只认仓库根 <code>VERSION</code> 文件：unit 里不再写 <code>Environment=VERSION=</code>，改版本号只改 <code>VERSION</code> 一处。</li>
 </ul>
 <h3 id="s302">顺带修掉的真故障：s302 加速通道重启后全挂<a class="headerlink" href="#s302" title="Permanent link">&para;</a></h3>
 <ul>
