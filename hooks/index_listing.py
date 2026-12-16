@@ -97,8 +97,11 @@ def on_page_markdown(markdown, page, config, files):
         count = 0
         archive = {}  # 待归档下的二级分组：目录 -> 篇数
         archive_n = 0
-        # 公网（GitHub Pages）不列待归档：归档只在 7.130:8000 看
-        public = "github.io" in (config.get("site_url") or "")
+        # 只有内网构建（-f .mkdocs.inner.yml）才列待归档：归档只在 8000 看。
+        # 不能再用 site_url 判断，内网配置的 site_url 也是 github.io。
+        conf_path = str(config.get("config_file_path") or "")
+        inner_build = conf_path.endswith(".mkdocs.inner.yml")
+        public = not inner_build
         for f in files:
             fs = _normalize(f.src_path)
             if not fs.endswith(".md") or fs == "index.md":
@@ -106,7 +109,9 @@ def on_page_markdown(markdown, page, config, files):
             # 隐藏目录（.incoming 下载中转等）不列，构建时本来也不收
             if any(seg.startswith(".") for seg in fs.split("/")):
                 continue
-            if public and fs.startswith("待归档/"):
+            if fs.startswith("待归档/"):
+                if not inner_build:
+                    continue
                 # 只统计到二级目录，避免首页铺开上千行
                 parts = fs.split("/")
                 if len(parts) > 3:
