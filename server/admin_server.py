@@ -56,7 +56,7 @@ USERS_FILE = BACKUP / "users.json"
 EXT_TOKEN_FILE = BACKUP / "ext_token"   # 浏览器扩展用的访问令牌（明文，面板可查看/重置）
 PAUSE_FILE = BACKUP / "collect_pause.json"   # 「暂停采集」开关：暂停后拒绝新的采集入库
 _STATIC_GZ: dict = {}   # 静态资源 gzip 结果缓存：(路径, mtime) -> bytes
-APP_VER = "1.7.44"          # 面板版本号（前端 header 显示）
+APP_VER = "1.7.45"          # 面板版本号（前端 header 显示）
 EXT_VER = "1.7.1"          # 期望的扩展版本号（扩展 v 比它小就提示更新）
 UPD_STATUS = BACKUP / "upgrade.json"   # 一键升级的进度/结果
 VER_CACHE = BACKUP / "versions.json"  # 版本检查缓存（10 分钟）
@@ -3103,6 +3103,137 @@ WX = {"running": False, "url": "", "dest": "", "lines": [], "ok": None,
 WX_LOCK = threading.Lock()
 
 # 任务状态落盘：面板进程重启 / 页面刷新后还能看到上次的任务、日志与进度
+# ---------------------------------------------------------------- 任务进度中心
+# 面板里所有「要跑一会儿」的动作都登记成一条任务，前端顶栏常驻条和「进度」页只读
+# /api/jobs，不各自猜状态。两类写入方：
+#   1) 外部脚本（kb-site-build / autopush.sh）用 /usr/local/bin/kb-job 往
+#      /run/kbjob/<id>.json 写真实百分比和阶段，日志写 /run/kbjob/<id>.log；
+#   2) 面板自己发起的同步 / 删除 / 恢复，用下面的 run_job 包一层，格式完全一致。
+KBJOB_DIR = Path("/run/kbjob")
+KBJOB_BIN = "/usr/local/bin/kb-job"
+JOB_KIND_CN = {"build": "站点重建", "publish": "发布 Pages", "sync": "文档同步",
+               "delete": "删除 / 清理", "restore": "恢复备份", "backup": "备份打包"}
+
+
+def _kbjob(*args, jid: str = "") -> str:
+    """调 kb-job。任务上报失败绝不能连带业务动作失败，所以异常一律吞掉。"""
+    env = dict(os.environ)
+    if jid:
+        env["KB_JOB_ID"] = jid
+    try:
+        r = subprocess.run([KBJOB_BIN, *args], env=env, capture_output=True,
+                           text=True, timeout=20)
+        return (r.stdout or "").strip()
+    except Exception:  # noqa: BLE001
+        return ""
+
+
+def job_start(kind: str, title: str, site: str = "", panel: str = "progress") -> str:
+    out = _kbjob("start", kind, title, "--site=%s" % site, "--panel=%s" % panel)
+    return out.splitlines()[-1].strip() if out else ""
+
+
+def job_set(jid: str, percent: int, stage: str) -> None:
+    if jid:
+        _kbjob("set", str(int(percent)), stage, jid=jid)
+
+
+def job_note(jid: str, text: str) -> None:
+    if jid:
+        _kbjob("log", text, jid=jid)
+
+
+def job_end(jid: str, state: str, msg: str = "") -> None:
+    if not jid:
+        return
+    _kbjob("done" if state == "ok" else "fail", msg, jid=jid)
+
+
+def run_job(kind: str, title: str, fn, site: str = ""):
+    """把一次同步 / 删除 / 恢复包成任务：出错照旧抛给调用方，但状态会记进任务列表。"""
+    jid = job_start(kind, title, site=site)
+    job_set(jid, 10, "已开始")
+    try:
+        out = fn()
+    except Exception as e:  # noqa: BLE001
+        job_end(jid, "fail", "%s: %s" % (type(e).__name__, e))
+        raise
+    if isinstance(out, dict) and out.get("error"):
+        job_end(jid, "fail", str(out.get("error")))
+        return out
+    extra = "完成"
+    if isinstance(out, dict):
+        if out.get("restored") is not None:
+            extra = "恢复 %s 项" % out.get("restored")
+        elif out.get("moved_to"):
+            extra = "已移入回收站"
+    job_end(jid, "ok", extra)
+    return out
+
+
+def jobs_list(limit: int = 12) -> dict:
+    """最近的任务列表 + 正在跑的任务。
+
+    同时可能有好几条在跑（发布 Pages 与站点重建撞车、构建在排队等锁），所以除了
+    active 还返回全部 running：前端顶栏只显示最早开始的那条，另标「+N」。
+    排队任务是 1%、正在跑的是 80%，拿最晚开始的当 active 会让数字来回跳。
+    """
+    items = []
+    try:
+        for p in KBJOB_DIR.glob("*.json"):
+            try:
+                d = json.loads(p.read_text(encoding="utf-8"))
+            except Exception:  # noqa: BLE001
+                continue
+            if isinstance(d, dict) and d.get("id"):
+                items.append(d)
+    except OSError:
+        pass
+    items.sort(key=lambda d: d.get("started_at") or 0, reverse=True)
+    now = time.time()
+    full = []
+    for d in items:
+        st = d.get("state") or "running"
+        age = now - float(d.get("updated_at") or 0)
+        # 上报进程是短命的（kb-job 调一次起一个），不能靠 pid 判活：构建脚本每 3 秒打一次点，
+        # 超过 3 分钟没动静才当「疑似中断」—— 既不误判长任务，也不会永远挂成进行中。
+        if st == "running" and age > 180:
+            st = "stale"
+        full.append({
+            "id": d.get("id"),
+            "kind": d.get("kind") or "",
+            "kind_cn": JOB_KIND_CN.get(d.get("kind"), d.get("kind") or "任务"),
+            "title": d.get("title") or "",
+            "stage": d.get("stage") or "",
+            "percent": max(0, min(100, int(float(d.get("percent") or 0)))),
+            "state": st,
+            "msg": d.get("msg") or "",
+            "started_at": d.get("started_at") or 0,
+            "updated_at": d.get("updated_at") or 0,
+            "ended_at": d.get("ended_at") or 0,
+            "site": d.get("site") or "",
+            "panel": d.get("panel") or "",
+        })
+    running = [x for x in full if x["state"] == "running"]
+    running.sort(key=lambda x: x["started_at"])
+    return {"ok": True, "jobs": full[:limit], "active": running[0] if running else None,
+            "running": running[:6], "running_count": len(running)}
+
+
+def job_log(jid: str) -> dict:
+    """任务日志全文（上限 64KB，尾部截取，够看一次构建的过程）。"""
+    if not re.fullmatch(r"[\w.\-]{1,80}", jid or ""):
+        raise ValueError("任务 ID 不合法")
+    p = KBJOB_DIR / (jid + ".log")
+    text = ""
+    try:
+        if p.is_file():
+            text = p.read_bytes()[-65536:].decode("utf-8", "replace")
+    except OSError:
+        pass
+    return {"ok": True, "id": jid, "log": text}
+
+
 JOB_STATE = BACKUP / "job_state.json"
 _JOB_SAVE_TS = {}
 _JOB_SAVE_LOCK = threading.Lock()
@@ -4430,6 +4561,14 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(api_pushlog(max(1, min(30, days))))
             if path == "/api/docs":
                 return self._json(api_docs(q.get("q", [""])[0]))
+            if path == "/api/jobs":
+                try:
+                    lim = int((q.get("limit") or ["12"])[0] or 12)
+                except ValueError:
+                    lim = 12
+                return self._json(jobs_list(max(1, min(60, lim))))
+            if path == "/api/jobs/log":
+                return self._json(job_log((q.get("id") or [""])[0]))
             if path == "/api/panel/pages":
                 return self._json(panel_pages())
             if path == "/api/pages/size":
@@ -4554,11 +4693,11 @@ class Handler(BaseHTTPRequestHandler):
             if u.path == "/api/kbfiles/backup":
                 return self._json(kbfiles_backup())
             if u.path == "/api/kbfiles/sync":
-                return self._json(kbfiles_sync())
+                return self._json(run_job("sync", "同步文档到站点", kbfiles_sync))
             if u.path == "/api/kbfiles/target":
                 r = kbfiles_target(b)
                 if (b.get("action") or "add") != "del":
-                    threading.Thread(target=kbfiles_sync, daemon=True).start()
+                    threading.Thread(target=lambda: run_job("sync", "同步文档到站点", kbfiles_sync), daemon=True).start()
                 return self._json(r)
             if u.path == "/api/me/password":
                 old = b.get("old", "")
@@ -4592,7 +4731,7 @@ class Handler(BaseHTTPRequestHandler):
             if u.path == "/api/doc/new":
                 return self._json(new_doc(b.get("path", ""), b.get("title", "")))
             if u.path == "/api/doc/delete":
-                return self._json(del_doc(b.get("path", "")))
+                return self._json(run_job("delete", "删除文档：%s" % b.get("path", ""), lambda: del_doc(b.get("path", ""))))
             if u.path == "/api/tags/rename":
                 return self._json(rename_tag(b.get("old", ""), b.get("new", "")))
             if u.path == "/api/tags/set":
@@ -4649,11 +4788,11 @@ class Handler(BaseHTTPRequestHandler):
             if u.path == "/api/kb/rename":
                 return self._json(kb_rename(b.get("old", ""), b.get("new", "")))
             if u.path == "/api/kb/delete":
-                return self._json(kb_delete(b.get("name", "")))
+                return self._json(run_job("delete", "删除知识库：%s" % b.get("name", ""), lambda: kb_delete(b.get("name", ""))))
             if u.path == "/api/fs/move":
                 return self._json(fs_transfer(b.get("srcs") or [], b.get("dst", ""), b.get("mode", "move")))
             if u.path == "/api/fs/delete":
-                return self._json(fs_delete(b.get("paths") or []))
+                return self._json(run_job("delete", "删除文件（%d 项）" % len(b.get("paths") or []), lambda: fs_delete(b.get("paths") or [])))
             if u.path == "/api/fs/rename":
                 return self._json(fs_rename(b.get("path", ""), b.get("name", "")))
             if u.path == "/api/fs/mkdir":
@@ -4670,8 +4809,8 @@ class Handler(BaseHTTPRequestHandler):
             if u.path == "/api/restore":
                 nm = b.get("name", "")
                 if nm.startswith("arc-") or nm.startswith("kb-arc-"):
-                    return self._json(restore_archive(nm))
-                return self._json(restore_backup(nm, b.get("mode", "docs")))
+                    return self._json(run_job("restore", "恢复归档包 %s" % nm, lambda: restore_archive(nm)))
+                return self._json(run_job("restore", "恢复备份 %s" % nm, lambda: restore_backup(nm, b.get("mode", "docs"))))
             if u.path == "/api/autopush":
                 return self._json(trigger_autopush())
             if u.path == "/api/backup/delete":
