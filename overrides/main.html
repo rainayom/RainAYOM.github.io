@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+
+{#
+  超宽模式：在 <head> 里尽早就把 html.kb-wide 挂上，
+  避免首屏先按窄版画一遍、脚本加载完才变宽的闪烁。
+  开关逻辑与 localStorage 写入在 javascripts/doc-tools.js。
+#}
+{% block extrahead %}
+  {{ super() }}
+  <script>
+    (function () {
+      try {
+        if (window.localStorage.getItem("kb-ui:wide") === "1") {
+          document.documentElement.classList.add("kb-wide");
+        }
+      } catch (e) {}
+    })();
+  </script>
+{% endblock %}

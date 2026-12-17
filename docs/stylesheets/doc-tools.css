@@ -471,8 +471,9 @@ body.kb-present .md-content {
   margin: 0 auto;
 }
 
-body.kb-wide .md-main__inner,
-body.kb-wide .md-content {
+/* 用 .kb-wide 而不是 body.kb-wide：首屏 class 挂在 <html> 上也能立即生效 */
+.kb-wide .md-main__inner,
+.kb-wide .md-content {
   max-width: 92rem;
 }
 
