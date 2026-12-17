@@ -15,7 +15,8 @@
    "02-Portainer管理台.md",
    "03-一键部署脚本.md",
    "04-KVM虚拟化平台.md",
-   "05-mall电商全栈传统部署与监控.md"
+   "05-mall电商全栈传统部署与监控.md",
+   "resume"
   ],
   "kylin": [
    "index.md",
@@ -188,7 +189,91 @@
   ],
   "project/06-基于 Go 开发的离线快速部署运维工具.assets": [
    "index.md"
+  ],
+  "project/resume": [
+   "index.md",
+   "resume项目搭建教程.md",
+   "resume"
+  ],
+  "project/resume/resume": [
+   "index.md",
+   "js",
+   "jsp",
+   "css",
+   "META-INF",
+   "WEB-INF",
+   "lib"
+  ],
+  "project/resume/resume/js": [
+   "index.md"
+  ],
+  "project/resume/resume/jsp": [
+   "index.md"
+  ],
+  "project/resume/resume/css": [
+   "index.md"
+  ],
+  "project/resume/resume/META-INF": [
+   "index.md"
+  ],
+  "project/resume/resume/WEB-INF": [
+   "index.md",
+   "classes",
+   "lib"
+  ],
+  "project/resume/resume/WEB-INF/classes": [
+   "index.md",
+   "com"
+  ],
+  "project/resume/resume/WEB-INF/classes/com": [
+   "index.md",
+   "heber"
+  ],
+  "project/resume/resume/WEB-INF/classes/com/heber": [
+   "index.md",
+   "servlet",
+   "run",
+   "utils",
+   "dao",
+   "service",
+   "pojo",
+   "filter"
+  ],
+  "project/resume/resume/WEB-INF/classes/com/heber/servlet": [
+   "index.md",
+   "user"
+  ],
+  "project/resume/resume/WEB-INF/classes/com/heber/servlet/user": [
+   "index.md"
+  ],
+  "project/resume/resume/WEB-INF/classes/com/heber/run": [
+   "index.md"
+  ],
+  "project/resume/resume/WEB-INF/classes/com/heber/utils": [
+   "index.md"
+  ],
+  "project/resume/resume/WEB-INF/classes/com/heber/dao": [
+   "index.md"
+  ],
+  "project/resume/resume/WEB-INF/classes/com/heber/service": [
+   "index.md",
+   "user"
+  ],
+  "project/resume/resume/WEB-INF/classes/com/heber/service/user": [
+   "index.md"
+  ],
+  "project/resume/resume/WEB-INF/classes/com/heber/pojo": [
+   "index.md"
+  ],
+  "project/resume/resume/WEB-INF/classes/com/heber/filter": [
+   "index.md"
+  ],
+  "project/resume/resume/WEB-INF/lib": [
+   "index.md"
+  ],
+  "project/resume/resume/lib": [
+   "index.md"
   ]
  },
- "updated_at": "2026-12-17 09:51:27"
+ "updated_at": "2026-12-17 15:55:54"
 }
