@@ -29,6 +29,7 @@ ASSET_SEG = {"img", "imgs", "image", "images", "assets", "asset", "pics", "pic",
 SCAN_EVERY = 5.0
 DEBOUNCE = 8.0
 EXTS = {".md", ".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg", ".pdf", ".drawio"}
+PLACEHOLDER_MARK = "本页由 SMB 同步自动生成"
 
 
 def log(msg: str):
@@ -69,8 +70,49 @@ def scan():
     return dirs, files
 
 
-def ensure_index(rel_dir: str) -> int:
-    """目录缺 index.md 就补一个；返回新建数量。"""
+def _is_placeholder(p: str) -> bool:
+    """是不是本次同步自动生成的占位索引页（很小的一段模板正文）。"""
+    try:
+        if os.path.getsize(p) > 600:
+            return False
+        with open(p, encoding="utf-8", errors="ignore") as fh:
+            return PLACEHOLDER_MARK in fh.read(1024)
+    except OSError:
+        return False
+
+
+def real_md_dirs() -> set:
+    """一次遍历：返回「子树里含真 md」的目录，以及它们的全部上级。
+
+    真 md = 除自动生成的占位 index.md 之外的任意 .md。
+    代码工程目录（js/jsp/WEB-INF/classes…）里只有占位页，不在集合里，
+    于是不会再被补索引页，也就不会进左侧目录。
+    """
+    out = set()
+    for cur, dnames, fnames in os.walk(DOCS):
+        dnames[:] = [x for x in dnames if not x.startswith(".") and x not in SKIP_NAMES]
+        has = False
+        for fn in fnames:
+            if not fn.lower().endswith(".md"):
+                continue
+            fp = os.path.join(cur, fn)
+            if fn == "index.md" and _is_placeholder(fp):
+                continue
+            has = True
+            break
+        if not has:
+            continue
+        rel = os.path.relpath(cur, str(DOCS)).replace("\\", "/")
+        parts = [] if rel == "." else rel.split("/")
+        for i in range(len(parts) + 1):
+            out.add("/".join(parts[:i]))
+    return out
+
+
+def ensure_index(rel_dir: str, allowed=None) -> int:
+    """目录缺 index.md 就补一个；返回新建数量。
+
+    allowed 不为空时，只给「子树里含真 md」的目录补页。"""
     d = DOCS / rel_dir if rel_dir else DOCS
     if not d.is_dir():
         return 0
@@ -89,6 +131,8 @@ def ensure_index(rel_dir: str) -> int:
             if cur == DOCS or cur.parent == DOCS:
                 break
     if d.name.startswith(".") or d.name in SKIP_NAMES:
+        return 0
+    if allowed is not None and rel_dir not in allowed:
         return 0
     p = d / "index.md"
     if p.exists():
@@ -119,13 +163,13 @@ def ensure_index(rel_dir: str) -> int:
         return 0
 
 
-def fill_missing(dirs) -> int:
+def fill_missing(dirs, allowed=None) -> int:
     """给所有缺 index.md 的目录补一个（幂等）。"""
     made = 0
     for d in dirs:
         if d and d.split("/")[0] in IGNORE_TOP:
             continue
-        made += ensure_index(d)
+        made += ensure_index(d, allowed)
     return made
 
 
@@ -186,8 +230,10 @@ def main():
 
         new_dirs = [d for d in dirs if d not in prev_dirs]
         made = 0
-        for d in new_dirs:
-            made += ensure_index(d)
+        if new_dirs:
+            allowed = real_md_dirs()
+            for d in new_dirs:
+                made += ensure_index(d, allowed)
 
         changed = bool(new_dirs) or made > 0
         if not changed:
@@ -201,7 +247,7 @@ def main():
         # 空闲时顺手把「老目录缺 index.md」补齐（每 5 分钟最多一次，避免频繁 stat）
         if not changed and not pending_since and time.time() - missing_done_at > 300:
             missing_done_at = time.time()
-            n = fill_missing(dirs)
+            n = fill_missing(dirs, real_md_dirs())
             if n:
                 log("补建索引页 %d 个（老目录）" % n)
                 changed = True

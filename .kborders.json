@@ -192,8 +192,7 @@
   ],
   "project/resume": [
    "index.md",
-   "resume项目搭建教程.md",
-   "resume"
+   "resume项目搭建教程.md"
   ],
   "project/resume/resume": [
    "index.md",
@@ -275,5 +274,5 @@
    "index.md"
   ]
  },
- "updated_at": "2026-12-17 15:55:54"
+ "updated_at": "2026-12-17 16:14:11"
 }
