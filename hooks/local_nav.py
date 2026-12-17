@@ -16,16 +16,42 @@
           index + 该专辑下每一篇文章（逐篇进左侧目录）
       微信文章 / 网页下载 同理
 
+6.35 起两条重要约束：
+  1. 只收 .md 文档；`文章名.assets`、`images` 这类资源目录整棵跳过 ——
+     里面即便有 index.md（kb-autosync 曾误补）也不能进导航。
+  2. 标题带缓存：按 mtime+size 命中就不再读文件，1000 篇从 ~0.33s 降到 ~0.03s；
+     `kb-nav refresh <路径>` 删掉对应缓存项即可强制重读指定范围。
+
 标题必须与专辑首页右侧表格里的一致，所以取值顺序是：
 front matter 的 title（生成器写入的原标题，884/886 篇都有）→ md 的 H1（跳过围栏代码块
 里的 `# 注释`）→ 文件名（去掉 .md）。排序按自然序（001 < 002 < 010）。
 """
 
+import json
 import os
 import re
 
 ROOT = "待归档"
 ALLOWED_CONF = (".mkdocs.inner.yml", "mkdocs.local.yml")
+
+# 标题缓存（kb-nav 会读写同一个文件）
+CACHE = os.environ.get("KB_NAV_CACHE", "/var/lib/mkdocs/nav-titles.json")
+
+# 资源目录：Typora / obsidian 粘图会建 `文章名.assets`，抓取器会建 `images`。
+# 这些目录不是知识库内容，整棵跳过。
+ASSET_NAMES = {
+    "img", "imgs", "image", "images", "assets", "asset", "pics", "pic",
+    "static", "media", "attachments", "files", "javascripts", "stylesheets",
+    "__pycache__",
+}
+ASSET_SUFFIX = (".assets", ".images", ".files", ".attachments", ".img", ".pics", ".media")
+
+
+def _is_asset(name):
+    low = (name or "").lower()
+    return (name.startswith(".") or low in ASSET_NAMES
+            or low.endswith(ASSET_SUFFIX) or "__pycache__" in low)
+
 
 _NUM = re.compile(r"(\d+)")
 _H1 = re.compile(r"^#\s+(.+?)\s*$")
@@ -90,6 +116,48 @@ def _title_of(abs_path, fallback):
     return fm_title or h1_title or fallback
 
 
+def _load_cache():
+    try:
+        with open(CACHE, encoding="utf-8") as f:
+            d = json.load(f)
+        if isinstance(d, dict):
+            return d
+    except (OSError, ValueError):
+        pass
+    return {}
+
+
+def _save_cache(cache):
+    try:
+        os.makedirs(os.path.dirname(CACHE), exist_ok=True)
+        tmp = CACHE + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(cache, f, ensure_ascii=False)
+        os.replace(tmp, CACHE)
+        try:
+            os.chmod(CACHE, 0o666)
+        except OSError:
+            pass
+    except OSError:
+        pass
+
+
+def _title_cached(abs_path, fallback, rel, cache, stat_hit):
+    """mtime+size 未变就直接用缓存里的标题，不打开文件。"""
+    try:
+        st = os.stat(abs_path)
+    except OSError:
+        return fallback
+    old = cache.get(rel)
+    if old and old[0] == int(st.st_mtime) and old[1] == st.st_size and old[2]:
+        stat_hit[0] += 1
+        return old[2]
+    t = _title_of(abs_path, fallback)
+    cache[rel] = [int(st.st_mtime), st.st_size, t]
+    stat_hit[1] += 1
+    return t
+
+
 def on_nav(nav, config, files):
     conf = os.path.basename(str(config.get("config_file_path") or ""))
     if conf not in ALLOWED_CONF:
@@ -102,13 +170,18 @@ def on_nav(nav, config, files):
     from mkdocs.structure.nav import Section
     from mkdocs.structure.pages import Page
 
-    # ---- 一次遍历建出目录树 ----
+    cache = _load_cache()
+    stat_hit = [0, 0]          # [命中缓存, 重新读取]
+
+    # ---- 一次遍历建出目录树（跳过资源目录） ----
     tree = {}
     for f in files:
         s = _src(f)
         if not s.startswith(ROOT + "/") or not s.lower().endswith(".md"):
             continue
         parts = s.split("/")
+        if any(_is_asset(p) for p in parts[1:]):
+            continue
         for i in range(1, len(parts)):
             d = "/".join(parts[:i])
             node = tree.setdefault(d, {"files": {}, "dirs": set()})
@@ -128,12 +201,14 @@ def on_nav(nav, config, files):
         ifile = node["files"].get("index.md")
         if ifile is not None:
             fallback = dir_rel.rsplit("/", 1)[-1]
-            kids.append(Page(_title_of(ifile.abs_src_path, fallback), ifile, config))
+            kids.append(Page(_title_cached(ifile.abs_src_path, fallback, _src(ifile),
+                                           cache, stat_hit), ifile, config))
 
         # 2) 直接子文章（index.md 之外），自然序
         for name in sorted((n for n in node["files"] if n.lower() != "index.md"), key=_natural):
             f = node["files"][name]
-            kids.append(Page(_title_of(f.abs_src_path, name[:-3]), f, config))
+            kids.append(Page(_title_cached(f.abs_src_path, name[:-3], _src(f),
+                                           cache, stat_hit), f, config))
 
         # 3) 子目录 → Section（标题优先取该目录 index.md 的标题）
         for d in sorted(node["dirs"], key=lambda p: _natural(p.rsplit("/", 1)[-1])):
@@ -143,7 +218,8 @@ def on_nav(nav, config, files):
             name = d.rsplit("/", 1)[-1]
             dnode = tree.get(d) or {}
             dindex = (dnode.get("files") or {}).get("index.md")
-            title = _title_of(dindex.abs_src_path, name) if dindex is not None else name
+            title = (_title_cached(dindex.abs_src_path, name, _src(dindex), cache, stat_hit)
+                     if dindex is not None else name)
             sec = Section(title, sub)
             for c in sub:
                 c.parent = sec
@@ -154,6 +230,11 @@ def on_nav(nav, config, files):
     kids = build(ROOT)
     if not kids:
         return nav
+
+    if stat_hit[1]:
+        _save_cache(cache)
+
+    print("[local_nav] 标题缓存命中 %d 篇，重读 %d 篇" % (stat_hit[0], stat_hit[1]))
 
     sec = Section(ROOT, kids)
     sec.parent = nav
