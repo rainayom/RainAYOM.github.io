@@ -208,7 +208,7 @@
 
 
   /* ---------- 导航刷新：下拉选目录，只动这一块的标题缓存 ---------- */
-  const NV = { path: "", dirs: [], mds: [], status: {}, msg: "" };
+  const NV = { path: "", dirs: [], mds: [], status: {}, cached: 0, msg: "" };
 
   function nvNorm(p) { return (p || "").replace(/^\/+|\/+$/g, ""); }
 
@@ -221,7 +221,7 @@
       const d = await api("/api/nav/dirs?path=" + encodeURIComponent(NV.path));
       let s = {};
       try { s = await api("/api/nav/status"); } catch (e2) { s = {}; }
-      NV.dirs = d.dirs || []; NV.mds = d.mds || []; NV.status = s || {};
+      NV.dirs = d.dirs || []; NV.mds = d.mds || []; NV.status = s || {}; NV.cached = d.cached || 0;
       nvPaint();
     } catch (e) {
       box.innerHTML = '<div class="pgh"><span class="ttl">导航刷新</span></div><div class="pge">读取失败：' + esc(e.message) + "</div>";
@@ -248,9 +248,14 @@
     try {
       const r = await api(doBuild ? "/api/nav/build" : "/api/nav/refresh",
         { method: "POST", body: JSON.stringify({ path: NV.path }) });
-      NV.msg = (doBuild ? "已触发构建" : "缓存已失效") + "：范围「" + (NV.path || "整个知识库") +
-        "」，失效 " + (r.cleared || 0) + " 条" +
-        (doBuild ? " · 构建在后台跑，看上面的进度条" : " · 下次构建会自动重读这些标题");
+      if (!(r.cleared || 0) && !doBuild) {
+        NV.msg = "范围「" + (NV.path || "整个知识库") + "」没有独立的标题缓存（这类目录的菜单标题来自 .pages），无需失效；要应用目录改动请点「失效并重建」";
+      } else {
+        NV.msg = (doBuild ? "已触发构建" : "缓存已失效") + "：范围「" + (NV.path || "整个知识库") +
+          "」，失效 " + (r.cleared || 0) + " 条" +
+          (doBuild ? " · 构建在后台跑，看上面的进度条" : " · 下次构建会自动重读这些标题");
+      }
+      NV.cached = Math.max(0, (NV.cached || 0) - (r.cleared || 0));
       try { NV.status = await api("/api/nav/status"); } catch (e2) { /* 忽略 */ }
       nvPaint();
     } catch (e) {
@@ -285,7 +290,7 @@
       </div>
       <div class="pgm" style="margin-top:10px">
         <span>当前范围 ${NV.mds.length} 篇 md${assets.length ? "（另有 " + assets.length + " 个资源目录，导航已忽略）" : ""}</span>
-        <span>标题缓存 ${st.entries || 0} 条 · ${st.current ? ("正在构建 " + (st.current.percent || 0) + "%" + (st.current.stage ? "（" + st.current.stage + "）" : "")) : (st.last ? ("上次构建 " + (st.last.state === "ok" ? "完成 ✔" : (st.last.state === "fail" ? "失败 ✘" : st.last.state)) + " " + (st.last.percent || 0) + "%") : "空闲")}</span>
+        <span>本范围缓存 ${NV.cached || 0} 条 / 全局 ${st.entries || 0} 条 · ${st.current ? ("正在构建 " + (st.current.percent || 0) + "%" + (st.current.stage ? "（" + st.current.stage + "）" : "")) : (st.last ? ("上次构建 " + (st.last.state === "ok" ? "完成 ✔" : (st.last.state === "fail" ? "失败 ✘" : st.last.state)) + " " + (st.last.percent || 0) + "%") : "空闲")}</span>
       </div>
       ${NV.mds.length ? '<div class="pgm" style="margin-top:6px;display:block"><span>' +
         NV.mds.slice(0, 12).map(esc).join(" · ") + (NV.mds.length > 12 ? " …" : "") + "</span></div>" : ""}
