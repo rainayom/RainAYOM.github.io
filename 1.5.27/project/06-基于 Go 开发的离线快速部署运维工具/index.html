@@ -4310,6 +4310,24 @@
         
       
       
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    基于 Go 开发的离线快速部署运维工具
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
       <a href="./" class="md-nav__link md-nav__link--active">
         
   
@@ -4326,6 +4344,91 @@
   
 
       </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="目录">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      目录
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        项目是什么
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        核心功能
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_3" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        技术栈
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_4" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        架构设计
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_5" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        快速开始
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_6" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        适用场景
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
       
     </li>
   
@@ -4848,6 +4951,80 @@
     
   
   
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      目录
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        项目是什么
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        核心功能
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_3" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        技术栈
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_4" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        架构设计
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_5" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        快速开始
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_6" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        适用场景
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
 </nav>
                   </div>
                 </div>
@@ -4877,26 +5054,21 @@
 <h1 id="go">基于 Go 开发的离线快速部署运维工具<a class="headerlink" href="#go" title="Permanent link">&para;</a></h1>
 <p>QuickEnv Go Edition 是一个 <strong>离线快速部署运维工具</strong>，用 Go 编写，编译后是单个二进制文件</p>
 <p>项目地址：https://gitee.com/big_universe/quick-env-deploy-go-edition</p>
-<p>项目是什么</p>
-<p>项目是什么</p>
+<h2 id="_1">项目是什么<a class="headerlink" href="#_1" title="Permanent link">&para;</a></h2>
 <p>QuickEnv Go Edition 是一个 <strong>离线快速部署运维工具</strong>，用 Go 编写，编译后是单个二进制文件（绿色免安装）。它的核心场景是：在服务器上跑起来之后，你不需要登录服务器桌面，只要用浏览器访问，就能远程管理机器上的各种中间件环境。</p>
 <p>它特别适合没有图形界面的 Linux 服务器、麒麟（Kylin）等国产化环境，同时也支持 Windows / Linux 桌面托盘运行。</p>
-<p>02</p>
-<p>PART</p>
-<p>核心功能</p>
-<p>核心功能</p>
-<p><strong>•</strong><strong>多级软件探测</strong>：从环境变量、PATH 到常规安装目录自动发现已装版本并去重</p>
-<p><strong>•</strong><strong>离线安装</strong>：支持 Java、MySQL、Redis、Nginx 的离线包安装，也能直接导入已有安装目录</p>
-<p><strong>•</strong><strong>纳管与外部接管</strong>：通过 adopt 接口把外部已装软件注册进面板，不复制文件，自动识别版本、端口、密码</p>
-<p><strong>•</strong><strong>启停与版本管理</strong>：一键启动 / 停止 / 重启，同一软件可装多版本并切换默认版本</p>
-<p><strong>•</strong><strong>MySQL / Nginx / Redis 运维</strong>：初始化数据目录、改密码、建库、导入 SQL、热重载 Nginx、在线改 Redis 密码</p>
-<p><strong>•</strong><strong>Jar 应用管理</strong>：上传 jar 包独立管理每个实例的端口与配置</p>
-<p><strong>•</strong><strong>进度推送</strong>：基于 SSE 实时回传安装 / 导入进度，浏览器端可视化</p>
-<p><strong>•</strong><strong>远程管理</strong>：纯浏览器操作，无需登录服务器桌面，默认端口 50080，被占用自动顺延</p>
-<p>03</p>
-<p>PART</p>
-<p>技术栈</p>
-<p>TECH STACK · 技术选型</p>
+<h2 id="_2">核心功能<a class="headerlink" href="#_2" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>多级软件探测</strong>：从环境变量、PATH 到常规安装目录自动发现已装版本并去重</li>
+<li><strong>离线安装</strong>：支持 Java、MySQL、Redis、Nginx 的离线包安装，也能直接导入已有安装目录</li>
+<li><strong>纳管与外部接管</strong>：通过 adopt 接口把外部已装软件注册进面板，不复制文件，自动识别版本、端口、密码</li>
+<li><strong>启停与版本管理</strong>：一键启动 / 停止 / 重启，同一软件可装多版本并切换默认版本</li>
+<li><strong>MySQL / Nginx / Redis 运维</strong>：初始化数据目录、改密码、建库、导入 SQL、热重载 Nginx、在线改 Redis 密码</li>
+<li><strong>Jar 应用管理</strong>：上传 jar 包独立管理每个实例的端口与配置</li>
+<li><strong>进度推送</strong>：基于 SSE 实时回传安装 / 导入进度，浏览器端可视化</li>
+<li><strong>远程管理</strong>：纯浏览器操作，无需登录服务器桌面，默认端口 50080，被占用自动顺延</li>
+</ul>
+<h2 id="_3">技术栈<a class="headerlink" href="#_3" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
 <tr>
@@ -4935,10 +5107,7 @@
 </tr>
 </tbody>
 </table>
-<p>04</p>
-<p>PART</p>
-<p>架构设计</p>
-<p>架构设计</p>
+<h2 id="_4">架构设计<a class="headerlink" href="#_4" title="Permanent link">&para;</a></h2>
 <p>项目按职责拆分为清晰的模块，统一通过 HTTP REST API + SSE 对外提供服务：</p>
 <p><strong>•</strong><strong>入口层 <code>main.go</code></strong>：初始化存储、加载配置、启动服务与系统托盘</p>
 <p><strong>•</strong><strong>检测引擎 <code>detector/</code></strong>：采集 CPU、内存、主机名、系统信息与端口占用</p>
@@ -4947,32 +5116,45 @@
 <p><strong>•</strong><strong>进程层 <code>process/</code></strong>：跨平台进程管理（Windows 用 tasklist / wmic / taskkill，Linux 用 ps / pgrep / kill）</p>
 <p><strong>•</strong><strong>托盘层 <code>tray/</code></strong>：按 build tag 拆分，无桌面环境走 no-CGO 兜底（PID 文件 + /health + 信号退出）</p>
 <p><strong>•</strong><strong>前端 <code>web/</code></strong>：原生 SPA，编译时通过 embed 嵌入二进制</p>
-<p>05</p>
-<p>PART</p>
-<p>快速开始</p>
-<p>QUICK START · 快速上手</p>
-<p>...bash</p>
-<p># 克隆并安装依赖</p>
-<p>git clone <repo-url></p>
-<p>cd QuickEnvDeployGoEdition</p>
-<p>go mod tidy</p>
-<p># 开发模式（前端热更新）</p>
-<p>go run main.go</p>
-<p># 生产构建（前端嵌入二进制，单文件输出 dist/）</p>
-<p>bash build/build-all.sh</p>
+<h2 id="_5">快速开始<a class="headerlink" href="#_5" title="Permanent link">&para;</a></h2>
+<p><img alt="image-20261217091135102" src="../06-%E5%9F%BA%E4%BA%8E%20Go%20%E5%BC%80%E5%8F%91%E7%9A%84%E7%A6%BB%E7%BA%BF%E5%BF%AB%E9%80%9F%E9%83%A8%E7%BD%B2%E8%BF%90%E7%BB%B4%E5%B7%A5%E5%85%B7.assets/image-20261217091135102.png" /></p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code><span class="c1"># 克隆并安装依赖</span>
+git<span class="w"> </span>clone<span class="w"> </span>&lt;repo-url&gt;
+<span class="c1">#实际地址https://gitee.com/big_universe/quick-env-deploy-go-edition</span>
+<span class="c1">#git地址</span>
+<span class="c1">#  git clone https://gitee.com/big_universe/quick-env-deploy-go-edition.git</span>
+
+<span class="nb">cd</span><span class="w"> </span>QuickEnvDeployGoEdition
+
+go<span class="w"> </span>mod<span class="w"> </span>tidy
+
+
+
+<span class="c1"># 开发模式（前端热更新）</span>
+
+go<span class="w"> </span>run<span class="w"> </span>main.go
+
+
+
+<span class="c1"># 生产构建（前端嵌入二进制，单文件输出 dist/）</span>
+
+bash<span class="w"> </span>build/build-all.sh
+</code></pre></div>
+
 <p>启动后自动打开浏览器访问 http://localhost:50080，端口被占用时会自动递增查找可用端口。</p>
 <p>Linux 服务器（无桌面）直接运行二进制即可：</p>
-<p>...bash</p>
-<p>chmod +x QuickEnvDeploy-kylin-arm64</p>
-<p>nohup ./QuickEnvDeploy-kylin-arm64 &gt; /dev/null 2&gt;&amp;1 &amp;</p>
-<p>06</p>
-<p>PART</p>
-<p>适用场景</p>
-<p>适用场景</p>
-<p><strong>•</strong><strong>离线 / 内网环境</strong>：无需数据库、无需 Web 容器，纯单文件分发，适合隔离网络</p>
-<p><strong>•</strong><strong>国产化服务器</strong>：麒麟（Kylin）ARM64 / x64 无桌面环境开箱即用</p>
-<p><strong>•</strong><strong>批量中间件交付</strong>：给客户机一次性交付 Java / MySQL / Redis / Nginx 运行环境</p>
-<p><strong>•</strong><strong>远程轻量运维</strong>：不想登录服务器桌面，用浏览器即可启停、纳管、排障</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code>chmod<span class="w"> </span>+x<span class="w"> </span>QuickEnvDeploy-kylin-arm64
+
+nohup<span class="w"> </span>./QuickEnvDeploy-kylin-arm64<span class="w"> </span>&gt;<span class="w"> </span>/dev/null<span class="w"> </span><span class="m">2</span>&gt;<span class="p">&amp;</span><span class="m">1</span><span class="w"> </span><span class="p">&amp;</span>
+</code></pre></div>
+
+<h2 id="_6">适用场景<a class="headerlink" href="#_6" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>离线 / 内网环境</strong>：无需数据库、无需 Web 容器，纯单文件分发，适合隔离网络</li>
+<li><strong>国产化服务器</strong>：麒麟（Kylin）ARM64 / x64 无桌面环境开箱即用</li>
+<li><strong>批量中间件交付</strong>：给客户机一次性交付 Java / MySQL / Redis / Nginx 运行环境</li>
+<li><strong>远程轻量运维</strong>：不想登录服务器桌面，用浏览器即可启停、纳管、排障</li>
+</ul>
 
 
 
