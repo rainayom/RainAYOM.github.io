@@ -69,7 +69,7 @@
     
       <link rel="stylesheet" href="../../../stylesheets/kb-nav.css?v=20261202d">
     
-      <link rel="stylesheet" href="../../../stylesheets/doc-tools.css?v=20261203c">
+      <link rel="stylesheet" href="../../../stylesheets/doc-tools.css?v=20261217a">
     
     <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
@@ -77,6 +77,17 @@
 
     
     
+  
+  <script>
+    (function () {
+      try {
+        if (window.localStorage.getItem("kb-ui:wide") === "1") {
+          document.documentElement.classList.add("kb-wide");
+        }
+      } catch (e) {}
+    })();
+  </script>
+
   <meta name="mdg-source" content="docs/kylin/03-监控与自动化/20-三剑客与企业自动化脚本.md">
 </head>
   
@@ -6334,7 +6345,7 @@ rsync<span class="w"> </span>-az<span class="w"> </span><span class="nv">$R</spa
       
         <script src="../../../javascripts/kb-nav.js?v=20261204b"></script>
       
-        <script src="../../../javascripts/doc-tools.js?v=20261203c"></script>
+        <script src="../../../javascripts/doc-tools.js?v=20261217a"></script>
       
     
   </body>

@@ -63,7 +63,7 @@
     
       <link rel="stylesheet" href="/1.5.31/stylesheets/kb-nav.css?v=20261202d">
     
-      <link rel="stylesheet" href="/1.5.31/stylesheets/doc-tools.css?v=20261203c">
+      <link rel="stylesheet" href="/1.5.31/stylesheets/doc-tools.css?v=20261217a">
     
     <script>__md_scope=new URL("/1.5.31",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
@@ -71,6 +71,17 @@
 
     
     
+  
+  <script>
+    (function () {
+      try {
+        if (window.localStorage.getItem("kb-ui:wide") === "1") {
+          document.documentElement.classList.add("kb-wide");
+        }
+      } catch (e) {}
+    })();
+  </script>
+
   </head>
   
   
@@ -4855,7 +4866,7 @@
       
         <script src="/1.5.31/javascripts/kb-nav.js?v=20261204b"></script>
       
-        <script src="/1.5.31/javascripts/doc-tools.js?v=20261203c"></script>
+        <script src="/1.5.31/javascripts/doc-tools.js?v=20261217a"></script>
       
     
   </body>

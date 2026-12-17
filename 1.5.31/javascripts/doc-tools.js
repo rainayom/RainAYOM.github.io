@@ -208,10 +208,31 @@
     document.body.classList.toggle("kb-present");
   }
 
-  function toggleWide() {
-    var on = document.body.classList.toggle("kb-wide");
+  /* 超宽模式：状态存 localStorage，刷新/换页后保持。
+     首屏由 overrides/main.html 的内联脚本先挂 html.kb-wide，避免闪一下。 */
+  var WIDE_KEY = "kb-ui:wide";
+
+  function wideSaved() {
+    try {
+      return window.localStorage.getItem(WIDE_KEY) === "1";
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function paintWide(on) {
+    document.documentElement.classList.toggle("kb-wide", on);
+    document.body.classList.toggle("kb-wide", on);
     var sw = menu.querySelector('[data-act="wide"] .kb-switch');
     if (sw) sw.classList.toggle("is-on", on);
+  }
+
+  function toggleWide() {
+    var on = !document.documentElement.classList.contains("kb-wide");
+    paintWide(on);
+    try {
+      window.localStorage.setItem(WIDE_KEY, on ? "1" : "0");
+    } catch (e) {}
   }
 
   function toggleFull() {
@@ -449,4 +470,5 @@
 
   render();
   restore();
+  paintWide(wideSaved());
 })();
