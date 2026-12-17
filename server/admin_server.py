@@ -1879,7 +1879,7 @@ def doc_order_move(rel: str, action: str, target: str = ""):
         info = json.loads(out.strip().splitlines()[-1])
     except (ValueError, IndexError):
         info = {"ok": True}
-    threading.Thread(target=lambda: run(["/usr/local/bin/kb-site-build"], 600), daemon=True).start()
+    threading.Thread(target=lambda: run(["/usr/local/bin/kb-site-build", "--force"], 600), daemon=True).start()
     info["rebuild"] = "已触发"
     return info
 
