@@ -56,7 +56,7 @@ USERS_FILE = BACKUP / "users.json"
 EXT_TOKEN_FILE = BACKUP / "ext_token"   # 浏览器扩展用的访问令牌（明文，面板可查看/重置）
 PAUSE_FILE = BACKUP / "collect_pause.json"   # 「暂停采集」开关：暂停后拒绝新的采集入库
 _STATIC_GZ: dict = {}   # 静态资源 gzip 结果缓存：(路径, mtime) -> bytes
-APP_VER = "1.7.47"          # 面板版本号（前端 header 显示）
+APP_VER = "1.7.49"          # 面板版本号（前端 header 显示）
 EXT_VER = "1.7.1"          # 期望的扩展版本号（扩展 v 比它小就提示更新）
 UPD_STATUS = BACKUP / "upgrade.json"   # 一键升级的进度/结果
 VER_CACHE = BACKUP / "versions.json"  # 版本检查缓存（10 分钟）
@@ -1904,6 +1904,46 @@ def _fmt_exit_ts(ts: str) -> str:
     """systemd 的 ExecMainExitTimestamp 形如 'Wed 2026-12-16 16:41:47 CST'，压成 '2026-12-16 16:41:47'。"""
     m = re.search(r"(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2})", ts or "")
     return m.group(1) if m else "-"
+
+
+NAV_ROOT = Path("/srv/mkdocs/repo/docs")
+KB_NAV = "/usr/local/bin/kb-nav"
+
+
+def _nav_scope(rel: str) -> str:
+    """把面板传来的路径收敛成 docs 下的相对目录，挡掉 .. 和绝对路径。"""
+    rel = (rel or "").strip().replace("\\", "/")
+    if rel == "docs" or rel.startswith("docs/"):
+        rel = rel[4:]
+    parts = [p for p in rel.strip("/").split("/") if p]
+    if any(p in (".", "..") for p in parts):
+        raise ValueError("路径不合法")
+    base = (NAV_ROOT / "/".join(parts)).resolve() if parts else NAV_ROOT.resolve()
+    if not str(base).startswith(str(NAV_ROOT.resolve())):
+        raise ValueError("路径不合法")
+    return "/".join(parts)
+
+
+def _nav_cli(args) -> dict:
+    r = subprocess.run([KB_NAV, "json"] + [str(a) for a in args],
+                       capture_output=True, text=True, timeout=180)
+    out = (r.stdout or "").strip()
+    if not out:
+        raise ValueError((r.stderr or "kb-nav 无输出").strip()[-200:] or "kb-nav 执行失败")
+    return json.loads(out.splitlines()[-1])
+
+
+def nav_dirs_api(rel: str) -> dict:
+    return _nav_cli(["dirs", _nav_scope(rel)])
+
+
+def nav_status_api() -> dict:
+    return _nav_cli(["status"])
+
+
+def nav_refresh_api(rel: str, do_build: bool = False) -> dict:
+    scope = _nav_scope(rel)
+    return _nav_cli(["build" if do_build else "refresh", scope])
 
 
 def unit_check(name: str):
@@ -4596,6 +4636,10 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(api_pushlog(max(1, min(30, days))))
             if path == "/api/docs":
                 return self._json(api_docs(q.get("q", [""])[0]))
+            if path == "/api/nav/dirs":
+                return self._json(nav_dirs_api((q.get("path") or [""])[0]))
+            if path == "/api/nav/status":
+                return self._json(nav_status_api())
             if path == "/api/jobs":
                 try:
                     lim = int((q.get("limit") or ["12"])[0] or 12)
@@ -4749,6 +4793,9 @@ class Handler(BaseHTTPRequestHandler):
             if u.path == "/api/users/reset":
                 set_password(b.get("user", ""), b.get("pwd", ""))
                 return self._json({"ok": True, "msg": "密码已重置"})
+            if u.path in ("/api/nav/refresh", "/api/nav/build"):
+                r = nav_refresh_api(b.get("path") or "", u.path.endswith("/build"))
+                return self._json(r, 200 if r.get("ok") else 400)
             if u.path == "/api/mirror/sync":
                 if self.me.get("role") != "admin":
                     return self._json({"error": "只读账号不能触发同步"}, 403)

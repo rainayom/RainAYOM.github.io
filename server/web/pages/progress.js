@@ -206,17 +206,121 @@
     }
   }
 
+
+  /* ---------- 导航刷新：下拉选目录，只动这一块的标题缓存 ---------- */
+  const NV = { path: "", dirs: [], mds: [], status: {}, msg: "" };
+
+  function nvNorm(p) { return (p || "").replace(/^\/+|\/+$/g, ""); }
+
+  async function nvLoad(path) {
+    const box = document.querySelector("#pgnav");
+    if (!box) return;
+    NV.path = nvNorm(path);
+    box.innerHTML = '<div class="pgh"><span class="ttl">导航刷新</span></div><div class="pge">读取目录…</div>';
+    try {
+      const d = await api("/api/nav/dirs?path=" + encodeURIComponent(NV.path));
+      let s = {};
+      try { s = await api("/api/nav/status"); } catch (e2) { s = {}; }
+      NV.dirs = d.dirs || []; NV.mds = d.mds || []; NV.status = s || {};
+      nvPaint();
+    } catch (e) {
+      box.innerHTML = '<div class="pgh"><span class="ttl">导航刷新</span></div><div class="pge">读取失败：' + esc(e.message) + "</div>";
+    }
+  }
+
+  function nvCrumbs() {
+    const parts = NV.path ? NV.path.split("/") : [];
+    let html = '<span class="nvcrumb" data-p="" style="cursor:pointer;color:#2f6fdb">知识库</span>';
+    let acc = "";
+    parts.forEach(function (p) {
+      acc = acc ? acc + "/" + p : p;
+      html += ' <span style="opacity:.5">/</span> <span class="nvcrumb" data-p="' + esc(acc) +
+        '" style="cursor:pointer;color:#2f6fdb">' + esc(p) + "</span>";
+    });
+    return html;
+  }
+
+  async function nvAct(doBuild) {
+    const m = document.querySelector("#nvMsg");
+    if (m) m.textContent = doBuild ? "正在失效缓存并触发构建…" : "正在失效缓存…";
+    const btns = document.querySelectorAll("#pgnav button");
+    btns.forEach(function (b) { b.disabled = true; });
+    try {
+      const r = await api(doBuild ? "/api/nav/build" : "/api/nav/refresh",
+        { method: "POST", body: JSON.stringify({ path: NV.path }) });
+      NV.msg = (doBuild ? "已触发构建" : "缓存已失效") + "：范围「" + (NV.path || "整个知识库") +
+        "」，失效 " + (r.cleared || 0) + " 条" +
+        (doBuild ? " · 构建在后台跑，看上面的进度条" : " · 下次构建会自动重读这些标题");
+      try { NV.status = await api("/api/nav/status"); } catch (e2) { /* 忽略 */ }
+      nvPaint();
+    } catch (e) {
+      NV.msg = "失败：" + e.message;
+      nvPaint();
+    }
+  }
+
+  function nvPaint() {
+    const box = document.querySelector("#pgnav");
+    if (!box) return;
+    const dirs = NV.dirs.filter(function (d) { return !d.asset; });
+    const assets = NV.dirs.filter(function (d) { return d.asset; });
+    const st = NV.status || {};
+    const opts = dirs.map(function (d) {
+      return '<option value="' + esc(d.rel) + '">' + esc(d.name) + "（" + d.md + " 篇" +
+        (d.index ? "" : " · 无 index") + "）</option>";
+    }).join("");
+    const btnStyle = "padding:6px 13px;border-radius:9px;border:1px solid var(--bd,#e3e6ea);background:transparent;color:inherit;cursor:pointer;font-size:13px";
+    box.innerHTML = `
+      <div class="pgh"><span class="ttl">导航刷新</span>
+        <span class="pgtag">按目录手动刷新 · 不用等全站自动扫</span></div>
+      <div style="margin:10px 0 8px;font-size:13px">${nvCrumbs()}</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+        <select id="nvSel" style="min-width:280px;max-width:100%;padding:6px 8px;border-radius:9px;border:1px solid var(--bd,#e3e6ea);background:transparent;color:inherit;font-size:13px">
+          <option value="">（当前：${esc(NV.path || "知识库根")}）</option>${opts}
+        </select>
+        <button type="button" id="nvGo" style="${btnStyle}">进入所选</button>
+        <button type="button" id="nvUp" style="${btnStyle}">上一级</button>
+        <button type="button" id="nvRef" style="${btnStyle}">只失效缓存</button>
+        <button type="button" id="nvBld" style="${btnStyle};background:linear-gradient(90deg,#4f8cff,#2fb37a);color:#fff;border-color:transparent">失效并重建</button>
+      </div>
+      <div class="pgm" style="margin-top:10px">
+        <span>当前范围 ${NV.mds.length} 篇 md${assets.length ? "（另有 " + assets.length + " 个资源目录，导航已忽略）" : ""}</span>
+        <span>标题缓存 ${st.entries || 0} 条 · ${st.current ? ("正在构建 " + (st.current.percent || 0) + "%" + (st.current.stage ? "（" + st.current.stage + "）" : "")) : (st.last ? ("上次构建 " + (st.last.state === "ok" ? "完成 ✔" : (st.last.state === "fail" ? "失败 ✘" : st.last.state)) + " " + (st.last.percent || 0) + "%") : "空闲")}</span>
+      </div>
+      ${NV.mds.length ? '<div class="pgm" style="margin-top:6px;display:block"><span>' +
+        NV.mds.slice(0, 12).map(esc).join(" · ") + (NV.mds.length > 12 ? " …" : "") + "</span></div>" : ""}
+      <div id="nvMsg" class="pgm" style="margin-top:8px">${esc(NV.msg || "选目录 → 「只失效缓存」省时间；「失效并重建」立即出效果")}</div>`;
+
+    const sel = document.querySelector("#nvSel");
+    const go = document.querySelector("#nvGo");
+    if (go) go.onclick = function () { if (sel && sel.value) nvLoad(sel.value); };
+    const up = document.querySelector("#nvUp");
+    if (up) up.onclick = function () {
+      const p = NV.path.split("/"); p.pop(); nvLoad(p.join("/"));
+    };
+    const rf = document.querySelector("#nvRef");
+    if (rf) rf.onclick = function () { nvAct(false); };
+    const bd = document.querySelector("#nvBld");
+    if (bd) bd.onclick = function () { nvAct(true); };
+    box.querySelectorAll(".nvcrumb").forEach(function (el) {
+      el.onclick = function () { nvLoad(el.getAttribute("data-p") || ""); };
+    });
+    if (sel) sel.onchange = function () { if (sel.value) nvLoad(sel.value); };
+  }
+
   async function vProgress() {
     const host = document.querySelector("#view");
     if (!host) return;
     host.innerHTML = STY + `<div id="pgwrap">
       <div class="pgc" id="pgcur"></div>
+      <div class="pgc" id="pgnav"><div class="pge">导航刷新加载中…</div></div>
       <div class="pgc"><div class="pgh"><span class="ttl">历史任务</span>
         <span style="font-size:12px;color:var(--muted,#6b7280)">构建 / 发布 / 镜像同步 / 归档同步 / 备份 / 删除 / 恢复的完整记录，点「日志」看过程</span></div>
         <div id="pghist"></div></div>
     </div>`;
     CURKEY = ""; HISTKEY = "";
     await tick();
+    nvLoad(NV.path);
     if (TIMER) clearInterval(TIMER);
     if (DURT) clearInterval(DURT);
     TIMER = setInterval(tick, 1500);
