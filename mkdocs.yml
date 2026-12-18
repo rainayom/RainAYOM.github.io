@@ -55,6 +55,7 @@ hooks:
   - hooks/edit_source.py
   - hooks/tags_json.py
   - hooks/kb_cards.py
+  - hooks/kb_files_skip.py
 markdown_extensions:
   - admonition
   - codehilite

@@ -38,6 +38,25 @@ push_retry() {   # $1=分支
   return 1
 }
 
+# $1 比 $2 大时返回 0（按版本号自然序）
+ver_gt() {
+  [[ -z "$2" ]] && return 0
+  [[ "$1" == "$2" ]] && return 1
+  [[ "$(printf '%s\n%s\n' "$1" "$2" | sort -V | tail -1)" == "$1" ]]
+}
+
+# 1.5.32 -> 1.5.33
+bump_patch() {
+  python3 - "$1" <<'PYEOF'
+import sys
+parts = sys.argv[1].strip().split(".")
+while len(parts) < 3:
+    parts.append("0")
+parts[-1] = str(int(parts[-1]) + 1)
+print(".".join(parts))
+PYEOF
+}
+
 [[ -d "$ROOT/.git" ]] || die "不是 git 仓库：$ROOT"
 [[ -x "$VENV/bin/mike" ]] || die "缺少 mike：$VENV/bin/mike"
 
@@ -107,6 +126,25 @@ else
   log "工作区干净，无新增改动"
 fi
 
+# ---- 改动类型：文档更新 vs 功能改动 ----
+# 只有 docs/ 下的 .md 与图片算「文档更新」。
+# 其余（hooks/、deploy/、mkdocs.yml、docs/javascripts、docs/stylesheets、server/、tools/ 等）
+# 一律算「功能改动」。文档更新沿用已发布版本原地覆盖，不新增 release。
+CHG_LIST="$(git show --pretty=format: --name-only HEAD 2>/dev/null | sed '/^$/d' || true)"
+DOC_ONLY=1
+if [[ -z "$CHG_LIST" ]]; then
+  DOC_ONLY=0
+else
+  while IFS= read -r _f; do
+    [[ -z "$_f" ]] && continue
+    case "$_f" in
+      docs/*.md|docs/*.png|docs/*.jpg|docs/*.jpeg|docs/*.gif|docs/*.webp|docs/*.svg|docs/*.pdf) ;;
+      *) DOC_ONLY=0; break ;;
+    esac
+  done <<< "$CHG_LIST"
+fi
+[[ "$DOC_ONLY" == "1" ]] && log "本轮改动只有文档和图片" || log "本轮含功能改动（脚本 / 样式 / 配置等）"
+
 job set 30 "推送代码到 GitHub"
 
 # 2) main 是否领先远端
@@ -172,8 +210,35 @@ _TICK="/tmp/autopush-tick.$$"
 : >"$_TICK"
 ( _p=52; while [[ -f "$_TICK" && "$_p" -le 88 ]]; do sleep 5; [[ -f "$_TICK" ]] || break; job set "$_p" "构建 Pages（mike deploy）"; _p=$((_p+2)); done ) &
 _TICKPID=$!
-log "mike deploy $VERSION -> $ALIAS"
-if mike deploy --update-aliases "$VERSION" "$ALIAS" 2>&1 | tail -3; then
+# 目标版本：文档更新 → 覆盖 latest 指向的版本；功能改动 → VERSION（必要时 patch+1）
+CUR_VER="$("$VENV/bin/mike" list 2>/dev/null | awk '/\[latest\]/{print $1; exit}')"
+POOL_VER="$("$VENV/bin/mike" list 2>/dev/null | awk '{print $1}' | grep -vx latest | sort -V | tail -1)"
+RELEASE=1
+if [[ "$DOC_ONLY" == "1" ]]; then
+  TARGET="${CUR_VER:-${POOL_VER:-$VERSION}}"
+  RELEASE=0
+  log "文档更新：原地覆盖版本 $TARGET，不新增 release"
+else
+  if ver_gt "$VERSION" "${POOL_VER:-}"; then
+    TARGET="$VERSION"
+    log "功能改动：按 VERSION 发布 $TARGET"
+  else
+    TARGET="$(bump_patch "${POOL_VER:-$VERSION}")"
+    echo "$TARGET" >"$ROOT/VERSION"
+    log "功能改动：版本 ${POOL_VER:-?} -> $TARGET（新 release）"
+    git add VERSION 2>/dev/null || true
+    git commit -q -m "chore(release): 升版本到 $TARGET" 2>/dev/null || true
+    push_retry main || log "VERSION 提交推送失败，下一轮重试"
+  fi
+fi
+VERSION="$TARGET"
+
+if [[ "$RELEASE" == "1" ]]; then
+  log "mike deploy $VERSION -> $ALIAS（新版本）"
+else
+  log "mike deploy $VERSION（覆盖当前版本）"
+fi
+if { if [[ "$RELEASE" == "1" ]]; then mike deploy --update-aliases "$VERSION" "$ALIAS"; else mike deploy "$VERSION"; fi; } 2>&1 | tail -3; then
   rm -f "$_TICK"; kill "$_TICKPID" 2>/dev/null || true
   job set 80 "版本已生成，清理旧版本"
   mike set-default "$ALIAS" >/dev/null 2>&1 || true
