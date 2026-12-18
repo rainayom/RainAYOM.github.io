@@ -38,4 +38,4 @@ def on_files(files, config):
                        for f in dropped})
         print("[files_skip] 跳过 %d 个代码/工程文件，不进站点：%s"
               % (len(dropped), " ".join(exts)))
-    return Files(kept, config)
+    return Files(kept)
