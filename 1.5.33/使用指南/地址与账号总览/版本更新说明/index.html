@@ -5831,6 +5831,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#6395-2026-12-18" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6.39.5 实测记录（2026-12-18）
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#6394" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7237,6 +7248,17 @@
     <span class="md-ellipsis">
       
         6.39.3 代码文件不再进站点
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#6395-2026-12-18" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6.39.5 实测记录（2026-12-18）
       
     </span>
   </a>
@@ -9794,6 +9816,39 @@ kb-nav<span class="w"> </span>json<span class="w"> </span>build<span class="w"> 
 <li>目录：<code>__pycache__</code>、<code>.idea</code>、<code>.vscode</code>、<code>node_modules</code>、<code>target</code>、<code>build</code>、<code>out</code></li>
 </ul>
 <p>构建日志会打一行 <code>[files_skip] 跳过 N 个代码/工程文件，不进站点：.class .jar .properties .sql</code>。</p>
+<h3 id="6395-2026-12-18">6.39.5 实测记录（2026-12-18）<a class="headerlink" href="#6395-2026-12-18" title="Permanent link">&para;</a></h3>
+<p>本轮先按功能改动发布 <code>1.5.33</code>，再用一次纯文档修订验证「不新增 release」：</p>
+<table>
+<thead>
+<tr>
+<th>检查项</th>
+<th>实测结果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>功能改动发布</td>
+<td><code>1.5.33</code> 成为 latest，列表为 <code>1.5.33 / 1.5.32 / 1.5.31</code>（自动清掉 <code>1.5.30</code>）</td>
+</tr>
+<tr>
+<td>代码文件过滤</td>
+<td>构建日志 <code>[files_skip] 跳过 45 个代码/工程文件，不进站点：.class .jar .jsp .properties .sh .sql</code></td>
+</tr>
+<tr>
+<td>内网站点产物</td>
+<td><code>site</code> 下 <code>.jar</code> 0 个、<code>db.properties</code> 0 个、<code>*.sql</code> 0 个；<code>site/project/resume</code> 由 50 个文件降到 8 个</td>
+</tr>
+<tr>
+<td>内网 8000</td>
+<td>首页 200；<code>/project/resume/resume/WEB-INF/classes/db.properties</code> 与 <code>/project/resume/user.sql</code> 均 404</td>
+</tr>
+<tr>
+<td>公网 gh-pages</td>
+<td>已发布版本目录里的 42 个源码 / 依赖包文件已删除，复查剩余 0 个</td>
+</tr>
+</tbody>
+</table>
+<p>踩到的一个坑：<code>on_files</code> 里返回 <code>Files(kept, config)</code> 在本机 mkdocs 1.6.1 上报 <code>TypeError: Files.__init__() takes 2 positional arguments but 3 were given</code>，导致 <code>mike deploy</code> 整体失败、<code>VERSION</code> 却已经被 bump 成 <code>1.5.33</code>。正确写法是 <code>Files(kept)</code>，hook 只改文件集合、不重造配置对象。以后遇到「版本号涨了但版本列表没变」，先看构建日志里有没有这行 TypeError。</p>
 <h3 id="6394">6.39.4 回退<a class="headerlink" href="#6394" title="Permanent link">&para;</a></h3>
 <ul>
 <li>想恢复「文档也升版本」：删掉 <code>autopush.sh</code> 里的 <code>DOC_ONLY</code> 判定段，把 deploy 命令改回 <code>mike deploy --update-aliases "$VERSION" "$ALIAS"</code>。</li>
