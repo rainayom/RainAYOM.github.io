@@ -1,10 +1,15 @@
 [
   {
-    "version": "1.5.265",
-    "title": "1.5.265",
+    "version": "1.5.266",
+    "title": "1.5.266",
     "aliases": [
       "latest"
     ]
+  },
+  {
+    "version": "1.5.265",
+    "title": "1.5.265",
+    "aliases": []
   },
   {
     "version": "1.5.264",
