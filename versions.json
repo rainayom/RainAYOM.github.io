@@ -1,10 +1,15 @@
 [
   {
-    "version": "1.5.380",
-    "title": "1.5.380",
+    "version": "1.5.381",
+    "title": "1.5.381",
     "aliases": [
       "latest"
     ]
+  },
+  {
+    "version": "1.5.380",
+    "title": "1.5.380",
+    "aliases": []
   },
   {
     "version": "1.5.379",
